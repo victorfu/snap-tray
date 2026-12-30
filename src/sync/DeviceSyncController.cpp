@@ -496,13 +496,6 @@ void DeviceSyncController::browseReceivedFolder()
     }
 }
 
-void DeviceSyncController::openReceivedFolder()
-{
-    const QString folder = receivedFolder();
-    QDir().mkpath(folder);
-    QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
-}
-
 // ---------------------------------------------------------------------------
 // Sending
 // ---------------------------------------------------------------------------

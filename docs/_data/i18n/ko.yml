@@ -4,6 +4,11 @@ site:
   title_suffix: "스크린샷·주석 도구"
 
 nav:
+  open_menu: 탐색 메뉴 열기
+  close_menu: 탐색 메뉴 닫기
+  home_label: SnapTray 홈
+  primary: 기본 탐색
+  skip: 본문 바로가기
   home: 홈
   docs: 문서
   releases: 릴리스
@@ -74,6 +79,7 @@ features:
       body: 영역 캡처, 캔버스, 붙여넣기, 빠른 고정, 핀 표시/숨기기를 모두 단 한 번의 키 입력으로 실행할 수 있습니다.
 
 downloads:
+  all_releases: GitHub에서 모든 다운로드 보기
   eyebrow: 다운로드
   title: 최신 SnapTray 빌드 설치
   subtitle: GitHub 자산에서 최신 안정 릴리스를 직접 받거나, Microsoft Store에서 설치하거나, Linux beta AppImage를 사용해 보세요.
@@ -82,8 +88,6 @@ downloads:
     title: 데스크톱 설치 프로그램
     requirements: macOS 14.0(Sonoma) 이상
     button: .dmg 다운로드
-    empty: GitHub 릴리스에서 다운로드
-    source_link: GitHub에서 소스 빌드
   windows:
     label: Windows
     title: 스토어 + 설치 프로그램
@@ -91,14 +95,12 @@ downloads:
     store_prefix: 다음에서 다운로드
     store_name: Microsoft Store
     button: .exe 다운로드
-    empty: GitHub 릴리스에서 다운로드
     unsigned_note: 직접 다운로드하는 .exe는 현재 서명되지 않아 설치 중 Windows SmartScreen 또는 다른 안전 경고가 표시될 수 있습니다. 공식 SnapTray GitHub Releases 페이지에서 다운로드했다면 이는 예상된 동작이며 파일이 안전하지 않다는 의미가 아닙니다.
   linux:
     label: Linux beta
     title: AppImage
     requirements: Ubuntu 22.04 X11 세션
     button: AppImage 다운로드
-    empty: GitHub 릴리스에서 다운로드
   req_eyebrow: 시스템 요구 사항
   req_title: 플랫폼 사전 요구 사항
   req_cards:
@@ -143,6 +145,7 @@ footer:
     developer: 개발자 문서
     releases: 릴리스
     privacy: 개인정보 처리방침
+    code_signing: 코드 서명 정책
     report_issue: 문제 신고
     license: MIT 라이선스
 

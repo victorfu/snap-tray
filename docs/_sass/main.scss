@@ -435,6 +435,21 @@ svg {
 
 // Progressive-enhancement fallback: without JS the toggle can't open, so
 // render the options inline (the pre-dropdown layout) to keep switching usable.
+.no-js .site-header {
+  position: static;
+
+  .header-inner,
+  .site-nav {
+    flex-wrap: wrap;
+  }
+}
+
+.no-js .analytics-consent {
+  position: static;
+  max-height: none;
+  margin: 1rem auto;
+}
+
 .no-js .language-switcher {
   .lang-current {
     display: none;
@@ -884,11 +899,16 @@ svg {
     font-size: 0.9rem;
     margin-bottom: 0.25rem;
   }
+}
 
-  .status-text {
-    margin-top: 0.88rem;
-    color: #4c6486;
-    font-size: 0.86rem;
+.all-downloads {
+  margin-top: $space-md;
+  text-align: center;
+
+  a {
+    color: #245a99;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
   }
 }
 
@@ -1310,7 +1330,7 @@ svg {
 }
 
 .docs-sidebar-toggle {
-  margin-top: 0.92rem;
+  justify-self: start;
   display: none;
   border: 1px solid rgba(90, 131, 196, 0.34);
   border-radius: 0.8rem;
@@ -1594,7 +1614,11 @@ svg {
   right: 1rem;
   bottom: 1rem;
   left: 1rem;
-  z-index: 80;
+  // Keep the sticky header and its menus above the consent prompt.
+  z-index: 40;
+  max-height: calc(100vh - var(--header-height) - 2rem);
+  max-height: calc(100dvh - var(--header-height) - 2rem);
+  overflow-y: auto;
   max-width: 34rem;
   margin-left: auto;
   padding: $space-md;
@@ -1663,6 +1687,10 @@ svg {
     transform: translateY(-10px) scale(0.98);
     transform-origin: top right;
     width: min(92vw, 340px);
+    max-height: calc(100vh - var(--header-height) - 1.5rem);
+    max-height: calc(100dvh - var(--header-height) - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: $radius-md;
     background: rgba(255, 255, 255, 0.94);
     -webkit-backdrop-filter: blur(14px);
@@ -1759,6 +1787,8 @@ svg {
 
   .no-js .site-nav {
     position: static;
+    max-height: none;
+    overflow: visible;
     transform: none;
     opacity: 1;
     visibility: visible;
@@ -1843,39 +1873,10 @@ svg {
     position: static;
     width: 100%;
     margin-bottom: 0.75rem;
-    z-index: 20;
-    max-height: 0;
-    overflow: hidden;
-    opacity: 0;
-    transform: translateY(-0.3rem);
-    pointer-events: none;
-    transition: max-height 200ms ease, transform 200ms ease, opacity 200ms ease;
-
-    @media (prefers-reduced-motion: reduce) {
-      transform: none;
-      transition: opacity 200ms ease;
-    }
-
-    &.is-open {
-      max-height: 999rem;
-      opacity: 1;
-      transform: translateY(0);
-      pointer-events: auto;
-    }
   }
 
   .docs-toc {
     display: none;
-  }
-
-  .no-js .docs-sidebar {
-    position: static;
-    width: 100%;
-    max-height: none;
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-    margin-bottom: 0.75rem;
   }
 
   .no-js .docs-sidebar-toggle {
@@ -2128,18 +2129,17 @@ svg {
 // Comparison table
 .compare-table-wrap {
   overflow-x: auto;
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-secondary);
-    outline-offset: 2px;
-  }
-
   border-radius: $radius-md;
   background: rgba(255, 255, 255, 0.82);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(96, 132, 193, 0.24);
   box-shadow: 0 8px 22px rgba(28, 56, 102, 0.1);
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-secondary);
+    outline-offset: 2px;
+  }
 }
 
 .compare-table {

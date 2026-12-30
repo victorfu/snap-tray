@@ -43,8 +43,6 @@ private slots:
     void testAddPoint_BuildsPath();
     void testAddPoint_MultiplePoints();
 
-    // Clone tests
-    void testClone_CreatesNewInstance();
     void testClone_PreservesPoints();
     void testClone_PreservesColor();
     void testClone_PreservesWidth();
@@ -379,16 +377,6 @@ void TestMarkerStroke::testAddPoint_MultiplePoints()
 // ============================================================================
 // Clone Tests
 // ============================================================================
-
-void TestMarkerStroke::testClone_CreatesNewInstance()
-{
-    QVector<QPointF> points = createTestPoints(5);
-    MarkerStroke stroke(points, Qt::yellow, 20);
-
-    auto cloned = stroke.clone();
-    QVERIFY(cloned != nullptr);
-    QVERIFY(cloned.get() != &stroke);
-}
 
 void TestMarkerStroke::testClone_PreservesPoints()
 {

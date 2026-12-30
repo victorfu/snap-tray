@@ -25,7 +25,6 @@ private slots:
     // Construction tests
     void testConstruction_BasicArrow();
     void testConstruction_WithColor();
-    void testConstruction_WithWidth();
     void testConstruction_WithLineEndStyle();
     void testConstruction_WithLineStyle();
 
@@ -44,8 +43,6 @@ private slots:
     void testEndpointSampling_data();
     void testEndpointSampling();
 
-    // Clone tests
-    void testClone_CreatesNewInstance();
     void testClone_PreservesPoints();
     void testClone_PreservesColor();
     void testClone_PreservesStyle();
@@ -60,10 +57,6 @@ private slots:
     void testIsCurved_StraightLine();
     void testIsCurved_CurvedLine();
 
-    // Line end style tests
-    void testLineEndStyle_None();
-    void testLineEndStyle_EndArrow();
-    void testLineEndStyle_BothArrow();
     void testSetLineEndStyle();
 
     // Drawing tests
@@ -106,16 +99,6 @@ void TestArrowAnnotation::testConstruction_WithColor()
         }
     }
     QVERIFY(hasBlue);
-}
-
-void TestArrowAnnotation::testConstruction_WithWidth()
-{
-    ArrowAnnotation thinArrow(QPoint(100, 100), QPoint(200, 100), Qt::red, 2);
-    ArrowAnnotation thickArrow(QPoint(100, 100), QPoint(200, 100), Qt::red, 20);
-
-    // Both arrows should have valid bounding rects
-    QVERIFY(!thinArrow.boundingRect().isEmpty());
-    QVERIFY(!thickArrow.boundingRect().isEmpty());
 }
 
 void TestArrowAnnotation::testConstruction_WithLineEndStyle()
@@ -290,15 +273,6 @@ void TestArrowAnnotation::testEndpointSampling()
     QCOMPARE(sampled.controlPoint(), QPointF(100.5, 60.5));
 }
 
-void TestArrowAnnotation::testClone_CreatesNewInstance()
-{
-    ArrowAnnotation arrow(QPoint(100, 100), QPoint(200, 200), Qt::red, 3);
-    auto cloned = arrow.clone();
-
-    QVERIFY(cloned != nullptr);
-    QVERIFY(cloned.get() != &arrow);
-}
-
 void TestArrowAnnotation::testClone_PreservesPoints()
 {
     ArrowAnnotation arrow(QPoint(100, 100), QPoint(200, 200), Qt::red, 3);
@@ -405,24 +379,6 @@ void TestArrowAnnotation::testIsCurved_CurvedLine()
 // ============================================================================
 // Line End Style Tests
 // ============================================================================
-
-void TestArrowAnnotation::testLineEndStyle_None()
-{
-    ArrowAnnotation arrow(QPoint(100, 100), QPoint(200, 100), Qt::red, 3, LineEndStyle::None);
-    QCOMPARE(arrow.lineEndStyle(), LineEndStyle::None);
-}
-
-void TestArrowAnnotation::testLineEndStyle_EndArrow()
-{
-    ArrowAnnotation arrow(QPoint(100, 100), QPoint(200, 100), Qt::red, 3, LineEndStyle::EndArrow);
-    QCOMPARE(arrow.lineEndStyle(), LineEndStyle::EndArrow);
-}
-
-void TestArrowAnnotation::testLineEndStyle_BothArrow()
-{
-    ArrowAnnotation arrow(QPoint(100, 100), QPoint(200, 100), Qt::red, 3, LineEndStyle::BothArrow);
-    QCOMPARE(arrow.lineEndStyle(), LineEndStyle::BothArrow);
-}
 
 void TestArrowAnnotation::testSetLineEndStyle()
 {

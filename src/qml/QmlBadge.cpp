@@ -83,15 +83,6 @@ void QmlBadge::showBadge(const QString& text, int durationMs)
     }
 }
 
-void QmlBadge::hideBadge()
-{
-    if (!m_rootItem || !m_logicallyVisible)
-        return;
-
-    m_rootItem->setProperty("badgeVisible", false);
-    m_logicallyVisible = false;
-}
-
 void QmlBadge::onQmlHidden()
 {
     m_logicallyVisible = false;

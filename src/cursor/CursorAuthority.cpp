@@ -148,14 +148,6 @@ void CursorAuthority::unregisterWidgetSurface(QWidget* widget)
     unregisterSurface(m_widgetSurfaceIds.take(widget));
 }
 
-void CursorAuthority::unregisterWindowSurface(QWindow* window)
-{
-    if (!window) {
-        return;
-    }
-    unregisterSurface(surfaceIdForWindow(window));
-}
-
 void CursorAuthority::unregisterSurface(const QString& surfaceId)
 {
     if (surfaceId.isEmpty()) {
@@ -231,23 +223,6 @@ void CursorAuthority::clearWidgetRequests(QWidget* widget)
     clearSurfaceRequests(surfaceIdForWidget(widget));
 }
 
-void CursorAuthority::submitWindowRequest(QWindow* window, const QString& ownerId,
-                                          CursorRequestSource source,
-                                          const CursorStyleSpec& style, int priority)
-{
-    submitRequest(surfaceIdForWindow(window), ownerId, source, style, priority);
-}
-
-void CursorAuthority::clearWindowRequest(QWindow* window, const QString& ownerId)
-{
-    clearRequest(surfaceIdForWindow(window), ownerId);
-}
-
-void CursorAuthority::clearWindowRequests(QWindow* window)
-{
-    clearSurfaceRequests(surfaceIdForWindow(window));
-}
-
 bool CursorAuthority::hasResolvedRequest(const QString& surfaceId) const
 {
     const SurfaceState* state = stateForSurface(surfaceId);
@@ -257,11 +232,6 @@ bool CursorAuthority::hasResolvedRequest(const QString& surfaceId) const
 bool CursorAuthority::hasResolvedRequestForWidget(QWidget* widget) const
 {
     return hasResolvedRequest(surfaceIdForWidget(widget));
-}
-
-bool CursorAuthority::hasResolvedRequestForWindow(QWindow* window) const
-{
-    return hasResolvedRequest(surfaceIdForWindow(window));
 }
 
 CursorStyleSpec CursorAuthority::resolvedStyle(const QString& surfaceId) const
@@ -321,11 +291,6 @@ CursorRequestSource CursorAuthority::resolvedSourceForWidget(QWidget* widget) co
     return resolvedSource(surfaceIdForWidget(widget));
 }
 
-CursorRequestSource CursorAuthority::resolvedSourceForWindow(QWindow* window) const
-{
-    return resolvedSource(surfaceIdForWindow(window));
-}
-
 CursorSurfaceMode CursorAuthority::surfaceMode(const QString& surfaceId) const
 {
     const SurfaceState* state = stateForSurface(surfaceId);
@@ -335,11 +300,6 @@ CursorSurfaceMode CursorAuthority::surfaceMode(const QString& surfaceId) const
 CursorSurfaceMode CursorAuthority::modeForWidget(QWidget* widget) const
 {
     return surfaceMode(surfaceIdForWidget(widget));
-}
-
-CursorSurfaceMode CursorAuthority::modeForWindow(QWindow* window) const
-{
-    return surfaceMode(surfaceIdForWindow(window));
 }
 
 QString CursorAuthority::surfaceIdForWidget(QWidget* widget) const
@@ -380,11 +340,6 @@ void CursorAuthority::recordLegacyApplied(const QString& surfaceId, const Cursor
 void CursorAuthority::recordLegacyAppliedForWidget(QWidget* widget, const CursorStyleSpec& style)
 {
     recordLegacyApplied(surfaceIdForWidget(widget), style);
-}
-
-void CursorAuthority::recordLegacyAppliedForWindow(QWindow* window, const CursorStyleSpec& style)
-{
-    recordLegacyApplied(surfaceIdForWindow(window), style);
 }
 
 bool CursorAuthority::lastLegacyComparisonMismatched(const QString& surfaceId) const

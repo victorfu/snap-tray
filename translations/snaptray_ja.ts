@@ -527,48 +527,40 @@
     <name>CaptureShortcutHintsOverlay</name>
     <message>
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
         <source>Scroll to change focus size</source>
         <translation>スクロールでフォーカス範囲を変更</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
         <source>Cancel capture</source>
         <translation>キャプチャをキャンセル</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="11" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="35" />
         <source>Confirm selection (after selection)</source>
         <translation>選択を確定（選択後）</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="13" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>キャプチャ履歴を再生</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
         <translation>RGB/HEX を切り替え（拡大鏡表示時）</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="19" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="43" />
         <source>Copy color value (before selection)</source>
         <translation>色の値をコピー（選択前）</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="21" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="45" />
         <source>Move selection by 1 pixel (after selection)</source>
         <translation>選択範囲を 1 ピクセル移動（選択後）</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="23" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="47" />
         <source>Resize selection by 1 pixel (after selection)</source>
         <translation>選択範囲のサイズを 1 ピクセル変更（選択後）</translation>
@@ -3059,16 +3051,6 @@ Size: %2</source>
         <translation>画像にバーコードが見つかりません</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>ライト</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>ダーク</translation>
-    </message>
-    <message>
         <location filename="../include/hotkey/HotkeyTypes.h" />
         <source>Capture</source>
         <translation>キャプチャ</translation>
@@ -3106,11 +3088,6 @@ Size: %2</source>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>バーコードが見つかりません</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>ファイルから画像を読み込めませんでした</translation>
     </message>
 </context>
 <context>

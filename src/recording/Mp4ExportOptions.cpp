@@ -1,4 +1,5 @@
 #include "recording/Mp4ExportOptions.h"
+#include "recording/NamedEnum.h"
 
 #include "encoding/IntermediateQuality.h"
 #include "encoding/VideoBitrate.h"
@@ -15,12 +16,6 @@ constexpr double kBitsPerByte = 8.0;
 constexpr double kMsPerSecond = 1000.0;
 constexpr int kShortSide1080 = 1080;
 constexpr int kShortSide720 = 720;
-
-template <typename Enum>
-struct Named {
-    Enum value;
-    const char* name;
-};
 
 constexpr Named<Mp4ExportOptions::Resolution> kResolutions[] = {
     {Mp4ExportOptions::Resolution::Original, "original"},
@@ -40,24 +35,6 @@ constexpr Named<Mp4ExportOptions::Codec> kCodecs[] = {
     {Mp4ExportOptions::Codec::H264, kVideoCodecH264},
     {Mp4ExportOptions::Codec::Hevc, kVideoCodecHevc},
 };
-
-template <typename Enum, size_t N>
-const char* nameOf(const Named<Enum> (&table)[N], Enum value)
-{
-    for (const auto& entry : table) {
-        if (entry.value == value) return entry.name;
-    }
-    return table[0].name;
-}
-
-template <typename Enum, size_t N>
-Enum valueOf(const Named<Enum> (&table)[N], const QString& name, Enum fallback)
-{
-    for (const auto& entry : table) {
-        if (name == QLatin1String(entry.name)) return entry.value;
-    }
-    return fallback;
-}
 
 int evenFloor(double value)
 {

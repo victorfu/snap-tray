@@ -68,10 +68,6 @@ private:
     std::function<bool()> m_initializeOverride; // deterministic blocked-driver lifecycle test
     void cleanupInThread();
 
-    // Legacy COM stubs (kept for compatibility but do nothing)
-    bool initializeCOM();
-    void uninitializeCOM();
-
     // Device management (called from capture thread)
     IMMDevice* getDevice(const QString &deviceId, bool forLoopback) const;
     IMMDevice* getDefaultDevice(bool forLoopback) const;

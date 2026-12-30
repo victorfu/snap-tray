@@ -59,12 +59,6 @@ public:
                                       const QString& filePath,
                                       Error* error = nullptr);
 
-    static bool savePixmapAtomically(const QPixmap& pixmap,
-                                     const QString& filePath,
-                                     const QByteArray& explicitFormat = QByteArray(),
-                                     Error* error = nullptr,
-                                     QScreen* sourceScreen = nullptr);
-
 private:
     friend class tst_ImageSaveUtils;
     friend struct ImageSaveUtilsTestAccess;

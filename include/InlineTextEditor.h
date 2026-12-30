@@ -73,11 +73,6 @@ public:
     void enterConfirmMode();
 
     /**
-     * @brief Get the position where text was placed.
-     */
-    QPoint textPosition() const { return m_textPosition; }
-
-    /**
      * @brief Set the text color.
      */
     void setColor(const QColor& color);

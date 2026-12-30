@@ -58,11 +58,6 @@ public:
      */
     QRDecodeResult decodeSync(const QPixmap &pixmap);
 
-    /**
-     * @brief Decode barcode from file
-     */
-    void decodeFromFile(const QString &filePath, const QRDecodeCallback &callback);
-
     // ========== Encoding ==========
 
     /**

@@ -42,8 +42,6 @@ private slots:
     void testBoundingRect_NormalizedRect();
     void testBoundingRect_NegativeRect();
 
-    // Clone tests
-    void testClone_CreatesNewInstance();
     void testClone_PreservesRect();
     void testClone_PreservesType();
     void testClone_PreservesColor();
@@ -255,15 +253,6 @@ void TestShapeAnnotation::testBoundingRect_NegativeRect()
 // ============================================================================
 // Clone Tests
 // ============================================================================
-
-void TestShapeAnnotation::testClone_CreatesNewInstance()
-{
-    ShapeAnnotation shape(QRect(10, 10, 100, 50), ShapeType::Rectangle, Qt::red, 3);
-
-    auto cloned = shape.clone();
-    QVERIFY(cloned != nullptr);
-    QVERIFY(cloned.get() != &shape);
-}
 
 void TestShapeAnnotation::testClone_PreservesRect()
 {

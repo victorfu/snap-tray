@@ -23,9 +23,6 @@ private slots:
     void init();
     void cleanup();
 
-    // Singleton tests
-    void testSingletonInstance();
-
     // Default opacity tests
     void testLoadDefaultOpacity_DefaultValue();
     void testSaveLoadDefaultOpacity_Roundtrip();
@@ -88,18 +85,6 @@ void tst_PinWindowSettingsManager::clearAllTestSettings()
     settings.remove("pinWindow/showHoverControls");
     settings.remove("history/maxEntries");
     settings.sync();
-}
-
-// ============================================================================
-// Singleton Tests
-// ============================================================================
-
-void tst_PinWindowSettingsManager::testSingletonInstance()
-{
-    PinWindowSettingsManager& instance1 = PinWindowSettingsManager::instance();
-    PinWindowSettingsManager& instance2 = PinWindowSettingsManager::instance();
-
-    QCOMPARE(&instance1, &instance2);
 }
 
 // ============================================================================

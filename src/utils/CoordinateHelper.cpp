@@ -8,11 +8,6 @@
 #pragma comment(lib, "Shcore.lib")
 #endif
 
-qreal CoordinateHelper::getDevicePixelRatio(QScreen* screen)
-{
-    return screen ? screen->devicePixelRatio() : 1.0;
-}
-
 // Logical to Physical conversions
 
 QPoint CoordinateHelper::toPhysical(const QPointF& logical, qreal dpr)
@@ -129,24 +124,6 @@ QSize CoordinateHelper::toLogical(const QSize& physical, qreal dpr)
 }
 
 // Calculate physical size with even dimensions (required by H.264/H.265 encoders)
-
-QSize CoordinateHelper::toEvenPhysicalSize(const QSize& logical, qreal dpr)
-{
-    QSize physical = toPhysical(logical, dpr);
-
-    // Encoders require even dimensions
-    int width = physical.width();
-    int height = physical.height();
-
-    if (width % 2 != 0) {
-        width += 1;
-    }
-    if (height % 2 != 0) {
-        height += 1;
-    }
-
-    return QSize(width, height);
-}
 
 #ifdef Q_OS_WIN
 QRect CoordinateHelper::physicalToQtLogical(const QRect& physicalBounds, HWND hwnd)

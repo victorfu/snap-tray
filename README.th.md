@@ -12,7 +12,8 @@
 <p align="center">
   <strong><a href="https://snaptray.cc/#download">ดาวน์โหลด</a></strong> ·
   <a href="docs/th/docs/getting-started.md">เริ่มต้นใช้งาน</a> ·
-  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a>
+  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a> ·
+  <a href="https://snaptray.cc/th/code-signing/">นโยบายการลงนามโค้ด</a>
 </p>
 
 <p align="center">

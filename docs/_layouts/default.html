@@ -5,7 +5,7 @@
 </head>
 <body data-lang="{{ page.lang | default: site.default_lang }}" data-route-key="{{ page.route_key | default: '' }}" data-layout="{{ page.layout }}">
   {% assign lang = page.lang | default: site.default_lang %}
-  <a class="skip-link" href="#main-content">{% if lang == 'zh-tw' %}跳到主要內容{% else %}Skip to content{% endif %}</a>
+  <a class="skip-link" href="#main-content">{{ site.data.i18n[lang].nav.skip }}</a>
 
   <div class="site-background" aria-hidden="true">
     <span class="bg-orb orb-a"></span>

@@ -19,9 +19,9 @@ route_key: releases
 <section class="releases-page">
   <div class="container">
     <div id="releases-list" class="releases-list">
-      <div class="loading">릴리스 정보를 불러오는 중...</div>
+      {% include all_downloads.html %}
     </div>
   </div>
 </section>
 
-<script src="{{ '/assets/js/releases.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/releases.js' | relative_url }}" defer></script>

@@ -9,7 +9,7 @@ class TestCaptureShortcutHintsOverlay : public QObject
 private slots:
     void testRuntimeTranslationLookup();
     void testTranslationSourcesPresentInAllCatalogs();
-    void testOverlayAndQmlHintSourcesStayInSync();
+    void testOverlayHintSourcesMatchExpectedList();
     void testRowCount();
     void testRowCountWithoutMagnifierHints();
     void testLayoutMetrics();

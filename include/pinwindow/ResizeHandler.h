@@ -22,7 +22,6 @@ public:
     ~ResizeHandler() override = default;
 
     // Configuration
-    void setResizeMargin(int margin) { m_resizeMargin = margin; }
     void setShadowMargin(int margin) { m_shadowMargin = margin; }
     void setMinimumSize(int minSize) { m_minimumSize = minSize; }
 
@@ -35,7 +34,6 @@ public:
     void finishResize();
 
     bool isResizing() const { return m_isResizing; }
-    Edge currentEdge() const { return m_currentEdge; }
 
 signals:
     void resizeStarted();

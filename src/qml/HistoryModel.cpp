@@ -112,11 +112,6 @@ int HistoryModel::activeFilter() const
     return static_cast<int>(m_activeFilter);
 }
 
-HistoryModel::Filter HistoryModel::activeFilterEnum() const
-{
-    return m_activeFilter;
-}
-
 void HistoryModel::setActiveFilter(int filterValue)
 {
     setActiveFilter(static_cast<Filter>(filterValue));
@@ -140,11 +135,6 @@ void HistoryModel::setActiveFilter(Filter filter)
 int HistoryModel::sortOrder() const
 {
     return static_cast<int>(m_sortOrder);
-}
-
-HistoryModel::SortOrder HistoryModel::sortOrderEnum() const
-{
-    return m_sortOrder;
 }
 
 void HistoryModel::setSortOrder(int sortOrderValue)

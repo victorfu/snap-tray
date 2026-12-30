@@ -4,6 +4,11 @@ site:
   title_suffix: "スクリーンショット・注釈ツール"
 
 nav:
+  open_menu: ナビゲーションを開く
+  close_menu: ナビゲーションを閉じる
+  home_label: SnapTray ホーム
+  primary: メインナビゲーション
+  skip: 本文へ移動
   home: ホーム
   docs: ドキュメント
   releases: リリース
@@ -74,6 +79,7 @@ features:
       body: 範囲キャプチャ、キャンバス、貼り付け、クイックピン、ピンの表示/非表示はすべてワンキーで操作できます。
 
 downloads:
+  all_releases: GitHub ですべてのダウンロードを見る
   eyebrow: ダウンロード
   title: 最新の SnapTray をインストール
   subtitle: GitHub のアセットから最新の安定版を直接取得するか、Microsoft Store からインストールするか、Linux beta の AppImage をお試しください。
@@ -82,8 +88,6 @@ downloads:
     title: デスクトップインストーラー
     requirements: macOS 14.0（Sonoma）以降
     button: .dmg をダウンロード
-    empty: GitHub リリースからダウンロード
-    source_link: GitHub でソースからビルド
   windows:
     label: Windows
     title: ストア＋インストーラー
@@ -91,14 +95,12 @@ downloads:
     store_prefix: 入手先
     store_name: Microsoft Store
     button: .exe をダウンロード
-    empty: GitHub リリースからダウンロード
     unsigned_note: 直接ダウンロードの .exe は現在署名されていないため、インストール時に Windows の SmartScreen などの安全警告が表示される場合があります。公式の SnapTray GitHub Releases ページからダウンロードした場合、これは想定内の動作であり、ファイルが安全でないことを意味しません。
   linux:
     label: Linux beta
     title: AppImage
     requirements: Ubuntu 22.04 X11 セッション
     button: AppImage をダウンロード
-    empty: GitHub リリースからダウンロード
   req_eyebrow: システム要件
   req_title: プラットフォーム前提条件
   req_cards:
@@ -143,6 +145,7 @@ footer:
     developer: 開発者向けドキュメント
     releases: リリース
     privacy: プライバシーポリシー
+    code_signing: コード署名ポリシー
     report_issue: 問題を報告
     license: MIT ライセンス
 

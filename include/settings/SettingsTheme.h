@@ -33,15 +33,6 @@ inline QString hoverBackground() { return isDark() ? QStringLiteral("#3A3A5E") :
 inline QString dialogBackground() { return isDark() ? QStringLiteral("#2E2E50") : QStringLiteral("#FFFFFF"); }
 
 // ============================================================================
-// Info/warning panels
-// ============================================================================
-
-inline QString infoPanelBg() { return isDark() ? QStringLiteral("#1E3A5F") : QStringLiteral("#E3F2FD"); }
-inline QString infoPanelText() { return isDark() ? QStringLiteral("#64B5F6") : QStringLiteral("#1565C0"); }
-inline QString warningPanelBg() { return isDark() ? QStringLiteral("#5D4037") : QStringLiteral("#FFF3CD"); }
-inline QString warningPanelText() { return isDark() ? QStringLiteral("#FFCC80") : QStringLiteral("#856404"); }
-
-// ============================================================================
 // Text colors
 // ============================================================================
 
@@ -50,29 +41,9 @@ inline QString secondaryText() { return isDark() ? QStringLiteral("#9E9E9E") : Q
 inline QString mutedText() { return isDark() ? QStringLiteral("#707070") : QStringLiteral("#9E9E9E"); }
 
 // ============================================================================
-// Links
-// ============================================================================
-
-inline QString linkColor() { return isDark() ? QStringLiteral("#64B5F6") : QStringLiteral("#0066CC"); }
-
-// ============================================================================
-// Status colors (vivid colors work well in both themes)
-// ============================================================================
-
-inline QString successColor() {
-    auto type = isDark() ? ToolbarStyleType::Dark : ToolbarStyleType::Light;
-    return DesignTokens::forStyle(type).successAccent.name();
-}
-inline QString errorColor() {
-    auto type = isDark() ? ToolbarStyleType::Dark : ToolbarStyleType::Light;
-    return DesignTokens::forStyle(type).errorAccent.name();
-}
-
-// ============================================================================
 // Selection
 // ============================================================================
 
-inline QString selectionBg() { return isDark() ? QStringLiteral("#1E3A5F") : QStringLiteral("#E3F2FD"); }
 inline QString selectionText() { return isDark() ? QStringLiteral("#64B5F6") : QStringLiteral("#1976D2"); }
 
 // ============================================================================
@@ -95,23 +66,6 @@ inline QString disabledButtonText() { return isDark() ? QStringLiteral("#606060"
 
 inline QString inputFocusBorder() { return QStringLiteral("#6C5CE7"); }
 inline QString inputFocusBg() { return isDark() ? QStringLiteral("#2A2654") : QStringLiteral("#EFEDF9"); }
-
-// ============================================================================
-// Widget helpers
-// ============================================================================
-
-inline void applyHeaderFont(QWidget* label) {
-    QFont f = label->font();
-    f.setBold(true);
-    f.setPixelSize(12);
-    label->setFont(f);
-}
-
-inline void applySecondaryColor(QWidget* widget) {
-    QPalette p = widget->palette();
-    p.setColor(QPalette::WindowText, QColor(secondaryText()));
-    widget->setPalette(p);
-}
 
 }  // namespace SettingsTheme
 }  // namespace SnapTray

@@ -29,12 +29,6 @@ QString captureShortcutHintsOverlaySourcePath()
         .filePath(QStringLiteral("src/region/CaptureShortcutHintsOverlay.cpp"));
 }
 
-QString shortcutHintsViewModelSourcePath()
-{
-    return QDir(QString::fromUtf8(SNAPTRAY_SOURCE_DIR))
-        .filePath(QStringLiteral("src/qml/ShortcutHintsViewModel.cpp"));
-}
-
 QString readTextFile(const QString& path)
 {
     QFile file(path);
@@ -143,16 +137,13 @@ void TestCaptureShortcutHintsOverlay::testTranslationSourcesPresentInAllCatalogs
     }
 }
 
-void TestCaptureShortcutHintsOverlay::testOverlayAndQmlHintSourcesStayInSync()
+void TestCaptureShortcutHintsOverlay::testOverlayHintSourcesMatchExpectedList()
 {
     const QStringList expectedSources = expectedHintSourceTexts();
     const QStringList overlaySources =
         extractNoopStrings(captureShortcutHintsOverlaySourcePath());
-    const QStringList qmlSources =
-        extractNoopStrings(shortcutHintsViewModelSourcePath());
 
     QCOMPARE(overlaySources, expectedSources);
-    QCOMPARE(qmlSources, expectedSources);
 }
 
 void TestCaptureShortcutHintsOverlay::testRowCount()

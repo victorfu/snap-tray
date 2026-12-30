@@ -696,11 +696,3 @@ void WindowDetector::enumerateWindows()
         m_currentScreen ? m_currentScreen->geometry().topLeft() : QPoint(),
         m_detectionFlags);
 }
-
-void WindowDetector::enumerateWindowsInternal(std::vector<DetectedElement>& cache,
-                                              qreal dpr,
-                                              DetectionFlags flags)
-{
-    const QPoint origin = m_currentScreen ? m_currentScreen->geometry().topLeft() : QPoint();
-    cache = enumerateWindowsSnapshot(dpr, origin, flags);
-}

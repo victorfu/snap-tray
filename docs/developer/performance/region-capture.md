@@ -34,6 +34,9 @@ contribute to `Capture.showAndPaint`.
 | Capture.hostPaintStarted | First revealed selector paint entry |
 | Capture.backgroundPainted | First background draw issued on the host or detached surface |
 | Capture.showAndPaint | Latest of revealed, show returned and background drawn, a software proxy only |
+| Capture.selectionPressAccepted | First new left press that starts selection or arms a pending window click |
+| Capture.pressBeforeShowAndPaint | Accepted press timestamp if it precedes the combined draw milestone |
+| Capture.pressAfterShowAndPaint | Accepted press timestamp if it meets or follows the combined draw milestone |
 | CaptureManager.refreshWindowDetectorForCapture | Synchronous top-level enumeration on Windows, macOS and Linux |
 | CaptureManager.captureScreenSnapshot | Snapshot acquisition |
 | RegionSelector.initializeToFirstPaint | Selector initialization to entry into the first revealed host paint event |
@@ -68,6 +71,57 @@ not guarantee presentation.
    the copied source pixel and compare partial and full hover redraws.
 5. Cancel and immediately recapture. Check a window without accessible
    controls and verify that cached outlines remain usable.
+
+## Measuring readiness on Windows
+
+For [#532](https://github.com/victorfu/snap-tray/issues/532), use a static
+test pattern and a fixed start point in Manual mode. Keep input and display
+observations on the same external clock. Measure from the shortcut key-down.
+
+1. Record the first frame showing the correct frozen background. Move the
+   pointer along a known path and record the first matching hover update
+   separately. Neither observation establishes that a drag works.
+2. Send one press at a known delay, drag between two marked points and
+   release. Verify both selection endpoints. Use a new capture for each
+   delay. Record missed presses and wrong selections even if a later retry
+   succeeds. A successful delay bounds readiness from above.
+3. Report the later of background visibility and the successful press for
+   that attempt. Report the delay schedule and miss counts alongside the
+   distribution. Separate cold starts and group warm samples by delay,
+   screen, DPI and build. For the toolbar, time from mouse release to a
+   verified tool action, with hover and first frame as separate observations.
+
+The two press groups use elapsed time since CaptureManager accepted the
+request. They include the wait for input. A press without all three draw
+milestones contributes only to the accepted-press row. A pending click
+can still be cancelled. Never compare these rows directly to the external
+hotkey-to-interaction target.
+
+The in-tree Windows path records Qt draw calls in `RegionSelector` or
+`StaticCaptureBackgroundWindow`, then the return from showing the selector
+in `CaptureManager`. The parser combines those timestamps. It has no DWM
+presentation or panel sensor timestamp. Keep external DWM submission data
+separate from these clocks. To include scanout and pixel response, observe
+the marked region on the physical display with a synchronized camera or
+sensor. Offscreen tests establish ordering and behavior only.
+
+### Alternating screens
+
+With the same performance flag, look for `RegionHotkey.received` at entry
+to the app action handler. A missing entry leaves shortcut delivery
+unconfirmed. A new capture should produce a new capture ID. An active
+capture instead routes to `RegionHotkey.busy` (no visible selector, e.g.
+pending export or countdown), `noScreen`, `sameScreen` or `switchRequested`.
+The latter records a request only. Check the resulting screen separately.
+Script editing and capture guards can also block entry before an ID exists.
+
+The Windows tests `App_RegionHotkeyAcrossScreens` and
+`PinWindow_HoverBarAcrossScreens` use two virtual screens at 125% and
+150%. The first dispatches app actions using synthetic snapshots. The
+second checks logical bottom inset and centering after moving between
+screens. The bar uses the QML content size on each placement. Recheck
+native shortcut delivery, real drag events, clipboard output and window
+geometry on hardware before closing [#534](https://github.com/victorfu/snap-tray/issues/534).
 
 ## Windows capture toolbar timing
 

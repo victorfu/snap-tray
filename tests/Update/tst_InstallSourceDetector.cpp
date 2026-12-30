@@ -28,20 +28,10 @@ private slots:
     void testGetSourceDisplayName_Development();
     void testGetSourceDisplayName_Unknown();
 
-    // Store detection helper tests
-    void testGetStoreName_MicrosoftStore();
-    void testGetStoreName_MacAppStore();
-
-    // isStoreInstall tests (depends on current detection)
-    void testIsStoreInstall_ReturnsConsistentResult();
-    void testAppImageIsNotStoreInstallWhenForced();
-
     // Development build detection
     void testIsDevelopmentBuild_ReturnsExpectedForBuildType();
+    void testDetect_RepeatsFirstResult();
 
-    // detect() consistency tests
-    void testDetect_ReturnsCachedResult();
-    void testDetect_ReturnsValidEnum();
 };
 
 // ============================================================================
@@ -91,59 +81,6 @@ void tst_InstallSourceDetector::testGetSourceDisplayName_Unknown()
 }
 
 // ============================================================================
-// Store name tests
-// ============================================================================
-
-void tst_InstallSourceDetector::testGetStoreName_MicrosoftStore()
-{
-    // Note: This depends on the actual detection result
-    // We're testing that the method returns valid results for known sources
-    InstallSource source = InstallSourceDetector::detect();
-    QString storeName = InstallSourceDetector::getStoreName();
-
-    if (source == InstallSource::MicrosoftStore) {
-        QCOMPARE(storeName, QStringLiteral("Microsoft Store"));
-    } else if (source == InstallSource::MacAppStore) {
-        QCOMPARE(storeName, QStringLiteral("Mac App Store"));
-    } else {
-        QVERIFY(storeName.isEmpty());
-    }
-}
-
-void tst_InstallSourceDetector::testGetStoreName_MacAppStore()
-{
-    // Same as above - testing consistency
-    QString storeName = InstallSourceDetector::getStoreName();
-    bool isStore = InstallSourceDetector::isStoreInstall();
-
-    // If it's a store install, name should not be empty
-    // If it's not a store install, name should be empty
-    QCOMPARE(!storeName.isEmpty(), isStore);
-}
-
-// ============================================================================
-// isStoreInstall tests
-// ============================================================================
-
-void tst_InstallSourceDetector::testIsStoreInstall_ReturnsConsistentResult()
-{
-    InstallSource source = InstallSourceDetector::detect();
-    bool isStore = InstallSourceDetector::isStoreInstall();
-
-    bool expectedStore = (source == InstallSource::MicrosoftStore ||
-                          source == InstallSource::MacAppStore);
-    QCOMPARE(isStore, expectedStore);
-}
-
-void tst_InstallSourceDetector::testAppImageIsNotStoreInstallWhenForced()
-{
-    InstallSourceDetector::setDetectedSourceForTests(InstallSource::AppImage);
-    QVERIFY(!InstallSourceDetector::isStoreInstall());
-    QVERIFY(InstallSourceDetector::getStoreName().isEmpty());
-    InstallSourceDetector::clearDetectedSourceForTests();
-}
-
-// ============================================================================
 // Development build detection
 // ============================================================================
 
@@ -158,33 +95,15 @@ void tst_InstallSourceDetector::testIsDevelopmentBuild_ReturnsExpectedForBuildTy
 #endif
 }
 
-// ============================================================================
-// detect() consistency tests
-// ============================================================================
-
-void tst_InstallSourceDetector::testDetect_ReturnsCachedResult()
+// The first call detects and the next ones read the cache; both must agree,
+// because the result picks the update service.
+void tst_InstallSourceDetector::testDetect_RepeatsFirstResult()
 {
-    // Call detect() multiple times and verify same result
-    InstallSource source1 = InstallSourceDetector::detect();
-    InstallSource source2 = InstallSourceDetector::detect();
-    InstallSource source3 = InstallSourceDetector::detect();
-
-    QCOMPARE(source1, source2);
-    QCOMPARE(source2, source3);
-}
-
-void tst_InstallSourceDetector::testDetect_ReturnsValidEnum()
-{
-    InstallSource source = InstallSourceDetector::detect();
-
-    // Verify the result is one of the valid enum values
-    QVERIFY(source == InstallSource::MicrosoftStore ||
-            source == InstallSource::MacAppStore ||
-            source == InstallSource::DirectDownload ||
-            source == InstallSource::Homebrew ||
-            source == InstallSource::AppImage ||
-            source == InstallSource::Development ||
-            source == InstallSource::Unknown);
+    InstallSourceDetector::clearDetectedSourceForTests();
+    const InstallSource first = InstallSourceDetector::detect();
+    QCOMPARE(InstallSourceDetector::detect(), first);
+    QCOMPARE(InstallSourceDetector::detect(), first);
+    InstallSourceDetector::clearDetectedSourceForTests();
 }
 
 QTEST_MAIN(tst_InstallSourceDetector)

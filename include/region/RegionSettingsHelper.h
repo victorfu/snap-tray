@@ -12,9 +12,6 @@ class QMenu;
 
 enum class LineEndStyle;
 enum class LineStyle;
-enum class ShapeType;
-enum class ShapeFillMode;
-struct TextFormattingState;
 
 /**
  * @brief Handles settings persistence and dropdown menus for RegionSelector.
@@ -40,13 +37,6 @@ public:
     // Line style
     static LineStyle loadLineStyle();
     static void saveLineStyle(LineStyle style);
-
-    // Text formatting
-    static TextFormattingState loadTextFormatting();
-
-    // Shape settings
-    static ShapeType loadShapeType();
-    static ShapeFillMode loadShapeFillMode();
 
     // ========== Dropdown Menus ==========
 

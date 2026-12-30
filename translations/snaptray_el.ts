@@ -527,48 +527,40 @@
     <name>CaptureShortcutHintsOverlay</name>
     <message>
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
         <source>Scroll to change focus size</source>
         <translation>Κύλιση για αλλαγή περιοχής εστίασης</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
         <source>Cancel capture</source>
         <translation>Ακύρωση λήψης</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="11" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="35" />
         <source>Confirm selection (after selection)</source>
         <translation>Επιβεβαίωση επιλογής (μετά την ολοκλήρωση της επιλογής)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="13" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Επανάληψη ιστορικού λήψεων</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
         <translation>Εναλλαγή RGB/HEX (όταν εμφανίζεται ο μεγεθυντικός φακός)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="19" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="43" />
         <source>Copy color value (before selection)</source>
         <translation>Αντιγραφή τιμής χρώματος (πριν από την επιλογή)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="21" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="45" />
         <source>Move selection by 1 pixel (after selection)</source>
         <translation>Μετακίνηση επιλογής κατά 1 εικονοστοιχείο (μετά την ολοκλήρωση της επιλογής)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="23" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="47" />
         <source>Resize selection by 1 pixel (after selection)</source>
         <translation>Αλλαγή μεγέθους επιλογής κατά 1 εικονοστοιχείο (μετά την ολοκλήρωση της επιλογής)</translation>
@@ -3032,16 +3024,6 @@ Size: %2</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>Φωτεινό</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>Σκούρο</translation>
-    </message>
-    <message>
         <location filename="../src/pinwindow/PinMergeHelper.cpp" line="158" />
         <source>Cannot merge more than %1 pins at once</source>
         <translation>Δεν είναι δυνατή η συγχώνευση περισσότερων από %1 καρφιτσωμένων ταυτόχρονα</translation>
@@ -3107,11 +3089,6 @@ Size: %2</source>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>Δεν βρέθηκε γραμμωτός κώδικας</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>Αποτυχία φόρτωσης εικόνας από αρχείο</translation>
     </message>
 </context>
 <context>

@@ -61,12 +61,10 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     int activeFilter() const;
-    Filter activeFilterEnum() const;
     void setActiveFilter(int filterValue);
     void setActiveFilter(Filter filter);
 
     int sortOrder() const;
-    SortOrder sortOrderEnum() const;
     void setSortOrder(int sortOrderValue);
     void setSortOrder(SortOrder sortOrder);
 

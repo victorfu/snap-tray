@@ -57,10 +57,6 @@ private slots:
     void graphicsCaptureFallbackReasons_data();
     void graphicsCaptureFallbackReasons();
 #endif
-    void testConfigWithRegion();
-    void testConfigWithAudio();
-    void testConfigWithGif();
-    void testConfigWithNativeEncoder();
     void testIntermediateQualityMapsToEncoderConfig_data();
     void testIntermediateQualityMapsToEncoderConfig();
     void testNormalizedRegionFrameSizeAlignment();
@@ -79,10 +75,7 @@ private slots:
     void testResultDefaultValues();
     void testResultCleanupNullPointers();
     void pendingSessionProtectsManifestUntilAdoptedOrDiscarded();
-    void testResultCleanupWithResources();
 
-    // Signal tests
-    void testProgressSignalEmitted();
     void testFinishedSignalEmitted();
 
 private:
@@ -142,38 +135,6 @@ void TestRecordingInitTask::testDefaultConfig()
     QVERIFY(!config.screenInfo.isValid());
 }
 
-void TestRecordingInitTask::testConfigWithRegion()
-{
-    RecordingInitTask::Config config;
-    config.region = QRect(100, 100, 640, 480);
-    config.frameSize = QSize(640, 480);
-
-    RecordingInitTask task(config);
-    // Config should be stored correctly
-    // We can verify by checking the result after an attempt
-
-    QVERIFY(!task.isCancelled());
-}
-
-void TestRecordingInitTask::testConfigWithAudio()
-{
-    RecordingInitTask::Config config = createTestConfig();
-    config.audioEnabled = true;
-
-    RecordingInitTask task(config);
-    QVERIFY(!task.isCancelled());
-}
-
-void TestRecordingInitTask::testConfigWithGif()
-{
-    RecordingInitTask::Config config = createTestConfig();
-    config.outputFormat = EncoderFactory::Format::GIF;
-    config.outputPath = m_tempDir->filePath("test.gif");
-
-    RecordingInitTask task(config);
-    QVERIFY(!task.isCancelled());
-}
-
 void TestRecordingInitTask::testIntermediateQualityMapsToEncoderConfig_data()
 {
     QTest::addColumn<bool>("intermediate");
@@ -209,15 +170,6 @@ void TestRecordingInitTask::testIntermediateQualityMapsToEncoderConfig()
     QCOMPARE(int(captured.rateControl), expectedRateControl);
     QCOMPARE(captured.quality, expectedQuality);
     QCOMPARE(captured.keyFrameIntervalSeconds, expectedKeyFrameSeconds);
-}
-
-void TestRecordingInitTask::testConfigWithNativeEncoder()
-{
-    RecordingInitTask::Config config = createTestConfig();
-    config.outputFormat = EncoderFactory::Format::MP4;
-
-    RecordingInitTask task(config);
-    QVERIFY(!task.isCancelled());
 }
 
 void TestRecordingInitTask::testNormalizedRegionFrameSizeAlignment()
@@ -428,34 +380,9 @@ void TestRecordingInitTask::testResultCleanupNullPointers()
     QVERIFY(result.gifEncoder == nullptr);
 }
 
-void TestRecordingInitTask::testResultCleanupWithResources()
-{
-    // This test would require mock objects
-    // For now, we just verify cleanup doesn't crash with nulls
-    RecordingInitTask::Result result;
-    result.cleanup();
-    QVERIFY(result.captureEngine == nullptr);
-}
-
 // ============================================================================
 // Signal Tests
 // ============================================================================
-
-void TestRecordingInitTask::testProgressSignalEmitted()
-{
-    RecordingInitTask::Config config = createTestConfig();
-    RecordingInitTask task(config);
-
-    QSignalSpy progressSpy(&task, &RecordingInitTask::progress);
-
-    // Cancel immediately to get quick termination
-    task.cancel();
-    task.run();
-
-    // Progress should be emitted at least once before cancellation check
-    // or the cancelled error state
-    QVERIFY(progressSpy.count() >= 0);
-}
 
 void TestRecordingInitTask::testFinishedSignalEmitted()
 {

@@ -34,9 +34,6 @@ public:
     // Load from QSettings
     void load();
 
-    // Default values
-    static QStringList defaultLanguages() { return {DEFAULT_LANGUAGE}; }
-
     /**
      * @brief Get the current OCR behavior setting.
      * @return The configured behavior after OCR recognition

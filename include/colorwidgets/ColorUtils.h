@@ -44,12 +44,6 @@ public:
     // Uses ITU-R BT.709 formula: 0.2126*R + 0.7152*G + 0.0722*B
     static qreal colorLumaF(const QColor& color);
 
-    // Chroma (0.0 - 1.0)
-    static qreal colorChromaF(const QColor& color);
-
-    // Lightness (0.0 - 1.0)
-    static qreal colorLightnessF(const QColor& color);
-
 private:
     // Lab intermediate conversion
     static void rgbToXyz(const QColor& color, qreal& x, qreal& y, qreal& z);

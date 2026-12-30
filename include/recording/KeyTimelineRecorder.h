@@ -33,7 +33,6 @@ public:
     void stop();
 
     bool isRunning() const { return m_running && !m_paused; }
-    int recordedCount() const { return m_writer.count(); }
     bool detectsSecureInput() const { return m_probe && m_probe->detectsSecureInput(); }
     QString probeName() const { return m_probe ? m_probe->name() : QString(); }
 

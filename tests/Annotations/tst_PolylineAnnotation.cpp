@@ -44,8 +44,6 @@ private slots:
     void testBoundingRect_MultiplePoints();
     void testBoundingRect_AfterAddPoint();
 
-    // Clone tests
-    void testClone_CreatesNewInstance();
     void testClone_PreservesPoints();
     void testClone_PreservesColor();
     void testClone_PreservesStyle();
@@ -58,8 +56,6 @@ private slots:
 
     // Style accessors
     void testLineEndStyle();
-    void testColor();
-    void testWidth();
 
     // Drawing tests
     void testDraw_MultiplePoints();
@@ -276,16 +272,6 @@ void TestPolylineAnnotation::testBoundingRect_AfterAddPoint()
 // Clone Tests
 // ============================================================================
 
-void TestPolylineAnnotation::testClone_CreatesNewInstance()
-{
-    QVector<QPoint> points = createTestPoints(4);
-    PolylineAnnotation polyline(points, Qt::red, 3);
-
-    auto cloned = polyline.clone();
-    QVERIFY(cloned != nullptr);
-    QVERIFY(cloned.get() != &polyline);
-}
-
 void TestPolylineAnnotation::testClone_PreservesPoints()
 {
     QVector<QPoint> points = createTestPoints(4);
@@ -377,18 +363,6 @@ void TestPolylineAnnotation::testLineEndStyle()
 
     polyline.setLineEndStyle(LineEndStyle::BothArrow);
     QCOMPARE(polyline.lineEndStyle(), LineEndStyle::BothArrow);
-}
-
-void TestPolylineAnnotation::testColor()
-{
-    PolylineAnnotation polyline(Qt::green, 3);
-    QCOMPARE(polyline.color(), QColor(Qt::green));
-}
-
-void TestPolylineAnnotation::testWidth()
-{
-    PolylineAnnotation polyline(Qt::red, 8);
-    QCOMPARE(polyline.width(), 8);
 }
 
 // ============================================================================

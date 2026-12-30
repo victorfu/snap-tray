@@ -30,11 +30,9 @@ public:
 
     // Filename prefix
     QString loadFilenamePrefix() const;
-    void saveFilenamePrefix(const QString& prefix);
 
     // Date format (for filename)
     QString loadDateFormat() const;
-    void saveDateFormat(const QString& format);
 
     // Filename template
     QString loadFilenameTemplate() const;

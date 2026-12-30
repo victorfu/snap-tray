@@ -33,7 +33,6 @@ public:
     {
         return m_socket && !m_interfaces.isEmpty() && m_multicastJoined && !m_lastBroadcastFailed;
     }
-    quint16 boundPort() const;
     QList<quint16> announcePorts() const { return m_announcePorts; }
 
     void broadcast(const QByteArray& datagram);

@@ -116,17 +116,6 @@ WASAPIAudioCaptureEngine::~WASAPIAudioCaptureEngine()
     releaseCaptureThreadIfFinished();
 }
 
-bool WASAPIAudioCaptureEngine::initializeCOM()
-{
-    // This is now a no-op - COM is initialized in the capture thread
-    return true;
-}
-
-void WASAPIAudioCaptureEngine::uninitializeCOM()
-{
-    // This is now a no-op - COM is uninitialized in the capture thread
-}
-
 bool WASAPIAudioCaptureEngine::isAvailable() const
 {
     // Always return true - we'll check availability when starting

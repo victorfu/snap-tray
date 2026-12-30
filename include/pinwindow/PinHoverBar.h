@@ -41,7 +41,6 @@ public:
     void pointerLeft();
     // While suppressed the bar and panel are hidden and nothing shows them.
     void setSuppressed(bool suppressed);
-    bool isSuppressed() const { return m_suppressed; }
     // A hidden pin never shows the bar. Unlike suppression this does not hide
     // it: a native window recreation hides and re-shows the pin at once, and
     // the pin closes the bar itself when a hide lasts.

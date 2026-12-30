@@ -7,9 +7,8 @@ class tst_WindowDetectorMacFilters : public QObject
     Q_OBJECT
 
 private slots:
-    void testTopLevelRejectsAlphaZero();
-    void testTopLevelRejectsOnscreenFalse();
-    void testTopLevelKeepsVisibleWindow();
+    void testTopLevelRejectsNearTransparentWindow();
+    void testTopLevelRejectsOffscreenWindow();
     void testAXRejectsHiddenElement();
     void testAXRejectsVisibleFalseElement();
     void testPriorityContainerRoleClassification();
@@ -29,19 +28,23 @@ private slots:
     void testLeafCandidatePrefersDeeperDepth();
 };
 
-void tst_WindowDetectorMacFilters::testTopLevelRejectsAlphaZero()
+void tst_WindowDetectorMacFilters::testTopLevelRejectsNearTransparentWindow()
 {
-    QVERIFY(!WindowDetectorMacFilters::passesTopLevelVisibility(0.0, true));
+    using namespace WindowDetectorMacFilters;
+    QVERIFY(shouldRejectTopLevelByAlpha(0.0));
+    QVERIFY(!shouldRejectTopLevelByAlpha(kMinVisibleWindowAlpha));
+    QVERIFY(!shouldRejectTopLevelByAlpha(1.0));
+    // A window that reports no alpha is kept.
+    QVERIFY(!shouldRejectTopLevelByAlpha(std::nullopt));
 }
 
-void tst_WindowDetectorMacFilters::testTopLevelRejectsOnscreenFalse()
+void tst_WindowDetectorMacFilters::testTopLevelRejectsOffscreenWindow()
 {
-    QVERIFY(!WindowDetectorMacFilters::passesTopLevelVisibility(1.0, false));
-}
-
-void tst_WindowDetectorMacFilters::testTopLevelKeepsVisibleWindow()
-{
-    QVERIFY(WindowDetectorMacFilters::passesTopLevelVisibility(1.0, true));
+    using namespace WindowDetectorMacFilters;
+    QVERIFY(shouldRejectTopLevelByOnscreen(false));
+    QVERIFY(!shouldRejectTopLevelByOnscreen(true));
+    // A window that does not report the flag is kept.
+    QVERIFY(!shouldRejectTopLevelByOnscreen(std::nullopt));
 }
 
 void tst_WindowDetectorMacFilters::testAXRejectsHiddenElement()

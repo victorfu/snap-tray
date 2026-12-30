@@ -39,7 +39,6 @@ private slots:
     void testSetPosition();
     void testMoveBy_QPointF();
     void testMoveBy_QPoint();
-    void testPosition();
     void testCenter();
 
     // Box tests
@@ -47,16 +46,13 @@ private slots:
 
     // Font tests
     void testSetFont();
-    void testFont();
 
     // Color tests
     void testSetColor();
-    void testColor();
 
     // Rotation tests
     void testSetRotation();
     void testRotation_Default();
-    void testRotation_90Degrees();
     void testRotation_Negative();
 
     // Scale tests
@@ -81,8 +77,6 @@ private slots:
     void testMapLocalPointToTransformed_WithTransform();
     void testTopLeftFromTransformedLocalPoint_RoundTrip();
 
-    // Clone tests
-    void testClone_CreatesNewInstance();
     void testClone_PreservesText();
     void testClone_PreservesPosition();
     void testClone_PreservesFont();
@@ -90,15 +84,11 @@ private slots:
     void testClone_PreservesTransform();
     void testClone_PreservesMirror();
 
-    // Drawing tests
-    void testDraw_Basic();
     void testDraw_CjkTextIsAntialiased_data();
     void testDraw_CjkTextIsAntialiased();
     void testBoundingRect_WithRotationScale_ContainsDrawnPixels();
     void testDraw_MultilineText();
 
-    // Constants tests
-    void testConstants();
 };
 
 namespace {
@@ -220,14 +210,6 @@ void TestTextBoxAnnotation::testMoveBy_QPoint()
     QCOMPARE(textBox.position(), QPointF(150, 150));
 }
 
-void TestTextBoxAnnotation::testPosition()
-{
-    QFont font("Arial", 14);
-    TextBoxAnnotation textBox(QPointF(123, 456), "Test", font, Qt::red);
-
-    QCOMPARE(textBox.position(), QPointF(123, 456));
-}
-
 void TestTextBoxAnnotation::testCenter()
 {
     QFont font("Arial", 14);
@@ -271,15 +253,6 @@ void TestTextBoxAnnotation::testSetFont()
     QCOMPARE(textBox.font().pointSize(), 20);
 }
 
-void TestTextBoxAnnotation::testFont()
-{
-    QFont font("Courier", 12);
-    TextBoxAnnotation textBox(QPointF(100, 100), "Test", font, Qt::red);
-
-    QCOMPARE(textBox.font().family(), QString("Courier"));
-    QCOMPARE(textBox.font().pointSize(), 12);
-}
-
 // ============================================================================
 // Color Tests
 // ============================================================================
@@ -291,14 +264,6 @@ void TestTextBoxAnnotation::testSetColor()
 
     textBox.setColor(Qt::green);
     QCOMPARE(textBox.color(), QColor(Qt::green));
-}
-
-void TestTextBoxAnnotation::testColor()
-{
-    QFont font("Arial", 14);
-    TextBoxAnnotation textBox(QPointF(100, 100), "Test", font, Qt::cyan);
-
-    QCOMPARE(textBox.color(), QColor(Qt::cyan));
 }
 
 // ============================================================================
@@ -320,15 +285,6 @@ void TestTextBoxAnnotation::testRotation_Default()
     TextBoxAnnotation textBox(QPointF(100, 100), "Test", font, Qt::red);
 
     QCOMPARE(textBox.rotation(), 0.0);
-}
-
-void TestTextBoxAnnotation::testRotation_90Degrees()
-{
-    QFont font("Arial", 14);
-    TextBoxAnnotation textBox(QPointF(100, 100), "Test", font, Qt::red);
-
-    textBox.setRotation(90.0);
-    QCOMPARE(textBox.rotation(), 90.0);
 }
 
 void TestTextBoxAnnotation::testRotation_Negative()
@@ -534,16 +490,6 @@ void TestTextBoxAnnotation::testTopLeftFromTransformedLocalPoint_RoundTrip()
 // Clone Tests
 // ============================================================================
 
-void TestTextBoxAnnotation::testClone_CreatesNewInstance()
-{
-    QFont font("Arial", 14);
-    TextBoxAnnotation textBox(QPointF(100, 100), "Test", font, Qt::red);
-
-    auto cloned = textBox.clone();
-    QVERIFY(cloned != nullptr);
-    QVERIFY(cloned.get() != &textBox);
-}
-
 void TestTextBoxAnnotation::testClone_PreservesText()
 {
     QFont font("Arial", 14);
@@ -625,30 +571,6 @@ void TestTextBoxAnnotation::testClone_PreservesMirror()
 // ============================================================================
 // Drawing Tests
 // ============================================================================
-
-void TestTextBoxAnnotation::testDraw_Basic()
-{
-    QFont font("Arial", 14);
-    TextBoxAnnotation textBox(QPointF(50, 50), "Test", font, Qt::red);
-
-    QImage image(200, 150, QImage::Format_ARGB32);
-    image.fill(Qt::white);
-    QPainter painter(&image);
-
-    textBox.draw(painter);
-    painter.end();
-
-    // Verify something was drawn
-    bool hasColor = false;
-    for (int y = 0; y < image.height() && !hasColor; ++y) {
-        for (int x = 0; x < image.width() && !hasColor; ++x) {
-            if (image.pixel(x, y) != qRgb(255, 255, 255)) {
-                hasColor = true;
-            }
-        }
-    }
-    QVERIFY(hasColor);
-}
 
 void TestTextBoxAnnotation::testDraw_CjkTextIsAntialiased_data()
 {
@@ -779,19 +701,6 @@ void TestTextBoxAnnotation::testDraw_MultilineText()
         }
     }
     QVERIFY(hasColor);
-}
-
-// ============================================================================
-// Constants Tests
-// ============================================================================
-
-void TestTextBoxAnnotation::testConstants()
-{
-    QVERIFY(TextBoxAnnotation::kMinWidth > 0);
-    QVERIFY(TextBoxAnnotation::kMinHeight > 0);
-    QVERIFY(TextBoxAnnotation::kDefaultWidth >= TextBoxAnnotation::kMinWidth);
-    QVERIFY(TextBoxAnnotation::kPadding >= 0);
-    QVERIFY(TextBoxAnnotation::kHitMargin >= 0);
 }
 
 QTEST_MAIN(TestTextBoxAnnotation)

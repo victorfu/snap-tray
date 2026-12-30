@@ -1681,13 +1681,3 @@ void AnnotationLayer::drawWithDirtyRegion(QPainter &painter, const QSize &canvas
     }
     painter.restore();
 }
-
-void AnnotationLayer::commitDirtyRegion(const QSize &canvasSize, qreal devicePixelRatio)
-{
-    Q_UNUSED(canvasSize);
-    Q_UNUSED(devicePixelRatio);
-
-    if (!m_hasDirtyRect) return;
-    invalidateCache();
-    clearDirtyRect();
-}

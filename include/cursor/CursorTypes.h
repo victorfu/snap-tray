@@ -92,53 +92,6 @@ struct CursorStyleSpec {
         return spec;
     }
 
-    bool isLegacy() const
-    {
-        return styleId == CursorStyleId::LegacyCursor;
-    }
-
-    bool isBrush() const
-    {
-        return styleId == CursorStyleId::MosaicBrush ||
-               styleId == CursorStyleId::EraserBrush;
-    }
-
-    QString debugString() const
-    {
-        switch (styleId) {
-        case CursorStyleId::LegacyCursor:
-            return QStringLiteral("Legacy(%1)").arg(static_cast<int>(legacyCursor.shape()));
-        case CursorStyleId::Arrow:
-            return QStringLiteral("Arrow");
-        case CursorStyleId::PointingHand:
-            return QStringLiteral("PointingHand");
-        case CursorStyleId::Crosshair:
-            return QStringLiteral("Crosshair");
-        case CursorStyleId::OpenHand:
-            return QStringLiteral("OpenHand");
-        case CursorStyleId::ClosedHand:
-            return QStringLiteral("ClosedHand");
-        case CursorStyleId::TextBeam:
-            return QStringLiteral("TextBeam");
-        case CursorStyleId::Move:
-            return QStringLiteral("Move");
-        case CursorStyleId::ResizeHorizontal:
-            return QStringLiteral("ResizeHorizontal");
-        case CursorStyleId::ResizeVertical:
-            return QStringLiteral("ResizeVertical");
-        case CursorStyleId::ResizeDiagonalForward:
-            return QStringLiteral("ResizeDiagonalForward");
-        case CursorStyleId::ResizeDiagonalBackward:
-            return QStringLiteral("ResizeDiagonalBackward");
-        case CursorStyleId::MosaicBrush:
-            return QStringLiteral("MosaicBrush(%1)").arg(primaryValue);
-        case CursorStyleId::EraserBrush:
-            return QStringLiteral("EraserBrush(%1)").arg(primaryValue);
-        }
-
-        return QStringLiteral("Unknown");
-    }
-
     bool operator==(const CursorStyleSpec& other) const
     {
         return styleId == other.styleId &&
@@ -194,52 +147,10 @@ inline int cursorPriorityForRequestSource(CursorRequestSource source)
     return 0;
 }
 
-inline QString cursorRequestSourceName(CursorRequestSource source)
-{
-    switch (source) {
-    case CursorRequestSource::SurfaceDefault:
-        return QStringLiteral("SurfaceDefault");
-    case CursorRequestSource::Tool:
-        return QStringLiteral("Tool");
-    case CursorRequestSource::Hover:
-        return QStringLiteral("Hover");
-    case CursorRequestSource::Selection:
-        return QStringLiteral("Selection");
-    case CursorRequestSource::Drag:
-        return QStringLiteral("Drag");
-    case CursorRequestSource::Overlay:
-        return QStringLiteral("Overlay");
-    case CursorRequestSource::Popup:
-        return QStringLiteral("Popup");
-    case CursorRequestSource::TextEditor:
-        return QStringLiteral("TextEditor");
-    case CursorRequestSource::LayoutMode:
-        return QStringLiteral("LayoutMode");
-    case CursorRequestSource::Override:
-        return QStringLiteral("Override");
-    }
-
-    return QStringLiteral("Unknown");
-}
-
 enum class CursorSurfaceMode {
     Legacy = 0,
     Shadow,
     Authority,
 };
-
-inline QString cursorSurfaceModeName(CursorSurfaceMode mode)
-{
-    switch (mode) {
-    case CursorSurfaceMode::Legacy:
-        return QStringLiteral("Legacy");
-    case CursorSurfaceMode::Shadow:
-        return QStringLiteral("Shadow");
-    case CursorSurfaceMode::Authority:
-        return QStringLiteral("Authority");
-    }
-
-    return QStringLiteral("Unknown");
-}
 
 #endif // CURSORTYPES_H

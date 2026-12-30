@@ -12,7 +12,8 @@
 <p align="center">
   <strong><a href="https://snaptray.cc/#download">Download</a></strong> ·
   <a href="docs/docs/getting-started.md">Get started</a> ·
-  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a>
+  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a> ·
+  <a href="https://snaptray.cc/code-signing/">Code signing policy</a>
 </p>
 
 <p align="center">

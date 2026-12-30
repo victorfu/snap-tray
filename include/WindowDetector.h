@@ -159,7 +159,6 @@ private:
 #endif
 
     void enumerateWindows();
-    void enumerateWindowsInternal(std::vector<DetectedElement>& cache, qreal dpr, DetectionFlags flags);
     static void mergePreservedTopLevelElements(
         std::vector<DetectedElement>& newCache,
         const std::vector<DetectedElement>& previousCache,

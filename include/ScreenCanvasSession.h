@@ -83,7 +83,6 @@ public:
     void open(QScreen* activationScreen);
     void close();
     bool isOpen() const { return m_isOpen; }
-    int surfaceCount() const;
 
     static QRect virtualDesktopGeometry(const QList<QScreen*>& screens);
     static QPoint globalToDesktop(const QPoint& globalPos, const QRect& desktopGeometry);

@@ -116,7 +116,6 @@ private:
 
     // Layout constants
     static constexpr int WHEEL_THICKNESS = 25;  // Color wheel ring width
-    static constexpr int SELECTOR_MARGIN = 5;   // Gap between selector and wheel
 };
 
 }  // namespace colorwidgets

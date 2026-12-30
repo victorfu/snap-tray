@@ -1,27 +1,4 @@
-function resolveLang() {
-  const source = (document.body?.dataset.lang || document.documentElement.lang || 'en').toLowerCase();
-  if (source.startsWith('zh')) {
-    return 'zh-tw';
-  }
-  return 'en';
-}
-
-function navLabels() {
-  const lang = resolveLang();
-  if (lang === 'zh-tw') {
-    return {
-      open: '開啟導覽選單',
-      close: '關閉導覽選單'
-    };
-  }
-  return {
-    open: 'Open navigation',
-    close: 'Close navigation'
-  };
-}
-
 function toggleNavState(open) {
-  const labels = navLabels();
   const header = document.querySelector('[data-header]');
   const nav = document.querySelector('[data-nav]');
   const toggle = document.querySelector('[data-nav-toggle]');
@@ -35,9 +12,8 @@ function toggleNavState(open) {
   header.classList.toggle('nav-open', nextOpen);
   nav.classList.toggle('is-open', nextOpen);
   toggle.setAttribute('aria-expanded', String(nextOpen));
-  toggle.setAttribute('aria-label', nextOpen ? labels.close : labels.open);
   if (toggleLabel) {
-    toggleLabel.textContent = nextOpen ? labels.close : labels.open;
+    toggleLabel.textContent = nextOpen ? toggle.dataset.close : toggle.dataset.open;
   }
 }
 
@@ -50,6 +26,9 @@ function initNav() {
   }
 
   toggleNavState(false);
+  header.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !header.contains(event.relatedTarget)) toggleNavState(false);
+  });
 
   toggle.addEventListener('click', () => toggleNavState());
 
@@ -73,6 +52,7 @@ function initNav() {
     if (event.key !== 'Escape' || !header.classList.contains('nav-open')) {
       return;
     }
+    if (nav.querySelector('[data-lang-toggle][aria-expanded="true"]')) return;
     toggleNavState(false);
     toggle.focus();
   });
@@ -171,16 +151,28 @@ function initDemo() {
     activeStep = current;
   }
 
-  function play() {
+  // Visibility pauses are temporary. Only explicit play re-enables a user-paused demo.
+  let wantsPlayback = !reducedMotion.matches && !navigator.connection?.saveData;
+  let inView = !('IntersectionObserver' in window);
+
+  function syncPlayback() {
+    if (!wantsPlayback || !inView || document.hidden) {
+      video.pause();
+      return;
+    }
     // Autoplay may be blocked even for silent video. Leave the play button usable.
     video.play().catch(updateToggle);
   }
 
-  toggle.addEventListener('click', () => video.paused ? play() : video.pause());
+  toggle.addEventListener('click', () => {
+    wantsPlayback = video.paused;
+    syncPlayback();
+  });
   steps.forEach((step) => {
     step.addEventListener('click', () => {
       video.currentTime = Number(step.dataset.start);
-      play();
+      wantsPlayback = true;
+      syncPlayback();
     });
   });
   video.addEventListener('play', updateToggle);
@@ -192,9 +184,19 @@ function initDemo() {
   controls.hidden = false;
 
   reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) video.pause();
+    if (reducedMotion.matches) {
+      wantsPlayback = false;
+      syncPlayback();
+    }
   });
-  if (!reducedMotion.matches && !navigator.connection?.saveData) play();
+  document.addEventListener('visibilitychange', syncPlayback);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPlayback();
+    }).observe(video);
+  }
+  syncPlayback();
 }
 
 function initYear() {
@@ -225,44 +227,23 @@ function initDocsSidebar() {
     return;
   }
 
-  const setSidebarOpen = (open) => {
-    sidebar.classList.toggle('is-open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-  };
+  const mobile = window.matchMedia('(max-width: 900px)');
+  function setSidebarOpen(open) {
+    sidebar.hidden = mobile.matches && !open;
+    toggle.setAttribute('aria-expanded', String(!sidebar.hidden));
+  }
 
   setSidebarOpen(false);
-
-  toggle.addEventListener('click', () => {
-    const next = !sidebar.classList.contains('is-open');
-    setSidebarOpen(next);
-  });
-
-  sidebar.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => setSidebarOpen(false));
-  });
-
+  mobile.addEventListener('change', () => setSidebarOpen(false));
+  toggle.addEventListener('click', () => setSidebarOpen(sidebar.hidden));
   document.addEventListener('click', (event) => {
-    if (!sidebar.classList.contains('is-open') || window.innerWidth > 900) {
-      return;
-    }
-
-    if (event.target instanceof Node && (sidebar.contains(event.target) || toggle.contains(event.target))) {
-      return;
-    }
-
-    setSidebarOpen(false);
+    if (!mobile.matches || sidebar.hidden || toggle.contains(event.target)) return;
+    if (!sidebar.contains(event.target) || event.target.closest('a')) setSidebarOpen(false);
   });
-
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      setSidebarOpen(false);
-    }
-  });
-
-  window.addEventListener('resize', () => {
-    if (window.innerWidth > 900) {
-      setSidebarOpen(false);
-    }
+    if (event.key !== 'Escape' || !mobile.matches || sidebar.hidden) return;
+    setSidebarOpen(false);
+    toggle.focus();
   });
 }
 
@@ -363,6 +344,9 @@ function initLanguageSwitcher() {
   };
 
   setOpen(false);
+  switcher.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !switcher.contains(event.relatedTarget)) setOpen(false);
+  });
 
   toggle.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -393,10 +377,11 @@ function initLanguageSwitcher() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initNav();
+  initLanguageSwitcher();
+  initDocsSidebar();
+  document.documentElement.classList.remove('no-js');
   initReveal();
   initYear();
-  initDocsSidebar();
   initDocsToc();
-  initLanguageSwitcher();
   initDemo();
 });

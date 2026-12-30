@@ -31,6 +31,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_UNICON "${PROJECT_ROOT}\resources\icons\snaptray.ico"
 
 ; Pages
+!define MUI_WELCOMEPAGE_TEXT "$(FirewallNotice)"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${PROJECT_ROOT}\packaging\windows\license.txt"
 !insertmacro MUI_PAGE_DIRECTORY
@@ -44,6 +45,8 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 ; Languages
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "TradChinese"
+
+!include /CHARSET=UTF8 "${PROJECT_ROOT}\packaging\windows\firewall-notice.nsh"
 
 ; Earlier releases created the shortcuts in the installing user's own folders
 ; instead of the all-users ones. Best effort: a leftover that cannot be removed

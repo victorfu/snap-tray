@@ -106,11 +106,6 @@ bool VideoPlaybackItem::isPlaying() const
     return m_player && m_player->state() == IVideoPlayer::State::Playing;
 }
 
-int VideoPlaybackItem::playerState() const
-{
-    return m_player ? static_cast<int>(m_player->state()) : 0;
-}
-
 qint64 VideoPlaybackItem::position() const
 {
     if (!isPlaying() && m_pausedSeekPosition >= 0)

@@ -17,6 +17,9 @@
 #include <mach/mach.h>
 #include <malloc/malloc.h>
 #include <QJsonDocument>
+#elif defined(Q_OS_WIN)
+#include <qt_windows.h>
+#include <psapi.h>
 #endif
 #include "settings/FileSettingsManager.h"
 #include "qml/QmlOverlayManager.h"
@@ -41,6 +44,9 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "cli/CLIResult.h"
 #include "cli/commands/GuiCommand.h"
 #include "RegionSelector.h"
+#ifdef Q_OS_WIN
+#include "../RegionSelector/RegionSelectorTestAccess.h"
+#endif
 #include "history/HistoryRecorder.h"
 #include "hotkey/HotkeyManager.h"
 #include "qml/QmlDialog.h"
@@ -354,6 +360,8 @@ private slots:
     void scrollCaptureLive();
 #ifdef Q_OS_MACOS
     void scrollCaptureDesktopReference();
+#endif
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
     void scrollCaptureRepeatedMemory();
 #endif
 #endif
@@ -375,6 +383,9 @@ private slots:
     void scriptedGui_escapeRepliesCancelled();
     void scriptedGui_pinOptionPinsTheCapture();
     void scriptedGui_rejectedWhileCaptureActive();
+#ifdef Q_OS_WIN
+    void regionHotkeyAcrossVirtualScreens();
+#endif
     void scriptedGui_recordsLastRegion();
     void screenPickerClosed_deletesWrapperAndViewModel();
     void trayDisableClickThroughItem();
@@ -4237,7 +4248,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureClipboard()
     QCOMPARE(QGuiApplication::clipboard()->image().convertToFormat(QImage::Format_ARGB32), doc);
 }
 
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
 // Measurement, not a regression test: run several captures to a limit in
 // one process and report the footprint before, during and after each.
 void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
@@ -4250,9 +4261,23 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
     constexpr qint64 kMiB = 1024 * 1024;
     // One leaked result at the pixel limit is 256 MiB.
     constexpr qint64 kRetainedTolerance = 64 * kMiB;
-    // The allocator keeps freed large blocks mapped, so the footprint stays
-    // high after a release. Allocated bytes show what the process still holds.
-    struct Memory { qint64 allocated; qint64 footprint; qint64 peak; };
+    // Compare like counters within one process. Windows private commit
+    // includes allocator caches and is not the macOS live heap counter.
+    struct Memory { qint64 retained; qint64 resident; qint64 peak; };
+#ifdef Q_OS_WIN
+    constexpr auto retainedLabel = "private_commit_MiB";
+    constexpr auto residentLabel = "working_set_MiB";
+    const auto footprint = [] {
+        PROCESS_MEMORY_COUNTERS_EX usage{};
+        if (!K32GetProcessMemoryInfo(GetCurrentProcess(),
+                reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&usage), sizeof(usage)))
+            return Memory{-1, -1, -1};
+        return Memory{qint64(usage.PrivateUsage), qint64(usage.WorkingSetSize),
+                      qint64(usage.PeakWorkingSetSize)};
+    };
+#else
+    constexpr auto retainedLabel = "allocated_MiB";
+    constexpr auto residentLabel = "footprint_MiB";
     const auto footprint = [] {
         task_vm_info_data_t info{};
         mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
@@ -4263,6 +4288,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
                                                qint64(info.ledger_phys_footprint_peak)}
                                       : Memory{-1, -1, -1};
     };
+#endif
     auto* screen = QGuiApplication::primaryScreen();
     QVERIFY(screen);
     enum class Stop { Steps, Pixels, Payload };
@@ -4278,6 +4304,23 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
             for (int y = 0; y < height; ++y) line(offset + y, reinterpret_cast<QRgb*>(frame.scanLine(y)));
             return frame;
         };
+        // Derive the payload boundary from the input, outside the timed captures.
+        // The previous ARGB frame and per-pixel constraint map are always resident.
+        // Each before frame is the preceding after, so only the seed needs a patch.
+        constexpr qint64 kPayloadLimit = kDefaultMaxScrollContentPixels * qint64(sizeof(QRgb));
+        QVector<qint64> payloadBytes;
+        if (stop == Stop::Payload) {
+            qint64 bytes = qint64(width) * height * (sizeof(QRgb) + sizeof(int));
+            for (int i = 0; i <= stepLimit; ++i) {
+                const auto frame = viewAt(i * step);
+                const auto packed = qCompress(frame.constBits(), int(frame.sizeInBytes()), 1);
+                QVERIFY(!packed.isEmpty());
+                bytes += packed.size();
+                payloadBytes.append(bytes);
+                if (bytes > kPayloadLimit) break;
+            }
+            QVERIFY(payloadBytes.last() > kPayloadLimit);
+        }
         qint64 firstReleased = 0;
         for (int capture = 1; capture <= repeats; ++capture) {
             WindowScrollCapture controller(nullptr);
@@ -4316,10 +4359,17 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
                 }
                 if (controller.pixels() != height + offset) break;
                 ++joins;
+                if (stop == Stop::Payload) {
+                    QVERIFY(joins < payloadBytes.size());
+                    QVERIFY(payloadBytes.at(joins) <= kPayloadLimit);
+                    QVERIFY(controller.m_stream);
+                    QCOMPARE(controller.m_stream->retainedBytes(), payloadBytes.at(joins));
+                }
             }
             QTRY_VERIFY2_WITH_TIMEOUT(controller.status() == QStringLiteral("preview"),
                                       qPrintable(controller.message()), 120000);
             const auto captured = footprint();
+            QVERIFY(captured.retained >= 0);
             QVERIFY2(controller.notice().endsWith(WindowScrollCapture::tr("Capture limit reached.")),
                      qPrintable(controller.notice()));
             QVERIFY(!controller.complete());
@@ -4330,6 +4380,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
             QVERIFY(qint64(width) * image.height() <= kDefaultMaxScrollContentPixels);
             QCOMPARE(joins == stepLimit, stop == Stop::Steps);
             QCOMPARE(unusedRows < step, stop == Stop::Pixels);
+            if (stop == Stop::Payload) {
+                QCOMPARE(offset, (joins + 1) * step);
+                QCOMPARE(joins + 1, payloadBytes.size() - 1);
+                qInfo() << "SCROLL_TEST_PAYLOAD_BYTES" << payloadBytes.at(joins)
+                        << "next" << payloadBytes.at(joins + 1) << "limit" << kPayloadLimit;
+            }
             QVector<QRgb> expected(width);
             for (int y = 0; y < image.height(); ++y) {
                 line(y, expected.data());
@@ -4345,23 +4401,35 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
             QVERIFY(controller.image().isNull());
             QTest::qWait(200);
             const auto released = footprint();
-            if (capture == 1) firstReleased = released.allocated;
+            QVERIFY(released.retained >= 0);
+            if (capture == 1) firstReleased = released.retained;
             qInfo().noquote() << "SCROLL_TEST_MEMORY" << label << "capture" << capture << "size"
                               << QStringLiteral("%1x%2").arg(width).arg(rows) << "joins" << joins << "ms" << elapsed
-                              << "allocated_MiB" << captured.allocated / kMiB << "released_to_MiB"
-                              << released.allocated / kMiB << "footprint_MiB" << captured.footprint / kMiB
-                              << "after_release_MiB" << released.footprint / kMiB << "process_peak_MiB"
+                              << retainedLabel << captured.retained / kMiB << "released_to_MiB"
+                              << released.retained / kMiB << residentLabel << captured.resident / kMiB
+                              << "after_release_MiB" << released.resident / kMiB << "process_peak_MiB"
                               << released.peak / kMiB;
             // Later captures must not keep what the first one released.
-            QVERIFY2(released.allocated - firstReleased < kRetainedTolerance,
+            QVERIFY2(released.retained - firstReleased < kRetainedTolerance,
                      qPrintable(QStringLiteral("retained %1 MiB more than after the first capture")
-                                    .arg((released.allocated - firstReleased) / kMiB)));
+                                    .arg((released.retained - firstReleased) / kMiB)));
         }
     };
     constexpr int kFlatBlock = 64;
     // A small frame runs out of steps first.
     measure("steps", 400, 480, 16, 1, SnapTray::WindowScrollBackend::kDefaultMaxSteps, Stop::Steps);
     if (QTest::currentTestFailed()) return;
+#ifdef Q_OS_WIN
+    // Reach the pixel limit exactly in 64 joins, before the Windows step cap.
+    constexpr int kWidth = 2048;
+    constexpr int kHeight = 1024;
+    constexpr int kStep = 496;
+    constexpr int kSteps = SnapTray::WindowScrollBackend::kDefaultMaxSteps;
+    static_assert(kWidth * (kHeight + 64 * kStep) == kDefaultMaxScrollContentPixels);
+    measure("pixels", kWidth, kHeight, kStep, kFlatBlock, kSteps, Stop::Pixels);
+    if (QTest::currentTestFailed()) return;
+    measure("payload", kWidth, kHeight, 128, 1, kSteps, Stop::Payload);
+#else
     // A Retina frame of the 926 x 631 pt viewport used for the public pages,
     // with the step budget of the macOS browser backend. Flat content
     // reaches the 64 Mi-pixel output limit.
@@ -4370,8 +4438,11 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
     if (QTest::currentTestFailed()) return;
     // Content that barely compresses fills the retained-frame budget first.
     measure("payload", 1852, 1262, 256, 1, kBrowserSteps, Stop::Payload);
+#endif
 }
+#endif
 
+#ifdef Q_OS_MACOS
 // Capture an independently positioned, disposable browser without running
 // the controller, its input, AX geometry or the stitcher.
 void tst_MainApplicationTrayMenu::scrollCaptureDesktopReference()
@@ -4532,12 +4603,19 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY(attached.right() < region.center().x());
     }
     QVERIFY(!controls->frameGeometry().intersects(attached));
+    const QPoint afterAttach = QCursor::pos();
+    qInfo() << "SCROLL_TEST_POINTER" << park << hit << afterAttach;
     if (park == "title") {
-        QVERIFY(!attached.contains(QCursor::pos()));
-        QVERIFY(!controls->frameGeometry().contains(QCursor::pos()));
+        QVERIFY(!attached.contains(afterAttach));
+        QVERIFY(!controls->frameGeometry().contains(afterAttach));
     } else if (park == "automatic") {
-        QVERIFY(QCursor::pos().y() < attached.top());
-        QCOMPARE(platform->targetAt(QRect(QCursor::pos(), QSize(1, 1))).pid, pid);
+#ifdef Q_OS_MACOS
+        QCOMPARE(afterAttach.y(), hit.y());
+        QVERIFY(afterAttach.x() < attached.left() || afterAttach.x() > attached.right());
+#else
+        QVERIFY(afterAttach.y() < attached.top());
+#endif
+        QCOMPARE(platform->targetAt(QRect(afterAttach, QSize(1, 1))).pid, pid);
     } else if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_PARK"))
         QCursor::setPos(controls->frameGeometry().center());
     QVERIFY(controls->flags().testFlag(Qt::NoDropShadowWindowHint));
@@ -5374,6 +5452,72 @@ void tst_MainApplicationTrayMenu::scriptedGui_pinOptionPinsTheCapture()
     application.m_pinWindowManager->closeAllWindows();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
+
+#ifdef Q_OS_WIN
+void tst_MainApplicationTrayMenu::regionHotkeyAcrossVirtualScreens()
+{
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() != 2)
+        QSKIP("Requires two virtual screens");
+    QCOMPARE(screens.first()->devicePixelRatio(), 1.25);
+    QCOMPARE(screens.last()->devicePixelRatio(), 1.5);
+    MainApplication app;
+    auto* manager = new CaptureManager(nullptr, &app);
+    app.m_captureManager = manager;
+    manager->m_windowDetector = nullptr;
+    manager->m_snapshotOverride = solidScreenSnapshot;
+    QSignalSpy starts(manager, &CaptureManager::captureStarted);
+    QSignalSpy cancels(manager, &CaptureManager::captureCancelled);
+    // #534 was observed after 8–11 rounds. Exercise both screens beyond
+    // that point without waiting for deferred deletion before reopening.
+    constexpr int kRounds = 24;
+    for (int i = 0; i < kRounds; ++i) {
+        auto* target = screens.at(i % screens.size());
+        QCursor::setPos(target->geometry().center());
+        QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), target);
+        app.onHotkeyAction(SnapTray::HotkeyAction::RegionCapture);
+        QPointer<RegionSelector> selector = manager->m_regionSelector;
+        QVERIFY(selector && selector->isVisible());
+        QCOMPARE(selector->geometry(), target->geometry());
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QVERIFY(selector && manager->isActive());
+        app.onHotkeyAction(SnapTray::HotkeyAction::RegionCapture);
+        QCOMPARE(manager->m_regionSelector.data(), selector.data());
+        QCOMPARE(starts.count(), i + 1);
+        // After one ordinary drag on each screen, switch the open selector
+        // in both directions. Do not let the cursor timer do the switch.
+        auto* dragScreen = target;
+        if (i >= screens.size() && i < 2 * screens.size()) {
+            dragScreen = screens.at((i + 1) % screens.size());
+            QCursor::setPos(dragScreen->geometry().center());
+            QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), dragScreen);
+            QCOMPARE(selector->geometry(), target->geometry());
+            app.onHotkeyAction(SnapTray::HotkeyAction::RegionCapture);
+            QCOMPARE(manager->m_regionSelector.data(), selector.data());
+            QCOMPARE(starts.count(), i + 1);
+            QCOMPARE(selector->geometry(), dragScreen->geometry());
+            QCOMPARE(RegionSelectorTestAccess::devicePixelRatio(*selector), dragScreen->devicePixelRatio());
+        }
+        if (i < 2 * screens.size()) {
+            // Let the offscreen platform deliver the initial paint on each
+            // display. Keep the remaining rounds on the rapid reopen path.
+            QVERIFY(QTest::qWaitForWindowExposed(selector.data()));
+            // An exposed window alone does not prove it can take input.
+            const QPoint anchor(80, 80);
+            const QPoint end(320, 240);
+            QTest::mousePress(selector.data(), Qt::LeftButton, Qt::NoModifier, anchor);
+            QTest::mouseMove(selector.data(), end);
+            QTest::mouseRelease(selector.data(), Qt::LeftButton, Qt::NoModifier, end);
+            QVERIFY(manager->hasCompleteSelection());
+            QCOMPARE(RegionSelectorTestAccess::selectionRect(*selector), QRect(anchor, end));
+        }
+        QTest::keyClick(selector.data(), Qt::Key_Escape);
+        QVERIFY(!manager->isActive());
+        QCOMPARE(cancels.count(), i + 1);
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+#endif
 
 void tst_MainApplicationTrayMenu::scriptedGui_rejectedWhileCaptureActive()
 {
