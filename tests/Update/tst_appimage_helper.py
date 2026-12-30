@@ -118,7 +118,8 @@ class HelperIntegration(unittest.TestCase):
             "    if os.environ.get('SNAPTRAY_UPDATE_FAILED') == '1': Path(sys.argv[1]+'.restarted').touch()\n" +
             "    sys.exit(0)\n" +
             "Path(sys.argv[1]+'.test-pid').write_text(str(os.getpid()))\n" +
-            ("sys.exit(1)\n" if fail else
+            ("os.link(sys.argv[1]+'.snaptray-backup', sys.argv[1]+'.test-backup')\n"
+             "sys.exit(1)\n" if fail else
              "s=socket.socket(socket.AF_UNIX); s.connect('/tmp/'+os.environ['SNAPTRAY_UPDATE_ACK']); s.sendall(os.environ['SNAPTRAY_UPDATE_TOKEN'].encode()); s.close(); time.sleep(60)\n"))
         runner.chmod(0o700)
         parent = subprocess.Popen(["/bin/true"])
@@ -138,9 +139,12 @@ class HelperIntegration(unittest.TestCase):
 
     @unittest.skipUnless(TEST_HELPER, "Set SNAPTRAY_TEST_HELPER to test restart transactions without FUSE")
     def test_apply_success_retains_backup(self):
+        staged = self.stage / "original-candidate"
+        os.link(self.candidate, staged)
         result = self.apply_with_runner(False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout.splitlines()[-1])["event"], "installed")
+        self.assertTrue(self.image.samefile(staged))
         self.assertTrue(Path(str(self.image) + ".snaptray-backup").exists())
         self.assertFalse((self.stage / "transaction.json").exists())
         self.assertFalse((self.stage / "pending.json").exists())
@@ -176,6 +180,9 @@ class HelperIntegration(unittest.TestCase):
         result = self.apply_with_runner(True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("previous version was restored", result.stdout)
+        # The signed fixture has identical bytes in both roles. Only a real
+        # rollback installs the backup inode observed by the failed launch.
+        self.assertTrue(self.image.samefile(str(self.image) + ".test-backup"))
         self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["oldHash"])
         self.assertFalse((self.stage / "transaction.json").exists())
 
