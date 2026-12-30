@@ -161,7 +161,8 @@ QByteArray fixtureAudio(int frameIndex)
 
 // `audioFrameCount` video frames (from the start) get audio; the rest are
 // video only.
-QString createFixture(const QString& path, bool withAudio, int audioFrameCount = kFrameCount)
+QString createFixture(const QString& path, bool withAudio, int audioFrameCount = kFrameCount,
+                      int firstHoldFrames = 1)
 {
     std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
     if (!encoder) {
@@ -178,6 +179,12 @@ QString createFixture(const QString& path, bool withAudio, int audioFrameCount =
         return QStringLiteral("SKIP: AAC encoding unavailable");
     }
     for (int i = 0; i < kFrameCount; ++i) {
+        if (i > 0 && i < firstHoldFrames) {
+            if (withAudio && i < audioFrameCount) {
+                encoder->writeAudioSamples(fixtureAudio(i), qint64(i) * kAudioFramesPerVideoFrame);
+            }
+            continue;
+        }
         const QImage frame = fixtureFrame(i);
         const qint64 before = encoder->framesWritten();
         QElapsedTimer waitTimer;
@@ -362,6 +369,7 @@ private slots:
 #ifdef Q_OS_WIN
     void plainCropPreservesVariableFrameTimes();
     void plainTrimEndsDuringStillFrame();
+    void plainTrimDropsAudioBeforeStartDuringStillFrame();
 #endif
     void oddCropIsEvenAligned();
     void cancelRemovesOutput();
@@ -599,11 +607,13 @@ void tst_VideoTranscoder::trimStartBetweenAacPacketsKeepsAlignment()
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QVERIFY(result.audioCopied);
-    // The output starts on the frame shown at the requested start: exactly
-    // there (AVFoundation) or, in a constant-frame-rate container, up to one
-    // frame earlier (Media Foundation). Audio must share that origin.
+    // Audio shares the requested trim origin even inside a video frame.
+#ifdef Q_OS_WIN
+    QCOMPARE(result.startMs, request.startMs);
+#else
     QVERIFY2(result.startMs <= request.startMs && request.startMs - result.startMs < kFrameIntervalMs,
              qPrintable(QString::number(result.startMs)));
+#endif
     const VideoFileProbe probe = m_transcoder->probe(request.outputPath);
     QCOMPARE(probe.videoSize, QSize(120, 90));
     QVERIFY2(qAbs(probe.durationMs - (kUnalignedEndMs - result.startMs)) <= kDurationToleranceMs,
@@ -786,6 +796,24 @@ void tst_VideoTranscoder::rangeWithoutSourceAudioExportsVideoOnly()
 }
 
 #ifdef Q_OS_WIN
+void tst_VideoTranscoder::plainTrimDropsAudioBeforeStartDuringStillFrame()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = m_dir.filePath(QStringLiteral("held-av.mp4"));
+    constexpr int kFirstHoldFrames = 10; // Hold the first picture for one second.
+    const QString error = createFixture(request.inputPath, true, kFrameCount, kFirstHoldFrames);
+    if (error.startsWith(QLatin1String("SKIP:"))) QSKIP(qPrintable(error));
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    request.outputPath = m_dir.filePath(QStringLiteral("held-trim.mp4"));
+    request.startMs = kUnalignedStartMs;
+    request.endMs = kUnalignedEndMs;
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QVERIFY(result.audioCopied);
+    verifyAudioPulses(request.outputPath, request.startMs, request.endMs, request.inputPath);
+    QCOMPARE(result.startMs, request.startMs);
+}
+
 void tst_VideoTranscoder::plainTrimEndsDuringStillFrame()
 {
     VideoTranscodeRequest request;
