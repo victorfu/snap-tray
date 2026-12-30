@@ -29,6 +29,20 @@ inline bool macScrollAreaContainsPoint(const QRect& bounds, const QPoint& point)
     return bounds.isValid() && bounds.contains(point);
 }
 
+// A permanent scrollbar can leave only the right side outside the crop.
+// Keep the AX hit for wheel events and move the pointer only into an omitted strip.
+inline std::optional<QPoint> macPointerParkingPoint(const QRect& viewport, const QRect& crop,
+                                                   const QPoint& hit)
+{
+    constexpr int kPointerInsetPt = 5;
+    if (!viewport.contains(crop) || !crop.contains(hit)) return std::nullopt;
+    for (const int x : {viewport.left() + kPointerInsetPt, viewport.right() - kPointerInsetPt}) {
+        const QPoint point(x, hit.y());
+        if (viewport.contains(point) && !crop.contains(point)) return point;
+    }
+    return std::nullopt;
+}
+
 // A Finder list exposes the column header inside AXScrollArea. Only
 // remove a full-width top header independently confirmed by the track.
 inline QRect finderListViewport(const QRect& area, const QRect& header, const QRect& track)

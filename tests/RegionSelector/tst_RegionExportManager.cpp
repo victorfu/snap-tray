@@ -72,6 +72,25 @@ private slots:
     void init();
     void cleanup();
     void testPrepareExport_NormalizesHighDpiCrop();
+    void fractionalCropAcrossScreenMidpoint()
+    {
+        constexpr qreal dpr = 1.5;
+        QImage source(2560, 1440, QImage::Format_RGB32);
+        for (int y = 0; y < source.height(); ++y) {
+            auto* line = reinterpret_cast<QRgb*>(source.scanLine(y));
+            for (int x = 0; x < source.width(); ++x)
+                line[x] = qRgb(x & 255, x >> 8, y & 255);
+        }
+        QPixmap background = QPixmap::fromImage(source);
+        background.setDevicePixelRatio(dpr);
+        RegionExportManager exporter;
+        exporter.setBackgroundPixmap(background);
+        exporter.setDevicePixelRatio(dpr);
+        // Logical [851, 1707) covers [1276.5, 2560.5) before clipping.
+        const auto result = exporter.prepareExport(QRect(851, 1, 856, 959), 0);
+        QVERIFY(result.isValid());
+        QCOMPARE(result.image.convertToFormat(source.format()), source.copy(1276, 1, 1284, 1439));
+    }
     void invalidCutout_data()
     {
         QTest::addColumn<QString>("reason");

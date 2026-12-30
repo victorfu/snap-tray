@@ -22,7 +22,7 @@ namespace {
 constexpr int kMinSide = 96;
 constexpr int kMaxStepPt = 128;
 constexpr int kEdgeStrokePt = 1;
-constexpr int kPointerInsetPt = 5;
+constexpr int kHitTolerancePt = 2;
 
 bool scrollTargetActive(qint64 pid);
 
@@ -199,11 +199,13 @@ std::optional<ScrollCorners> mac::measureCorners(const QImage& window, const QRe
     return mask;
 }
 
-// An overlay scroll bar has no track to cut off. Its thumb is drawn over
-// the content after each step and is still fading when the frame is
-// compared. Safari also marks the left edge while the pointer is parked
-// there. Neither moves with the content, so leave both edges out of the
-// capture. The thumb can be on either side.
+// The browser is frontmost. Qt may not have received a button press in it.
+static bool pointerIdleAt(const QPoint& point, int tolerance = 0)
+{
+    return [NSEvent pressedMouseButtons] == 0
+        && (QCursor::pos() - point).manhattanLength() <= tolerance;
+}
+
 static void postPointerMove(QPoint point)
 {
     if (CGEventRef moved = CGEventCreateMouseEvent(nullptr, kCGEventMouseMoved,
@@ -213,6 +215,8 @@ static void postPointerMove(QPoint point)
     }
 }
 
+// The fading overlay thumb can be on either side. Safari can also mark
+// the edge under the parked pointer. Both stay fixed while scrolling.
 static int overlayEdgeMargin()
 {
     if (NSScroller.preferredScrollerStyle != NSScrollerStyleOverlay) return 0;
@@ -271,21 +275,21 @@ WindowScrollBackend::Attachment MacWindowScrollBackend::attach(QWindow* overlay)
                                     overlayEdgeMargin());
         if (m_crop.isEmpty() || !m_screenRect.contains(m_viewport) || !m_crop.contains(m_hit))
             return {Attachment::Invalid, {}, {}};
-    }
-    const auto window = m_target.bounds.toAlignedRect();
-    // Keep Chrome link previews away from the measured content. Do not
-    // take the pointer back if the user moved it during attachment.
-    if (!m_parked && (QCursor::pos() - m_hit).manhattanLength() <= 2) {
-        const QPoint margin(m_viewport.left() + kPointerInsetPt, m_hit.y());
-        if (m_viewport.contains(margin) && m_target.matches(targetAt(QRect(margin, QSize(1, 1)), overlay))) {
-            QCursor::setPos(margin);
-            // Warping sends no event. Safari would keep hovering at the
-            // click and restyle whatever scrolls under it.
-            postPointerMove(margin);
-            m_parked = margin;
-            return {};
+        // Try only when the AX area is first bound. A later attach poll
+        // must not take the pointer back from the user.
+        const auto margin = macPointerParkingPoint(m_viewport, m_crop, m_hit);
+        if (margin && m_target.matches(targetAt(QRect(*margin, QSize(1, 1)), overlay))
+            && pointerIdleAt(m_hit, kHitTolerancePt)) {
+            QCursor::setPos(*margin);
+            if (pointerIdleAt(*margin)) {
+                // Warping alone leaves Safari hovering at the original hit.
+                postPointerMove(*margin);
+                m_parked = margin;
+                return {};
+            }
         }
     }
+    const auto window = m_target.bounds.toAlignedRect();
     if (!m_target.matches(targetAt(m_viewport, overlay))) return {};
     if (!m_windowImage.isValid()) {
         m_windowImage = QtConcurrent::run(&WindowDetector::captureShadowlessWindow, uint32_t(m_target.window));
@@ -309,7 +313,8 @@ WindowScrollBackend::Attachment MacWindowScrollBackend::attach(QWindow* overlay)
 
 MacWindowScrollBackend::~MacWindowScrollBackend()
 {
-    if (m_parked && QCursor::pos() == *m_parked && m_screen && m_screen->geometry() == m_screenRect)
+    if (m_parked && pointerIdleAt(*m_parked)
+        && m_screen && m_screen->geometry() == m_screenRect)
         QCursor::setPos(m_hit);
 }
 
@@ -370,7 +375,10 @@ bool MacWindowScrollBackend::scroll(bool upward, int maxRows)
     if (!m_injector->scroll(*m_area, request).ok) return false;
     // Safari takes the wheel location as the pointer and restyles what
     // scrolls under it. Tell it where the pointer really is.
-    if (m_parked && QCursor::pos() == *m_parked) postPointerMove(*m_parked);
+    if (m_parked) {
+        if (pointerIdleAt(*m_parked)) postPointerMove(*m_parked);
+        else m_parked.reset();
+    }
     return true;
 }
 

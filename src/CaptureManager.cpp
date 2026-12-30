@@ -178,25 +178,27 @@ void CaptureManager::cancelCapture()
 
 void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
 {
+    using snaptray::region::CapturePerfRecorder;
     if (!m_regionSelector || !m_regionSelector->isVisible()) {
+        CapturePerfRecorder::recordEvent("RegionHotkey.busy");
         return;
     }
 
-    QScreen* cursorScreen = QGuiApplication::screenAt(QCursor::pos());
+    QScreen* cursorScreen = screenAtCursor();
     if (!cursorScreen) {
-        cursorScreen = QGuiApplication::primaryScreen();
-    }
-    if (!cursorScreen) {
+        CapturePerfRecorder::recordEvent("RegionHotkey.noScreen");
         return;
     }
 
     if (m_regionSelector->screen() == cursorScreen) {
+        CapturePerfRecorder::recordEvent("RegionHotkey.sameScreen");
 #ifdef Q_OS_MACOS
         m_regionSelector->restoreCaptureWindow();
 #endif
         return;
     }
 
+    CapturePerfRecorder::recordEvent("RegionHotkey.switchRequested");
     m_regionSelector->switchToScreen(cursorScreen, true);
 }
 

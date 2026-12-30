@@ -4834,7 +4834,14 @@ void RegionSelector::mousePressEvent(QMouseEvent* event)
 #ifdef Q_OS_WIN
     cancelElementProbe();
 #endif
+    // A press may arm a window click before a drag changes the selection.
+    // Time only a new press that the handler actually took.
+    const bool measurePress = snaptray::region::CapturePerfRecorder::enabled()
+        && event->button() == Qt::LeftButton && !m_selectionManager->hasActiveSelection()
+        && !m_inputHandler->hasPendingWindowClick();
     m_inputHandler->handleMousePress(event, focusTarget);
+    if (measurePress && (m_selectionManager->isSelecting() || m_inputHandler->hasPendingWindowClick()))
+        m_captureTimeline.mark("Capture.selectionPressAccepted");
     m_lastMagnifierRect = m_inputHandler->lastMagnifierRect();
 }
 

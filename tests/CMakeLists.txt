@@ -1252,6 +1252,18 @@ add_test(NAME RegionSelector_FrozenCutoutScreens
 set_tests_properties(RegionSelector_FrozenCutoutScreens PROPERTIES TIMEOUT 60 LABELS "integration"
     FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 if(WIN32)
+    add_test(NAME App_RegionHotkeyAcrossScreens
+        COMMAND App_MainApplicationTrayMenu -platform offscreen:configfile=two-screens.json
+            regionHotkeyAcrossVirtualScreens
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+    set_tests_properties(App_RegionHotkeyAcrossScreens PROPERTIES TIMEOUT 90 LABELS "integration"
+        FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
+    add_test(NAME PinWindow_HoverBarAcrossScreens
+        COMMAND PinWindow_PinHoverBar -platform offscreen:configfile=two-screens.json
+            bottomInsetAcrossVirtualScreens
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+    set_tests_properties(PinWindow_HoverBarAcrossScreens PROPERTIES TIMEOUT 30 LABELS "integration"
+        FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
     add_test(NAME RegionSelector_VirtualScreenSwitch
         COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json
             testVirtualScreenSwitchDuringDetection
