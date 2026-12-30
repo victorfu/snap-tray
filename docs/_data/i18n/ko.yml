@@ -18,6 +18,9 @@ nav:
 language:
   label: 언어
 
+landing_step: "%n단계"
+policy_eyebrow: "SnapTray 정책"
+
 # Screen-reader text for the check and cross marks in comparison tables.
 compare_labels:
   supported: 지원
