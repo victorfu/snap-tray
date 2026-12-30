@@ -18,31 +18,21 @@ constexpr int kGenerateEccLevel = 1; // Medium
 QRCodeResultViewModel::QRCodeResultViewModel(QObject* parent)
     : QObject(parent)
     , m_imageProviderId(QUuid::createUuid().toString(QUuid::WithoutBraces))
-    , m_thumbnailProviderId(QUuid::createUuid().toString(QUuid::WithoutBraces) + "_thumb")
 {
 }
 
 QRCodeResultViewModel::~QRCodeResultViewModel()
 {
     SnapTray::DialogImageProvider::removeImage(m_imageProviderId);
-    SnapTray::DialogImageProvider::removeImage(m_thumbnailProviderId);
 }
 
-void QRCodeResultViewModel::setResult(const QString& text, const QString& format, const QPixmap& sourceImage)
+void QRCodeResultViewModel::setResult(const QString& text, const QString& format, const QPixmap& /*sourceImage*/)
 {
     m_sourceChanged = false;
     m_originalText = text;
     m_text = text;
     m_format = format;
     m_generatedQrImage = QImage();
-
-    // Set thumbnail
-    if (!sourceImage.isNull()) {
-        QImage thumb = sourceImage.scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation).toImage();
-        SnapTray::DialogImageProvider::setImage(m_thumbnailProviderId, thumb);
-    } else {
-        SnapTray::DialogImageProvider::removeImage(m_thumbnailProviderId);
-    }
 
     SnapTray::DialogImageProvider::removeImage(m_imageProviderId);
 

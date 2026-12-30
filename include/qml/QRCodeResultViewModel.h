@@ -72,5 +72,4 @@ private:
     bool m_pinActionAvailable = false;
     bool m_copyFeedbackActive = false;
     QString m_imageProviderId;
-    QString m_thumbnailProviderId;
 };
