@@ -418,18 +418,23 @@ QString FilenameTemplateEngine::enforceLengthLimit(const QString& filename, cons
     Q_UNUSED(outputDir);
 #endif
 #ifdef Q_OS_LINUX
-    constexpr bool kUseUtf8Bytes = true;
+    constexpr auto kLengthUnit = LengthUnit::Utf8Bytes;
+#elif defined(Q_OS_MACOS)
+    constexpr auto kLengthUnit = LengthUnit::DecomposedUtf16;
 #else
-    constexpr bool kUseUtf8Bytes = false;
+    constexpr auto kLengthUnit = LengthUnit::Utf16;
 #endif
-    return limitFilenameComponent(filename, maxNameLength, kUseUtf8Bytes, collisionSuffix);
+    return limitFilenameComponent(filename, maxNameLength, kLengthUnit, collisionSuffix);
 }
 
-QString FilenameTemplateEngine::limitFilenameComponent(const QString& filename, int limit, bool utf8,
+QString FilenameTemplateEngine::limitFilenameComponent(const QString& filename, int limit, LengthUnit unit,
                                                        const QString& collisionSuffix)
 {
-    const auto length = [utf8](const QString& text) {
-        return utf8 ? text.toUtf8().size() : text.size();
+    const auto length = [unit](const QString& text) {
+        if (unit == LengthUnit::Utf8Bytes) return text.toUtf8().size();
+        // Qt decomposes names for macOS filesystem calls. Keep the displayed spelling intact.
+        if (unit == LengthUnit::DecomposedUtf16) return text.normalized(QString::NormalizationForm_D).size();
+        return text.size();
     };
     if (length(filename) <= limit) {
         return filename;
