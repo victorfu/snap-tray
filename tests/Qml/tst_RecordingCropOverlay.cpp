@@ -412,6 +412,8 @@ private slots:
     // Exact editing (#149).
     void previewAspectLockedDrag();
     void previewNumericCropEntry();
+    void previewNumericCropWithoutDrawing_data();
+    void previewNumericCropWithoutDrawing();
     void previewArrowKeysNudgeDraft();
     void previewTextFieldKeepsItsKeys();
     void previewDiscardConfirmationTakesFocus();
@@ -1915,6 +1917,39 @@ void tst_RecordingCropOverlay::previewAspectLockedDrag()
     sendKey(Qt::Key_Return);
     QCOMPARE(m_backend->cropRect(), legal);
     QCOMPARE(m_backend->cropRect().width(), m_backend->cropRect().height());
+}
+
+void tst_RecordingCropOverlay::previewNumericCropWithoutDrawing_data()
+{
+    QTest::addColumn<int>("first");
+    QTest::newRow("x") << 0;
+    QTest::newRow("y") << 1;
+    QTest::newRow("width") << 2;
+    QTest::newRow("height") << 3;
+}
+
+void tst_RecordingCropOverlay::previewNumericCropWithoutDrawing()
+{
+    QFETCH(int, first);
+    OPEN_PREVIEW_OR_FAIL(QSize(1920, 1080));
+    click(previewItem("previewCropButton"));
+    QVERIFY(editing());
+    QVERIFY(!previewOverlay()->property("hasShownRect").toBool());
+    const QRect expected(100, 100, 640, 360);
+    const QList<QPair<const char*, int>> inputs{
+        {"previewCrop_x", expected.x()}, {"previewCrop_y", expected.y()},
+        {"previewCrop_width", expected.width()}, {"previewCrop_height", expected.height()}};
+    for (int i = 0; i < inputs.size(); ++i) {
+        const auto& [name, value] = inputs.at((first + i) % inputs.size());
+        auto* field = previewItem(name);
+        QVERIFY(field);
+        field->setProperty("text", QString::number(value));
+        field->setProperty("edited", true);
+        QVERIFY(QMetaObject::invokeMethod(field, "editingFinished"));
+        QCOMPARE(field->property("text").toInt(), value);
+    }
+    sendKey(Qt::Key_Return);
+    QCOMPARE(m_backend->cropRect(), expected);
 }
 
 void tst_RecordingCropOverlay::previewNumericCropEntry()

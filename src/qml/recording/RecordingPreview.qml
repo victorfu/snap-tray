@@ -4376,7 +4376,9 @@ Item {
                             accessibleName: qsTr("Crop %1 in pixels").arg(modelData.label)
                             value: root.draftVideoRect[modelData.key]
                             onCommitted: function(v) {
-                                const r = root.draftVideoRect
+                                // Before the first drag, use the frame for the other three values.
+                                const r = cropOverlay.hasShownRect ? root.draftVideoRect
+                                    : Qt.rect(0, 0, backend.videoSize.width, backend.videoSize.height)
                                 let w = modelData.key === "width" ? v : r.width
                                 let h = modelData.key === "height" ? v : r.height
                                 // Locked ratio: the other side follows, so W or H can
