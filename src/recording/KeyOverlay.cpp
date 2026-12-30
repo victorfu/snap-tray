@@ -1,4 +1,5 @@
 #include "recording/KeyOverlay.h"
+#include "recording/NamedEnum.h"
 
 #include <QFont>
 #include <QFontMetricsF>
@@ -22,12 +23,6 @@ constexpr double kGapEm = 0.35;
 constexpr double kRadiusEm = 0.35;
 constexpr int kMinFontPx = 9;
 
-template <typename Enum>
-struct Named {
-    Enum value;
-    const char* name;
-};
-
 constexpr Named<KeyOverlaySettings::Position> kPositions[] = {
     {KeyOverlaySettings::Position::BottomCenter, "bottomCenter"},
     {KeyOverlaySettings::Position::BottomLeft, "bottomLeft"},
@@ -43,24 +38,6 @@ constexpr Named<KeyOverlaySettings::Style> kStyles[] = {
     {KeyOverlaySettings::Style::Dark, "dark"},
     {KeyOverlaySettings::Style::Light, "light"},
 };
-
-template <typename Enum, size_t N>
-const char* nameOf(const Named<Enum> (&table)[N], Enum value)
-{
-    for (const auto& entry : table) {
-        if (entry.value == value) return entry.name;
-    }
-    return table[0].name;
-}
-
-template <typename Enum, size_t N>
-Enum valueOf(const Named<Enum> (&table)[N], const QString& name, Enum fallback)
-{
-    for (const auto& entry : table) {
-        if (name == QLatin1String(entry.name)) return entry.value;
-    }
-    return fallback;
-}
 
 } // namespace
 

@@ -61,46 +61,11 @@
 #include "beautify/BeautifySettings.h"
 #include <QTemporaryDir>
 #include "tools/ToolManager.h"
+#include "../ScopedWidthSettings.h"
+#include "../HeadlessEmojiPickerPopup.h"
 
 namespace {
 constexpr int kToolbarOutsideClickGuardMs = 350;
-
-class ScopedWidthSettings final
-{
-public:
-    ScopedWidthSettings()
-        : m_settings(SnapTray::getSettings())
-        , m_hadStrokeWidth(m_settings.contains(QStringLiteral("annotationWidth")))
-        , m_strokeWidth(m_settings.value(QStringLiteral("annotationWidth")))
-        , m_hadMosaicWidth(m_settings.contains(QStringLiteral("mosaicBrushSize")))
-        , m_mosaicWidth(m_settings.value(QStringLiteral("mosaicBrushSize")))
-    {
-    }
-
-    ~ScopedWidthSettings()
-    {
-        restore(QStringLiteral("annotationWidth"), m_hadStrokeWidth, m_strokeWidth);
-        restore(QStringLiteral("mosaicBrushSize"), m_hadMosaicWidth, m_mosaicWidth);
-        m_settings.sync();
-    }
-
-private:
-    void restore(const QString& key, bool existed, const QVariant& value)
-    {
-        if (existed) {
-            m_settings.setValue(key, value);
-        }
-        else {
-            m_settings.remove(key);
-        }
-    }
-
-    QSettings m_settings;
-    bool m_hadStrokeWidth;
-    QVariant m_strokeWidth;
-    bool m_hadMosaicWidth;
-    QVariant m_mosaicWidth;
-};
 
 QPixmap createTestPixmap(int width = 160, int height = 120)
 {
@@ -124,55 +89,6 @@ void verifyMoveCursor(const QCursor& cursor)
 #endif
 }
 
-class HeadlessEmojiPickerPopup final : public SnapTray::QmlEmojiPickerPopup
-{
-public:
-    explicit HeadlessEmojiPickerPopup(QObject* parent = nullptr)
-        : QmlEmojiPickerPopup(parent)
-    {
-    }
-
-    void positionAt(const QRect& anchorRect) override
-    {
-        const QPoint topLeft = anchorRect.isValid() ? anchorRect.topLeft() : QPoint();
-        m_geometry = QRect(topLeft, QSize(1, 1));
-    }
-
-    void showAt(const QRect& anchorRect) override
-    {
-        positionAt(anchorRect);
-        m_visible = true;
-    }
-
-    void hide() override
-    {
-        m_visible = false;
-    }
-
-    void close() override
-    {
-        m_visible = false;
-    }
-
-    bool isVisible() const override
-    {
-        return m_visible;
-    }
-
-    QRect geometry() const override
-    {
-        return m_geometry;
-    }
-
-    QWindow* window() const override
-    {
-        return nullptr;
-    }
-
-private:
-    bool m_visible = false;
-    QRect m_geometry;
-};
 }  // namespace
 
 class TestPinWindowStyleSync : public QObject
