@@ -170,6 +170,89 @@ private slots:
 #endif
 
 #ifdef Q_OS_WIN
+    void windowsClipboardPixels_data()
+    {
+        QTest::addColumn<bool>("persistent");
+        QTest::addColumn<bool>("includeFile");
+        QTest::addColumn<bool>("transparent");
+        QTest::newRow("gui") << false << false << false;
+        QTest::newRow("persistent") << true << false << false;
+        QTest::newRow("image-and-file") << true << true << false;
+        QTest::newRow("transparent") << true << false << true;
+    }
+
+    void windowsClipboardPixels()
+    {
+        REQUIRE_DISPOSABLE_CLIPBOARD();
+        QFETCH(bool, persistent);
+        QFETCH(bool, includeFile);
+        QFETCH(bool, transparent);
+        auto& settings = FileSettingsManager::instance();
+        const auto oldMode = settings.clipboardImageMode();
+        const auto restore = qScopeGuard([&] { settings.setClipboardImageMode(oldMode); });
+        settings.setClipboardImageMode(includeFile ? Mode::ImageAndFile : Mode::ImageOnly);
+
+        // Distinct rows and columns expose the three-pixel shift and row wrap in #534.
+        QImage image(11, 5, QImage::Format_ARGB32_Premultiplied);
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x)
+                image.setPixel(x, y, qRgb(x, y, x + y));
+        }
+        if (transparent) {
+            image.setPixelColor(0, 0, Qt::transparent);
+            image.setPixelColor(1, 0, QColor(255, 0, 255, 128));
+        }
+        const auto expected = image.convertToFormat(QImage::Format_ARGB32);
+        auto& platform = PlatformFeatures::instance();
+        QVERIFY(persistent ? platform.copyImageToClipboardPersistently(image)
+                           : platform.copyImageToClipboardForGui(image));
+        auto* clipboard = QGuiApplication::clipboard();
+        const auto urls = clipboard->mimeData()->urls();
+        const auto cleanup = qScopeGuard([&] {
+            clipboard->clear();
+            if (includeFile && urls.size() == 1
+                && QFileInfo(urls.first().toLocalFile()).absolutePath() == SnapTray::clipboardImageDirectory())
+                QFile::remove(urls.first().toLocalFile());
+        });
+        QCOMPARE(urls.size(), includeFile ? 1 : 0);
+        QCOMPARE(clipboard->image().convertToFormat(expected.format()), expected);
+        QVERIFY(QTest::qWaitFor([] { return OpenClipboard(nullptr) != FALSE; }));
+        const auto close = qScopeGuard([] { CloseClipboard(); });
+        const auto dib = GetClipboardData(CF_DIBV5);
+        QVERIFY(dib);
+        QVERIFY(GlobalSize(dib) >= sizeof(BITMAPV5HEADER) + image.sizeInBytes());
+        const auto* header = static_cast<const BITMAPV5HEADER*>(GlobalLock(dib));
+        QVERIFY(header);
+        const auto unlock = qScopeGuard([&] { GlobalUnlock(dib); });
+        QCOMPARE(header->bV5Size, DWORD(sizeof(BITMAPV5HEADER)));
+        QCOMPARE(header->bV5Height, image.height());
+        QCOMPARE(header->bV5Width, image.width());
+        QCOMPARE(header->bV5BitCount, 32);
+        QCOMPARE(header->bV5AlphaMask, 0xff000000u);
+        const QImage bottomUp(reinterpret_cast<const uchar*>(header + 1), image.width(), image.height(),
+                              QImage::Format_ARGB32);
+        QCOMPARE(bottomUp.flipped(Qt::Vertical), expected);
+
+        // CF_BITMAP has no alpha guarantee. Check the opaque rows via GDI.
+        if (transparent)
+            return;
+        const auto bitmap = static_cast<HBITMAP>(GetClipboardData(CF_BITMAP));
+        QVERIFY(bitmap);
+        QImage pasted(image.size(), QImage::Format_RGB32);
+        BITMAPINFO info{};
+        info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        info.bmiHeader.biWidth = pasted.width();
+        info.bmiHeader.biHeight = -pasted.height();
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = WORD(pasted.depth());
+        const auto dc = GetDC(nullptr);
+        QVERIFY(dc);
+        const auto release = qScopeGuard([&] { ReleaseDC(nullptr, dc); });
+        QCOMPARE(GetDIBits(dc, bitmap, 0, pasted.height(), pasted.bits(), &info, DIB_RGB_COLORS),
+                 pasted.height());
+        QCOMPARE(pasted.convertToFormat(QImage::Format_RGB888), image.convertToFormat(QImage::Format_RGB888));
+    }
+
     void persistentPixelsReportClipboardContention()
     {
         REQUIRE_DISPOSABLE_CLIPBOARD();
