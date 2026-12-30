@@ -92,6 +92,7 @@ public:
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     ScrollCorners corners() const override { return m_corners; }
     bool hasFullViewport() const override { return m_fullViewport; }
+    bool supportsRegionalCapture() const override { return m_renderer != nullptr; }
     bool supportsFixedBands() const override { return true; }
     QRect nativePixelCrop() const override { return m_pixels; }
     bool hasHoverSensitiveList() const override { return m_hasFilter; }

@@ -43,6 +43,7 @@ public:
     int minimumScrollRows() const override { return m_screen ? qCeil(m_screen->devicePixelRatio()) : 1; }
     bool scroll(bool upward, int maxRows) override;
     ScrollCorners corners() const override { return m_corners; }
+    bool supportsRegionalCapture() const override { return m_browser; }
     bool supportsFixedBands() const override { return m_browser; }
     bool supportsChangingBands() const override { return m_browser; }
     // Web pages pulse dots and spin icons. Native lists are compared exactly.

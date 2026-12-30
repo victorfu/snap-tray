@@ -6,7 +6,7 @@ the [13 Chrome refusals](validation/scroll-capture.md#chrome-public-page-refusal
 the [Chrome 150% bottom and corner measurements](validation/scroll-capture.md#chrome-document-edges-at-150),
 the [Edge 150% frame measurements](validation/scroll-capture.md#edge-rounded-documents-at-150)
 and the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
-for the current step sizes and independent references. The earlier
+for historical step sizes and independent references. The earlier
 [public site results](validation/scroll-capture.md#public-page-smoke-test)
 used a different first step.
 
@@ -159,6 +159,42 @@ defines the live product workflow.
   not verified pixels. Every other backend returns no limits and behaves as
   before. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
 
+## Regional browser recovery
+
+The [desktop controller](../../src/scrollcapture/debug/WindowScrollCapture.cpp)
+limits the initial browser input to one eighth of a viewport. An exact join
+is a checkpoint. If the next input triggers reflow, only verified rows may
+reach the preview. A rejected frame is rechecked at the same position.
+Regional recovery requires matching AX or UIA motion and an unchanged
+target and scroll range. Native lists do not opt in.
+
+- A few low-amplitude differences at unchanged raster edges may reuse the
+  earlier pixels only after a stable recheck, regional agreement and another
+  exact join. New rows cannot be repaired. Results remain partial.
+- A failed join can supply an intermediate observation for a bounded
+  forward step. The [regional verifier](../../include/scrollcapture/RegionalSeam.h)
+  uses independent row votes, checks both substeps and compares the full
+  intermediate observation outside confirmed stationary pixels. A control
+  may be removed only where the scrolling document is visible in another
+  frame. A covered edge stays trimmed until two new views reveal the
+  same pixels. Each advance consumes the session's step and pixel budgets.
+- Only before the first commit, a relative-position browser may identify
+  a stationary sidebar separated by a gutter. Keep the clicked column
+  and label the output partial. Absolute UIA crops remain bound to their
+  original selection. A column or regional output cannot certify a full page.
+- The controller verifies the raw screen again before each input. Finish,
+  loss of focus, cancellation, an endpoint or insufficient budget prevents
+  further sampling. The original platform entry and release gates still apply.
+
+To replay settled viewport PNGs through the controller, run the Qt test
+`App_MainApplicationTrayMenu scrollCaptureRegionalFrames` in a native
+desktop session. Set `SNAPTRAY_REGIONAL_SEQUENCE` to a text file with one
+physical offset and absolute PNG path per line separated by a space, starting
+at zero. Use `SNAPTRAY_REGIONAL_SCALE` for the integer display scale and
+`SNAPTRAY_REGIONAL_REFERENCE` for the full-width expected prefix. The test
+checks the requested maximum movement for every step and compares the
+preview with the reference. This replay does not exercise native injection.
+
 ## Code map
 
 All paths below are relative to the repository root.
@@ -223,14 +259,14 @@ which pane moves. Test both sides of the pane boundary.
 Windows checks for stationary headers and footers on the first pair with
 position data. Each detailed bar must repeat exactly, and the moving body
 must pass the same unique shift, overlap, UIA and endpoint checks.
-The first step is a quarter of the body, since the bars are unknown until
-it is joined. Later steps use 37.5% of the moving body. The verifiers
+The controller caps the first browser step at one eighth of the body.
+Later ordinary Windows steps use up to 37.5% of the moving body. The verifiers
 measure steps 2–11. On the 150% long inner pane the sequence is
 156 px, 58 × 234 px and 42 px.
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
-The animated areas of the macOS browser backend are the one exception,
-and only under the evidence rule in "Behavior to preserve".
+See [regional browser recovery](#regional-browser-recovery) and the animated-area
+evidence rules above for the bounded browser exceptions.
 
 For a maximized Chrome document with a verified renderer, the fallback
 after the original flanking-pane check uses cached UIA landmarks at

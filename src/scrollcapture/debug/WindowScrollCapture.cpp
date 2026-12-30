@@ -8,6 +8,8 @@
 #include "qml/QmlOverlayManager.h"
 #include "region/RegionExportManager.h"
 #include "scrollcapture/FrameRowHashes.h"
+#include "scrollcapture/RegionalColumn.h"
+#include "scrollcapture/RegionalRaster.h"
 #include "scrollcapture/RowHashShiftEstimator.h"
 
 #include <QCoreApplication>
@@ -616,6 +618,7 @@ void WindowScrollCapture::select(QPoint local, bool upward)
     }
     m_upward = upward;
     const QPoint hit = m_view->position() + local;
+    m_hit = hit;
     setPhase(Attaching);
     // Keep Cancel and Escape available while attaching to the source.
     const auto available = m_screen->availableGeometry();
@@ -684,6 +687,13 @@ void WindowScrollCapture::resetFrames()
     m_stream.reset();
     m_backend.reset();
     m_target = {};
+    m_hit = {};
+    m_sequence = {};
+    m_witness = {};
+    m_rawPrevious = {};
+    m_rasterAdjusted = false;
+    m_rejectedPosition.reset();
+    m_requestedRows = 0;
     m_region = {};
     m_finishRequested = m_sent = false;
     m_busy = false;
@@ -778,22 +788,36 @@ void WindowScrollCapture::dispatch(const QImage& frame)
         fail(tr("The source window or its contents changed."));
         return;
     }
-    m_before = *m_verified;
+    m_before = m_witness.step ? m_witness.position : *m_verified;
     if ((m_upward ? m_before.atTop : m_before.atBottom).value_or(false)) {
         stopAtBoundary();
         return;
     }
     // Stop at the last representable article row without claiming a
     // document endpoint or sending input into the following section.
-    if (canFinish() && m_backend->atSegmentLimit(m_upward)) {
-        finish();
+    if ((canFinish() || m_witness.step) && m_backend->atSegmentLimit(m_upward)) {
+        m_finishRequested = true;
+        stopAtBoundary();
         return;
     }
-    const int available = remainingRows(frame.width(), m_rows);
+    int available = remainingRows(frame.width(), m_rows) - m_witness.step;
+    const int bodyHeight = frame.height() - m_corners.top - m_corners.bottom;
+    if (m_witness.step || m_sequence.active()) {
+        // Two bounded advances leave more than half the original body in view.
+        constexpr int kEvidenceDivisor = 6;
+        available = (std::min)({available, bodyHeight / kEvidenceDivisor,
+                              bodyHeight / 2 - 1 - m_witness.step});
+    } else if (m_backend->supportsRegionalCapture() && m_rows == frame.height()) {
+        // Establish a short, independently verified checkpoint before a
+        // collapsing toolbar or a responsive layout changes the page.
+        constexpr int kInitialDivisor = 8;
+        available = (std::min)(available, bodyHeight / kInitialDivisor);
+    }
     if (!m_session.remaining() || available < m_backend->minimumScrollRows()) {
         fail(tr("Capture limit reached."));
         return;
     }
+    m_requestedRows = available;
     m_inputClock.start();
     if (!m_backend->scroll(m_upward, available)) {
         fail(tr("Cannot scroll this area. Check system permissions."));
@@ -847,6 +871,12 @@ bool WindowScrollCapture::matchesLastFrame(const QImage& frame)
 {
     if (frame.isNull() || !m_verified) return false;
     const auto current = m_backend->position();
+    if (m_witness.step || m_sequence.active() || !m_rawPrevious.isNull()) {
+        const auto& expected = m_witness.step ? m_witness.frame
+            : m_rawPrevious.isNull() ? m_previous : m_rawPrevious;
+        return current && samePosition(m_witness.step ? m_witness.position : *m_verified, *current, m_scale)
+            && frame == expected;
+    }
     return current && samePosition(*m_verified, *current, m_scale)
         && (frame == m_previous || current->offset || current->fraction || current->relativeOffset)
         && sameAtRest(frame, m_previous, m_spots);
@@ -859,7 +889,7 @@ bool WindowScrollCapture::verifiesFullRange() const
     const int travel = m_rows - m_previous.height();
     // Scope is the selected scroll range. An endpoint alone cannot prove
     // coverage, nor can a clipped or horizontally cropped article.
-    return !m_columnCount && m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
+    return !m_sequence.active() && !m_rasterAdjusted && !m_columnCount && m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
         && travel > 0 && top.atTop.value_or(false) && bottom.atBottom.value_or(false)
         && !top.atBottom.value_or(false) && !bottom.atTop.value_or(false)
         && top.fraction && bottom.fraction && top.offset && bottom.offset
@@ -1012,13 +1042,15 @@ void WindowScrollCapture::observe(QImage frame)
     // A page that did not move may still show its animated spots in another
     // state. A sparse page that did move can look the same, so the position
     // decides.
-    bool unmoved = frame == m_previous;
+    const auto& lastRaw = m_witness.step ? m_witness.frame
+        : m_rawPrevious.isNull() ? m_previous : m_rawPrevious;
+    bool unmoved = frame == lastRaw;
     auto atRestSpots = m_spots;
     if (!unmoved && m_sent && limits) {
         const auto at = m_backend->position();
         // A position without an offset or a fraction cannot tell.
         unmoved = at && (at->offset || at->fraction || at->relativeOffset)
-            && samePosition(*at, m_before, m_scale) && sameAtRest(frame, m_previous, atRestSpots);
+            && samePosition(*at, m_before, m_scale) && sameAtRest(frame, lastRaw, atRestSpots);
     }
     if (m_sent && unmoved && m_unsettled.elapsed() < kNoMotionMs) return;
     if (!m_rejected.isNull() && m_unsettled.elapsed() < kRetryMs) {
@@ -1140,9 +1172,15 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
         return tr("Scrolling stopped. Cannot verify the scroll distance.");
     shift = estimate.shift;
     const auto rows = frame.height() - shift;
-    const auto overlap = previous.copy(0, shift, frame.width(), rows);
-    if (overlap.isNull() || overlap != frame.copy(0, 0, frame.width(), rows))
-        return tr("Overlap mismatch. Check for fixed headers or moving content.");
+    const auto before = toComparableFormat(previous);
+    const auto after = toComparableFormat(frame);
+    if (before.isNull() || after.isNull() || before.format() != after.format())
+        return tr("The capture size changed.");
+    for (int y = 0; y < rows; ++y) {
+        if (std::memcmp(before.constScanLine(y + shift), after.constScanLine(y),
+                        size_t(frame.width()) * sizeof(QRgb)))
+            return tr("Overlap mismatch. Check for fixed headers or moving content.");
+    }
     // A second displacement with identical overlap is not evidence of
     // a unique scroll, even when the dominant vote was strong.
     for (int other = 1; other < frame.height() / 2; ++other) {
@@ -1208,12 +1246,196 @@ QImage WindowScrollCapture::uncoverHeader(const QImage& previous, const QImage& 
     return result;
 }
 
+bool WindowScrollCapture::regionalReady() const
+{
+    return m_backend && m_backend->supportsRegionalCapture() && m_verified
+        && (m_verified->offset || m_verified->relativeOffset)
+        && !m_bands.any() && m_kept.isNull() && m_uncovered.isNull()
+        && m_spots.isEmpty() && m_candidateSpots.isEmpty() && m_probeSpots.isEmpty();
+}
+
+void WindowScrollCapture::assessRegional(QImage frame, const Position& position, const QString& reason)
+{
+    // The caller has completed this step's ticket. A lookahead consumes a
+    // fresh ticket and goes through the normal settle, focus and stop gates.
+    const int direction = m_upward ? -1 : 1;
+    const auto metric = [](const Position& p) { return p.offset ? p.offset : p.relativeOffset; };
+    const auto origin = metric(m_before);
+    const auto current = metric(position);
+    const double delta = origin && current ? direction * (*current - *origin) * m_scale : 0;
+    const int bodyHeight = frame.height() - m_corners.top - m_corners.bottom;
+    if (!regionalReady() || !std::isfinite(delta) || delta < kPositionTolerancePx || delta >= bodyHeight / 2
+        || m_before.offset.has_value() != position.offset.has_value()
+        || m_before.contentHeight != position.contentHeight || m_before.viewportRatio != position.viewportRatio
+        || (m_before.fraction && (!position.fraction || direction * (*position.fraction - *m_before.fraction) <= 0))) {
+        fail(reason);
+        return;
+    }
+    const int advance = qRound(delta);
+    const int step = m_witness.step + advance;
+    const int travel = m_rows - m_previous.height();
+    if (step >= bodyHeight / 2 || advance > m_requestedRows
+        || step > remainingRows(frame.width(), m_rows)
+        || !anchorsMatch(m_start, m_before, position, direction * advance, direction * (travel + step), m_scale)) {
+        fail(tr("Scroll position does not match the capture."));
+        return;
+    }
+
+    struct Decision {
+        RegionalSequence sequence;
+        QRect column;
+        bool sample = false;
+        QImage aligned;
+        std::shared_ptr<Stream> stream;
+    };
+    m_busy = true;
+    const auto first = !m_witness.step;
+    const bool mayCrop = !travel && !m_columnCount && !m_start.offset;
+    auto* watcher = new QFutureWatcher<Decision>(this);
+    connect(watcher, &QFutureWatcher<Decision>::finished, this,
+            [this, watcher, attempt=m_attempt, frame, position, step, reason] {
+        watcher->deleteLater();
+        if (attempt.cancelled() || m_phase != Capturing || !m_backend) return;
+        m_busy = false;
+        const auto now = m_backend->position();
+        if (!now || !samePosition(position, *now, m_scale)) {
+            fail(tr("Scrolling stopped because the source changed."));
+            return;
+        }
+        auto decision = watcher->future().takeResult();
+        if (!decision.sample && !decision.sequence.active() && !decision.stream) {
+            fail(reason);
+            return;
+        }
+        m_sent = false;
+        m_candidate = m_rejected = {};
+        m_rejectedPosition.reset();
+        m_rejectedSpots.clear();
+        if (decision.sample) {
+            m_witness = {frame, position, step};
+            setPhase(Capturing, tr("Checking this step again…"));
+            return;
+        }
+        m_witness = {};
+        m_verified = position;
+        m_rows += step;
+        m_message.clear();
+        if (decision.stream) {
+            m_rasterAdjusted = true;
+            m_stream = std::move(decision.stream);
+            m_rawPrevious = frame;
+            m_previous = std::move(decision.aligned);
+            m_thumb = extendThumbnail(m_thumb, m_previous, m_rows, step);
+        } else {
+            m_sequence = std::move(decision.sequence);
+            m_stream.reset();
+            m_rawPrevious = {};
+            m_previous = frame;
+            if (!decision.column.isEmpty()) {
+                m_columnStart = decision.column.x();
+                m_columnCount = decision.column.width();
+                m_previous = frame.copy(m_columnStart, 0, m_columnCount, frame.height());
+            }
+            m_thumb = extendThumbnail(m_thumb, m_sequence.last(), pixels(), step);
+        }
+        emit changed();
+    });
+
+    const int hitY = qRound((m_hit.y() - m_region.top()) * m_scale);
+    const auto hit = QPoint(qRound((m_hit.x() - m_region.left()) * m_scale),
+                            (m_upward ? frame.height() - 1 - hitY : hitY) - m_corners.top);
+    watcher->setFuture(QtConcurrent::run([previous=m_previous, frame, first, step, travel, mayCrop, hit,
+                                         middle=m_witness.frame, mid=m_witness.step, attempt=m_attempt,
+                                         corners=m_corners, sequence=m_sequence, stream=m_stream,
+                                         scale=m_scale, seen=m_rejected]() mutable -> Decision {
+        if (attempt.cancelled() || previous.size() != frame.size()
+            || previous.colorSpace() != frame.colorSpace()) return {};
+        const auto inner = [&](const QImage& image) {
+            auto body = rectangularBody(image, corners);
+            body.setDevicePixelRatio(scale);
+            return body;
+        };
+        auto a = inner(previous);
+        auto b = inner(frame);
+        if (a.isNull() || b.isNull()) return {};
+        if (first) {
+            if (!sequence.active() && seen == frame) {
+                auto aligned = regional::reconcileRaster(a, b, step);
+                if (!aligned.isNull()) {
+                    aligned.setDevicePixelRatio(1);
+                    if (corners.width) {
+                        auto full = frame.copy();
+                        if (full.isNull()) return {};
+                        for (int y = 0; y < aligned.height(); ++y)
+                            std::memcpy(full.scanLine(y + corners.top), aligned.constScanLine(y),
+                                        size_t(aligned.width()) * sizeof(QRgb));
+                        aligned = std::move(full);
+                    }
+                    auto candidate = std::make_shared<Stream>(*stream);
+                    int measured = 0;
+                    if (append(*candidate, previous, aligned, measured, nullptr, corners).isEmpty() && measured == step)
+                        return {{}, {}, false, aligned, candidate};
+                }
+            }
+            // Require a measured moving body before collecting more input.
+            // A sidebar may veto whole-frame alignment, so test the hit column.
+            const auto motion = regional::estimateRegionalMotion(a, b, step, sequence.covered()
+                ? regional::DuplicatePolicy::CheckExposedCopies : regional::DuplicatePolicy::Veto);
+            bool supported = motion.status == regional::RegionalMotion::Status::Candidate;
+            if (!supported && mayCrop && a.rect().contains(hit)
+                && motion.status != regional::RegionalMotion::Status::PositionMismatch) {
+                constexpr int kHitStripDivisor = 3;
+                const int width = a.width() / kHitStripDivisor;
+                const QRect area(std::clamp(hit.x() - width / 2, 0, a.width() - width), 0, width, a.height());
+                const auto local = estimateVerticalShift(computeRowHashes(a.copy(area)), computeRowHashes(b.copy(area)));
+                supported = local.status == ShiftEstimate::Status::Found && local.shift == step;
+            }
+            if (!supported || attempt.cancelled()) return {};
+            return {{}, {}, true, {}, {}};
+        }
+
+        auto p = inner(middle);
+        if (p.isNull() || attempt.cancelled()) return {};
+        if (sequence.covered()) {
+            if (!sequence.advanceCovered(step, p, mid, b)) return {};
+            return {std::move(sequence), {}, false, {}, {}};
+        }
+        auto joined = regional::verifyRegionalSeam(a, b, step, regional::SeamObservation{p, mid});
+        QRect column;
+        if (joined.image.isNull() && mayCrop) {
+            const auto selected = regional::detectArticleColumn(a, p, b, hit, step - mid);
+            if (selected) {
+                column = *selected;
+                a = a.copy(column);
+                p = p.copy(column);
+                b = b.copy(column);
+                joined = regional::verifyRegionalSeam(a, b, step, regional::SeamObservation{p, mid});
+            }
+        }
+        if (attempt.cancelled() || joined.image.isNull()) return {};
+        if (!sequence.active() && travel) {
+            const auto prior = stream->finish([&] { return attempt.cancelled(); });
+            if (!prior.ok() || prior.contentRect != a.rect() || prior.image.height() != a.height() + travel
+                || !sequence.seed(prior.image)) return {};
+        }
+        if (!sequence.append(std::move(joined), step, b.height()) || attempt.cancelled()) return {};
+        return {std::move(sequence), column, false, {}, {}};
+    }));
+}
+
 void WindowScrollCapture::acceptFrame(QImage frame)
 {
     const auto step = m_rejected.isNull() ? m_session.beginStep(m_attempt)
                                           : m_session.beginRecheck(m_attempt);
     if (!step) {
         fail(tr("Capture limit reached."));
+        return;
+    }
+    if (m_witness.step || m_sequence.active()) {
+        if (!m_session.completeStep(*step)) return;
+        const auto at = m_backend->position();
+        if (!at) return fail(tr("Scrolling stopped because the source changed."));
+        assessRegional(std::move(frame), *at, tr("Scrolling stopped. Cannot verify the scroll distance."));
         return;
     }
     m_busy = true;
@@ -1353,6 +1575,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                             - *m_before.contentHeight * *m_before.viewportRatio) * m_scale <= kPositionTolerancePx
                 && m_backend->confirmsArticleGrowth(*after);
         };
+        const bool pixelFailure = !error.isEmpty();
         if (error.isEmpty() && (!anchorsMatch(m_start, m_before, *after, direction * shift,
                              direction * (m_rows - m_previous.height() + shift), m_scale)
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) <= 0))
@@ -1368,9 +1591,15 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
             }
             error = tr("Scroll position does not match the capture.");
         }
+        if (pixelFailure && error != tr("Capture limit reached.") && !m_finishRequested
+            && regionalReady() && !m_rejected.isNull()
+            && frame == m_rejected && m_rejectedPosition && samePosition(*m_rejectedPosition, *after, m_scale)) {
+            assessRegional(frame, *after, error);
+            return;
+        }
         // An absolute UIA position binds us to the original native crop.
         // Never hide a mismatch by narrowing it after input.
-        if (!error.isEmpty() && !m_rejected.isNull() && !m_start.offset
+        if (pixelFailure && !m_rejected.isNull() && !m_start.offset
             && !m_columnCount && m_rows == m_previous.height()) {
             if (const auto columns = movingColumns(m_previous, frame)) {
                 // Judge the first step again without the fixed columns.
@@ -1404,6 +1633,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 fail(error);
                 return;
             }
+            m_rejectedPosition = after;
             m_rejected = frame;
             m_rejectedSpots = std::move(spots);
             m_unsettled.start();
@@ -1415,6 +1645,8 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         m_rejectedSpots.clear();
         m_message.clear();
         m_verified = *after;
+        m_rejectedPosition.reset();
+        m_rawPrevious = {};
         m_stream = std::move(stream);
         if (m_rows == m_previous.height() && bands.start())
             m_head = m_previous.copy(0, m_corners.top, m_previous.width(), bands.start());
@@ -1447,7 +1679,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                                          beforeInput=m_beforeInputSpots, rejected=m_rejected,
                                          arrived=m_candidateSpots, probed=m_probeSpots, probeShift=m_probeShift,
                                          limits=m_backend->animatedSpotLimits(),
-                                         scale=m_scale, repair]() mutable {
+                                         useRegional=regionalReady(), scale=m_scale, repair]() mutable {
         using namespace snaptray::scrollcapture;
         auto frame = captured;
         // Judge the step on a copy. The verified joins must survive a
@@ -1460,6 +1692,12 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         const bool deferLoose = relaxed && limits && !verified->count();
         fixed.relaxed = relaxed && !deferLoose;
         auto error = append(*stream, previous, frame, shift, checkBands ? &fixed : nullptr, corners);
+        // A few coincidentally stationary rows beneath a floating button
+        // can also satisfy a shaded band. Require a third view in this case.
+        if (useRegional && error.isEmpty() && !verified->count() && fixed.any()
+            && regional::looksStationary(previous, frame, limits.value_or(SpotLimits{}), scale)) {
+            error = tr("Overlap mismatch. Check for fixed headers or moving content.");
+        }
         // The strict join comes first: a join that passes is never
         // examined. A failure that lies only in known spots is repaired
         // by showing each spot as the previous frame had it, and then the
@@ -1556,7 +1794,11 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         }
         // A loose split must not hide an unresolved body difference inside
         // an invented band, including on a later step or after a failed probe.
-        const bool allowLoose = repair != Repair::Off && (unknown.isEmpty() || structural)
+        // A floating control can leave an otherwise exact prefix. Don't
+        // commit its whole row as a footer before checking a third view.
+        const bool possibleOverlay = useRegional && relaxed && !error.isEmpty()
+            && !bands.any() && limits && regional::looksStationary(previous, captured, *limits, scale);
+        const bool allowLoose = !possibleOverlay && repair != Repair::Off && (unknown.isEmpty() || structural)
             && !(found && found->floating);
         if (!error.isEmpty() && deferLoose && allowLoose) {
             stream = std::make_shared<Stream>(*verified);
@@ -1671,13 +1913,13 @@ void WindowScrollCapture::finalize(const QString& reason)
     // An early stop already names why the source cannot be compared again.
     // Otherwise a view that moved on is reported, not discarded. Every
     // delivered row still comes from frames that passed every check.
-    const bool early = !reason.isEmpty();
+    const bool early = !reason.isEmpty() || m_witness.step || m_sequence.covered();
     bool moved = !early && !matchesLastFrame(grab());
     m_timer.stop();
     setPhase(Checking);
     auto* watcher = new QFutureWatcher<QImage>(this);
     connect(watcher, &QFutureWatcher<QImage>::finished, this,
-            [this, watcher, attempt=m_attempt, reason, early, moved, unusable]() mutable {
+            [this, watcher, attempt=m_attempt, reason=QString(reason), early, moved, unusable]() mutable {
         watcher->deleteLater();
         if (attempt.cancelled()) return;
         // Release the future's reference before changing the device scale.
@@ -1685,7 +1927,7 @@ void WindowScrollCapture::finalize(const QString& reason)
         auto image = watcher->future().takeResult();
         // A removed display ends the capture but not the verified rows.
         if (!m_screen) m_screen = QGuiApplication::primaryScreen();
-        if (image.isNull() || image.size() != QSize(m_previous.width(), m_rows) || !m_screen) {
+        if (image.isNull() || image.size() != QSize(m_previous.width(), pixels()) || !m_screen) {
             discard(unusable);
             return;
         }
@@ -1694,6 +1936,7 @@ void WindowScrollCapture::finalize(const QString& reason)
         m_result = std::move(image);
         // Reading order: an upward capture grew from its top edge.
         if (early) {
+            if (reason.isEmpty()) reason = tr("Overlap mismatch. Check for fixed headers or moving content.");
             m_notice = (m_upward ? tr("Stopped early. The top edge is the last verified frame. %1")
                                  : tr("Stopped early. The bottom edge is the last verified frame. %1")).arg(reason);
         } else if (moved) {
@@ -1714,6 +1957,10 @@ void WindowScrollCapture::finalize(const QString& reason)
         m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();
+        m_sequence = {};
+        m_witness = {};
+        m_rawPrevious = {};
+        m_rows = m_result.height();
         // Preview paints directly from m_result. In particular, a failed
         // step must not keep the rejected full-size frame alive until close.
         m_previous = m_uncovered = m_candidate = m_rejected = m_prefix = m_head = m_kept = m_thumb = {};
@@ -1727,10 +1974,11 @@ void WindowScrollCapture::finalize(const QString& reason)
         bounds.moveCenter(available.center());
         showView(view, "Preview", bounds);
     });
-    watcher->setFuture(QtConcurrent::run([stream=m_stream, attempt=m_attempt,
+    watcher->setFuture(QtConcurrent::run([stream=m_stream, sequence=m_sequence, attempt=m_attempt,
                                          last=m_uncovered.isNull() ? m_previous : m_uncovered,
                                          bands=m_bands, rows=m_rows, upward=m_upward,
                                          corners=m_corners, prefix=m_prefix, head=m_head, kept=m_kept] {
+        if (sequence.active()) return sequence.finish(upward, [&] { return attempt.cancelled(); });
         const auto result = stream->finish([&] { return attempt.cancelled(); });
         const auto inner = rectangularBody(last, corners);
         const auto endpoint = bands.any()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WindowScrollBackend.h"
+#include "RegionalSequence.h"
 #include "scrollcapture/ScrollCaptureSession.h"
 #include "scrollcapture/ScrollContentAssembler.h"
 
@@ -71,7 +72,7 @@ public:
     bool saveFailed() const { return m_saveFailed; }
     QSize dimensions() const { return m_result.size(); }
     bool upward() const { return m_upward; }
-    int pixels() const { return m_rows; }
+    int pixels() const { return m_sequence.active() ? m_sequence.height() : m_rows; }
     QImage image() const { return m_result; }
     QImage thumbnail() const { return m_upward ? m_thumb.flipped(Qt::Vertical) : m_thumb; }
 
@@ -166,7 +167,22 @@ private:
     using Position = snaptray::scrollcapture::ScrollPosition;
     Position m_before;
     Position m_start;
-    std::optional<Position> m_verified;
+    std::optional<Position> m_verified = std::nullopt;
+    // The witness is settled and position-checked but never published.
+    // m_previous and m_verified stay at the last committed checkpoint.
+    struct Sample {
+        QImage frame;
+        Position position;
+        int step = 0;
+    } m_witness;
+    RegionalSequence m_sequence;
+    QPoint m_hit;
+    QImage m_rawPrevious;
+    std::optional<Position> m_rejectedPosition = std::nullopt;
+    bool m_rasterAdjusted = false;
+    int m_requestedRows = 0;
+    bool regionalReady() const;
+    void assessRegional(QImage frame, const Position& position, const QString& reason);
     bool m_upward = false;
     bool m_finishRequested = false;
     bool m_sent = false;
@@ -204,7 +220,7 @@ private:
         QSet<QPoint> pending;
         QElapsedTimer clock;
         Position position;
-        std::optional<Session::Step> step;
+        std::optional<Session::Step> step = std::nullopt;
         // Where spots known before the step may change meanwhile.
         QVector<QRect> ignored;
         QVector<QPoint> unexplained;

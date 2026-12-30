@@ -1,0 +1,218 @@
+#pragma once
+
+#include "RegionalDisplacement.h"
+#include "StationaryOverlay.h"
+#include "scrollcapture/AnimatedSpots.h"
+#include "scrollcapture/ScrollContentAssembler.h"
+
+#include <QColorSpace>
+#include <cstring>
+
+namespace snaptray::scrollcapture::regional {
+
+// Inputs must be settled, opaque captures of the same moving
+// viewport, with fixed chrome already excluded. The middle observation is
+// evidence, never an output pixel source or the test's reference image.
+struct SeamObservation {
+    QImage frame;
+    int shiftFromFirst = 0; // Signed physical pixels, strictly between the two offsets.
+};
+
+struct SeamResult {
+    QString error;
+    QImage image; // A segment in reading order, with no claim about endpoints.
+    QVector<int> cut; // Single-seam path only. Overlay joins may switch donors twice.
+    QVector<QRect> overlays; // Viewport-relative, including padding.
+    int trimTop = 0;
+    int trimBottom = 0;
+    bool partial() const { return trimTop || trimBottom; }
+};
+
+namespace seam {
+
+inline bool matches(const QImage& a, const QImage& b, const QRect& area)
+{
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        const auto* p = reinterpret_cast<const QRgb*>(a.constScanLine(y));
+        const auto* q = reinterpret_cast<const QRgb*>(b.constScanLine(y));
+        if (std::memcmp(p + area.left(), q + area.left(), area.width() * sizeof(QRgb)))
+            return false;
+    }
+    return true;
+}
+
+// A cut can move at most one row between columns. Propagate the reachable
+// interval left to right, then trace back a path near the overlap centre.
+inline QVector<int> findCut(const QImage& top, const QImage& bottom, const QImage& middle,
+                            const QVector<QRect>& spots, int guard)
+{
+    const int width = top.width();
+    QVector<int> low(width, guard), high(width, top.height() - guard);
+    for (const QRect& spot : spots) {
+        // The entire padded region must agree with one observation. Do not
+        // mix two animation phases inside a single spot.
+        const bool useTop = matches(top, middle, spot);
+        if (!useTop && !matches(bottom, middle, spot)) return {};
+        for (int x = spot.left(); x <= spot.right(); ++x) {
+            if (useTop) low[x] = (std::max)(low[x], spot.bottom() + 1);
+            else high[x] = (std::min)(high[x], spot.top());
+        }
+    }
+    for (int x = 0; x < width; ++x) {
+        if (x) {
+            low[x] = (std::max)(low[x], low[x - 1] - 1);
+            high[x] = (std::min)(high[x], high[x - 1] + 1);
+        }
+        if (low[x] > high[x]) return {};
+    }
+    QVector<int> cut(width);
+    for (int x = width - 1; x >= 0; --x) {
+        const int target = x == width - 1 ? top.height() / 2 : cut[x + 1];
+        cut[x] = std::clamp(target, low[x], high[x]);
+        if (!matches(top, bottom, QRect(x, cut[x] - guard, 1, 2 * guard))) return {};
+    }
+    return cut;
+}
+
+} // namespace seam
+
+// A two-frame hint can defer loose band inference, never authorize a join.
+inline bool looksStationary(const QImage& before, const QImage& after,
+                            const SpotLimits& limits, qreal scale)
+{
+    const auto motion = estimateRegionalMotion(before, after);
+    if (motion.status != RegionalMotion::Status::Candidate) return false;
+    const int step = motion.support.firstKey();
+    if (step <= 0) return false;
+    const int rows = before.height() - step;
+    const auto differences = spotDifference(before.copy(0, step, before.width(), rows),
+                                             after.copy(0, 0, after.width(), rows), {}, limits, scale);
+    if (!differences) return false;
+    for (const auto& area : *differences) {
+        int fixedRows = 0;
+        for (int y = area.top(); y <= area.bottom(); ++y) {
+            for (int x = area.left(); x <= area.right(); ++x) {
+                if (before.pixel(x, y + step) == after.pixel(x, y)) continue;
+                if (before.pixel(x, y + step) == after.pixel(x, y + step)
+                    || before.pixel(x, y) == after.pixel(x, y)) {
+                    ++fixedRows;
+                    break;
+                }
+            }
+        }
+        if (fixedRows >= ShiftEstimatorOptions{}.minDistinctMatches) return true;
+    }
+    return false;
+}
+
+inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
+                                      std::optional<int> measuredShift = {},
+                                      const std::optional<SeamObservation>& observation = {})
+{
+    const auto reject = [](const char* reason) {
+        return SeamResult{QString::fromLatin1(reason), {}, {}, {}};
+    };
+    const int width = first.width();
+    const int height = first.height();
+    const auto compatible = [&](const QImage& frame) {
+        return frame.size() == first.size() && frame.format() == first.format()
+            && frame.colorSpace() == first.colorSpace()
+            && frame.devicePixelRatio() == first.devicePixelRatio();
+    };
+    if (first.isNull() || !compatible(second) || (observation && !compatible(observation->frame))
+        || (first.format() != QImage::Format_RGB32 && first.format() != QImage::Format_ARGB32)
+        || qint64(width) * height > kDefaultMaxScrollContentPixels)
+        return reject("invalid_frame");
+
+    using Status = RegionalMotion::Status;
+    const auto motion = estimateRegionalMotion(first, second, measuredShift);
+    if (motion.status != Status::Candidate) return reject("unverified_motion");
+    const int signedShift = motion.support.firstKey();
+    const int shift = qAbs(signedShift);
+    if (qint64(width) * (height + shift) > kDefaultMaxScrollContentPixels)
+        return reject("pixel_budget_exceeded");
+    const auto& upper = signedShift > 0 ? first : second;
+    const auto& lower = signedShift > 0 ? second : first;
+    const int overlap = height - shift;
+    const auto a = upper.copy(0, shift, width, overlap);
+    const auto b = lower.copy(0, 0, width, overlap);
+    const SpotLimits limits;
+    const auto spots = spotDifference(a, b, {}, limits, first.devicePixelRatio());
+    if (!spots) return reject("difference_limit");
+
+    int middleOffset = 0;
+    seam::StationaryOverlay overlay;
+    if (observation) {
+        const int delta = observation->shiftFromFirst;
+        if (delta <= (std::min)(0, signedShift) || delta >= (std::max)(0, signedShift))
+            return reject("observation_motion");
+        middleOffset = delta - (std::min)(0, signedShift);
+        if (!spots->isEmpty())
+            overlay = seam::locateOverlay(upper, observation->frame, lower, shift, middleOffset, *spots);
+        const auto policy = overlay.bounds.isEmpty() ? DuplicatePolicy::Veto
+                                                     : DuplicatePolicy::CheckExposedCopies;
+        if (estimateRegionalMotion(first, observation->frame, delta, policy).status != Status::Candidate
+            || estimateRegionalMotion(observation->frame, second, signedShift - delta, policy).status != Status::Candidate)
+            return reject("observation_motion");
+    } else if (!spots->isEmpty()) {
+        return reject("missing_observation");
+    }
+
+    QVector<int> cut(width, overlap / 2);
+    if (!spots->isEmpty() && overlay.bounds.isEmpty()) {
+        const auto middle = observation->frame.copy(0, shift - middleOffset, width, overlap);
+        if (middle.isNull()) return reject("allocation_failed");
+        cut = seam::findCut(a, b, middle, *spots, limits.paddingPx);
+        if (cut.isEmpty()) return reject("no_verified_cut");
+    }
+
+    const int start = overlay.trimTop;
+    const int end = height + shift - overlay.trimBottom;
+    if (end - start <= height) return reject("no_visible_extension");
+    QImage output(width, end - start, first.format());
+    if (output.isNull()) return reject("allocation_failed");
+    output.setColorSpace(first.colorSpace());
+    output.setDevicePixelRatio(first.devicePixelRatio());
+    std::transform(cut.cbegin(), cut.cend(), cut.begin(), [shift](int row) { return row + shift; });
+    const auto [lowest, highest] = std::minmax_element(cut.cbegin(), cut.cend());
+    const size_t rowBytes = size_t(width) * sizeof(QRgb);
+    for (int y = start; y < end; ++y) {
+        auto* out = reinterpret_cast<QRgb*>(output.scanLine(y - start));
+        if (y < *lowest) {
+            std::memcpy(out, upper.constScanLine(y), rowBytes);
+        } else if (y >= *highest) {
+            std::memcpy(out, lower.constScanLine(y - shift), rowBytes);
+        } else {
+            const auto* p = reinterpret_cast<const QRgb*>(upper.constScanLine(y));
+            const auto* q = reinterpret_cast<const QRgb*>(lower.constScanLine(y - shift));
+            for (int x = 0; x < width; ++x) out[x] = y < cut.at(x) ? p[x] : q[x];
+        }
+        // At a fixed control use the unobstructed endpoint, never the
+        // intermediate frame. Every replacement must match that witness.
+        for (const auto& rect : overlay.bounds) {
+            const bool useLower = y >= rect.top() && y <= rect.bottom();
+            const bool useUpper = y - shift >= rect.top() && y - shift <= rect.bottom();
+            if (!useLower && !useUpper) continue;
+            if (y < shift || y >= height) return reject("covered_endpoint");
+            const auto* source = useLower ? lower.constScanLine(y - shift) : upper.constScanLine(y);
+            std::memcpy(out + rect.left(), source + rect.left() * sizeof(QRgb),
+                        rect.width() * sizeof(QRgb));
+        }
+        if (output.hasAlphaChannel()
+            && std::any_of(out, out + width, [](QRgb pixel) { return qAlpha(pixel) != 255; }))
+            return reject("masked_pixels");
+        const int middleRow = y - middleOffset;
+        if (observation && middleRow >= 0 && middleRow < height) {
+            const auto* witness = reinterpret_cast<const QRgb*>(observation->frame.constScanLine(middleRow));
+            if (std::memcmp(out, witness, rowBytes) == 0) continue;
+            for (int x = 0; x < width; ++x) {
+                if (out[x] != witness[x] && !overlay.repeated.contains(QPoint(x, middleRow)))
+                    return reject("observation_mismatch");
+            }
+        }
+    }
+    if (!overlay.bounds.isEmpty()) cut.clear();
+    return {{}, output, cut, overlay.bounds, overlay.trimTop, overlay.trimBottom};
+}
+
+} // namespace snaptray::scrollcapture::regional

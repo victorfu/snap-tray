@@ -78,6 +78,8 @@ public:
     virtual void reserveFixedRows(int) {}
     virtual ScrollCorners corners() const { return {}; }
     virtual bool hasFullViewport() const { return false; }
+    // Only browser targets can collect extra regional evidence.
+    virtual bool supportsRegionalCapture() const { return false; }
     // Requires a pixel-calibrated position to corroborate every body shift.
     virtual bool supportsFixedBands() const { return false; }
     // Web pages change their bars while scrolling. Accept a band that
