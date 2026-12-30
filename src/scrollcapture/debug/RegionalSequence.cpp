@@ -34,7 +34,8 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
     // Check each earlier view through the last row visible in the later
     // view. Only the previously proved footprint can hide a disagreement.
     auto repeated = m_last.obscured;
-    const auto matches = [&](const QImage& a, const QImage& b, int delta, int start) {
+    QSet<QPoint> used;
+    const auto matches = [&](const QImage& a, const QImage& b, int delta, int start, bool fresh) {
         const int stop = (std::min)(h, clean + delta);
         for (int y = start; y < stop; ++y) {
             const auto* old = reinterpret_cast<const QRgb*>(a.constScanLine(y));
@@ -46,24 +47,28 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
             for (int x = 0; x < width(); ++x) {
                 // A pixel which has become visible cannot exempt a later
                 // change at that location on the strength of an old mask.
-                if (old[x] == now[x]) repeated.remove(QPoint(x, y));
-                else if (!repeated.contains(QPoint(x, y))) return false;
+                const QPoint point(x, y);
+                if (old[x] == now[x]) repeated.remove(point);
+                else if (!repeated.contains(point)) return false;
+                else if (fresh) used.insert(point);
             }
         }
         return true;
     };
     const int delta = step - intermediate;
-    if (!matches(previous, middle, intermediate, clean) || !matches(previous, end, step, clean))
-        return Recovery::Rejected;
-    if (!matches(middle, end, delta, delta)) return Recovery::Rejected;
+    if (!matches(previous, middle, intermediate, clean, false)
+        || !matches(previous, end, step, clean, false)
+        || !matches(middle, end, delta, delta, true)) return Recovery::Rejected;
     // Never publish a disagreement on the strength of a previous mask.
     // If part of the control remains but a shadow changed, keep only the
     // newer observation as a possible donor. Another independent check
     // must pass within the original overlap and session budgets.
-    const auto unstable = repeated.removeIf([&](QPoint point) {
+    const auto changed = [&](QPoint point) {
         return previous.pixel(point) != middle.pixel(point) || middle.pixel(point) != end.pixel(point);
-    });
-    if (unstable) return repeated.isEmpty() ? Recovery::Rejected : Recovery::Pending;
+    };
+    repeated.removeIf(changed);
+    if (std::any_of(used.cbegin(), used.cend(), changed))
+        return repeated.isEmpty() ? Recovery::Rejected : Recovery::Pending;
     Seam next;
     next.trimBottom = trim;
     next.overlays = m_last.overlays;

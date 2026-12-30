@@ -185,6 +185,7 @@ private:
     bool m_rasterAdjusted = false;
     int m_requestedRows = 0;
     bool regionalReady() const;
+    void retryRegional(QImage frame, const Position& position);
     void assessRegional(QImage frame, const Position& position, const QString& reason);
     bool m_upward = false;
     bool m_finishRequested = false;

@@ -82,7 +82,7 @@ public:
     std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
     int minimumScrollRows() const override { return qCeil(scrollQuantum(m_scale)); }
-    bool scroll(bool upward, int maxRows, int revealRows) override;
+    InputResult scroll(bool upward, int maxRows, int revealRows, bool) override;
     bool confirmsArticleGrowth(const ScrollPosition& after) const override;
     bool atSegmentLimit(bool upward) const override
     {
@@ -458,11 +458,11 @@ bool WinWindowScrollBackend::articleMatchesPosition(const ScrollPosition& after)
                                 m_initialArticle->main, article->main, delta, growth, m_scale);
 }
 
-bool WinWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows)
+WindowScrollBackend::InputResult WinWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows, bool)
 {
     const auto current = checkedPosition(true);
     if (!current || !current->offset || !current->fraction || !current->viewportRatio || !current->contentHeight
-        || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return false;
+        || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return InputResult::Failed;
     // The optional corner grid and the smaller first-step budget must
     // not round a recovery donor down below the band it needs to reveal.
     const int band = m_renderer && m_frame == DocumentFrame::InsetEdge && m_corners.top == m_corners.bottom
@@ -472,10 +472,10 @@ bool WinWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows)
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
         revealRows ? m_bodyPixels : body, m_scale, m_integerDip,
         readingRoom(*m_area, upward), band, maxRows, revealRows);
-    if (!percent) return false;
+    if (!percent) return InputResult::Limit;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;
     request.percent = *percent;
-    return active() && m_injector->scroll(*m_area, request).ok;
+    return active() && m_injector->scroll(*m_area, request).ok ? InputResult::Sent : InputResult::Failed;
 }
 } // namespace SnapTray

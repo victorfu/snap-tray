@@ -95,6 +95,21 @@ bool anchorsMatch(const ScrollPosition& start, const ScrollPosition& before,
     return std::abs(predicted - actual) * scale <= kPositionTolerancePx;
 }
 
+// Remaining physical rows for a recovery donor. AX can supply a calibrated
+// offset, or just a fraction and relative motion from retained web anchors.
+std::optional<double> recoveryRoom(const ScrollPosition& start, const ScrollPosition& at,
+                                   bool upward, qreal scale)
+{
+    if (at.offset && at.contentHeight && at.viewportRatio) {
+        const double range = *at.contentHeight * (1 - *at.viewportRatio);
+        return (upward ? *at.offset : range - *at.offset) * scale;
+    }
+    if (!at.fraction || !start.fraction || *start.fraction == *at.fraction
+        || !start.relativeOffset || !at.relativeOffset) return {};
+    const double range = (*at.relativeOffset - *start.relativeOffset) / (*at.fraction - *start.fraction);
+    return (upward ? *at.fraction : 1 - *at.fraction) * range * scale;
+}
+
 // Use row votes only to propose a split. Every mismatch must fall in a
 // stationary edge band. The moving body then passes the full, independent
 // shift estimator, exact pixel comparison and native offset check.
@@ -825,6 +840,20 @@ void WindowScrollCapture::dispatch(const QImage& frame)
             return;
         }
         available = (std::min)(available, (std::max)(bodyHeight / kEvidenceDivisor, reveal));
+        if (covered) {
+            const auto room = recoveryRoom(m_start, m_before, m_upward, m_scale);
+            constexpr double kRoundingError = 1e-6;
+            if (room && (!std::isfinite(*room) || *room + kRoundingError < reveal + quantum)) {
+                fail(tr("Capture limit reached."));
+                return;
+            }
+            // Reserve a second position on the donor step. Cap the
+            // confirmation itself so a wheel event cannot overshoot.
+            if (room && *room + kRoundingError < available + quantum) {
+                if (reveal) available = reveal;
+                else if (*room < available) available = qFloor(*room + kRoundingError);
+            }
+        }
     } else if (m_backend->supportsRegionalCapture() && m_rows == frame.height()) {
         // Establish a short, independently verified checkpoint before a
         // collapsing toolbar or a responsive layout changes the page.
@@ -837,8 +866,13 @@ void WindowScrollCapture::dispatch(const QImage& frame)
     }
     m_requestedRows = available;
     m_inputClock.start();
-    if (!m_backend->scroll(m_upward, available, reveal)) {
-        fail(tr("Cannot scroll this area. Check system permissions."));
+    using Input = WindowScrollBackend::InputResult;
+    const bool requireAnchors = (m_witness.step || m_sequence.active()) && !m_before.offset;
+    const auto result = m_backend->scroll(m_upward, available, reveal, requireAnchors);
+    if (result != Input::Sent) {
+        if (result == Input::Limit) fail(tr("Capture limit reached."));
+        else if (result == Input::LostPosition) fail(tr("Scroll position does not match the capture."));
+        else fail(tr("Cannot scroll this area. Check system permissions."));
         return;
     }
     m_sent = true;
@@ -1274,6 +1308,16 @@ bool WindowScrollCapture::regionalReady() const
         && m_spots.isEmpty() && m_candidateSpots.isEmpty() && m_probeSpots.isEmpty();
 }
 
+void WindowScrollCapture::retryRegional(QImage frame, const Position& position)
+{
+    // Leave the input outstanding. The settle timer and beginRecheck()
+    // permit one more judgement without another scroll or step ticket.
+    m_rejected = std::move(frame);
+    m_rejectedPosition = position;
+    m_unsettled.start();
+    setPhase(Capturing, tr("Checking this step again…"));
+}
+
 void WindowScrollCapture::assessRegional(QImage frame, const Position& position, const QString& reason)
 {
     // The caller has completed this step's ticket. A lookahead consumes a
@@ -1324,6 +1368,10 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
         }
         auto decision = watcher->future().takeResult();
         if (!decision.sample && !decision.sequence.active() && !decision.stream) {
+            if (m_rejected.isNull() && !m_finishRequested) {
+                retryRegional(frame, position);
+                return;
+            }
             fail(reason);
             return;
         }
@@ -1493,12 +1541,12 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         const auto at = m_backend->position();
         if (!at) return fail(tr("Scrolling stopped because the source changed."));
         if (m_rejected.isNull() && samePosition(*at, m_before, m_scale)) {
-            // The native offset can lag a settled viewport. Keep this
-            // input outstanding and use the same timed recheck as judge().
-            m_rejected = std::move(frame);
-            m_rejectedPosition = at;
-            m_unsettled.start();
-            setPhase(Capturing, tr("Checking this step again…"));
+            retryRegional(std::move(frame), *at);
+            return;
+        }
+        if (m_rejectedPosition && !samePosition(*m_rejectedPosition, m_before, m_scale)
+            && !samePosition(*m_rejectedPosition, *at, m_scale)) {
+            fail(tr("Scroll position does not match the capture."));
             return;
         }
         assessRegional(std::move(frame), *at, tr("Scrolling stopped. Cannot verify the scroll distance."));
@@ -1660,7 +1708,12 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         if (pixelFailure && error != tr("Capture limit reached.") && !m_finishRequested
             && regionalReady() && !m_rejected.isNull()
             && (frame == m_rejected || (!m_start.offset && !m_columnCount && m_rows == m_previous.height()))
-            && m_rejectedPosition && samePosition(*m_rejectedPosition, *after, m_scale)) {
+            && m_rejectedPosition
+            && (samePosition(*m_rejectedPosition, *after, m_scale)
+                || (frame == m_rejected && m_before.relativeOffset && !m_before.offset
+                    && samePosition(*m_rejectedPosition, m_before, m_scale)))) {
+            // A late AX offset still has to agree with the measured
+            // pixels, the requested step and total travel.
             assessRegional(frame, *after, error);
             return;
         }

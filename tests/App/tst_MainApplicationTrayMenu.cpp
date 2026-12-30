@@ -265,6 +265,11 @@ private slots:
     void regionalSourceLost();
     void regionalPositionRetry_data();
     void regionalPositionRetry();
+    void regionalRedrawRetry();
+    void regionalFirstPositionRetry_data();
+    void regionalFirstPositionRetry();
+    void regionalRangeBudget_data();
+    void regionalRangeBudget();
     void regionalRailRetry_data();
     void regionalRailRetry();
     void regionalCheckpointReflow();
@@ -416,6 +421,7 @@ private slots:
     void pasteClipboardFile();
 
 private:
+    static QString expectedFinishNotice(const SnapTray::WindowScrollCapture& controller);
     static FrameFedScrollBackend* primeSpotCapture(SnapTray::WindowScrollCapture& controller, const QImage& first,
                                                    std::optional<snaptray::scrollcapture::SpotLimits> limits,
                                                    qreal scale);
@@ -694,7 +700,7 @@ void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
             ++calls.positions;
             return std::nullopt; // Target vanished before the first input.
         }
-        bool scroll(bool, int, int) override { ++calls.inputs; return true; }
+        InputResult scroll(bool, int, int, bool) override { ++calls.inputs; return InputResult::Sent; }
         Attachment next;
         Calls& calls;
     };
@@ -755,8 +761,16 @@ void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
     QCOMPARE(calls.released, 5);
 }
 
+static QRect liveScrollFixture(const QRect& available)
+{
+    const QRect fixture(180, 240, 850, 400);
+    return fixture.translated(available.topLeft()).intersected(available);
+}
+
 void tst_MainApplicationTrayMenu::scrollCaptureGuards()
 {
+    // 1920 x 1200 at 200% with a taskbar on a secondary monitor.
+    QCOMPARE(liveScrollFixture(QRect(-960, 0, 960, 560)), QRect(-780, 240, 780, 320));
     using namespace snaptray::scrollcapture;
     using SnapTray::WindowScrollCapture;
 #ifdef Q_OS_MACOS
@@ -974,13 +988,17 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool supportsRegionalCapture() const override { return regional; }
     int quantum = 1;
     int lastReveal = 0;
+    bool noRoom = false;
+    bool lostAnchors = false;
     int minimumScrollRows() const override { return quantum; }
-    bool scroll(bool, int limit, int reveal) override
+    InputResult scroll(bool, int limit, int reveal, bool requireAnchors) override
     {
+        if (noRoom) return InputResult::Limit;
+        if (requireAnchors && lostAnchors) return InputResult::LostPosition;
         lastLimit = limit;
         lastReveal = reveal;
         ++sentCount;
-        return true;
+        return InputResult::Sent;
     }
     bool supportsFixedBands() const override { return true; }
     bool supportsChangingBands() const override { return changing; }
@@ -1375,6 +1393,17 @@ snaptray::scrollcapture::SpotLimits quickProbe()
 }
 } // namespace
 
+QString tst_MainApplicationTrayMenu::expectedFinishNotice(const SnapTray::WindowScrollCapture& controller)
+{
+    using SnapTray::WindowScrollCapture;
+    if (controller.m_witness.step)
+        return WindowScrollCapture::tr("The last step was not included. %1").arg(controller.m_witness.reason).trimmed();
+    if (!controller.m_sequence.covered()) return {};
+    return (controller.m_upward ? WindowScrollCapture::tr("Stopped early. The top edge is the last verified frame. %1")
+                                : WindowScrollCapture::tr("Stopped early. The bottom edge is the last verified frame. %1"))
+        .arg(QString()).trimmed();
+}
+
 // Opt-in replay of lossless, already settled browser crops through the real
 // controller. Lines are absolute offset in pixels and a PNG path, in order.
 void tst_MainApplicationTrayMenu::scrollCaptureRegionalFrames()
@@ -1425,8 +1454,11 @@ void tst_MainApplicationTrayMenu::scrollCaptureRegionalFrames()
         offset = at;
     }
     QVERIFY(controller.canFinish());
+    const auto expectedNotice = expectedFinishNotice(controller);
+    controller.m_sampleFrame = [&] { return visible(last); };
     controller.finish();
     QTRY_COMPARE(controller.status(), QStringLiteral("preview"));
+    QCOMPARE(controller.notice(), expectedNotice);
     QImage reference(qEnvironmentVariable("SNAPTRAY_REGIONAL_REFERENCE"));
     QVERIFY(!reference.isNull());
     reference.setDevicePixelRatio(scale);
@@ -1463,6 +1495,10 @@ void tst_MainApplicationTrayMenu::regionalHiddenEdge_data()
     QTest::newRow("down") << false << 0;
     QTest::newRow("up") << true << 0;
     QTest::newRow("two-tone") << false << 1;
+    QTest::newRow("middle-white") << false << 2;
+    QTest::newRow("middle-white-up") << true << 2;
+    QTest::newRow("white-margin") << false << 3;
+    QTest::newRow("white-margin-up") << true << 3;
 }
 
 void tst_MainApplicationTrayMenu::regionalHiddenEdge()
@@ -1471,10 +1507,26 @@ void tst_MainApplicationTrayMenu::regionalHiddenEdge()
     QFETCH(int, phase);
     SpotPage page;
     const QRect button(365, 460, 20, 20);
-    for (int offset : {0, kRegionalStep})
-        page.doc = SpotPage::painted(page.doc, QRect(365, 460 + offset, 20, 8), phase);
+    const QRect cap(365, 460, 20, 8);
+    const bool whiteButton = phase == 2;
+    const bool whiteMargin = phase == 3;
+    const QColor edge = phase >= 2 ? QColor(Qt::white) : SpotPage::colour(phase);
+    {
+        QPainter painter(&page.doc);
+        if (whiteButton) {
+            painter.fillRect(button.translated(0, kRegionalStep), edge);
+        } else {
+            const QRect background = whiteMargin ? cap.adjusted(-2, 0, 2, 0) : cap;
+            for (int offset : {0, kRegionalStep})
+                painter.fillRect(background.translated(0, offset), edge);
+        }
+    }
     auto view = [&](int offset) {
-        return SpotPage::painted(SpotPage::painted(page.view(offset), button, 0), QRect(365, 460, 20, 8), phase);
+        auto frame = fixedButtonView(page, offset);
+        QPainter painter(&frame);
+        painter.fillRect(whiteButton ? button : cap, edge);
+        painter.end();
+        return frame;
     };
     SnapTray::WindowScrollCapture c(nullptr);
     auto* backend = primeSpotCapture(c, view(0), std::nullopt, 1);
@@ -1499,15 +1551,19 @@ void tst_MainApplicationTrayMenu::regionalVanishedOverlay_data()
 {
     QTest::addColumn<bool>("up");
     QTest::addColumn<bool>("contradiction");
-    QTest::newRow("down") << false << true;
-    QTest::newRow("up") << true << true;
-    QTest::newRow("clean") << false << false;
+    QTest::addColumn<bool>("hole");
+    QTest::newRow("down") << false << true << false;
+    QTest::newRow("up") << true << true << false;
+    QTest::newRow("clean") << false << false << false;
+    QTest::newRow("hole") << false << true << true;
+    QTest::newRow("hole-up") << true << true << true;
 }
 
 void tst_MainApplicationTrayMenu::regionalVanishedOverlay()
 {
     QFETCH(bool, up);
     QFETCH(bool, contradiction);
+    QFETCH(bool, hole);
     const SpotPage page;
     SnapTray::WindowScrollCapture c(nullptr);
     auto previous = fixedButtonView(page, 0);
@@ -1519,7 +1575,13 @@ void tst_MainApplicationTrayMenu::regionalVanishedOverlay()
         QVERIFY(c.m_sent);
         backend->current.relativeOffset = up ? -at : at;
         auto next = at <= 120 ? fixedButtonView(page, at) : page.view(at);
-        if (at == 280 && contradiction) next.setPixel(375, 390, next.pixel(375, 390) ^ 1);
+        if (hole && at >= 120) {
+            // Both new views contradict the single pixel that was already
+            // visible through a hole at (375, 470) in the previous view.
+            next.setPixel(375, 590 - at, page.doc.pixel(375, 590) ^ (at == 120 ? 0 : 1));
+        } else if (at == 280 && contradiction) {
+            next.setPixel(375, 390, next.pixel(375, 390) ^ 1);
+        }
         showSpotFrames(c, [&] { return next; }, [&] { return !c.m_sent; });
         previous = next;
     }
@@ -1645,6 +1707,148 @@ void tst_MainApplicationTrayMenu::regionalPositionRetry()
         QCOMPARE(c.pixels(), SpotPage::kHeight + 2 * kRegionalStep - kTrim);
     } else {
         QCOMPARE(c.status(), QStringLiteral("failed"));
+    }
+    c.cancel();
+}
+
+void tst_MainApplicationTrayMenu::regionalRedrawRetry()
+{
+    const SpotPage page;
+    SnapTray::WindowScrollCapture c(nullptr);
+    auto* backend = primeSpotCapture(c, fixedButtonView(page, 0), std::nullopt, 1);
+    backend->regional = true;
+    c.dispatch(fixedButtonView(page, 0));
+    backend->current.relativeOffset = kRegionalStep;
+    const auto middle = fixedButtonView(page, kRegionalStep);
+    QVERIFY(showSpotFrames(c, [&] { return middle; }, [&] { return !c.m_sent; }));
+    c.dispatch(middle);
+    backend->current.relativeOffset = 2 * kRegionalStep;
+    const auto next = fixedButtonView(page, 2 * kRegionalStep);
+    auto partial = next;
+    partial.setPixel(17, 120, partial.pixel(17, 120) ^ 1);
+    c.acceptFrame(partial);
+    QTRY_VERIFY(!c.m_busy);
+    QCOMPARE(c.status(), QStringLiteral("capturing"));
+    QVERIFY(!c.m_rejected.isNull());
+    QVERIFY(showSpotFrames(c, [&] { return next; }, [&] { return !c.m_sent; }));
+    QCOMPARE(backend->sentCount, 2);
+    QCOMPARE(c.pixels(), SpotPage::kHeight + 2 * kRegionalStep - kTrim);
+    c.cancel();
+}
+
+void tst_MainApplicationTrayMenu::regionalFirstPositionRetry_data()
+{
+    QTest::addColumn<bool>("rail");
+    QTest::newRow("overlay") << false;
+    QTest::newRow("rail") << true;
+}
+
+void tst_MainApplicationTrayMenu::regionalFirstPositionRetry()
+{
+    QFETCH(bool, rail);
+    const SpotPage page;
+    const auto view = [&](int offset) {
+        return rail ? railView(page, offset, 20) : fixedButtonView(page, offset);
+    };
+    SnapTray::WindowScrollCapture c(nullptr);
+    auto* backend = primeSpotCapture(c, view(0), std::nullopt, 1);
+    backend->regional = true;
+    c.m_hit = QPoint(330, 240);
+    c.dispatch(view(0));
+    const auto next = view(kRegionalStep);
+    c.acceptFrame(next);
+    QTRY_VERIFY(!c.m_rejected.isNull());
+    backend->current.relativeOffset = kRegionalStep;
+    c.acceptFrame(next);
+    QTRY_VERIFY(!c.m_busy);
+    QCOMPARE(c.status(), QStringLiteral("capturing"));
+    QCOMPARE(backend->sentCount, 1);
+    if (rail) QCOMPARE(c.m_columnStart, 20);
+    else QCOMPARE(c.m_witness.step, kRegionalStep);
+    c.cancel();
+}
+
+void tst_MainApplicationTrayMenu::regionalRangeBudget_data()
+{
+    QTest::addColumn<bool>("up");
+    QTest::addColumn<bool>("relative");
+    QTest::addColumn<int>("room");
+    QTest::addColumn<bool>("articleLimit");
+    QTest::addColumn<bool>("lost");
+    QTest::newRow("down") << false << false << 55 << false << false;
+    QTest::newRow("up") << true << false << 55 << false << false;
+    QTest::newRow("ax-fraction") << false << true << 55 << false << false;
+    QTest::newRow("insufficient") << false << false << 10 << false << false;
+    QTest::newRow("article-limit") << false << false << 100 << true << false;
+    QTest::newRow("lost-anchors") << false << true << 100 << false << true;
+}
+
+void tst_MainApplicationTrayMenu::regionalRangeBudget()
+{
+    QFETCH(bool, up);
+    QFETCH(bool, relative);
+    QFETCH(int, room);
+    using SnapTray::WindowScrollCapture;
+    const SpotPage page;
+    WindowScrollCapture c(nullptr);
+    auto* backend = primeSpotCapture(c, fixedButtonView(page, 0), std::nullopt, 1);
+    backend->regional = true;
+    c.m_upward = up;
+    const int travel = 2 * kRegionalStep + room;
+    const auto move = [&](int at) {
+        auto& p = backend->current;
+        const int offset = up ? travel - at : at;
+        p.fraction = double(offset) / travel;
+        if (relative) {
+            p.relativeOffset = up ? -at : at;
+        } else {
+            p.relativeOffset.reset();
+            p.offset = offset;
+            p.contentHeight = SpotPage::kHeight + travel;
+            p.viewportRatio = SpotPage::kHeight / *p.contentHeight;
+        }
+    };
+    move(0);
+    c.m_verified = c.m_start = backend->current;
+    for (int i = 1; i <= 2; ++i) {
+        c.dispatch(fixedButtonView(page, (i - 1) * kRegionalStep));
+        move(i * kRegionalStep);
+        const auto next = fixedButtonView(page, i * kRegionalStep);
+        QVERIFY(showSpotFrames(c, [&] { return next; }, [&] { return !c.m_sent; }));
+    }
+    QCOMPARE(c.m_sequence.covered(), kTrim);
+    const auto last = fixedButtonView(page, 2 * kRegionalStep);
+    c.m_sampleFrame = [last] { return last; };
+    QFETCH(bool, lost);
+    QFETCH(bool, articleLimit);
+    backend->lostAnchors = lost;
+    backend->noRoom = articleLimit;
+    c.dispatch(last);
+    if (lost || articleLimit || room < kTrim) {
+        QCOMPARE(backend->sentCount, 2);
+        QTRY_COMPARE(c.status(), QStringLiteral("preview"));
+        const auto expected = lost ? WindowScrollCapture::tr("Scroll position does not match the capture.")
+                                   : WindowScrollCapture::tr("Capture limit reached.");
+        QVERIFY(c.notice().contains(expected));
+        auto* notice = c.m_view->rootObject()->findChild<QQuickItem*>("notice");
+        QVERIFY(notice);
+        QCOMPARE(notice->property("text").toString(), c.notice());
+        QVERIFY(!c.notice().contains(WindowScrollCapture::tr("Cannot scroll this area. Check system permissions.")));
+    } else {
+        QCOMPARE(backend->sentCount, 3);
+        QCOMPARE(backend->lastLimit, kTrim);
+        QCOMPARE(backend->lastReveal, kTrim);
+        const int donor = 2 * kRegionalStep + kTrim;
+        const auto middle = fixedButtonView(page, donor);
+        move(donor);
+        QVERIFY(showSpotFrames(c, [&] { return middle; }, [&] { return !c.m_sent; }));
+        c.dispatch(middle);
+        QCOMPARE(backend->sentCount, 4);
+        QCOMPARE(backend->lastLimit, room - kTrim);
+        move(travel);
+        const auto end = fixedButtonView(page, travel);
+        QVERIFY(showSpotFrames(c, [&] { return end; }, [&] { return !c.m_sent; }));
+        QCOMPARE(c.pixels(), SpotPage::kHeight + travel - kTrim);
     }
     c.cancel();
 }
@@ -4217,23 +4421,22 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const int screenIndex = qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_SCREEN");
     const auto* screen = QGuiApplication::screens().value(screenIndex);
     QVERIFY(screen);
-    // A 1920x1200 display at 200% provides only 960x600 logical pixels.
-    const QRect fixture(180, 240, 850, 400);
-    QRect region = fixture.translated(screen->geometry().topLeft()).intersected(screen->geometry());
+    const auto available = screen->availableGeometry();
+    QRect region = liveScrollFixture(available);
     QVERIFY(!region.isEmpty());
     auto hit = region.center();
     if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_Y")) {
         hit.setY(qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_Y"));
         if (hit.y() < region.top()) region.moveTop(hit.y());
         if (hit.y() > region.bottom()) region.moveBottom(hit.y());
-        QVERIFY(screen->geometry().contains(region));
+        QVERIFY(available.contains(region));
     }
     if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_X")) {
         hit.setX(qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_X"));
         // At 100% a centered article on a wide screen can start beyond
         // the default fixture. Keep the entire preflight inside the screen.
         if (hit.x() > region.right()) region.moveRight(hit.x());
-        QVERIFY(screen->geometry().contains(region));
+        QVERIFY(available.contains(region));
         QVERIFY(region.contains(hit));
     }
     const auto platform = SnapTray::WindowScrollBackend::create();
@@ -4344,9 +4547,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     bool sentInput = false;
     bool savedPair = false;
     bool savedRejection = false;
+    QString finishNotice;
     QObject evidenceLifetime;
     connect(scroll, &SnapTray::WindowScrollCapture::changed, &evidenceLifetime, [&] {
         sentInput |= scroll->m_sent;
+        if (scroll->m_finishRequested && scroll->status() == "checking")
+            finishNotice = expectedFinishNotice(*scroll);
         if (!savedRejection && !logDir.isEmpty() && !scroll->m_rejected.isNull()) {
             savedRejection = true;
             QVERIFY(scroll->m_rejected.save(QDir(logDir).filePath("rejected.png")));
@@ -4501,6 +4707,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
                  || ending.endsWith(SnapTray::WindowScrollCapture::tr("Capture limit reached.")),
                  qPrintable(scroll->notice()));
         qInfo() << "SCROLL_TEST_NOTICE" << scroll->notice();
+    } else if (finishEarly || stop == "sequence" || column || articleLimit) {
+        QCOMPARE(ending, finishNotice);
     } else if (pixelLimit || (publicPage && !scroll->notice().isEmpty())) {
         QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Stopped early"));
         qInfo() << "SCROLL_TEST_NOTICE" << scroll->notice();

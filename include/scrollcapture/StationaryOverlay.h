@@ -17,8 +17,8 @@ struct StationaryOverlay {
 
 // Test one projected occurrence of a viewport-fixed object. For example,
 // when the upper frame is covered, the lower and middle frames must show
-// identical document pixels there. The same object must obscure a second
-// set of document pixels at its original viewport position in the middle.
+// identical document pixels there. A fixed object can coincide with the
+// next background. That coincidence must not disable terminal trimming.
 inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, const QImage& lower,
                                  int step, int offset, const QRect& area, bool inUpper,
                                  int padding, StationaryOverlay& result)
@@ -42,8 +42,7 @@ inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, cons
 
             const int v = inUpper ? y + step : y;
             const auto fixed = inUpper ? a : b;
-            const auto revealed = inUpper ? lower.pixel(x, y + offset) : upper.pixel(x, y + offset);
-            if (qAlpha(fixed) != 255 || middle.pixel(x, v) != fixed || revealed == fixed)
+            if (qAlpha(fixed) != 255 || middle.pixel(x, v) != fixed)
                 return false;
             ++changed;
             // A translucent edge may vary against the third background.
@@ -70,18 +69,16 @@ inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, cons
             int y = direction > 0 ? screen.bottom() : screen.top();
             while (screen.contains(x, y) && !result.repeated.contains(QPoint(x, y))) y -= direction;
             if (!screen.contains(x, y)) return step;
-            const auto color = middle.pixel(x, y);
-            for (y += direction; y >= 0 && y < height; y += direction) {
-                if ((direction > 0 ? y : height - 1 - y) >= step) return step;
+            // A uniform row, even across both margins, can still be a
+            // two-tone control. If the edge is indistinguishable from
+            // blank space, stop at the first row the witness can verify.
+            const int unseen = direction > 0 ? offset : step - offset;
+            for (y += direction; (direction > 0 ? y : height - 1 - y) < unseen; y += direction) {
                 const auto next = middle.pixel(x, y);
                 if (upper.pixel(x, y) != next || lower.pixel(x, y) != next) break;
-                // A colour change can be another part of the control.
-                // Stop only at a uniform background spanning its margins.
-                const auto* row = reinterpret_cast<const QRgb*>(middle.constScanLine(y));
-                if (next != color && std::all_of(row + screen.left(), row + screen.right() + 1,
-                                                 [next](QRgb pixel) { return pixel == next; })) break;
             }
-            trim = (std::max)(trim, (direction > 0 ? y : height - 1 - y) + padding);
+            const int depth = direction > 0 ? y : height - 1 - y;
+            trim = (std::max)(trim, (std::min)(depth + padding, unseen));
         }
         return trim;
     };
@@ -90,6 +87,26 @@ inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, cons
     if (screen.bottom() >= height - step)
         result.trimBottom = (std::max)(result.trimBottom, extent(-1));
     return true;
+}
+
+// A second, unrelated change can prevent one overlay plan covering all
+// spots. A normal cut cannot verify the exposed end of a fixed control.
+inline bool hasFixedEdge(const QImage& upper, const QImage& middle, const QImage& lower,
+                         int step, const QVector<QRect>& spots)
+{
+    const auto fixed = [&](int x, int y) {
+        return upper.pixel(x, y) == middle.pixel(x, y) && middle.pixel(x, y) == lower.pixel(x, y);
+    };
+    for (const auto& area : spots) {
+        for (int y = area.top(); y <= area.bottom(); ++y) {
+            for (int x = area.left(); x <= area.right(); ++x) {
+                if (upper.pixel(x, y + step) == lower.pixel(x, y)) continue;
+                if ((y < step && fixed(x, y))
+                    || (y + step >= upper.height() - step && fixed(x, y + step))) return true;
+            }
+        }
+    }
+    return false;
 }
 
 inline StationaryOverlay locateOverlay(const QImage& upper, const QImage& middle,

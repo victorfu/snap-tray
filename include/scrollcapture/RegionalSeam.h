@@ -201,6 +201,8 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
 
     QVector<int> cut(width, overlap / 2);
     if (!spots->isEmpty() && overlay.bounds.isEmpty()) {
+        if (seam::hasFixedEdge(upper, observation->frame, lower, shift, *spots))
+            return reject("unverified_overlay");
         const auto middle = observation->frame.copy(0, shift - middleOffset, width, overlap);
         if (middle.isNull()) return reject("allocation_failed");
         cut = seam::findCut(a, b, middle, *spots, limits.paddingPx);
@@ -252,7 +254,12 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
             }
         }
     }
-    if (!overlay.bounds.isEmpty()) cut.clear();
+    if (!overlay.bounds.isEmpty()) {
+        cut.clear();
+        // The middle-frame exemption is not proof that a translucent or
+        // disappearing control still hides this pixel in the last frame.
+        overlay.repeated.removeIf([&](QPoint p) { return upper.pixel(p) != lower.pixel(p); });
+    }
     return {{}, output, cut, overlay.bounds, overlay.trimTop, overlay.trimBottom, overlay.repeated};
 }
 

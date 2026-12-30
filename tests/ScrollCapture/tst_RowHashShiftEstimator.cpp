@@ -907,6 +907,16 @@ void tst_RowHashShiftEstimator::stationaryOverlayRejectsUnrelatedChanges()
     QCOMPARE(verify(changed, b).error, QStringLiteral("observation_mismatch"));
     QVERIFY(verify(p, viewportAt(doc, kStep)).image.isNull());
     QVERIFY(verify(withControl(p, control, qRgb(0, 0, 255)), b).image.isNull());
+
+    // A separate redraw prevents a single overlay solution. An ordinary
+    // cut must not silently discard the stationary evidence at the edge.
+    const auto sameBackground = withControl(doc, control.translated(0, kMiddle));
+    const auto first = withControl(viewportAt(sameBackground, 0), control);
+    const auto witness = viewportAt(sameBackground, kMiddle);
+    auto last = withControl(viewportAt(sameBackground, kStep), control);
+    last.setPixel(5, 40, last.pixel(5, 40) ^ 1);
+    QVERIFY(regional::verifyRegionalSeam(first, last, kStep,
+                                          regional::SeamObservation{witness, kMiddle}).image.isNull());
 }
 
 void tst_RowHashShiftEstimator::duplicateVotesOutsideOverlayStep()
