@@ -1824,6 +1824,8 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
     QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), screens.at(1));
     selector.handleCursorScreenSwitch();
     QCOMPARE(selector.m_currentScreen.data(), screens.first());
+    selector.switchToScreen(screens.at(1)); // CaptureManager's hotkey path.
+    QCOMPARE(selector.m_currentScreen.data(), screens.first());
     QCOMPARE(selector.m_selectionManager->selectionRect(), kSelectionRect);
     QCOMPARE(layer->itemCount(), size_t(1));
     const QPoint delta(20, 5);
