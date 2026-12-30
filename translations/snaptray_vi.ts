@@ -10261,6 +10261,10 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <translation>Đã dừng cuộn vì nguồn thay đổi.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Không bao gồm bước cuối cùng. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Đã dừng sớm. Khung hình cuối được xác minh nằm ở mép trên. %1</translation>
     </message>

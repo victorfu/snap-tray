@@ -9881,6 +9881,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>หยุดเลื่อนเพราะต้นทางเปลี่ยนไป</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>ไม่รวมขั้นตอนสุดท้ายในการจับภาพ %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>หยุดก่อนจบ เฟรมสุดท้ายที่ตรวจสอบแล้วอยู่ที่ขอบบน %1</translation>
     </message>

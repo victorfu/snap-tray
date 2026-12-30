@@ -448,22 +448,26 @@ void tst_RegionPainterChrome::testPartialHoverRepaintMatchesFullChrome()
         QImage actual(host.size() * dpr, QImage::Format_ARGB32_Premultiplied);
         actual.setDevicePixelRatio(dpr);
         matchHostDpi(actual);
-        actual.fill(Qt::transparent);
+        // Reuse a dirty surface, just like the detached window's backing store.
+        actual.fill(Qt::magenta);
         const auto paint = [&](QImage& canvas, const QRect& target, const QRegion& dirty) {
             renderer.setHighlightedWindowRect(target);
             QPainter painter(&canvas);
             painter.setClipRegion(dirty);
-            painter.setCompositionMode(QPainter::CompositionMode_Source);
-            painter.fillRect(dirty.boundingRect(), Qt::transparent);
-            painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
             renderer.paint(painter, QPixmap(), dirty);
+            QCOMPARE(painter.compositionMode(), QPainter::CompositionMode_SourceOver);
         };
+        paint(actual, QRect(), host.rect());
+        const QColor idleDim = actual.pixelColor(0, 0);
+        QVERIFY(idleDim.alpha() > 0 && idleDim.alpha() < 255);
         paint(actual, first, host.rect());
+        QCOMPARE(actual.pixelColor(first.center() * dpr).alpha(), 0);
         const auto visual = [&](const QRect& target) {
             return renderer.getWindowHighlightVisualRect(target).adjusted(-2, -2, 2, 2);
         };
         const QRegion dirty = QRegion(visual(first)) + visual(second);
         paint(actual, second, dirty.intersected(host.rect()));
+        QCOMPARE(actual.pixelColor(first.center() * dpr), idleDim);
         QImage expected(actual.size(), actual.format());
         expected.setDevicePixelRatio(dpr);
         matchHostDpi(expected);
@@ -500,12 +504,10 @@ void tst_RegionPainterChrome::testPartialDragMatchesFullChrome()
         constexpr qreal kInchesPerMeter = 100.0 / 2.54;
         actual.setDotsPerMeterX(qRound(host.logicalDpiX() * kInchesPerMeter));
         actual.setDotsPerMeterY(qRound(host.logicalDpiY() * kInchesPerMeter));
+        actual.fill(Qt::magenta);
         const auto paint = [&](QImage& canvas, const QRegion& dirty) {
             QPainter painter(&canvas);
             painter.setClipRegion(dirty);
-            painter.setCompositionMode(QPainter::CompositionMode_Source);
-            painter.fillRect(dirty.boundingRect(), Qt::transparent);
-            painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
             renderer.paint(painter, QPixmap(), dirty);
         };
         selection.startSelection(QPoint(80, 75));

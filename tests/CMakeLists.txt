@@ -813,6 +813,10 @@ endif()
 add_dependencies(App_MainApplicationTrayMenu SnapTray_lrelease)
 add_test(NAME App_MainApplicationTrayMenu COMMAND App_MainApplicationTrayMenu)
 set_tests_properties(App_MainApplicationTrayMenu PROPERTIES TIMEOUT 90 LABELS "unit")
+if((APPLE OR WIN32) AND (CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_CONFIGURATION_TYPES OR SNAPTRAY_WINDOWS_LONGSHOT_BETA))
+    # Frame-fed controller tests include real settling and retry intervals.
+    set_tests_properties(App_MainApplicationTrayMenu PROPERTIES TIMEOUT 180)
+endif()
 if(WIN32)
     add_test(NAME App_ClipboardPinSecondaryScreen
         COMMAND App_MainApplicationTrayMenu -platform offscreen:configfile=App/secondary-screen-layout.json

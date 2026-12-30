@@ -10261,6 +10261,10 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <translation>Kaynak değiştiği için kaydırma durduruldu.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Son adım dahil edilmedi. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Erken durduruldu. Doğrulanan son kare üst kenarda. %1</translation>
     </message>

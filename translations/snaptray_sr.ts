@@ -10277,6 +10277,10 @@ It may be in use by another application.</source>
         <translation>Померање је заустављено јер се извор променио.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Последњи корак није укључен. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Снимање је прекинуто. Последњи проверени кадар је на врху. %1</translation>
     </message>

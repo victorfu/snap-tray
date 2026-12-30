@@ -422,9 +422,11 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
     const QRegion dirtyRegion = event ? event->region() : QRegion(rect());
     QPainter painter(this);
     painter.setClipRegion(dirtyRegion);
-    painter.setCompositionMode(QPainter::CompositionMode_Source);
-    painter.fillRect(dirtyRegion.boundingRect(), Qt::transparent);
-    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+    if (!m_selectionManager) {
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(dirtyRegion.boundingRect(), Qt::transparent);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+    }
 
     m_regionPainter.setParentWidget(this);
     m_regionPainter.setHighlightedWindowRect(m_highlightedWindowRect);

@@ -10277,6 +10277,10 @@ It may be in use by another application.</source>
         <translation>Прокрутка остановлена из-за изменения источника.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Последний шаг не включён в снимок. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Захват завершён досрочно. Последний проверенный кадр вверху. %1</translation>
     </message>

@@ -10261,6 +10261,10 @@ It may be in use by another application.</source>
         <translation>撮影元が変わったためスクロールを停止しました。</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>最後のスクロール操作は画像に含まれていません。%1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>途中で停止しました。上端が最後に確認できたフレームです。%1</translation>
     </message>

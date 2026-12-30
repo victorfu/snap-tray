@@ -180,7 +180,7 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
     }
 
     if (!captureChromeActive && !useDimmingFastPath && !selectionPreviewOwnedByOverlay) {
-        // Draw dimmed overlay when the host cannot reuse a cached dimmed background.
+        // Without a background pixmap this is the detached transparent layer.
         drawOverlay(painter);
     }
 
@@ -302,18 +302,21 @@ void RegionPainter::drawBackgroundTiles(QPainter& painter,
 void RegionPainter::drawOverlay(QPainter& painter)
 {
     snaptray::region::CapturePerfScope perfScope("RegionPainter.drawOverlay");
-    QRect sel = m_selectionManager->selectionRect();
-    bool hasSelection = m_selectionManager->hasActiveSelection() && sel.isValid();
+    const QRect selection = m_selectionManager->selectionRect();
+    const QRect clearRect = m_selectionManager->hasActiveSelection() && selection.isValid()
+        ? selection : m_highlightedWindowRect;
 
-    if (hasSelection) {
-        drawDimmingOverlay(painter, sel, kRegionDimColor);
-    }
-    else if (!m_highlightedWindowRect.isNull()) {
-        drawDimmingOverlay(painter, m_highlightedWindowRect, kRegionDimColor);
-    }
-    else {
+    // The detached chrome owns a transparent surface. Replace each dirty
+    // pixel once instead of clearing the whole surface and blending over it.
+    const auto previousMode = painter.compositionMode();
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    if (clearRect.isValid()) {
+        painter.fillRect(clearRect, Qt::transparent);
+        drawDimmingOverlay(painter, clearRect, kRegionDimColor);
+    } else {
         painter.fillRect(m_parentWidget->rect(), kRegionDimColor);
     }
+    painter.setCompositionMode(previousMode);
 }
 
 QRectF RegionPainter::alignedSelectionBorderRect(const QRect& selectionRect, qreal penWidth) const

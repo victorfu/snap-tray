@@ -10269,6 +10269,10 @@ It may be in use by another application.</source>
         <translation>Η κύλιση σταμάτησε επειδή άλλαξε η πηγή.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Το τελευταίο βήμα δεν συμπεριλήφθηκε. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Πρόωρη διακοπή. Το τελευταίο επαληθευμένο καρέ είναι στο πάνω άκρο. %1</translation>
     </message>

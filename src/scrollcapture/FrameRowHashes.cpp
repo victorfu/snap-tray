@@ -1,22 +1,12 @@
 #include "scrollcapture/FrameRowHashes.h"
 
+#include <QHashFunctions>
+
 namespace snaptray::scrollcapture {
 
 namespace {
 
-constexpr quint64 kFnvOffsetBasis = 14695981039346656037ULL;
-constexpr quint64 kFnvPrime = 1099511628211ULL;
 constexpr int kComparableDepth = 32;
-
-quint64 hashBytes(const uchar* data, qsizetype size)
-{
-    quint64 hash = kFnvOffsetBasis;
-    for (qsizetype i = 0; i < size; ++i) {
-        hash ^= data[i];
-        hash *= kFnvPrime;
-    }
-    return hash;
-}
 
 } // namespace
 
@@ -43,7 +33,7 @@ QVector<quint64> computeRowHashes(const QImage& image, int horizontalInset)
     const qsizetype offset = static_cast<qsizetype>(horizontalInset) * pixelBytes;
     hashes.reserve(comparable.height());
     for (int y = 0; y < comparable.height(); ++y) {
-        hashes.append(hashBytes(comparable.constScanLine(y) + offset, rowBytes));
+        hashes.append(qHashBits(comparable.constScanLine(y) + offset, rowBytes, 0));
     }
     return hashes;
 }

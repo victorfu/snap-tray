@@ -373,7 +373,8 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
                                                double viewportPixels, bool upward,
                                                double bodyPixels, double scale, bool integerDip,
                                                std::optional<int> remaining = std::nullopt,
-                                               int cornerBand = 0, std::optional<int> maxRows = std::nullopt)
+                                               int cornerBand = 0, std::optional<int> maxRows = std::nullopt,
+                                               int revealRows = 0)
 {
     constexpr double stepRatio = 0.375;
     constexpr double percent = 100;
@@ -390,7 +391,18 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
     // on a static page. Never round past the requested overlap or apply
     // this coarser grid to the last few rows of an article.
     const double unit = scrollQuantum(scale);
+    // A covered edge needs two distinct positions. If the normal step
+    // would exhaust either range, take only the minimum donor step.
+    const double donor = std::ceil(revealRows / unit) * unit;
+    if (donor > 0) {
+        constexpr double epsilon = 1e-6;
+        double room = (upward ? fraction : 1 - fraction) * travel;
+        if (remaining) room = std::min(room, double(*remaining));
+        if (room + epsilon < donor + unit || limit < donor) return {};
+        if (room + epsilon < limit + unit) limit = donor;
+    }
     const double quantum = !remaining && cornerBand > 0 && cornerBand <= limit
+        && std::floor(limit / cornerBand) * cornerBand >= donor
         && std::fmod(cornerBand, unit) == 0 ? cornerBand : unit;
     const double step = std::floor(limit / quantum) * quantum;
     if (!std::isfinite(travel) || travel <= 0 || step <= 0) return {};
@@ -419,6 +431,7 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
             constexpr double maxFraction = 0.4;
             const double bounded = std::max(quantum, std::floor(travel * maxFraction / quantum) * quantum);
             const double delta = std::min(step, bounded);
+            if (delta < donor) return {};
             target = fraction * travel + (upward ? -delta : delta);
         }
     }

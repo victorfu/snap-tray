@@ -6,9 +6,8 @@
 
 namespace snaptray::scrollcapture {
 
-// One 64-bit hash per pixel row. Rows hash equal only when every compared pixel is
-// bit-identical, so two frames of a lossless capture can be aligned by
-// comparing rows instead of pixels. Images that are not 32 bits per pixel are
+// One in-process hash per pixel row for proposing displacements. Always
+// verify the actual pixels before accepting a join. Non-32-bit frames are
 // converted to RGB32 first, so frames from the same source always agree.
 // horizontalInset is in physical pixels and excludes a narrow viewport border
 // from matching, not from the captured image. Invalid/empty interiors return no
