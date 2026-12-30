@@ -7471,20 +7471,19 @@ void PinWindow::updateLiveFrame()
                 }
                 return delta;
             };
-            // Translating a mask across a seam would uncover one side. Check
-            // the whole visible layer before changing either pixels or items.
-            for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
-                const auto* item = m_annotationLayer->itemAt(static_cast<int>(i));
-                if (!dynamic_cast<const MosaicStroke*>(item)
-                    && !dynamic_cast<const MosaicRectAnnotation*>(item)) continue;
-                bool crosses = false;
-                restoreOffset(*item, &crosses);
-                if (crosses) {
-                    stopLiveCapture();
-                    m_toast->showToast(SnapTray::QmlToast::Level::Error,
-                        tr("Annotations cross this strip. Move or delete them first."));
-                    return;
-                }
+            // Check exactly the items translateOwnedItems will move. A mask
+            // restored by Undo or Redo must still cover both sides of the seam.
+            bool crosses = false;
+            m_annotationLayer->forEachOwnedItem([&](const AnnotationItem* item) {
+                if (!crosses && (dynamic_cast<const MosaicStroke*>(item)
+                                 || dynamic_cast<const MosaicRectAnnotation*>(item)))
+                    restoreOffset(*item, &crosses);
+            });
+            if (crosses) {
+                stopLiveCapture();
+                m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                    tr("Live Update stopped. A mosaic in the image or its history crosses a strip boundary."));
+                return;
             }
             m_annotationLayer->translateOwnedItems([&](const AnnotationItem& item) {
                 return restoreOffset(item);

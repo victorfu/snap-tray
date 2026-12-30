@@ -2914,6 +2914,10 @@ Size: %2</source>
         <translation>有標註跨越此條帶。請先移動或刪除它們。</translation>
     </message>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>即時更新已停止。圖片或復原紀錄中有馬賽克跨越條帶邊界。</translation>
+    </message>
+    <message>
         <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image is too large to scan</source>
         <translation>圖片過大，無法掃描</translation>

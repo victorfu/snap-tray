@@ -716,15 +716,21 @@ private slots:
     {
         QTest::addColumn<bool>("crossing");
         QTest::addColumn<bool>("stroke");
-        QTest::newRow("below") << false << false;
-        QTest::newRow("crossing") << true << false;
-        QTest::newRow("crossing-stroke") << true << true;
+        QTest::addColumn<QString>("restore");
+        QTest::newRow("below") << false << false << QString();
+        QTest::newRow("crossing") << true << false << QString();
+        QTest::newRow("crossing-stroke") << true << true << QString();
+        QTest::newRow("deleted-crossing") << true << false << QStringLiteral("undo");
+        QTest::newRow("undone-crossing-stroke") << true << true << QStringLiteral("redo");
+        QTest::newRow("deleted-below") << false << false << QStringLiteral("undo");
+        QTest::newRow("undone-below") << false << false << QStringLiteral("redo");
     }
 
     void liveFrameAfterZoomedCut()
     {
         QFETCH(bool, crossing);
         QFETCH(bool, stroke);
+        QFETCH(QString, restore);
         auto* screen = QGuiApplication::primaryScreen();
         QVERIFY(screen);
         const qreal dpr = screen->devicePixelRatio();
@@ -748,18 +754,28 @@ private slots:
                 rect, window.m_sharedSourcePixmap, 12));
         const auto bounds = [&] { return window.m_annotationLayer->itemAt(0)->boundingRect(); };
         const QRect initial = bounds();
+        auto* layer = window.m_annotationLayer;
+        if (restore == "undo") {
+            layer->setSelectedIndex(0);
+            QVERIFY(layer->removeSelectedItem());
+        } else if (restore == "redo") {
+            layer->undo();
+        }
+        if (!restore.isEmpty()) QCOMPARE(layer->itemCount(), size_t(0));
         const auto key = window.m_originalPixmap.cacheKey();
         auto* capture = new PinFrameFixture(&window);
         window.m_captureEngine = capture;
         window.m_isLiveMode = true;
         capture->frame = source.toImage();
         window.updateLiveFrame();
+        if (restore == "undo") layer->undo();
+        if (restore == "redo") layer->redo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(bounds(), crossing ? initial : initial.translated(16, 112));
         QCOMPARE(window.isLiveMode(), !crossing);
         if (crossing) {
             QCOMPARE(window.m_originalPixmap.cacheKey(), key);
-            QCOMPARE(bounds(), initial);
         } else {
-            QCOMPARE(bounds(), initial.translated(16, 112));
             window.stopLiveCapture();
         }
     }
