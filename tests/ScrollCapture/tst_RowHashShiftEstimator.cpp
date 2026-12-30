@@ -496,6 +496,9 @@ namespace {
 using Motion = regional::RegionalMotion;
 using Decision = Motion::Status;
 
+constexpr int kShift = 60;
+constexpr int kIntermediate = 23; // Deliberately asymmetric for upward replay.
+
 template<typename Function>
 auto measureMatcher(const char* name, Function run)
 {
@@ -568,12 +571,11 @@ void tst_RowHashShiftEstimator::regionalComparison_data()
     QTest::addColumn<bool>("alignmentFound");
     QTest::addColumn<QString>("seamError");
 
-    constexpr int kShift = 60;
     const auto document = makeDocument();
     const auto before = viewportAt(document, 0);
     const auto after = viewportAt(document, kShift);
     enum class Baseline { Neither, BandsOnly, BandsConflict, Both };
-    const auto add = [&](const char* name, QImage a, QImage b, Decision expected,
+    const auto add = [](const char* name, QImage a, QImage b, Decision expected,
                          Baseline baseline, int shift = kShift,
                          QString seamError = {}) {
         if (expected != Decision::Candidate) seamError = QStringLiteral("unverified_motion");
@@ -752,7 +754,6 @@ void tst_RowHashShiftEstimator::regionalSeam_data()
     QTest::addColumn<QString>("error");
 
     constexpr int kStep = 60;
-    constexpr int kIntermediate = 23; // Deliberately asymmetric for upward replay.
     const auto doc = makeDocument();
     const auto first = viewportAt(doc, 0);
     const auto second = viewportAt(doc, kStep);
