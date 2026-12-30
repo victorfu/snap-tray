@@ -666,6 +666,11 @@ PinWindow::PinWindow(const QPixmap& screenshot,
 PinWindow::~PinWindow()
 {
     m_isDestructing = true;
+    // Closing the child dialog during teardown must not re-enter layout
+    // cancellation after the layout manager has already been destroyed.
+    if (m_regionLayoutDialog) {
+        disconnect(m_regionLayoutDialog, nullptr, this, nullptr);
+    }
 
     // A save still being written when the pin closes is finished, not
     // abandoned, and still reported (#353).
@@ -4295,8 +4300,10 @@ bool PinWindow::confirmClose()
         }
     }
     if (choice == PinClosePrompt::Save) {
-        if (m_regionLayoutManager && m_regionLayoutManager->hasPendingChanges()) {
-            exitRegionLayoutMode(true);
+        if (isRegionLayoutMode()) {
+            // Remove the layout controls from the viewport before scaling
+            // annotations for export, even when no regions have moved.
+            exitRegionLayoutMode(m_regionLayoutManager->hasPendingChanges());
             if (isRegionLayoutMode()) {
                 return false;
             }

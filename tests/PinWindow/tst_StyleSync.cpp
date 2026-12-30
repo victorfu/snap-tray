@@ -186,6 +186,8 @@ private slots:
     void cancelClosePreservesCroppedPinAndRemainder();
     void closeProtectsPendingPolyline();
     void closeAllWithPendingRegionLayout();
+    void closeWithUnchangedLayout_data();
+    void closeWithUnchangedLayout();
     void mergeInheritsUnsavedEdits_data();
     void mergeInheritsUnsavedEdits();
     void closeAllDuringSave_data();
@@ -659,6 +661,52 @@ void TestPinWindowStyleSync::cancelClosePreservesCroppedPinAndRemainder()
     QCOMPARE(manager.windowCount(), 2);
     chooseCloseAction(this, "discardEdits");
     QVERIFY(manager.closeAllWindows());
+}
+
+void TestPinWindowStyleSync::closeWithUnchangedLayout_data()
+{
+    QTest::addColumn<bool>("save");
+    QTest::newRow("save-at-content-size") << true;
+    QTest::newRow("discard-with-dialog-open") << false;
+}
+
+void TestPinWindowStyleSync::closeWithUnchangedLayout()
+{
+    QFETCH(bool, save);
+    ScopedCloseProtection guard;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveFilenameTemplate("layout.png");
+    PinWindow pin(createTestPixmap(400, 100), {});
+    pin.setAttribute(Qt::WA_DeleteOnClose, false);
+    LayoutRegion left;
+    left.index = 1;
+    left.rect = left.originalRect = QRect(0, 0, 200, 100);
+    left.image = createTestPixmap(200, 100).toImage();
+    auto right = left;
+    right.index = 2;
+    right.rect = right.originalRect = left.rect.translated(200, 0);
+    pin.setMultiRegionData({left, right});
+    pin.showToolbar();
+    pin.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+        QRect(40, 60, 40, 30), ShapeType::Rectangle, QColor(Qt::blue), 2, true));
+    const auto expected = pin.getExportPixmapWithAnnotations().toImage();
+    pin.showRegionLayoutDialog();
+    QVERIFY(pin.isRegionLayoutMode());
+    QVERIFY(!pin.m_regionLayoutManager->hasPendingChanges());
+    QSignalSpy saved(&pin, &PinWindow::saveCompleted);
+    chooseCloseAction(this, save ? "saveEdits" : "discardEdits");
+    QVERIFY(pin.close());
+    if (!save) {
+        QCOMPARE(saved.count(), 0);
+        return;
+    }
+    QCOMPARE(saved.count(), 1);
+    const QImage written(saved.first().at(1).toString());
+    QCOMPARE(written.convertToFormat(expected.format()), expected);
 }
 
 void TestPinWindowStyleSync::closeAllWithPendingRegionLayout()
