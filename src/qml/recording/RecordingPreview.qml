@@ -1513,10 +1513,11 @@ Item {
                 }
 
                 IconButton {
+                    id: compareButton
                     objectName: "previewCompareButton"
                     iconSource: root.iconUrl("compare")
                     Accessible.name: qsTr("Compare with Original")
-                    enabled: backend.hasCrop
+                    enabled: backend.hasCrop && !cropOverlay.editing
                     opacity: enabled ? 1.0 : root.disabledControlOpacity
                     highlighted: root.comparingOriginal
                     // The shortcut goes in through %1: lupdate drops a "\\" inside qsTr().
@@ -5036,8 +5037,8 @@ Item {
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_Backslash && backend.hasCrop) {
-            root.comparingOriginal = !root.comparingOriginal
+        if (event.key === Qt.Key_Backslash && compareButton.enabled) {
+            compareButton.clicked()
             event.accepted = true
             return
         }

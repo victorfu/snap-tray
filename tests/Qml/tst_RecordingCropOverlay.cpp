@@ -2112,8 +2112,20 @@ void tst_RecordingCropOverlay::previewCompareShowsOriginal()
     sendKey(Qt::Key_Backslash);
     QVERIFY(!previewItem("previewCompareChip")->isVisible());
     QVERIFY(previewItem("previewCropOverlay")->isVisible());
+    click(previewItem("previewCropButton"));
+    QVERIFY(editing());
+    sendKey(Qt::Key_Backslash);
+    QVERIFY(!previewItem("previewCompareChip")->isVisible());
+    QVERIFY(previewItem("previewCropOverlay")->isVisible());
+    QVERIFY(!compare->isEnabled());
+    click(compare);
+    QVERIFY(!previewItem("previewCompareChip")->isVisible());
+    sendKey(Qt::Key_Escape);
+    QVERIFY(!editing());
+    QVERIFY(compare->isEnabled());
     // Clearing the crop ends comparing.
     sendKey(Qt::Key_Backslash);
+    QVERIFY(previewItem("previewCompareChip")->isVisible());
     m_backend->clearCrop();
     QVERIFY(!previewItem("previewCompareChip")->isVisible());
 }
