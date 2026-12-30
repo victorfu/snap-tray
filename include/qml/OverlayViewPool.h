@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QPointer>
+#include <QList>
 #include <QQuickView>
 #include <QUrl>
 #include <QVariantMap>
@@ -10,7 +10,7 @@
 namespace SnapTray {
 
 /**
- * @brief Keeps one hidden screen overlay view ready between captures.
+ * @brief Keeps a hidden screen overlay view for each of two recent scales.
  *
  * On Windows every QQuickWindow owns a graphics device that is created on its
  * first expose. That alone can exceed the release-to-toolbar budget, so the
@@ -37,20 +37,18 @@ public:
     QQuickView* acquire(qreal devicePixelRatio);
     void release(QQuickView* view);
 
-    bool hasIdleView() const { return m_idleView && !m_parking; }
+    bool hasIdleView(qreal devicePixelRatio) const;
 
 private:
-    struct GraphicsDevice;
+    struct ParkedView;
 
     OverlayViewPool();
     ~OverlayViewPool();
     void park(QQuickView* view);
     void shutdown();
 
-    QPointer<QQuickView> m_idleView;
-    std::shared_ptr<GraphicsDevice> m_device;
+    QList<std::shared_ptr<ParkedView>> m_views;
     bool m_enabled = false;
-    bool m_parking = false;
 };
 
 } // namespace SnapTray

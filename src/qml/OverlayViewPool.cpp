@@ -5,9 +5,11 @@
 
 #include <QCoreApplication>
 #include <QGuiApplication>
+#include <QPointer>
 #include <QSGRendererInterface>
 #include <QScreen>
 
+#include <algorithm>
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -17,10 +19,14 @@
 
 namespace SnapTray {
 
-// The device behind the idle view. Written once on the render thread, then read
-// on the GUI thread after the queued frameSwapped() that follows.
-struct OverlayViewPool::GraphicsDevice
+struct OverlayViewPool::ParkedView
 {
+    QPointer<QQuickView> view;
+    qreal scale;
+    bool ready = false;
+
+    // The render thread writes the device once. The GUI thread reads it
+    // only after the queued frameSwapped() for this particular view.
 #ifdef Q_OS_WIN
     Microsoft::WRL::ComPtr<ID3D11Device> d3d11;
 
@@ -43,6 +49,7 @@ namespace {
 
 constexpr QSize kParkedSize(64, 64);
 constexpr int kParkedGap = 256;
+constexpr int kMaxParkedViews = 2;
 
 bool newViewsAreExpensive()
 {
@@ -86,19 +93,29 @@ void OverlayViewPool::prewarm(const QUrl& source, const QVariantMap& initialProp
     park(view);
 }
 
+bool OverlayViewPool::hasIdleView(qreal devicePixelRatio) const
+{
+    for (const auto& entry : m_views) {
+        if (entry->ready && entry->view && qFuzzyCompare(entry->scale, devicePixelRatio))
+            return true;
+    }
+    return false;
+}
+
 QQuickView* OverlayViewPool::acquire(qreal devicePixelRatio)
 {
-    if (hasIdleView()) {
-        QQuickView* view = m_idleView;
-        m_idleView = nullptr;
-        const auto device = std::exchange(m_device, {});
-        // A hidden window keeps the scale of its last display. Start over
-        // instead of relying on a DPI change while it is being shown.
-        if (view->handle() && !(device && device->isLost())
-            && qFuzzyCompare(view->devicePixelRatio(), devicePixelRatio)) {
-            return view;
+    for (qsizetype i = 0; i < m_views.size(); ++i) {
+        const auto& candidate = m_views.at(i);
+        if (!candidate->ready || !qFuzzyCompare(candidate->scale, devicePixelRatio))
+            continue;
+        const auto entry = m_views.takeAt(i);
+        if (QQuickView* view = entry->view) {
+            if (view->handle() && !entry->isLost()
+                && qFuzzyCompare(view->devicePixelRatio(), devicePixelRatio))
+                return view;
+            destroyView(view);
         }
-        destroyView(view);
+        break;
     }
     return QmlOverlayManager::instance().createScreenOverlay();
 }
@@ -108,7 +125,15 @@ void OverlayViewPool::release(QQuickView* view)
     if (!view) {
         return;
     }
-    if (!m_enabled || m_idleView || !view->handle()) {
+    if (!m_enabled || !view->handle()) {
+        destroyView(view);
+        return;
+    }
+    // A view rendering its empty frame also reserves its scale.
+    const auto scale = view->devicePixelRatio();
+    if (std::any_of(m_views.cbegin(), m_views.cend(), [scale](const auto& entry) {
+            return entry->view && qFuzzyCompare(entry->scale, scale);
+        })) {
         destroyView(view);
         return;
     }
@@ -124,19 +149,27 @@ void OverlayViewPool::release(QQuickView* view)
 
 void OverlayViewPool::park(QQuickView* view)
 {
-    m_idleView = view;
-    m_parking = true;
+    // Alternating monitors must not tear down a graphics device on every
+    // shortcut. Bound the cost even if displays or their scales change.
+    if (m_views.size() >= kMaxParkedViews) {
+        const auto oldest = m_views.takeFirst();
+        if (oldest->view)
+            destroyView(oldest->view);
+    }
+    const auto entry = std::make_shared<ParkedView>();
+    entry->view = view;
+    entry->scale = view->devicePixelRatio();
+    m_views.append(entry);
 
-    m_device = std::make_shared<GraphicsDevice>();
-    QObject::connect(view, &QQuickWindow::afterRendering, view, [device = m_device, view] {
-        device->read(view);
+    QObject::connect(view, &QQuickWindow::afterRendering, view, [entry, view] {
+        entry->read(view);
     }, Qt::ConnectionType(Qt::DirectConnection | Qt::SingleShotConnection));
-    QObject::connect(view, &QQuickWindow::frameSwapped, view, [this, view] {
+    QObject::connect(view, &QQuickWindow::frameSwapped, view, [entry, view] {
         view->hide();
         if (view->rootObject()) {
             view->setSource(QUrl());
         }
-        m_parking = false;
+        entry->ready = true;
     }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
 
     const QRect desktop = QGuiApplication::primaryScreen()
@@ -151,11 +184,9 @@ void OverlayViewPool::park(QQuickView* view)
 void OverlayViewPool::shutdown()
 {
     m_enabled = false;
-    m_parking = false;
-    m_device.reset();
-    if (QQuickView* view = m_idleView) {
-        m_idleView = nullptr;
-        destroyView(view);
+    for (const auto& entry : std::exchange(m_views, {})) {
+        if (entry->view)
+            destroyView(entry->view);
     }
 }
 

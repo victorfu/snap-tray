@@ -45,14 +45,14 @@ contribute to `Capture.showAndPaint`.
 | RegionSelector.elementRoundTrip | Windows accessibility dispatch to GUI callback, including discarded hits, excluding the 25 ms dwell |
 | Toolbar.firstFrameSwapped | Mouse release to first toolbar frame swap |
 
-On Windows the first toolbar of a process is prepared shortly after startup.
-Later captures reuse that hidden window and its graphics device
-(`OverlayViewPool`), so `sceneGraphInitialized` has no row. All capture windows
-paint right after they are shown and before the selector is activated, so
-`Capture.backgroundPainted` and `Capture.hostPaintStarted` precede
-`Capture.showReturned`. Include the first capture of a process when you compare
-versions: its activation is much slower, and clicks pass through the selector
-until it has painted.
+On Windows with the default graphics backend, the first toolbar is prepared
+shortly after startup. `OverlayViewPool` keeps at most two hidden windows,
+one per display scale. A reused window has no `sceneGraphInitialized` row.
+Report the first use of a second scale separately from subsequent alternations.
+Keep the first capture of each process in the cold results. Check the actual
+order of `Capture.backgroundPainted`, `Capture.hostPaintStarted` and
+`Capture.showReturned`. Showing the window can return before either paint,
+and clicks may pass through until the selector has painted.
 
 Use the same synthetic content, pointer path and control count for each version.
 Repeat at least 30 warm captures per configuration. Measure actual input to visible

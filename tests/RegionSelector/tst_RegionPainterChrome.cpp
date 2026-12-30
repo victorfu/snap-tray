@@ -560,14 +560,12 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
     selection.setAspectRatio(ratio);
     Chrome chrome;
     chrome.setSelectionManager(&selection);
+    QRect hover(180, 120, 160, 90);
     const auto sync = [&] {
         chrome.syncToHost(&host, selection.selectionRect(), selection.hasActiveSelection(),
-                          {}, host.devicePixelRatioF(), 0, static_cast<int>(ToolId::Selection),
+                          hover, host.devicePixelRatioF(), 0, static_cast<int>(ToolId::Selection),
                           false, nullptr, false, selection.selectionRect().center(), true);
     };
-    selection.startSelection(QPoint(220, 165));
-    QPoint start(510, 380);
-    selection.updateSelection(start);
     sync();
     QTRY_VERIFY(!chrome.frame.isNull());
     const auto flush = [&] {
@@ -579,6 +577,19 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
         chrome.update();
         return flush() && chrome.dirty == QRegion(chrome.rect());
     };
+    // A pending window click becomes a drag before the detector clears.
+    selection.startSelection(QPoint(220, 165));
+    sync();
+    hover = {};
+    sync();
+    QPoint start(510, 380);
+    selection.updateSelection(start);
+    sync();
+    QVERIFY(flush());
+    QVERIFY(chrome.dirty != QRegion(chrome.rect()));
+    const auto firstDrag = chrome.frame;
+    QVERIFY(fullRepaint());
+    QCOMPARE(firstDrag, chrome.frame);
     for (const QPoint end : {QPoint(511, 381), QPoint(639, 479), QPoint(415, 202),
                              QPoint(221, 166), QPoint(0, 0), QPoint(590, 5)}) {
         constexpr int burst = 8;
