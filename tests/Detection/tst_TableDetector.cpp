@@ -212,13 +212,22 @@ void tst_TableDetector::testDetect_SparseColumnsKeepTheirText()
 
 void tst_TableDetector::singleLineCaptionsDoNotCreateColumns()
 {
-    const auto result = TableDetector::detect({
+    QVector<OCRTextBlock> blocks{
         makeBlock("Title", 0.35, 0.05),
         makeBlock("Name", 0.10, 0.10), makeBlock("Rank", 0.54, 0.10),
         makeBlock("Alice", 0.10, 0.15), makeBlock("1", 0.54, 0.15),
-        makeBlock("Bob", 0.10, 0.20), makeBlock("2", 0.54, 0.20),
-        makeBlock("Footer", 0.75, 0.25),
-    });
+    };
+    auto withFooter = [](QVector<OCRTextBlock> rows) {
+        rows.append(makeBlock("Footer", 0.75, 0.25));
+        return TableDetector::detect(rows);
+    };
+    const auto small = withFooter(blocks);
+    QVERIFY(small.isTable);
+    QCOMPARE(small.columnCount, 2);
+    QCOMPARE(small.tsv, QStringLiteral("Title\t\nName\tRank\nAlice\t1\nFooter\t"));
+
+    blocks << makeBlock("Bob", 0.10, 0.20) << makeBlock("2", 0.54, 0.20);
+    const auto result = withFooter(blocks);
     QVERIFY(result.isTable);
     QCOMPARE(result.columnCount, 2);
     QCOMPARE(result.tsv, QStringLiteral("Title\t\nName\tRank\nAlice\t1\nBob\t2\nFooter\t"));

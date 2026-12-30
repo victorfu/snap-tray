@@ -467,11 +467,18 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     int stableColumns = 0;
     QVector<int> outputColumns;
     outputColumns.reserve(allAnchors.size());
+    auto gridRowCount = rows.size();
     for (int columnIndex = 0; columnIndex < columnPresence.size(); ++columnIndex) {
-        if (columnPresence[columnIndex] == captionCount[columnIndex]) continue;
+        if (columnPresence[columnIndex] == captionCount[columnIndex]) {
+            // Off-grid captions contribute neither columns nor rows to coverage.
+            gridRowCount -= captionCount[columnIndex];
+            continue;
+        }
         outputColumns.push_back(columnIndex);
+    }
+    for (int columnIndex : outputColumns) {
         const qreal coverage = static_cast<qreal>(columnPresence[columnIndex])
-            / static_cast<qreal>(rows.size());
+            / static_cast<qreal>(gridRowCount);
         if (coverage >= kStableColumnCoverage) {
             ++stableColumns;
         }
