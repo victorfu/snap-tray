@@ -78,6 +78,7 @@ private slots:
     void advancedSettingsRoundTrip();
     void hiddenRangesNormalize();
     void idleHideFadesAndWakesBeforeActivity();
+    void idleHideStaysHiddenAtPartEnds();
     void idleHideKeepsClicksVisible();
     void motionBlurTrailsOnlyAMovingPointer();
     void stillEndHoldsTheLastPosition();
@@ -662,6 +663,30 @@ void TestCursorEffects::idleHideFadesAndWakesBeforeActivity()
     QCOMPARE(frame, base);
     // Off: always fully visible.
     QCOMPARE(CursorEffectRenderer(t, {}).pointerOpacity(2000), 1.0);
+}
+
+void TestCursorEffects::idleHideStaysHiddenAtPartEnds()
+{
+    auto t = restingTimeline();
+    t.buttons = {{3000, Qt::LeftButton, true, QPoint(200, 50), false}};
+    CursorEffectSettings settings;
+    settings.idleHideMs = 1000;
+    constexpr qint64 end = 10000;
+    constexpr qint64 cut = 3000; // movement and click exactly at the excluded endpoint
+    constexpr qint64 halfFade = CursorEffectRenderer::kIdleFadeMs / 2;
+    CursorEffectRenderer renderer(t, settings, end);
+    renderer.setTimeline(TimelineMap({{0, end, 1}}));
+    QVERIFY(renderer.pointerOpacity(cut - halfFade) > 0.0);
+    QCOMPARE(renderer.pointerOpacity(end - halfFade), 0.0);
+    QCOMPARE(renderer.pointerOpacity(end - 1), 0.0);
+    renderer.setTimeline(TimelineMap({{0, cut, 1}, {4000, end, 1}}));
+    QCOMPARE(renderer.pointerOpacity(cut - halfFade), 0.0);
+    QCOMPARE(renderer.pointerOpacity(cut - 1), 0.0);
+    QCOMPARE(renderer.pointerOpacity(4000), 1.0);
+    const QImage base = blank(t.info.frameSize);
+    QImage frame = base;
+    renderer.paint(frame, cut - 1, {QRect(), t.info.frameSize, t.info.frameSize});
+    QCOMPARE(frame, base);
 }
 
 void TestCursorEffects::idleHideKeepsClicksVisible()

@@ -779,13 +779,13 @@ qint64 CursorEffectRenderer::idleBefore(qint64 ms, qint64 limit) const
 
 qint64 CursorEffectRenderer::idleAfter(qint64 ms, qint64 limit) const
 {
-    // Nothing after the end of this part is shown next.
-    limit = std::max<qint64>(0, std::min(limit, partEnd(ms) - ms));
+    // The end bounds the search but is not itself pointer activity.
+    const qint64 searchMs = std::min(limit, partEnd(ms) - ms);
     qint64 idle = limit;
     const auto& samples = m_timeline.samples;
     auto it = std::upper_bound(samples.begin(), samples.end(), ms,
                                [](qint64 t, const CursorSample& s) { return t < s.tMs; });
-    for (; it != samples.end() && it->tMs - ms < limit; ++it) {
+    for (; it != samples.end() && it->tMs - ms < searchMs; ++it) {
         if (it != samples.begin() && it->position != (it - 1)->position) {
             idle = it->tMs - ms;
             break;
@@ -794,7 +794,7 @@ qint64 CursorEffectRenderer::idleAfter(qint64 ms, qint64 limit) const
     const auto& buttons = m_timeline.buttons;
     auto b = std::upper_bound(buttons.begin(), buttons.end(), ms,
                               [](qint64 t, const CursorButtonEvent& e) { return t < e.tMs; });
-    if (b != buttons.end() && b->tMs - ms < limit) idle = std::min(idle, b->tMs - ms);
+    if (b != buttons.end() && b->tMs - ms < searchMs) idle = std::min(idle, b->tMs - ms);
     return std::max<qint64>(0, idle);
 }
 
