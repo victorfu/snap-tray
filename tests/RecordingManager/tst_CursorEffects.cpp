@@ -55,6 +55,7 @@ private slots:
     void steadyShapePreservesClicksVisibilityAndCuts();
     void straighteningPreservesEventsAndDragging();
     void straighteningKeepsBothGapEndpoints();
+    void straighteningToleratesPollJitter();
     void springSteadyMotion();
     void springEventsAndSeeks();
     void springCutsDoNotLookAhead();
@@ -224,6 +225,23 @@ void TestCursorEffects::straighteningPreservesEventsAndDragging()
     s.straighten = CursorEffectSettings::Straighten::High;
     QCOMPARE(CursorEffectSettings::fromJson(s.toJson()), s);
     QCOMPARE(CursorEffectSettings::fromJson({}).straighten, CursorEffectSettings::Straighten::Off);
+}
+
+void TestCursorEffects::straighteningToleratesPollJitter()
+{
+    CursorTimeline t;
+    // A 16 ms timer alternating between 17 and 15 ms, with a shallow bend.
+    for (int i = 0; i <= 16; ++i) {
+        const int ms = i * 16 + i % 2;
+        t.samples.push_back({ms, {ms, 40 + std::min(i, 16 - i)}, true, 1});
+    }
+    CursorEffectSettings s;
+    s.smoothing = CursorEffectSettings::Smoothing::Low;
+    CursorEffectRenderer original(t, s, 500);
+    s.straighten = CursorEffectSettings::Straighten::High;
+    CursorEffectRenderer straight(t, s, 500);
+    QVERIFY(original.pointerPosition(128)->y() > 44.0);
+    QVERIFY(std::abs(straight.pointerPosition(128)->y() - 40.0) < 0.1);
 }
 
 void TestCursorEffects::straighteningKeepsBothGapEndpoints()

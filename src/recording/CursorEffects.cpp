@@ -33,6 +33,9 @@ constexpr double kSpringStepMs = 1000.0 / 120.0;
 // The recorder polls every 16 ms but omits unchanged samples. Interpolate
 // at most one poll before a change; longer gaps represent held positions.
 constexpr double kInputInterpolationMs = 16.0;
+// Split the geometry halfway between one poll and two. Timer jitter around
+// a single poll must not turn every other moving sample into a fixed point.
+constexpr double kStraightenGapMs = kInputInterpolationMs * 1.5;
 constexpr double kLeadTransitionMs = 50.0;
 constexpr qint64 kSpringSettleMs = 1000;
 constexpr qint64 kJitterWindowMs = 100;
@@ -603,7 +606,7 @@ void CursorEffectRenderer::rebuildSpringPaths()
             size_t anchor = 0;
             for (size_t i = 1; i < unique.size(); ++i) {
                 const qint64 ms = qRound64(unique[i].ms);
-                const bool gap = unique[i].ms - unique[i - 1].ms > kInputInterpolationMs;
+                const bool gap = unique[i].ms - unique[i - 1].ms >= kStraightenGapMs;
                 bool fixed = bool(held);
                 while (button != eventEnd && button->tMs <= ms) {
                     fixed = true;
