@@ -1663,11 +1663,7 @@ QImage PinWindow::imageForSending()
     if (pixmap.isNull()) {
         return {};
     }
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
-    return normalizeImageForExport(pixmap.toImage(), exportScreen);
+    return normalizeImageForExport(tagImageWithColorSpace(pixmap.toImage(), pinExportColorSpace()), pinExportScreen());
 }
 
 void PinWindow::refreshSendToDeviceMenu()
@@ -2006,10 +2002,7 @@ void PinWindow::saveToFile()
     }
     const QSize logicalSize = logicalSizeFromPixmap(sizeReferencePixmap);
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
+    QScreen* exportScreen = pinExportScreen();
 
     int monitorIndex = -1;
     if (exportScreen) {
@@ -2068,7 +2061,7 @@ void PinWindow::saveToFile()
         return;
     }
     request.source = pixmapToSave.toImage();
-    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    request.screenColorSpace = pinExportColorSpace();
     startFileExport(std::move(request), pixmapToSave, rememberDirectoryOnSuccess, std::nullopt);
 }
 
@@ -2089,16 +2082,13 @@ void PinWindow::openImageExport(const QPixmap& composed)
         return;
     }
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
+    QScreen* exportScreen = pinExportScreen();
     const int monitorIndex = exportScreen ? QGuiApplication::screens().indexOf(exportScreen) : -1;
 
     SnapTray::ImageExportDialogController::Request request;
     // The same composed, color-tagged pixels Save writes; the dialog only
     // derives a copy from them.
-    request.image = tagImageWithScreenColorSpace(composed.toImage(), exportScreen);
+    request.image = tagImageWithColorSpace(composed.toImage(), pinExportColorSpace());
     request.nameContext.type = QStringLiteral("Screenshot");
     request.nameContext.prefix = FileSettingsManager::instance().loadFilenamePrefix();
     request.nameContext.monitor =
@@ -2141,12 +2131,8 @@ void PinWindow::copyToClipboard()
         return;
     }
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
-
-    const QImage clipboardImage = normalizeImageForExport(pixmapToCopy.toImage(), exportScreen);
+    const QImage clipboardImage = normalizeImageForExport(
+        tagImageWithColorSpace(pixmapToCopy.toImage(), pinExportColorSpace()), pinExportScreen());
     QPointer<PinWindow> safeThis(this);
     PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
         clipboardImage,
@@ -8062,13 +8048,29 @@ void PinWindow::presentBeautifyPanel(const BeautifySettings& settings)
     });
 }
 
+QScreen* PinWindow::pinExportScreen() const
+{
+    // Imported images have no capture region. Only those pins may follow
+    // the current screen when the original screen pointer is null.
+    return m_sourceScreen || !m_sourceRegion.isEmpty() ? m_sourceScreen.data() : screen();
+}
+
+QColorSpace PinWindow::pinExportColorSpace() const
+{
+    auto* source = pinExportScreen();
+#ifdef Q_OS_MACOS
+    if (!source) return QColorSpace(QColorSpace::SRgb);
+#endif
+    return exportColorSpaceForScreen(source);
+}
+
 QPixmap PinWindow::beautifySourcePixmap() const
 {
     const auto source = getExportPixmapWithAnnotations();
     // Compose the background in the same space Save will tag the capture with.
     const auto image = source.toImage();
     if (image.isNull() || image.colorSpace().isValid()) return source;
-    const auto tagged = tagImageWithScreenColorSpace(image, m_sourceScreen ? m_sourceScreen.data() : screen());
+    const auto tagged = tagImageWithColorSpace(image, pinExportColorSpace());
     return tagged.colorSpace().isValid() ? QPixmap::fromImage(tagged) : source;
 }
 
@@ -8155,15 +8157,11 @@ void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
         return;
     }
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
     SnapTray::PinExportRequest request;
     request.destination = SnapTray::PinExportRequest::Destination::Clipboard;
     request.source = source.toImage();
     request.beautify = settings;
-    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    request.screenColorSpace = pinExportColorSpace();
     // The clipboard's place is taken now, in the order the user asked: a copy
     // made while this one renders replaces it rather than being overwritten.
     const quint64 clipboardRequest = PlatformFeatures::reserveClipboardRequest();
@@ -8256,10 +8254,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
 
     auto& fileSettings = FileSettingsManager::instance();
     QString savePath = fileSettings.loadScreenshotPath();
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
+    QScreen* exportScreen = pinExportScreen();
 
     FilenameTemplateEngine::Context context;
     context.type = QStringLiteral("Screenshot");
@@ -8309,7 +8304,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
     }
     request.source = source.toImage();
     request.beautify = settings;
-    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    request.screenColorSpace = pinExportColorSpace();
     startFileExport(std::move(request), source, rememberDirectoryOnSuccess,
                     beautifiedHistoryRequest(source, settings));
 }

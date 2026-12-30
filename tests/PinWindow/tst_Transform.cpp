@@ -28,6 +28,7 @@
 #include "pinwindow/ClickThroughExitButton.h"
 #include "tools/ToolManager.h"
 #include <QScreen>
+#include <QColorSpace>
 
 namespace {
 class PinFrameFixture final : public ICaptureEngine {
@@ -58,6 +59,22 @@ private:
     }
 
 private slots:
+    void disconnectedSourceDoesNotFollowWindow()
+    {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        auto* screen = window.screen();
+        QVERIFY(screen);
+        QCOMPARE(window.pinExportScreen(), screen);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), QSize(300, 200)), screen);
+        QCOMPARE(window.pinExportScreen(), screen);
+        window.m_sourceScreen.clear(); // QPointer after hot unplug
+        QVERIFY(!window.pinExportScreen());
+#ifdef Q_OS_MACOS
+        QCOMPARE(window.pinExportColorSpace(), QColorSpace(QColorSpace::SRgb));
+        QCOMPARE(window.beautifySourcePixmap().toImage().colorSpace(), QColorSpace(QColorSpace::SRgb));
+#endif
+    }
+
     void openCodeEditorFollowsAnnotations()
     {
         PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);

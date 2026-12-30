@@ -40,6 +40,7 @@ class QLabel;
 class QTimer;
 class QFutureWatcherBase;
 class QScreen;
+class QColorSpace;
 class QPainter;
 class ICaptureEngine;
 class OCRManager;
@@ -363,6 +364,8 @@ private:
     bool isAnnotationTool(ToolId toolId) const;
     QPixmap getExportPixmapWithAnnotations() const;
     QPixmap beautifySourcePixmap() const;
+    QScreen* pinExportScreen() const;
+    QColorSpace pinExportColorSpace() const;
     QSize regionLayoutContentViewSize(const QSize& layoutSize) const;
     QSize regionLayoutViewportSize(const QSize& layoutSize) const;
     QRect regionLayoutControlsRect(const QSize& layoutSize) const;
