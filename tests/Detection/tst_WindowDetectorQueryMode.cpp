@@ -84,6 +84,7 @@ private slots:
 #ifdef Q_OS_WIN
     void testWindowsRefreshPublishesOnlyLatestSnapshot();
     void testWindowsRapidCachedCrossings();
+    void testWindowsMenuSurvivesQueryUpgrade();
     void testWindowsScreenChangeInvalidatesRefresh();
     void testWindowsInvalidElementTargetFallsBack();
 #endif
@@ -104,6 +105,35 @@ private slots:
 };
 
 #ifdef Q_OS_WIN
+void tst_WindowDetectorQueryMode::testWindowsMenuSurvivesQueryUpgrade()
+{
+    using Mode = WindowDetector::QueryMode;
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const auto center = screen->geometry().center();
+    auto app = makeElement(screen->geometry());
+    auto pane = makeElement(QRect(center - QPoint(100, 100), QSize(200, 200)), 1);
+    auto menu = makeElement(QRect(center - QPoint(40, 40), QSize(80, 80)), 0, ElementType::ContextMenu);
+    menu.windowId = 3;
+    auto submenu = makeElement(QRect(center, QSize(60, 60)), 0, ElementType::PopupMenu);
+    submenu.windowId = 4;
+    WindowDetector detector;
+    detector.setScreen(screen);
+    detector.m_enabled = detector.m_cacheReady = true;
+    detector.m_cacheScreen = screen;
+    detector.m_cacheQueryMode = Mode::IncludeChildControls;
+    detector.m_windowCache = {app, pane};
+    WindowDetector::mergePreservedTopLevelElements(detector.m_windowCache, {submenu, menu, app},
+        Mode::TopLevelOnly, screen, Mode::IncludeChildControls, screen);
+    const auto hit = [&](QPoint point) {
+        const auto target = detector.detectWindowAt(point);
+        return target ? target->windowId : 0U;
+    };
+    QCOMPARE(hit(center + QPoint(80, 80)), pane.windowId);
+    QCOMPARE(hit(center - QPoint(10, 10)), menu.windowId);
+    QCOMPARE(hit(center + QPoint(10, 10)), submenu.windowId);
+}
+
 void tst_WindowDetectorQueryMode::testWindowsRapidCachedCrossings()
 {
     auto* screen = QGuiApplication::primaryScreen();
