@@ -40,8 +40,18 @@ struct Connection {
 };
 struct Devices {
     QList<IAudioCaptureEngine::AudioDevice> inputs;
-    QString defaultInput;
+    QString serverDefault;
     QString monitor;
+
+    // PulseAudio may select a sink monitor as its default source. Only
+    // resolve microphone requests against enumerated non-monitor inputs.
+    QString microphone(const QString& requested = {}) const {
+        for (const auto& input : inputs) {
+            if (requested.isEmpty() ? input.isDefault : input.id == requested)
+                return input.id;
+        }
+        return {};
+    }
 };
 Devices enumerate(Connection& connection) {
     Devices devices;
@@ -50,7 +60,7 @@ Devices enumerate(Connection& connection) {
     connection.wait(pa_context_get_server_info(connection.context, [](pa_context*, const pa_server_info* info, void* data) {
         if (!info) return;
         auto& d = *static_cast<Defaults*>(data);
-        d.devices->defaultInput = QString::fromUtf8(info->default_source_name);
+        d.devices->serverDefault = QString::fromUtf8(info->default_source_name);
         *d.sink = QString::fromUtf8(info->default_sink_name);
     }, &defaults));
     connection.wait(pa_context_get_source_info_list(connection.context, [](pa_context*, const pa_source_info* info, int end, void* data) {
@@ -58,7 +68,7 @@ Devices enumerate(Connection& connection) {
         auto& d = *static_cast<Devices*>(data);
         if (info->monitor_of_sink == PA_INVALID_INDEX) {
             const QString id = QString::fromUtf8(info->name);
-            d.inputs.append({id, QString::fromUtf8(info->description), id == d.defaultInput});
+            d.inputs.append({id, QString::fromUtf8(info->description), id == d.serverDefault});
         }
     }, &devices));
     if (!sink.isEmpty()) connection.wait(pa_context_get_sink_info_by_name(connection.context, sink.toUtf8().constData(),
@@ -87,7 +97,7 @@ QList<IAudioCaptureEngine::AudioDevice> PulseAudioCaptureEngine::availableInputD
     Connection c; return c.connect() ? enumerate(c).inputs : QList<AudioDevice>{};
 }
 QString PulseAudioCaptureEngine::defaultInputDevice() const {
-    Connection c; return c.connect() ? enumerate(c).defaultInput : QString{};
+    Connection c; return c.connect() ? enumerate(c).microphone() : QString{};
 }
 bool PulseAudioCaptureEngine::isAvailable() const { Connection c; return c.connect(); }
 bool PulseAudioCaptureEngine::isRunning() const { return d && d->running; }
@@ -140,7 +150,7 @@ bool PulseAudioCaptureEngine::start() {
         } inputs[2];
         const pa_sample_spec spec{PA_SAMPLE_S16LE, 48000, 2};
         const pa_buffer_attr buffers{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), 1920};
-        const QString names[] = {m_deviceId.isEmpty() ? devices.defaultInput : m_deviceId, devices.monitor};
+        const QString names[] = {devices.microphone(m_deviceId), devices.monitor};
         const bool enabled[] = {config.microphoneEnabled, config.systemAudioEnabled};
         bool initialized = true;
         for (int i = 0; i < 2; ++i) {

@@ -6,6 +6,7 @@
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QLocalServer>
+#include <QProcess>
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QtEndian>
@@ -90,6 +91,33 @@ private slots:
         QVERIFY(!player->supportsAudioPlayback());
         player.reset(); // Join the decoder before destroying its callback state.
     }
+    void monitorCannotBeAMicrophone() {
+        if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
+        const QString monitor = QStringLiteral("snaptray_system.monitor");
+        const QString microphone = QStringLiteral("snaptray_microphone");
+        const auto setDefault = [](const QString& name) {
+            return QProcess::execute(QStringLiteral("pactl"), {QStringLiteral("set-default-source"), name});
+        };
+        QCOMPARE(setDefault(monitor), 0);
+        const auto restore = qScopeGuard([&] { setDefault(microphone); });
+        PulseAudioCaptureEngine engine;
+        QVERIFY(engine.isAvailable());
+        QVERIFY(engine.defaultInputDevice().isEmpty());
+        QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::Microphone));
+        QVERIFY(!engine.start());
+        QVERIFY(engine.setDevice(monitor));
+        QVERIFY(!engine.start());
+        QVERIFY(engine.setDevice(microphone));
+        QVERIFY(engine.start());
+        engine.stop();
+        QVERIFY(engine.setDevice({}));
+        QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::Both));
+        QVERIFY(!engine.start());
+        QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::SystemAudio));
+        QVERIFY(engine.start());
+        engine.stop();
+    }
+
     void captureAudio_data() {
         QTest::addColumn<int>("source");
         QTest::newRow("microphone") << int(IAudioCaptureEngine::AudioSource::Microphone);
