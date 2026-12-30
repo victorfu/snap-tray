@@ -217,6 +217,12 @@ Item {
             glassRadius: ComponentTokens.captureOverlayPanelRadius
         }
 
+        // Catch presses on the hint and padding behind the toolbar controls.
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: CursorTokens.defaultCursor
+        }
+
         Flow {
             id: toolbarRow
             anchors.centerIn: parent
