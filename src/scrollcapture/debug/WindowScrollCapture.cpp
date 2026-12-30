@@ -237,7 +237,13 @@ std::optional<std::pair<int, int>> movingColumns(const QImage& previous, const Q
     // run of columns separately so a nearby local edit cannot widen it.
     constexpr int kSections = 3;
     constexpr unsigned kAllSections = (1u << kSections) - 1;
-    QVector<unsigned> mismatches(width);
+    struct Column {
+        unsigned sections = 0;
+        int firstRow = -1;
+        int lastRow = -1;
+        bool stationary = true;
+    };
+    QVector<Column> columns(width);
     int body = 0;
     for (int y = 0; y + shift < height; ++y) {
         const auto* a = line(previous, y + shift);
@@ -245,19 +251,33 @@ std::optional<std::pair<int, int>> movingColumns(const QImage& previous, const Q
         if (std::memcmp(a + first, b + first, (last - first + 1) * sizeof(QRgb))) continue;
         ++body;
         const unsigned section = 1u << (y * kSections / (height - shift));
-        for (int x = 0; x < first; ++x)
-            if (a[x] != b[x]) mismatches[x] |= section;
-        for (int x = last + 1; x < width; ++x)
-            if (a[x] != b[x]) mismatches[x] |= section;
+        const auto* still = line(previous, y);
+        const auto record = [&](int x) {
+            auto& column = columns[x];
+            if (still[x] != b[x]) column.stationary = false;
+            if (a[x] == b[x]) return;
+            column.sections |= section;
+            if (column.firstRow < 0) column.firstRow = y;
+            column.lastRow = y;
+        };
+        for (int x = 0; x < first; ++x) record(x);
+        for (int x = last + 1; x < width; ++x) record(x);
     }
     const int minimumRows = qMax(1, height / kMinBodyDivisor);
     const auto cut = [&](int start, int stop, int direction) {
         int count = 0;
         unsigned sections = 0;
         for (int x = start; x != stop; x += direction) {
-            const auto mask = mismatches.at(x);
-            sections = mask ? sections | mask : 0;
-            if (sections == kAllSections)
+            // Two sparse lines can span a third of the overlap without
+            // reaching its last section. The fixed-column exception
+            // must not supply evidence to an adjacent moving column.
+            const auto& column = columns.at(x);
+            const bool fixed = column.stationary
+                && column.lastRow - column.firstRow >= (height - shift) / kSections;
+            if (x != start && columns.at(x - direction).stationary != column.stationary)
+                sections = 0;
+            sections = column.sections ? sections | column.sections : 0;
+            if (fixed || sections == kAllSections)
                 count = (x - start) * direction + 1;
         }
         return count;
@@ -281,14 +301,32 @@ QImage rectangularBody(const QImage& frame, ScrollCorners corners)
 // Find the whole stationary run, bounded by motion or the viewport edge.
 bool explainedByBands(const QImage& previous, const QImage& frame, ScrollCorners corners,
                       WindowScrollCapture::FixedBands bands, const JoinExamination& join, int maxSide,
-                      bool stableRetry)
+                      const QImage& rejected, const QImage& captured)
 {
     const auto split = looseBands(rectangularBody(previous, corners), rectangularBody(frame, corners),
                                   bands, join.shift);
     if (!split.any()) return false;
     const int end = frame.height() - corners.bottom - split.end();
     const int growth = split.leading - bands.start();
-    const bool header = stableRetry && growth > 0 && growth <= qMin(join.shift, maxSide);
+    const int headerEnd = corners.top + split.leading;
+    const auto stableHeader = [&] {
+        if (growth <= 0 || growth > qMin(join.shift, maxSide) || rejected.size() != captured.size())
+            return false;
+        // Compare the candidate header exactly. Only previously verified
+        // spots outside it may blink between attempts at this displacement.
+        for (int y = 0; y < captured.height(); ++y) {
+            if (!std::memcmp(captured.constScanLine(y), rejected.constScanLine(y),
+                             captured.width() * sizeof(QRgb))) continue;
+            if (y < headerEnd) return false;
+            for (int x = 0; x < captured.width(); ++x) {
+                if (captured.pixel(x, y) == rejected.pixel(x, y)) continue;
+                if (std::none_of(join.expected.cbegin(), join.expected.cend(),
+                                 [&](const QRect& spot) { return spot.contains(x, y); })) return false;
+            }
+        }
+        return true;
+    };
+    const bool header = stableHeader();
     QPoint checked(-1, -1);
     for (const auto p : join.unexplained) {
         // A small new header can cover only rows already captured in
@@ -306,6 +344,15 @@ bool explainedByBands(const QImage& previous, const QImage& frame, ScrollCorners
         int left = source.x(), right = source.x();
         while (left > 0 && stationary(left - 1)) --left;
         while (right + 1 < frame.width() && stationary(right + 1)) ++right;
+        // A flat margin on both sides can stay identical as the page
+        // moves. Require a distinct foreground under the mismatch.
+        if (right - left + 1 > maxSide || right - left + 1 == frame.width()) {
+            const auto background = frame.pixel(left, source.y());
+            if (background != frame.pixel(right, source.y())) return false;
+            while (left <= right && frame.pixel(left, source.y()) == background) ++left;
+            while (right >= left && frame.pixel(right, source.y()) == background) --right;
+            if (source.x() < left || source.x() > right) return false;
+        }
         if (right - left + 1 > maxSide || right - left + 1 == frame.width()) return false;
         checked = QPoint(right, source.y());
     }
@@ -966,11 +1013,12 @@ void WindowScrollCapture::observe(QImage frame)
     // state. A sparse page that did move can look the same, so the position
     // decides.
     bool unmoved = frame == m_previous;
+    auto atRestSpots = m_spots;
     if (!unmoved && m_sent && limits) {
         const auto at = m_backend->position();
         // A position without an offset or a fraction cannot tell.
         unmoved = at && (at->offset || at->fraction || at->relativeOffset)
-            && samePosition(*at, m_before, m_scale) && sameAtRest(frame, m_previous, m_spots);
+            && samePosition(*at, m_before, m_scale) && sameAtRest(frame, m_previous, atRestSpots);
     }
     if (m_sent && unmoved && m_unsettled.elapsed() < kNoMotionMs) return;
     if (!m_rejected.isNull() && m_unsettled.elapsed() < kRetryMs) {
@@ -1017,6 +1065,10 @@ void WindowScrollCapture::observe(QImage frame)
             fail(tr("Scroll position does not match the capture."));
             return;
         }
+        // Position reports can lag the pixels. Until no motion is confirmed,
+        // the two ends of a real scroll must not authorize a repair.
+        m_spotCount += int(atRestSpots.size() - m_spots.size());
+        m_spots = std::move(atRestSpots);
         // A stationary frame is a stopping condition only, never a
         // declaration that the entire document has been captured. Without
         // a join, keep the hint about content in the other direction.
@@ -1488,7 +1540,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         const bool structural = !error.isEmpty() && relaxed && !unknown.isEmpty()
             && (rects.isEmpty() || !repaired.isEmpty())
             && explainedByBands(previous, frame, corners, bands, *found, qFloor(limits->maxSidePt * scale),
-                                captured == rejected);
+                                found->shift == probeShift ? rejected : QImage{}, captured);
         if (!error.isEmpty() && !unknown.isEmpty() && !structural) {
             if (repair == Repair::Probe) {
                 Outcome watch{};

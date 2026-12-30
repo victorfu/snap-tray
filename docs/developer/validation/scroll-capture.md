@@ -3101,6 +3101,13 @@ probe, a probe's result holds for the second check of a step, and a
 repair beyond the limits fails the step. No page was captured again
 with those changes. The numbers above describe `e1ab3762`.
 
+The later changes to position retries, sparse sidebars and fixed controls
+still need a live macOS check. Repeat Git, NumPy, Qt and Wikipedia in
+Safari and Chrome on the same revision. Record the revision, browser,
+display scale, outcome, image width and height, and the rows and columns
+cropped from each edge. Compare the first and last visible content with
+independent screenshots.
+
 A first matrix at `5db42db0` found a regression, fixed in `8e028854`.
 Safari Playwright went from 3 of 3 to 0 of 3 with "The source window or
 its contents changed." and five areas counted. The pointer rests on the

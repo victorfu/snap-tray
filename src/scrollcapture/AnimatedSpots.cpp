@@ -147,8 +147,6 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
         result.expected = carrySpots(previousSpots, shift, bodyTop, bodyBottom, after.size());
         for (const auto& spot : std::as_const(result.expected))
             if (spot.top() >= bodyTop && spot.bottom() < bodyBottom) moving.append(spot);
-        for (const auto& spot : frameSpots)
-            if (spot.top() >= bodyTop && spot.bottom() < bodyBottom) moving.append(spot);
     } else {
         for (const auto& spot : previousSpots) {
             // Before bands are measured, keep a spot in place only if the
@@ -172,6 +170,10 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
             moving.append(moved);
         }
     }
+    // A spot confirmed while settling can already be off against an
+    // identical background on the first join, before bands are known.
+    for (const auto& spot : frameSpots)
+        if (spot.top() >= bodyTop && spot.bottom() < bodyBottom) moving.append(spot);
     const auto expectedAt = [&](int x, int y) {
         return std::any_of(moving.cbegin(), moving.cend(), [&](const QRect& spot) { return spot.contains(x, y); });
     };
