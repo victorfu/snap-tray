@@ -387,6 +387,16 @@ qint64 Mp4VideoSamples::leadingKeyframeBytes(qint64 startMs, qint64 endMs) const
     return rangeBytes(startMs, endMs).leadingKeyframe;
 }
 
+double Mp4VideoSamples::peakFrameRate() const
+{
+    qint64 shortestUs = 0;
+    for (size_t i = 1; i < m_startUs.size(); ++i) {
+        const qint64 gapUs = m_startUs[i] - m_startUs[i - 1];
+        if (gapUs > 0 && (!shortestUs || gapUs < shortestUs)) shortestUs = gapUs;
+    }
+    return shortestUs ? double(kUsPerSecond) / shortestUs : 0.0;
+}
+
 qint64 Mp4VideoSamples::endMs() const
 {
     if (m_startUs.empty()) return 0;

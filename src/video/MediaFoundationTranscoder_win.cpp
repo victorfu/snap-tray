@@ -1,5 +1,6 @@
 #include "video/IVideoTranscoder.h"
 #include "video/IVideoFrameReader.h"
+#include "video/Mp4VideoSamples.h"
 #include "video/NativeEditExport.h"
 #include "video/AudioFileDecoder.h"
 
@@ -1018,6 +1019,15 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         fpsNum = kDefaultFrameRate;
         fpsDen = 1;
     }
+    // The H.264 encoder can give the last frame one nominal interval.
+    // A sparse file's average would stretch that tail by hundreds of ms.
+    constexpr int kMinEncoderFps = 1000 / kOutputDurationToleranceMs;
+    const double peak = SnapTray::Mp4VideoSamples::read(request.inputPath).peakFrameRate();
+    const int encoderFps = qMax(kMinEncoderFps, qRound(qMin(peak, kMaxFrameRate)));
+    if (encoderFps > double(fpsNum) / fpsDen) {
+        fpsNum = encoderFps;
+        fpsDen = 1;
+    }
     const int frameRate = qMax(1, static_cast<int>(fpsNum / fpsDen));
     const LONGLONG frameDurationHns = kHnsPerSecond * static_cast<LONGLONG>(fpsDen) / static_cast<LONGLONG>(fpsNum);
 
@@ -1172,6 +1182,10 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         }
     }
 
+    hr = SnapTray::keepSampleTimesThroughVideoProcessor(writer.Get(), videoStream);
+    if (FAILED(hr)) {
+        return failWith(hrText("Preserve video sample times", hr));
+    }
     hr = writer->BeginWriting();
     if (FAILED(hr)) {
         return failWith(hrText("BeginWriting", hr));
@@ -1215,6 +1229,7 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     bool haveVideoOut = false;
     LONGLONG lastVideoOutHns = 0;
     LONGLONG videoEndOutHns = 0;
+    ComPtr<IMFMediaBuffer> lastPicture;
     int lastPercent = -1;
 
     const auto writeVideo = [&](IMFMediaBuffer* buffer, LONGLONG outTime, LONGLONG duration) {
@@ -1232,6 +1247,7 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         }
         haveVideoOut = true;
         lastVideoOutHns = outTime;
+        lastPicture = buffer;
         videoEndOutHns = qMax(videoEndOutHns, outTime + duration);
         const int percent = qBound(0, static_cast<int>(outTime * kPercentScale / spanHns), kMaxProgressBeforeFinish);
         if (percent != lastPercent) {
@@ -1412,6 +1428,13 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     }
     if (!haveVideoOut) {
         return failWith(QStringLiteral("No video frames in the selected range"));
+    }
+    // Some encoders shorten the final sample to one nominal frame. Anchor
+    // the end of a long hold without resampling the rest of the video.
+    const LONGLONG holdTime = videoEndOutHns - frameDurationHns;
+    if (holdTime > lastVideoOutHns + kHnsPerMs
+        && !writeVideo(lastPicture.Get(), holdTime, frameDurationHns)) {
+        return false;
     }
     if (copyAudio && !haveAudioOut) {
         // audioPacketStartsInRange() promised a packet, so this is a reader

@@ -359,6 +359,10 @@ private slots:
     void rangeWithoutSourceAudioExportsVideoOnly_data();
     void rangeWithoutSourceAudioExportsVideoOnly();
     void trimWithoutAudio();
+#ifdef Q_OS_WIN
+    void plainCropPreservesVariableFrameTimes();
+    void plainTrimEndsDuringStillFrame();
+#endif
     void oddCropIsEvenAligned();
     void cancelRemovesOutput();
     void cancelWithAudioRemovesOutputAndKeepsSource_data();
@@ -780,6 +784,46 @@ void tst_VideoTranscoder::rangeWithoutSourceAudioExportsVideoOnly()
     }
     QCOMPARE(fileHash(input), sourceHash);
 }
+
+#ifdef Q_OS_WIN
+void tst_VideoTranscoder::plainTrimEndsDuringStillFrame()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    QVERIFY(!request.inputPath.isEmpty());
+    request.outputPath = m_dir.filePath(QStringLiteral("vfr-still.mp4"));
+    request.endMs = 900; // The third frame spans 200..1000 ms.
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    const auto probe = m_transcoder->probe(request.outputPath);
+    QVERIFY2(qAbs(probe.durationMs - request.endMs) <= kDurationToleranceMs,
+             qPrintable(QString::number(probe.durationMs)));
+}
+
+void tst_VideoTranscoder::plainCropPreservesVariableFrameTimes()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    QVERIFY(!request.inputPath.isEmpty());
+    request.outputPath = m_dir.filePath(QStringLiteral("vfr-crop.mp4"));
+    request.cropRect = QRect(0, 0, 120, 90);
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+
+    std::vector<DecodedVideoPixel> frames;
+    QString error;
+    QVERIFY2(decodeVideoPixels(request.outputPath, request.cropRect.center(), &frames, &error),
+             qPrintable(error));
+    // Preserve both the long still interval and the 100 ms motion cadence.
+    const std::vector<double> expectedMs{0, 100, 200, 1000, 1100, 1400, 1500, 1600};
+    QCOMPARE(frames.size(), expectedMs.size());
+    constexpr double kTimestampToleranceMs = 1.0;
+    for (size_t i = 0; i < frames.size(); ++i) {
+        QVERIFY2(qAbs(frames[i].timeMs - expectedMs[i]) <= kTimestampToleranceMs,
+                 qPrintable(QStringLiteral("Frame %1 at %2 ms").arg(i).arg(frames[i].timeMs)));
+    }
+}
+#endif
 
 void tst_VideoTranscoder::trimWithoutAudio()
 {
