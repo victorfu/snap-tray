@@ -133,12 +133,16 @@ bool PulseAudioCaptureEngine::start() {
         qint64 pauseNs = 0, pauseStartNs = 0;
         bool paused = false;
         auto activeNs = [&] { return (paused ? pauseStartNs : clock.nsecsElapsed()) - pauseNs; };
-        bool reportedFutureTimestamp = false;
-        auto deliver = [this, &mixer, &reportedFutureTimestamp, split = config.splitSources](
+        bool reportedMixerDrop = false;
+        auto deliver = [this, &mixer, &reportedMixerDrop, split = config.splitSources](
                            const TimestampedPcmMixer::ProcessResult& result) {
-            if (!reportedFutureTimestamp && result.code == TimestampedPcmMixer::ResultCode::FutureTimestamp) {
-                reportedFutureTimestamp = true;
+            using Code = TimestampedPcmMixer::ResultCode;
+            if (!reportedMixerDrop && result.code == Code::FutureTimestamp) {
+                reportedMixerDrop = true;
                 emit warning(QStringLiteral("An audio source reported an invalid timestamp and was skipped."));
+            } else if (!reportedMixerDrop && result.code == Code::TooLate) {
+                reportedMixerDrop = true;
+                emit warning(QStringLiteral("Audio capture fell behind; a short section may be silent."));
             }
             if (!result.output.isEmpty()) emit diagnosticsReady(mixer.stats().perSource);
             for (const auto& chunk : result.output) {
