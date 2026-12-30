@@ -7394,6 +7394,7 @@ void PinWindow::stopLiveCapture()
     m_livePaused = false;
     if (!m_isDestructing) {
         refreshMosaicSources();
+        if (m_toolbarVisible && m_recognition) m_recognition->schedule();
     }
     update();
 }

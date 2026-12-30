@@ -487,6 +487,27 @@ private slots:
         QVERIFY(!button->isVisible());
     }
 
+    void testSuggestionsReturnAfterLiveCapture() {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); }, {},
+            [](const QPixmap& image, const QRDecodeCallback& done) {
+                if (image.toImage().pixelColor(0, 0) == Qt::green)
+                    done({true, "last frame", "QR_CODE"});
+                else
+                    done({});
+            });
+        window.show();
+        window.showToolbar();
+        auto* vm = window.m_toolbar->viewModel();
+        window.m_isLiveMode = true;
+        window.m_originalPixmap.fill(Qt::green);
+        window.recognitionSourceChanged();
+        QVERIFY(vm->suggestedTools().isEmpty());
+        window.stopLiveCapture();
+        QTRY_VERIFY(vm->suggestedTools().contains(int(ToolId::QRCode)));
+    }
+
     void testNativeStopEndsLivePin_data() {
         QTest::addColumn<bool>("replaceEngine");
         QTest::newRow("active-engine") << false;
