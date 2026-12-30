@@ -47,6 +47,8 @@ private slots:
     void testHandleEscape_PreservesSelectionWhenHandlerConsumesEscape();
     void testHandleEscape_ReturnsFalseWhenNothingHandled();
     void shapeEscapeRestoresTransform();
+    void switchCancelsPendingDrawing_data();
+    void switchCancelsPendingDrawing();
 
 private:
     static void addSelectableArrow(AnnotationLayer& layer)
@@ -119,6 +121,36 @@ void TestToolManagerEscape::testHandleEscape_ReturnsFalseWhenNothingHandled()
     QCOMPARE(handler->escapeCallCount(), 1);
     QCOMPARE(layer.selectedIndex(), -1);
     QCOMPARE(repaintSpy.count(), 0);
+}
+
+void TestToolManagerEscape::switchCancelsPendingDrawing_data()
+{
+    QTest::addColumn<ToolId>("tool");
+    QTest::newRow("pencil") << ToolId::Pencil;
+    QTest::newRow("shape") << ToolId::Shape;
+}
+
+void TestToolManagerEscape::switchCancelsPendingDrawing()
+{
+    QFETCH(ToolId, tool);
+    AnnotationLayer layer;
+    ToolManager manager;
+    manager.setAnnotationLayer(&layer);
+    manager.registerDefaultHandlers();
+    manager.setCurrentTool(tool);
+    manager.handleMousePress(QPoint(10, 10));
+    manager.handleMouseMove(QPoint(50, 40));
+    QVERIFY(manager.isDrawing());
+    manager.setCurrentTool(ToolId::Selection);
+    manager.handleMouseRelease(QPoint(50, 40));
+    manager.setCurrentTool(tool);
+    manager.handleMouseMove(QPoint(80, 90));
+    QVERIFY(!manager.isDrawing());
+    QVERIFY(layer.isEmpty());
+    manager.handleMousePress(QPoint(10, 10));
+    manager.handleMouseMove(QPoint(30, 30));
+    manager.handleMouseRelease(QPoint(30, 30));
+    QCOMPARE(layer.itemCount(), size_t(1));
 }
 
 // #237: Escape during a shape rotation puts the shape back instead of
