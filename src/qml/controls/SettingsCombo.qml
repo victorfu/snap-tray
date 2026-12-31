@@ -14,7 +14,10 @@ SettingsRow {
     property var model: []
     property int currentIndex: 0
     property var currentValue: model.length > 0 && currentIndex >= 0 && currentIndex < model.length
-        ? model[currentIndex].value : undefined
+        ? model[currentIndex].value : customValue
+    // Show non-preset values without replacing the model during activation.
+    property var customValue: undefined
+    property string customText: ""
 
     // Spoken name; defaults to the label (set it when the label is hidden).
     property string accessibleName: label
@@ -43,6 +46,7 @@ SettingsRow {
 
     ComboBox {
         id: combo
+        objectName: "settingsComboControl"
         activeFocusOnTab: enabled
         anchors.verticalCenter: parent.verticalCenter
         width: root.controlWidth > 0
@@ -55,6 +59,7 @@ SettingsRow {
                        parent && parent.width > 0 ? parent.width : Number.MAX_VALUE)
         model: root.model
         currentIndex: root.currentIndex
+        displayText: currentIndex < 0 ? root.customText : currentText
         textRole: "text"
 
         Accessible.role: Accessible.ComboBox

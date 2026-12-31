@@ -64,20 +64,16 @@ Flickable {
         SettingsCombo {
             resetKey: "checkFrequencyHours"
             label: qsTr("Check frequency")
-            model: {
-                const intervals = [
-                    { text: qsTr("Every day"), value: 24 },
-                    { text: qsTr("Every 3 days"), value: 72 },
-                    { text: qsTr("Every week"), value: 168 },
-                    { text: qsTr("Every 2 weeks"), value: 336 },
-                    { text: qsTr("Every month"), value: 720 }
-                ]
-                const hours = settingsBackend.checkFrequencyHours
-                if (!intervals.some(option => option.value === hours))
-                    intervals.push({ text: hours.toLocaleString(Qt.locale(), 'f', 0) + " h", value: hours })
-                return intervals
-            }
-            currentIndex: model.findIndex(option => option.value === settingsBackend.checkFrequencyHours)
+            model: [
+                { text: qsTr("Every day"), value: 24 },
+                { text: qsTr("Every 3 days"), value: 72 },
+                { text: qsTr("Every week"), value: 168 },
+                { text: qsTr("Every 2 weeks"), value: 336 },
+                { text: qsTr("Every month"), value: 720 }
+            ]
+            customValue: settingsBackend.checkFrequencyHours
+            customText: customValue.toLocaleString(Qt.locale(), 'f', 0) + " h"
+            currentIndex: model.findIndex(option => option.value === customValue)
             enabled: settingsBackend.autoCheckUpdates && !settingsBackend.updatesExternallyManaged
             onActivated: function(index) {
                 settingsBackend.checkFrequencyHours = model[index].value
