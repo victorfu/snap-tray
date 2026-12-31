@@ -149,7 +149,7 @@ bool CaptureManager::focusVisibleCapture()
     if (!m_regionSelector || !m_regionSelector->isVisible()) {
         return false;
     }
-    m_regionSelector->activateWindow();
+    m_regionSelector->takeKeyboard();
     return true;
 }
 

@@ -30,6 +30,8 @@ public:
     virtual void showAt(const QPoint& pos = QPoint());
     virtual void showCenteredOnScreen(QScreen* screen);
     virtual void close();
+    // Gives the keyboard back to a dialog that is already showing.
+    void activate();
     void setModal(bool modal);
     // Off: show without taking keyboard focus, for notices that appear on
     // their own while the user may be typing elsewhere. Set before showing.

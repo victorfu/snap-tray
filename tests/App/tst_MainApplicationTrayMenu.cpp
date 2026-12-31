@@ -46,7 +46,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "cli/CLIResult.h"
 #include "cli/commands/GuiCommand.h"
 #include "RegionSelector.h"
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
 #include "../RegionSelector/RegionSelectorTestAccess.h"
 #endif
 #include "history/HistoryRecorder.h"
@@ -6366,7 +6366,10 @@ void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus()
 }
 
 namespace {
-enum class LibraryUse { Close, CloseAfterCapture, CloseDuringCapture, Capture, Reedit, Pin };
+enum class LibraryUse {
+    Close, CloseWithOlderPin, CloseAfterCapture, CloseDuringCapture, CloseDuringDialog,
+    Capture, Reedit, PinDuringCapture, Pin
+};
 }
 Q_DECLARE_METATYPE(LibraryUse)
 
@@ -6374,10 +6377,13 @@ void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus_data()
 {
     QTest::addColumn<LibraryUse>("use");
     QTest::newRow("closed") << LibraryUse::Close;
+    QTest::newRow("closed with an older pin open") << LibraryUse::CloseWithOlderPin;
     QTest::newRow("opened during a capture, closed after it") << LibraryUse::CloseAfterCapture;
     QTest::newRow("closed while the capture is open") << LibraryUse::CloseDuringCapture;
+    QTest::newRow("closed while a capture dialog is open") << LibraryUse::CloseDuringDialog;
     QTest::newRow("starts a capture") << LibraryUse::Capture;
     QTest::newRow("reedits an entry") << LibraryUse::Reedit;
+    QTest::newRow("pins an entry during a capture") << LibraryUse::PinDuringCapture;
     // Last: the new pin keeps focus, so this app stays in front.
     QTest::newRow("pins an entry") << LibraryUse::Pin;
 }
@@ -6412,10 +6418,24 @@ void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus()
         return selector && selector->isVisible() && selector->isActiveWindow();
     };
 
-    const bool duringCapture = use == LibraryUse::CloseAfterCapture || use == LibraryUse::CloseDuringCapture;
+    const bool duringCapture = use == LibraryUse::CloseAfterCapture || use == LibraryUse::CloseDuringCapture
+        || use == LibraryUse::CloseDuringDialog || use == LibraryUse::PinDuringCapture;
+    if (use == LibraryUse::CloseWithOlderPin) {
+        QPixmap image(80, 80);
+        image.fill(Qt::darkCyan);
+        QVERIFY(QTest::qWaitForWindowExposed(
+            application.m_pinWindowManager->createPinWindow(image, QPoint(100, 100))));
+    }
     if (duringCapture) {
         captures->startRegionCapture();
         QTRY_VERIFY(selectorHasFocus());
+    }
+    QPointer<QWindow> dialog;
+    if (use == LibraryUse::CloseDuringDialog) {
+        RegionSelectorTestAccess::showOCRResult(*captures->m_regionSelector, QStringLiteral("text"));
+        QTRY_VERIFY(QGuiApplication::focusWindow()
+                    && QGuiApplication::focusWindow() != captures->m_regionSelector->windowHandle());
+        dialog = QGuiApplication::focusWindow();
     }
     application.onHistoryWindow();
     auto* library = application.m_historyWindow.data();
@@ -6425,6 +6445,7 @@ void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus()
 
     switch (use) {
     case LibraryUse::Close:
+    case LibraryUse::CloseWithOlderPin:
         library->view()->close();
         break;
     case LibraryUse::CloseAfterCapture:
@@ -6436,6 +6457,15 @@ void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus()
         break;
     case LibraryUse::CloseDuringCapture:
         library->view()->close();
+        QTRY_VERIFY(selectorHasFocus());
+        captures->cancelCapture();
+        break;
+    case LibraryUse::CloseDuringDialog:
+        library->view()->close();
+        QTest::qWait(300);
+        QCOMPARE(QGuiApplication::focusWindow(), dialog.data());
+        QTest::keyClick(QGuiApplication::focusWindow(), Qt::Key_Escape);
+        QTRY_VERIFY(!dialog || !dialog->isVisible());
         QTRY_VERIFY(selectorHasFocus());
         captures->cancelCapture();
         break;
@@ -6451,6 +6481,16 @@ void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus()
         QVERIFY(selectorHasFocus());
         captures->cancelCapture();
         break;
+    case LibraryUse::PinDuringCapture: {
+        backend->pin(0);
+        QTRY_VERIFY(!library->isVisible());
+        QTest::qWait(300);
+        auto* pin = qobject_cast<PinWindow*>(QApplication::activeWindow());
+        QVERIFY(pin && captures->m_regionSelector && captures->m_regionSelector->isVisible());
+        pin->close();
+        captures->cancelCapture();
+        break;
+    }
     case LibraryUse::Pin:
         backend->pin(0);
         QTRY_VERIFY(!library->isVisible());

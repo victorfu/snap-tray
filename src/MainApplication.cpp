@@ -2265,9 +2265,11 @@ bool MainApplication::recordingSetupActive() const
     return m_screenPickerDialog || m_areaSelector;
 }
 
-void MainApplication::returnFocusAfterLibrary()
+void MainApplication::returnFocusAfterLibrary(bool openedPin)
 {
-    // Wait until the window is gone and a pin or replay it opened has focus.
+    // The new pin keeps the keyboard, even over a capture still on screen.
+    if (openedPin) return;
+    // Wait until the window is gone and a replay it opened has focus.
     QTimer::singleShot(0, this, [this] {
         if (recordingSetupActive() || m_captureManager->focusVisibleCapture()) return;
         SnapTray::PreviousAppFocus::returnToLastUsedApp();

@@ -17,6 +17,7 @@
 #include <QQuickView>
 #include <QScreen>
 #include <QUrl>
+#include <utility>
 
 namespace SnapTray {
 
@@ -157,6 +158,7 @@ void QmlHistoryWindow::ensureView()
         m_view, QStringLiteral("QmlHistoryWindow"));
     m_cursorOwnerId = CursorSurfaceSupport::defaultOwnerId(QStringLiteral("QmlHistoryWindow"));
 
+    connect(m_backend, &HistoryBackend::pinned, this, [this]() { m_openedPin = true; });
     connect(m_backend, &HistoryBackend::closeRequested, this, [this]() {
         if (m_view) {
             m_view->close();
@@ -202,7 +204,7 @@ bool QmlHistoryWindow::eventFilter(QObject* watched, QEvent* event)
         if (auto* root = m_view->rootObject(); root && root->property("popupVisible").toBool())
             QMetaObject::invokeMethod(root, "closePopups");
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
-        if (event->type() == QEvent::Close) emit closed();
+        if (event->type() == QEvent::Close) emit closed(std::exchange(m_openedPin, false));
     } else if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
         syncCursorSurface();
     }

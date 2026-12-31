@@ -120,6 +120,7 @@ void HistoryBackend::pin(int index)
     // Zoom before the first show so an oversized pin is created on the right screen's DPI.
     m_pinWindowManager->createPinWindow(pixmap, placement.position, true, placement.zoomLevel);
 
+    emit pinned();
     emit closeRequested();
 }
 
