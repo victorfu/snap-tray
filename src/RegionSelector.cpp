@@ -1097,8 +1097,16 @@ void RegionSelector::onScreenRemoved(QScreen* screen)
     if (m_awaitingFrame) {
         return; // No screen yet. The caller checks its target after the copy.
     }
+    if (m_isClosing) {
+        return;
+    }
     // Check if our current screen was removed
     if (m_currentScreen == screen || m_currentScreen.isNull()) {
+        // closeEvent() refuses to close during an export, so cancel afterwards.
+        if (m_exportInProgress) {
+            m_cancelAfterExport = true;
+            return;
+        }
         qWarning() << "RegionSelector: Current screen disconnected, closing gracefully";
         emit selectionCancelled();
         close();
@@ -4656,7 +4664,12 @@ void RegionSelector::copyToClipboard()
 
             if (result != PlatformFeatures::ClipboardCopyResult::Superseded) {
                 qWarning() << "RegionSelector: Failed to copy image to clipboard";
-                if (safeThis->m_selectionToast) {
+                if (safeThis->m_cancelAfterExport) {
+                    // The selector is about to close and would take its own toast with it.
+                    SnapTray::QmlToast::screenToast().showToast(
+                        SnapTray::QmlToast::Level::Error,
+                        PlatformFeatures::clipboardErrorMessage(result));
+                } else if (safeThis->m_selectionToast) {
                     safeThis->m_selectionToast->showNearRect(
                         SnapTray::QmlToast::Level::Error,
                         PlatformFeatures::clipboardErrorMessage(result),

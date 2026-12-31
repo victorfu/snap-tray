@@ -437,7 +437,7 @@ private:
     RegionInputState m_inputState;
     QPointer<QScreen> m_currentScreen;
     QMetaObject::Connection m_screenGeometryConnection;
-    // The screen changed during an export; cancel if the export does not finish.
+    // The screen changed or was removed during an export; cancel if the export does not finish.
     bool m_cancelAfterExport = false;
     QPoint m_canvasOffset;
 
