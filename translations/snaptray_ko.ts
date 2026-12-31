@@ -1903,8 +1903,8 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
-        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
-        <translation>실시간 업데이트를 중지했습니다. 모자이크 위치를 유지하려면 확대/축소를 초기화하세요.</translation>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>가로세로 비율을 변경할 수 없습니다. 이미지나 편집 기록의 모자이크 위치가 바뀝니다.</translation>
     </message>
     <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>

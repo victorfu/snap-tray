@@ -722,8 +722,32 @@ void PinWindow::setPinWindowManager(PinWindowManager* manager)
     m_pinWindowManager = manager;
 }
 
+bool PinWindow::isStretched() const
+{
+    return size() != (transformedContentLogicalSize() * m_zoomLevel).expandedTo(QSize(1, 1));
+}
+
+bool PinWindow::rejectStretchedMosaics()
+{
+    if (!m_annotationLayer || !isStretched()) return false;
+
+    // Normalizing the background alone would expose the original pixels,
+    // including after a subsequent undo, export or Live Update retry.
+    bool masked = false;
+    std::as_const(*m_annotationLayer).forEachOwnedItem([&](const AnnotationItem* item) {
+        masked = masked || dynamic_cast<const MosaicStroke*>(item)
+                        || dynamic_cast<const MosaicRectAnnotation*>(item);
+    });
+    if (masked) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error,
+            tr("Cannot change proportions. Mosaics in the image or its history would move."));
+    }
+    return masked;
+}
+
 void PinWindow::setZoomLevel(qreal zoom)
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -822,6 +846,7 @@ void PinWindow::adjustOpacityByStep(int direction)
 
 void PinWindow::rotateRight()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -839,6 +864,7 @@ void PinWindow::rotateRight()
 
 void PinWindow::rotateLeft()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -856,6 +882,7 @@ void PinWindow::rotateLeft()
 
 void PinWindow::flipHorizontal()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -873,6 +900,7 @@ void PinWindow::flipHorizontal()
 
 void PinWindow::flipVertical()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -3443,6 +3471,7 @@ void PinWindow::mousePressEvent(QMouseEvent* event)
         ResizeHandler::Edge edge = m_resizeHandler->getEdgeAt(event->pos(), size());
 
         if (edge != ResizeHandler::Edge::None) {
+            if (rejectStretchedMosaics()) return;
             // Start resizing
             m_isResizing = true;
             m_resizeHandler->startResize(edge, event->globalPosition().toPoint(), size(), pos());
@@ -5478,6 +5507,7 @@ bool PinWindow::handleCutOutDraftKey(QKeyEvent* event)
 
 bool PinWindow::applyStrip(const ImageStrip::Request& request)
 {
+    if (rejectStretchedMosaics()) return false;
     if (m_isLiveMode) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error,
                            tr("Stop Live Update before cutting out a strip"));
@@ -5868,6 +5898,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
                                    const QSize& croppedLogicalSize,
                                    const QPointF& annotationOffsetDisplay)
 {
+    if (rejectStretchedMosaics()) return false;
     qreal dpr = m_originalPixmap.devicePixelRatio();
     if (dpr <= 0.0) dpr = 1.0;
     const QRectF previousSampleRect = sourceSampleRect();
@@ -5935,9 +5966,8 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
         // for annotations drawn after the crop, even if the zoom changes.
         const QPointF sourceOffset = (exactPhysicalCropRect.topLeft() - previousSampleRect.topLeft()) / dpr;
         entry.liveCrop = LiveCrop{sourceOffset, annotationOffsetDisplay,
-                                  m_annotationLayer->latestHistoryGeneration(), m_zoomLevel, {}};
-        for (int i = 0; i < int(m_annotationLayer->itemCount()); ++i)
-            entry.liveCrop->sceneIds.insert(m_annotationLayer->idAt(i));
+                                  m_annotationLayer->latestHistoryGeneration(), m_zoomLevel,
+                                  m_annotationLayer->latestAnnotationId()};
         m_liveCrops.append(*entry.liveCrop);
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
@@ -6117,6 +6147,7 @@ bool PinWindow::commitCutOutDraft()
 
 void PinWindow::undoCrop()
 {
+    if (rejectStretchedMosaics()) return;
     if (m_cropUndoStack.isEmpty()) return;
 
     // Restore previous state
@@ -6162,6 +6193,7 @@ void PinWindow::undoCrop()
 
 void PinWindow::redoCrop()
 {
+    if (rejectStretchedMosaics()) return;
     if (m_cropRedoStack.isEmpty()) return;
 
     CropUndoEntry entry = m_cropRedoStack.takeLast();
@@ -7496,10 +7528,14 @@ void PinWindow::updateLiveFrame()
 
     // Wait until pending edits have joined the layer before checking seams
     // or replacing the canvas under a drag or inline text editor.
-    if ((!m_liveStrips.isEmpty() || !m_liveCrops.isEmpty() || !m_cropRedoStack.isEmpty())
-        && ((m_toolManager && m_toolManager->isDrawing())
-            || (m_textEditor && m_textEditor->isEditing())
-            || (m_annotationLayer && m_annotationLayer->isAnyGestureActive()))) {
+    if (m_isResizing || hasActiveAnnotationInteraction()
+        || (m_toolManager && m_toolManager->isDrawing())
+        || (m_textEditor && m_textEditor->isEditing())
+        || (m_annotationLayer && m_annotationLayer->isAnyGestureActive())) {
+        return;
+    }
+    if (rejectStretchedMosaics()) {
+        stopLiveCapture();
         return;
     }
 
@@ -7527,10 +7563,10 @@ void PinWindow::updateLiveFrame()
                 };
                 QPointF delta;
                 for (const auto& crop : std::as_const(m_liveCrops)) {
-                    // A crop rounded its translation for the items then in the
-                    // scene. Later additions use the original source origin.
-                    const bool existing = qFuzzyCompare(crop.zoom, m_zoomLevel)
-                        && crop.sceneIds.contains(sceneIds.value(&item));
+                    // translateAll moved both stacks and the scene. An erase
+                    // or redo changes ownership but preserves the original ID.
+                    const auto id = key == historyKeys.cend() ? sceneIds.value(&item) : key->second;
+                    const bool existing = id && id <= crop.lastId && qFuzzyCompare(crop.zoom, m_zoomLevel);
                     delta += existing || predates(crop.historyCeiling)
                         ? crop.displayOffset : crop.offset * m_zoomLevel;
                 }
@@ -7568,24 +7604,13 @@ void PinWindow::updateLiveFrame()
                     if (key != historyKeys.cend() && key->first > *ceiling) discarded.insert(item);
                 });
             }
-            // Live frames return to uniform zoom. A one-edge resize stretches
-            // masks on one axis; a translation alone cannot restore coverage.
-            const bool stretched = size() != (transformedContentLogicalSize() * m_zoomLevel).expandedTo(QSize(1, 1));
-            bool unsafeResize = false;
             bool crosses = false;
             std::as_const(*m_annotationLayer).forEachOwnedItem([&](const AnnotationItem* item) {
-                if (crosses || unsafeResize || discarded.contains(item)) return;
+                if (crosses || discarded.contains(item)) return;
                 if (dynamic_cast<const MosaicStroke*>(item) || dynamic_cast<const MosaicRectAnnotation*>(item)) {
-                    if (stretched) unsafeResize = true;
-                    else restoreOffset(*item, &crosses);
+                    restoreOffset(*item, &crosses);
                 }
             });
-            if (unsafeResize) {
-                stopLiveCapture();
-                m_toast->showToast(SnapTray::QmlToast::Level::Error,
-                    tr("Live Update stopped. Reset the zoom to keep mosaics aligned."));
-                return;
-            }
             if (crosses) {
                 stopLiveCapture();
                 m_toast->showToast(SnapTray::QmlToast::Level::Error,

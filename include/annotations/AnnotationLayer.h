@@ -84,6 +84,8 @@ public:
     using LayoutItemKey = QPair<quint64, quint64>;
     // Snapshot for a single layout pass. Only the keys survive history edits.
     QHash<const AnnotationItem*, LayoutItemKey> historyItemKeys() const;
+    // IDs are allocated once and follow items through undo and redo.
+    AnnotationId latestAnnotationId() const { return m_nextAnnotationId - 1; }
     HistoryStateToken latestHistoryGeneration() const { return m_nextHistoryState - 1; }
     // Discard only commands created on a canvas that can no longer be redone.
     void discardRedoAfter(HistoryStateToken ceiling);

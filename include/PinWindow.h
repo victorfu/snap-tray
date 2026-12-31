@@ -402,6 +402,8 @@ private:
     void cancelImageEditGesture();
     // Any annotation, shown or kept in undo/redo history.
     bool hasOwnedAnnotations() const;
+    bool isStretched() const;
+    bool rejectStretchedMosaics();
     // Grid for the crop draft's corner; see CropDraftModel::setPositionStep().
     QSize cropPositionStep() const;
     bool commitCropGeometry(const QRectF& exactPhysicalCropRect,
@@ -705,7 +707,7 @@ private:
         QPointF displayOffset;
         quint64 historyCeiling = 0;
         qreal zoom = 1.0;
-        QSet<quint64> sceneIds;
+        quint64 lastId = 0;
     };
     struct LiveStrip {
         qreal cropOffset = 0;

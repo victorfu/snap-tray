@@ -1904,8 +1904,8 @@ L'inglese è sempre incluso e non può essere rimosso.</translation>
 <context>
     <name>PinWindow</name>
     <message>
-        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
-        <translation>Aggiornamento in tempo reale interrotto. Reimposta lo zoom per mantenere allineati i mosaici.</translation>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Impossibile cambiare le proporzioni. I mosaici nell’immagine o nella cronologia si sposterebbero.</translation>
     </message>
     <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>

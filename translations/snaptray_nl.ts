@@ -1904,8 +1904,8 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 <context>
     <name>PinWindow</name>
     <message>
-        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
-        <translation>Live bijwerken gestopt. Herstel de zoom om de mozaïeken uitgelijnd te houden.</translation>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>De verhoudingen kunnen niet worden gewijzigd. Mozaïeken in de afbeelding of de geschiedenis zouden verschuiven.</translation>
     </message>
     <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>

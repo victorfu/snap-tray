@@ -1908,8 +1908,8 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
-        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
-        <translation>توقف التحديث المباشر. أعد ضبط التكبير للحفاظ على محاذاة التمويه.</translation>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>لا يمكن تغيير الأبعاد النسبية لأن مواضع التمويه في الصورة أو سجلّها ستتغير.</translation>
     </message>
     <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>

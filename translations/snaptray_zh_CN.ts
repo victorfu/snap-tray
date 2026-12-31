@@ -1935,8 +1935,8 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
-        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
-        <translation>实时更新已停止。请重置缩放以保持马赛克对齐。</translation>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>无法更改宽高比，否则图片或编辑历史中的马赛克会偏移。</translation>
     </message>
     <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>

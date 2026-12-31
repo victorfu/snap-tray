@@ -1067,8 +1067,54 @@ private slots:
         window.stopLiveCapture();
     }
 
+    void liveFrameWaitsForArrowPress()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        QPixmap source(320, 240);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), source.size()), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 80, 40}));
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<ArrowAnnotation>(
+            QPoint(40, 140), QPoint(180, 140), Qt::red, 3));
+        layer->setSelectedIndex(0);
+        QVERIFY(window.handleArrowAnnotationPress({180, 140}));
+        QVERIFY(!layer->isAnyGestureActive());
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.height(), 200);
+        QVERIFY(window.handleArrowAnnotationMove({180, 141}));
+        QVERIFY(window.handleArrowAnnotationRelease({180, 141}));
+        window.updateLiveFrame();
+        const auto* arrow = dynamic_cast<const ArrowAnnotation*>(layer->itemAt(0));
+        QVERIFY(arrow);
+        QCOMPARE(arrow->start(), QPoint(40, 180));
+        QCOMPARE(arrow->end(), QPoint(180, 181));
+        window.stopLiveCapture();
+    }
+
+    void liveFrameAfterCropAtRoundedZoom_data()
+    {
+        QTest::addColumn<bool>("redo");
+        QTest::addColumn<bool>("erase");
+        QTest::newRow("visible") << false << false;
+        QTest::newRow("erase-after") << false << true;
+        QTest::newRow("redo-after") << true << false;
+        QTest::newRow("redo-then-erase") << true << true;
+    }
+
     void liveFrameAfterCropAtRoundedZoom()
     {
+        QFETCH(bool, redo);
+        QFETCH(bool, erase);
         auto* screen = QGuiApplication::primaryScreen();
         QVERIFY(screen);
         const QSize size(320, 237);
@@ -1090,17 +1136,24 @@ private slots:
         const auto before = layer->itemAt(0)->boundingRect();
         const auto masked = window.getExportPixmapWithAnnotations().toImage();
         const auto unmasked = window.getExportPixmap().toImage();
+        if (redo) layer->undo();
         QVERIFY(window.applyCropSourcePixels(QRect(0, 94, 320, 143)));
+        if (redo) layer->redo();
         QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, -84));
         stroke(70);
         const auto added = layer->itemAt(1)->boundingRect();
         QVERIFY(window.applyCropSourcePixels(QRect(0, 10, 320, 133)));
+        if (erase) {
+            layer->setSelectedIndex(0);
+            QVERIFY(layer->removeSelectedItem());
+        }
         auto* capture = new PinFrameFixture(&window);
         window.m_captureEngine = capture;
         window.m_isLiveMode = true;
         capture->frame = source.toImage();
         window.updateLiveFrame();
         QVERIFY(window.isLiveMode());
+        if (erase) layer->undo();
         QCOMPARE(layer->itemAt(0)->boundingRect(), before);
         QCOMPARE(layer->itemAt(1)->boundingRect(), added.translated(0, 85));
         if (screen->devicePixelRatio() == 1) {
@@ -1130,6 +1183,7 @@ private slots:
         QTest::addColumn<int>("y");
         QTest::newRow("stretched-over-seam") << 400 << 160;
         QTest::newRow("stretched-below") << 250 << 200;
+        QTest::newRow("plain-stretched") << 400 << 200;
         QTest::newRow("rounded-after-cut") << 0 << 148;
     }
 
@@ -1141,15 +1195,24 @@ private slots:
         QVERIFY(screen);
         const QSize size(320, 240);
         QPixmap source(size);
-        source.fill(Qt::red);
+        QImage pattern(size, QImage::Format_RGB32);
+        for (int row = 0; row < size.height(); ++row)
+            for (int x = 0; x < size.width(); ++x)
+                pattern.setPixel(x, row, x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0));
+        source = QPixmap::fromImage(pattern);
         PinWindow window(source, QPoint(), nullptr, false, false);
         window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
         window.showToolbar();
         window.setZoomLevel(1.0);
         using namespace ImageStrip;
-        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, height ? 80 : 147, height ? 40 : 44}));
-        if (height) window.setFixedSize(320, height);
-        else window.setZoomLevel(0.9);
+        const bool plain = height == 400 && y == 200;
+        if (!plain)
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, height ? 80 : 147, height ? 40 : 44}));
+        if (height) {
+            window.setFixedSize(320, height);
+            window.m_pendingHighQualityUpdate = true;
+            window.onResizeFinished();
+        } else window.setZoomLevel(0.9);
         auto* layer = window.m_annotationLayer;
         layer->addItem(std::make_unique<MosaicStroke>(
             QVector<QPoint>{{50, y}, {100, y}}, window.m_sharedSourcePixmap, 4, 12));
@@ -1164,8 +1227,19 @@ private slots:
         if (height) {
             QCOMPARE(window.m_originalPixmap.cacheKey(), key);
             QCOMPARE(layer->itemAt(0)->boundingRect(), before);
+            const auto output = window.getExportPixmapWithAnnotations().toImage();
+            QVERIFY(output.pixel(70, y) != window.getExportPixmap().toImage().pixel(70, y));
+            window.resetZoom();
+            QCOMPARE(window.height(), height);
+            capture = new PinFrameFixture(&window);
+            window.m_captureEngine = capture;
+            window.m_isLiveMode = true;
+            capture->frame = source.toImage();
+            window.updateLiveFrame();
+            QVERIFY(!window.isLiveMode());
+            QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), output);
             window.handleToolbarUndo();
-            QVERIFY(window.canUndoCrop());
+            QCOMPARE(window.canUndoCrop(), !plain);
         } else {
             QCOMPARE(before.top(), 132);
             QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, 40));
