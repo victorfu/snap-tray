@@ -97,7 +97,7 @@ PostCaptureCard::PostCaptureCard(const QPixmap& pixmap, QScreen* sourceScreen)
     windowHandle()->installEventFilter(this);
     // Some window systems negotiate the initial geometry during show().
     move(area.right() - width() - margin + 1, area.bottom() - height() - margin + 1);
-    raise();
+    raiseWithoutActivating(windowHandle());
     setWindowExcludedFromCapture(this, true);
     preventWindowHideOnDeactivate(this);
     updateCountdown();

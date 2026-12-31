@@ -314,7 +314,7 @@ void QmlToast::positionAndShow(Announcement announcement)
             setWindowExcludedFromCapture(m_view, true);
         }
         QmlOverlayManager::enableNativeShadow(m_view);
-        m_view->raise();
+        raiseWithoutActivating(m_view);
 
         // Trigger the QML show() function
         if (!QMetaObject::invokeMethod(m_rootItem, "show")) {
