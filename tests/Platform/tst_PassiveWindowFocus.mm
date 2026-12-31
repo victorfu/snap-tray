@@ -1,4 +1,7 @@
 #include <QtTest>
+#include <QCursor>
+#include <QQuickItem>
+#include <QQuickView>
 #include <QScreen>
 #include <QWidget>
 #include <QWindow>
@@ -20,6 +23,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 namespace {
 
 constexpr int kActivationSettleMs = 300;
+constexpr int kClickStepMs = 60;
 
 // Position in the window server's front-to-back list.
 int depth(WId id)
@@ -48,6 +52,23 @@ QWindow* windowShownSince(const QWindowList& before)
     return nullptr;
 }
 
+struct PointerRestorer
+{
+    const QPoint position = QCursor::pos();
+    ~PointerRestorer() { QCursor::setPos(position); }
+};
+
+void clickScreen(const QPoint& position)
+{
+    for (const CGEventType type : {kCGEventMouseMoved, kCGEventLeftMouseDown, kCGEventLeftMouseUp}) {
+        CGEventRef event = CGEventCreateMouseEvent(nullptr, type, CGPointMake(position.x(), position.y()),
+                                                   kCGMouseButtonLeft);
+        CGEventPost(kCGHIDEventTap, event);
+        CFRelease(event);
+        QTest::qWait(kClickStepMs);
+    }
+}
+
 } // namespace
 
 // #532: windows that appear on their own must not take the keyboard from the
@@ -64,6 +85,7 @@ private slots:
     void pinToast();
     void postCaptureCard();
     void recordingControlBarAndTooltip();
+    void clickingRecordingControlsKeepsFocus();
     void countdownReturnsFocus_data();
     void countdownReturnsFocus();
 
@@ -177,6 +199,46 @@ void tst_PassiveWindowFocus::recordingControlBarAndTooltip()
     QTRY_VERIFY(windowShownSince(before));
     QTest::qWait(kActivationSettleMs);
     QVERIFY(!NSApp.isActive);
+}
+
+// Only a click from the window server activates the app. An NSEvent sent inside
+// the process does not.
+void tst_PassiveWindowFocus::clickingRecordingControlsKeepsFocus()
+{
+    if (!CGPreflightPostEventAccess()) {
+        QSKIP("Needs permission to post mouse events");
+    }
+    const auto before = QGuiApplication::topLevelWindows();
+    SnapTray::QmlRecordingControlBar bar;
+    connect(&bar, &SnapTray::QmlRecordingControlBar::pauseRequested, &bar, [&bar] { bar.setPaused(true); });
+    connect(&bar, &SnapTray::QmlRecordingControlBar::resumeRequested, &bar, [&bar] { bar.setPaused(false); });
+    QSignalSpy paused(&bar, &SnapTray::QmlRecordingControlBar::pauseRequested);
+    QSignalSpy resumed(&bar, &SnapTray::QmlRecordingControlBar::resumeRequested);
+    bar.show();
+    bar.setPreparing(false);
+    QTRY_VERIFY(depth(bar.winId()) >= 0);
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+
+    auto* view = qobject_cast<QQuickView*>(windowShownSince(before));
+    QVERIFY(view);
+    QQuickItem* button = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pauseResumeButton"));
+    QVERIFY(button);
+    const QPointF center = button->mapToGlobal(QPointF(button->width() / 2, button->height() / 2));
+    NSWindow* window = [reinterpret_cast<NSView*>(bar.winId()) window];
+
+    const PointerRestorer restorePointer;
+    clickScreen(center.toPoint());
+    QTRY_COMPARE(paused.count(), 1);
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+    QVERIFY(!window.isKeyWindow);
+
+    clickScreen(center.toPoint());
+    QTRY_COMPARE(resumed.count(), 1);
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+    QVERIFY(!window.isKeyWindow);
 }
 
 void tst_PassiveWindowFocus::countdownReturnsFocus_data()
