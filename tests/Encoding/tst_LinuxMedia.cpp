@@ -132,6 +132,47 @@ private slots:
         engine.stop();
     }
 
+    void microphoneSurvivesMissingMonitor() {
+        if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
+        // A server with just a synthetic microphone has no sink monitor.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString socket = dir.filePath(QStringLiteral("mic.sock"));
+        QProcess server;
+        server.start(QStringLiteral("pulseaudio"), {
+            "-n", "--daemonize=no", "--use-pid-file=no", "--exit-idle-time=-1", "--disable-shm",
+            "-L", QStringLiteral("module-native-protocol-unix socket=%1 auth-anonymous=1").arg(socket),
+            "-L", "module-sine-source source_name=mic"});
+        QVERIFY(server.waitForStarted());
+        const auto previous = qgetenv("PULSE_SERVER");
+        const auto restore = qScopeGuard([&] {
+            qputenv("PULSE_SERVER", previous);
+            server.terminate();
+            server.waitForFinished();
+        });
+        qputenv("PULSE_SERVER", "unix:" + socket.toUtf8());
+        QTRY_VERIFY(QFileInfo::exists(socket));
+        PulseAudioCaptureEngine engine;
+        QTRY_COMPARE(engine.defaultInputDevice(), QStringLiteral("mic"));
+        QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::SystemAudio));
+        QVERIFY(!engine.start());
+        QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::Both));
+        QSignalSpy changed(&engine, &IAudioCaptureEngine::activeSourceChanged);
+        std::atomic<bool> received{false};
+        engine.setSeparateTracks(true);
+        connect(&engine, &IAudioCaptureEngine::sourceAudioReady, &engine,
+                [&](const QByteArray& mic, const QByteArray& system, qint64) {
+                    const QByteArray silence(system.size(), '\0');
+                    if (mic != silence && system == silence) received = true;
+                }, Qt::DirectConnection);
+        const auto stop = qScopeGuard([&] { engine.stop(); });
+        QVERIFY(engine.start());
+        QTRY_COMPARE(changed.size(), 1);
+        QCOMPARE(changed.first().first().value<IAudioCaptureEngine::AudioSource>(),
+                 IAudioCaptureEngine::AudioSource::Microphone);
+        QTRY_VERIFY_WITH_TIMEOUT(received.load(), 6000);
+    }
+
     void disposeDrainsMixedAndSeparateTracks() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         std::atomic<qint64> mixedEnd{0}, separateEnd{0}, audibleSystemFrames{0};

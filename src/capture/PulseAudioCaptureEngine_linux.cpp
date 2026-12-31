@@ -123,10 +123,10 @@ bool PulseAudioCaptureEngine::start() {
         if (!connection.connect()) { d->running = false; ready.set_value(false); return; }
         const auto devices = enumerate(connection);
         const QString names[] = {devices.microphone(m_deviceId), devices.monitor};
-        bool systemOnly = m_source == AudioSource::Both && names[0].isEmpty();
+        bool degraded = false;
         TimestampedPcmMixer::Config config;
         config.microphoneEnabled = m_source == AudioSource::Microphone
-            || (m_source == AudioSource::Both && !systemOnly);
+            || m_source == AudioSource::Both;
         config.systemAudioEnabled = m_source == AudioSource::SystemAudio || m_source == AudioSource::Both;
         config.splitSources = m_separateTracks && m_source == AudioSource::Both;
         TimestampedPcmMixer mixer(config);
@@ -166,10 +166,10 @@ bool PulseAudioCaptureEngine::start() {
         const pa_buffer_attr buffers{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), 1920};
         const bool enabled[] = {config.microphoneEnabled, config.systemAudioEnabled};
         auto canContinueWithout = [&](Input& input) {
-            if (m_source != AudioSource::Both || input.source != Source::Microphone) return false;
+            if (m_source != AudioSource::Both || degraded) return false;
             input.close();
-            systemOnly = true;
-            deliver(mixer.setSourceEnabled(Source::Microphone, false, 0));
+            degraded = true;
+            deliver(mixer.setSourceEnabled(input.source, false, 0));
             return true;
         };
         bool initialized = true;
@@ -177,8 +177,8 @@ bool PulseAudioCaptureEngine::start() {
             if (!enabled[i]) continue;
             auto& input = inputs[i];
             input.source = i == 0 ? Source::Microphone : Source::SystemAudio;
-            if (names[i].isEmpty()) { initialized = false; break; }
-            input.stream = pa_stream_new(connection.context, i == 0 ? "Microphone" : "System audio", &spec, nullptr);
+            if (!names[i].isEmpty())
+                input.stream = pa_stream_new(connection.context, i == 0 ? "Microphone" : "System audio", &spec, nullptr);
             if (!input.stream) {
                 if (canContinueWithout(input)) continue;
                 initialized = false;
@@ -232,7 +232,8 @@ bool PulseAudioCaptureEngine::start() {
             if (allReady || !initialized) break;
             if (!connection.tick()) initialized = false;
         }
-        if (initialized && d->running && systemOnly) emit activeSourceChanged(AudioSource::SystemAudio);
+        if (initialized && d->running && degraded)
+            emit activeSourceChanged(inputs[0].stream ? AudioSource::Microphone : AudioSource::SystemAudio);
         ready.set_value(initialized && d->running);
         while (initialized && d->running) {
             const bool desiredPause = d->paused;
