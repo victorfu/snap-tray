@@ -5665,8 +5665,12 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         qreal cropOffset = 0;
         for (const auto& crop : std::as_const(m_liveCrops))
             cropOffset += rows ? crop.offset.y() : crop.offset.x();
-        const qreal gap = request.operation == ImageStrip::Operation::Insert ? toolLength : 0;
-        entry.liveStrip = {cropOffset + (toolStart + gap / 2) / m_zoomLevel, shift / m_zoomLevel,
+        // The tool extent is rounded at display zoom. Use source pixels for
+        // the inverse mapping and keep the actual tool shift for snapshots.
+        const qreal sourceLength = request.length / dpr;
+        const qreal gap = request.operation == ImageStrip::Operation::Insert ? sourceLength : 0;
+        entry.liveStrip = {cropOffset + request.start / dpr + gap / 2,
+                           ImageStrip::shiftAfter(request.axis, request.operation, sourceLength),
                            entry.layoutHistoryCeiling, {}};
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;

@@ -869,6 +869,59 @@ private slots:
         window.stopLiveCapture();
     }
 
+    void liveFrameAfterRoundedStrip_data()
+    {
+        QTest::addColumn<bool>("columns");
+        QTest::newRow("12-percent-columns") << true;
+        QTest::newRow("21-percent-touching-seam") << false;
+    }
+
+    void liveFrameAfterRoundedStrip()
+    {
+        QFETCH(bool, columns);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        // Use the source pixel grid at DPR 1 independently of the test display.
+        const QSize size(696, 240);
+        QPixmap source(size);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(columns ? 0.12 : 0.21);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({columns ? Axis::Columns : Axis::Rows, Operation::Remove,
+            columns ? 58 : 96, columns ? 522 : 120}));
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        if (columns)
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(100, 60, 40, 40), window.m_sharedSourcePixmap, 12));
+        else
+            layer->addItem(std::make_unique<MosaicStroke>(
+                QVector<QPoint>{{100, 80}, {140, 80}}, window.m_sharedSourcePixmap, 4, 12));
+        const auto expected = layer->itemAt(0)->boundingRect().translated(columns ? 522 : 0, 0);
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        const qreal dpr = screen->devicePixelRatio();
+        capture->frame = QImage(size * dpr, QImage::Format_RGB32);
+        for (int y = 0; y < capture->frame.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(capture->frame.scanLine(y));
+            for (int x = 0; x < capture->frame.width(); ++x)
+                row[x] = x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0);
+        }
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        QCOMPARE(layer->itemAt(0)->boundingRect(), expected);
+        const auto output = window.getExportPixmapWithAnnotations().toImage();
+        for (const int x : {101, 138}) {
+            const QPoint pixel = QPoint(x + (columns ? 522 : 0), 80) * dpr;
+            QVERIFY(output.pixelColor(pixel) != capture->frame.pixelColor(pixel));
+        }
+        window.stopLiveCapture();
+    }
+
     void liveFrameAfterZoomedCut_data()
     {
         QTest::addColumn<bool>("crossing");
