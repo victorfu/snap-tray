@@ -4502,7 +4502,11 @@ void PinWindow::refreshMosaicSources(bool liveFrame)
     // zoom inverts the actual resize, even when the aspect ratio looks unchanged.
     QSizeF targetScale(m_zoomLevel, m_zoomLevel);
     const QSize base = baseContentLogicalSize();
-    if (m_pendingHighQualityUpdate && !base.isEmpty()) {
+    // Stopping live capture or toggling smoothing refreshes the same stretched
+    // canvas after the resize timer has cleared the pending flag.
+    const QSize zoomSize = (base * m_zoomLevel).expandedTo(QSize(1, 1));
+    const bool stretched = source.size() != CoordinateHelper::toPhysical(zoomSize, source.devicePixelRatio());
+    if ((m_pendingHighQualityUpdate || stretched) && !base.isEmpty()) {
         const QSize canvas = source.deviceIndependentSize().toSize();
         targetScale = QSizeF(qreal(canvas.width()) / base.width(), qreal(canvas.height()) / base.height());
     }
