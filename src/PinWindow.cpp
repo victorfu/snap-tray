@@ -5670,7 +5670,8 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         // the inverse mapping and keep the actual tool shift for snapshots.
         const qreal sourceLength = request.length / dpr;
         const qreal gap = request.operation == ImageStrip::Operation::Insert ? sourceLength : 0;
-        entry.liveStrip = {cropOffset, gridExtent / dpr, request.start / dpr + gap / 2,
+        entry.liveStrip = {cropOffset, gridExtent / dpr, (gridExtent + signedLengthForScale) / dpr,
+                           request.start / dpr + gap / 2,
                            ImageStrip::shiftAfter(request.axis, request.operation, sourceLength),
                            entry.layoutHistoryCeiling, {}};
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
@@ -5934,7 +5935,9 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
         // for annotations drawn after the crop, even if the zoom changes.
         const QPointF sourceOffset = (exactPhysicalCropRect.topLeft() - previousSampleRect.topLeft()) / dpr;
         entry.liveCrop = LiveCrop{sourceOffset, annotationOffsetDisplay,
-                                  m_annotationLayer->latestHistoryGeneration()};
+                                  m_annotationLayer->latestHistoryGeneration(), m_zoomLevel, {}};
+        for (int i = 0; i < int(m_annotationLayer->itemCount()); ++i)
+            entry.liveCrop->sceneIds.insert(m_annotationLayer->idAt(i));
         m_liveCrops.append(*entry.liveCrop);
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
@@ -6235,8 +6238,8 @@ std::optional<quint64> PinWindow::cropRedoCeiling() const
     // edit they depend on is gone. Image-only undo entries keep their grid.
     std::optional<quint64> ceiling;
     for (const auto& entry : m_cropRedoStack) {
-        if (!entry.isStrip && !entry.liveCrop) continue;
-        const quint64 generation = entry.isStrip ? entry.layoutHistoryCeiling : entry.liveCrop->historyCeiling;
+        if (!entry.isStrip && !entry.isLayout && !entry.liveCrop) continue;
+        const quint64 generation = entry.liveCrop ? entry.liveCrop->historyCeiling : entry.layoutHistoryCeiling;
         if (!ceiling || generation < *ceiling) ceiling = generation;
     }
     return ceiling;
@@ -7513,15 +7516,24 @@ void PinWindow::updateLiveFrame()
         // Walk the seams backwards, including for history-owned annotations.
         if (m_annotationLayer && (!m_liveCrops.isEmpty() || !m_liveStrips.isEmpty())) {
             const auto historyKeys = m_annotationLayer->historyItemKeys();
-            const auto restoreOffset = [this, &historyKeys](const AnnotationItem& item, bool* crosses = nullptr) {
+            QHash<const AnnotationItem*, quint64> sceneIds;
+            for (int i = 0; i < int(m_annotationLayer->itemCount()); ++i)
+                sceneIds.insert(m_annotationLayer->itemAt(i), m_annotationLayer->idAt(i));
+            const auto restoreOffset = [this, &historyKeys, &sceneIds](const AnnotationItem& item, bool* crosses = nullptr) {
                 const QRectF bounds(item.boundingRect());
                 const auto key = historyKeys.constFind(&item);
                 const auto predates = [&](quint64 ceiling) {
                     return key != historyKeys.cend() && key->first <= ceiling;
                 };
                 QPointF delta;
-                for (const auto& crop : std::as_const(m_liveCrops))
-                    delta += predates(crop.historyCeiling) ? crop.displayOffset : crop.offset * m_zoomLevel;
+                for (const auto& crop : std::as_const(m_liveCrops)) {
+                    // A crop rounded its translation for the items then in the
+                    // scene. Later additions use the original source origin.
+                    const bool existing = qFuzzyCompare(crop.zoom, m_zoomLevel)
+                        && crop.sceneIds.contains(sceneIds.value(&item));
+                    delta += existing || predates(crop.historyCeiling)
+                        ? crop.displayOffset : crop.offset * m_zoomLevel;
+                }
                 for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
                     if (predates(it->historyCeiling)) {
                         const auto shift = it->historyShifts.constFind(*key);
@@ -7532,11 +7544,12 @@ void PinWindow::updateLiveFrame()
                     }
                     const QRectF at = bounds.translated(delta);
                     const bool rows = it->shift.x() == 0;
-                    // Match the rounded display grid used by applyStrip at
-                    // this zoom. Earlier crops are already in full-image units.
+                    // The seam belongs to the edited grid. Its rounded extent
+                    // can differ from the full image scale after a zoom change.
+                    const int edited = qMax(1, qRound(qRound(it->editedExtent) * m_zoomLevel));
                     const int displayed = qMax(1, qRound(qRound(it->sourceExtent) * m_zoomLevel));
                     const qreal scale = displayed / it->sourceExtent;
-                    const qreal seam = it->cropOffset * m_zoomLevel + it->boundary * scale;
+                    const qreal seam = it->cropOffset * m_zoomLevel + it->boundary * edited / it->editedExtent;
                     if (crosses && (rows ? at.top() : at.left()) < seam
                         && (rows ? at.bottom() : at.right()) > seam) {
                         *crosses = true;
@@ -7555,12 +7568,24 @@ void PinWindow::updateLiveFrame()
                     if (key != historyKeys.cend() && key->first > *ceiling) discarded.insert(item);
                 });
             }
+            // Live frames return to uniform zoom. A one-edge resize stretches
+            // masks on one axis; a translation alone cannot restore coverage.
+            const bool stretched = size() != (transformedContentLogicalSize() * m_zoomLevel).expandedTo(QSize(1, 1));
+            bool unsafeResize = false;
             bool crosses = false;
             std::as_const(*m_annotationLayer).forEachOwnedItem([&](const AnnotationItem* item) {
-                if (crosses || discarded.contains(item)) return;
-                if (dynamic_cast<const MosaicStroke*>(item) || dynamic_cast<const MosaicRectAnnotation*>(item))
-                    restoreOffset(*item, &crosses);
+                if (crosses || unsafeResize || discarded.contains(item)) return;
+                if (dynamic_cast<const MosaicStroke*>(item) || dynamic_cast<const MosaicRectAnnotation*>(item)) {
+                    if (stretched) unsafeResize = true;
+                    else restoreOffset(*item, &crosses);
+                }
             });
+            if (unsafeResize) {
+                stopLiveCapture();
+                m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                    tr("Live Update stopped. Reset the zoom to keep mosaics aligned."));
+                return;
+            }
             if (crosses) {
                 stopLiveCapture();
                 m_toast->showToast(SnapTray::QmlToast::Level::Error,

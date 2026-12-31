@@ -1904,6 +1904,10 @@ Engelska ingår alltid och kan inte tas bort.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>Liveuppdateringen stoppades. Återställ zoomen så att mosaikerna ligger kvar på rätt plats.</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>Liveuppdateringen stoppades. En mosaik i bilden eller dess historik sträcker sig över kanten på en remsa.</translation>
     </message>

@@ -11,6 +11,7 @@
 #include <QPointer>
 #include <QVector>
 #include <QHash>
+#include <QSet>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -703,10 +704,13 @@ private:
         QPointF offset;
         QPointF displayOffset;
         quint64 historyCeiling = 0;
+        qreal zoom = 1.0;
+        QSet<quint64> sceneIds;
     };
     struct LiveStrip {
         qreal cropOffset = 0;
         qreal sourceExtent = 0;
+        qreal editedExtent = 0;
         qreal boundary = 0;
         QPointF shift;
         quint64 historyCeiling = 0;

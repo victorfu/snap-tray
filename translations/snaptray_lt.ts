@@ -1905,6 +1905,10 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>Tiesioginis naujinimas sustabdytas. Nustatykite pradinį mastelį, kad mozaikos liktų savo vietose.</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>Tiesioginis atnaujinimas sustabdytas. Vaizdo arba jo istorijos mozaika kerta juostos ribą.</translation>
     </message>

@@ -1903,6 +1903,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>실시간 업데이트를 중지했습니다. 모자이크 위치를 유지하려면 확대/축소를 초기화하세요.</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>실시간 업데이트가 중지되었습니다. 이미지 또는 편집 기록의 모자이크가 띠의 경계를 넘습니다.</translation>
     </message>

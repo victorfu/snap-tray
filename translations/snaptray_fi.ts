@@ -1904,6 +1904,10 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>Reaaliaikainen päivitys pysähtyi. Palauta zoomaus, jotta mosaiikit pysyvät kohdallaan.</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>Reaaliaikainen päivitys pysähtyi. Kuvassa tai sen muokkaushistoriassa oleva mosaiikki ylittää kaistaleen reunan.</translation>
     </message>

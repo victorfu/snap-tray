@@ -1788,6 +1788,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>หยุดการอัปเดตสดแล้ว รีเซ็ตการซูมเพื่อให้โมเสกอยู่ในตำแหน่งเดิม</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>หยุดการอัปเดตแบบสดแล้ว เนื่องจากโมเสกในภาพหรือประวัติการแก้ไขข้ามขอบแถบ</translation>
     </message>

@@ -1903,6 +1903,10 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>Đã dừng cập nhật trực tiếp. Đặt lại mức thu phóng để giữ các vùng khảm đúng vị trí.</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>Đã dừng cập nhật trực tiếp. Một vùng khảm trong ảnh hoặc lịch sử chỉnh sửa vượt qua ranh giới của dải.</translation>
     </message>

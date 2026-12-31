@@ -657,6 +657,14 @@ void TestPinWindowCropUndo::automaticLayoutUndoPreservesAnnotationHistory()
     window.handleToolbarRedo();
     window.handleToolbarRedo();
     QCOMPARE(layer->itemAt(0)->boundingRect(), afterNewMove);
+
+    // A different crop discards the layout and its dependent geometry edit.
+    window.handleToolbarUndo();
+    window.handleToolbarUndo();
+    window.applyCrop(QRect(0, 0, 210, 90));
+    QCOMPARE(window.m_originalPixmap.height(), 90);
+    QVERIFY(!layer->canRedo());
+    QCOMPARE(layer->itemAt(0)->boundingRect(), beforeLayout);
 }
 
 void TestPinWindowCropUndo::automaticLayoutUndoBeforeOpeningToolbar()

@@ -1905,6 +1905,10 @@ Język angielski jest zawsze dołączony i nie można go usunąć.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>Zatrzymano aktualizację na żywo. Zresetuj powiększenie, aby mozaiki pozostały na miejscu.</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>Zatrzymano aktualizację na żywo. Mozaika na obrazie lub w historii edycji przekracza granicę pasa.</translation>
     </message>

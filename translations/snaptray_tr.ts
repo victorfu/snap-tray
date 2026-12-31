@@ -1903,6 +1903,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. Reset the zoom to keep mosaics aligned.</source>
+        <translation>Canlı güncelleme durduruldu. Mozaiklerin hizasını korumak için yakınlaştırmayı sıfırlayın.</translation>
+    </message>
+    <message>
         <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
         <translation>Canlı güncelleme durduruldu. Görüntüdeki veya düzenleme geçmişindeki bir mozaik şerit sınırını aşıyor.</translation>
     </message>
