@@ -1,0 +1,160 @@
+#include <QtTest>
+#include <QScreen>
+#include <QWidget>
+#include <QWindow>
+#include <QtQml/qqmlextensionplugin.h>
+
+#include <memory>
+
+#include "capture/PostCaptureCard.h"
+#include "pinwindow/PinHoverBar.h"
+#include "qml/PinHoverBarViewModel.h"
+#include "qml/QmlToast.h"
+
+#import <AppKit/AppKit.h>
+
+Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
+
+namespace {
+
+constexpr int kActivationSettleMs = 300;
+
+// Position in the window server's front-to-back list.
+int depth(WId id)
+{
+    const CGWindowID wanted = static_cast<CGWindowID>([reinterpret_cast<NSView*>(id) window].windowNumber);
+    NSArray* windows = [(NSArray*)CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID)
+        autorelease];
+    int index = 0;
+    for (NSDictionary* info in windows) {
+        if ([info[(NSString*)kCGWindowNumber] unsignedIntValue] == wanted) {
+            return index;
+        }
+        ++index;
+    }
+    return -1;
+}
+
+// The toast does not expose its window.
+QWindow* windowShownSince(const QWindowList& before)
+{
+    for (QWindow* window : QGuiApplication::topLevelWindows()) {
+        if (!before.contains(window) && window->isVisible()) {
+            return window;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+// #532: windows that appear on their own must not take the keyboard from the
+// app the user is working in. QWindow::raise() does that on macOS.
+class tst_PassiveWindowFocus : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init();
+    void cleanup();
+    void hoverBarAndTooltip();
+    void screenToast();
+    void pinToast();
+    void postCaptureCard();
+
+private:
+    std::unique_ptr<QWidget> m_pin;
+};
+
+void tst_PassiveWindowFocus::init()
+{
+    if (QGuiApplication::platformName() != QStringLiteral("cocoa")) {
+        QSKIP("Requires native Cocoa windows");
+    }
+    NSRunningApplication* other = NSWorkspace.sharedWorkspace.frontmostApplication;
+    if (!other || [other isEqual:NSRunningApplication.currentApplication]) {
+        QSKIP("Needs another app in front");
+    }
+
+    m_pin = std::make_unique<QWidget>();
+    m_pin->setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool);
+    m_pin->setAttribute(Qt::WA_MacAlwaysShowToolWindow);
+    m_pin->setGeometry(300, 300, 320, 240);
+    m_pin->show();
+
+    [NSApp activateIgnoringOtherApps:YES];
+    m_pin->activateWindow();
+    if (!QTest::qWaitFor([] { return bool(NSApp.isActive); })) {
+        QSKIP("Could not activate the test app");
+    }
+    [NSApp yieldActivationToApplication:other];
+    [other activateFromApplication:NSRunningApplication.currentApplication options:0];
+    if (!QTest::qWaitFor([] { return !NSApp.isActive; })) {
+        QSKIP("Could not hand focus to another app");
+    }
+    QTest::qWait(kActivationSettleMs);
+    if (NSApp.isActive) {
+        QSKIP("Another app did not keep focus");
+    }
+}
+
+void tst_PassiveWindowFocus::cleanup()
+{
+    m_pin.reset();
+}
+
+void tst_PassiveWindowFocus::hoverBarAndTooltip()
+{
+    PinHoverBarViewModel viewModel;
+    PinHoverBar bar(&viewModel, m_pin->windowHandle());
+    bar.setPinGeometry(m_pin->geometry());
+    bar.setPinVisible(true);
+
+    bar.showNow();
+    QVERIFY(bar.isBarVisible());
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+    const int barDepth = depth(bar.barWindow()->winId());
+    QVERIFY(barDepth >= 0 && barDepth < depth(m_pin->winId()));
+
+    QVERIFY(QMetaObject::invokeMethod(&bar, "onIconHovered", Q_ARG(QString, QStringLiteral("Zoom")),
+                                      Q_ARG(double, 0), Q_ARG(double, 0),
+                                      Q_ARG(double, 24), Q_ARG(double, 24)));
+    QTRY_VERIFY(bar.tooltipWindow() && bar.tooltipWindow()->isVisible());
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+}
+
+void tst_PassiveWindowFocus::screenToast()
+{
+    const auto before = QGuiApplication::topLevelWindows();
+    SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Success, QStringLiteral("Saved"));
+    QTRY_VERIFY(windowShownSince(before));
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+}
+
+void tst_PassiveWindowFocus::pinToast()
+{
+    SnapTray::QmlToast toast(m_pin.get());
+    const auto before = QGuiApplication::topLevelWindows();
+    toast.showToast(SnapTray::QmlToast::Level::Success, QStringLiteral("Copied"));
+    QTRY_VERIFY(windowShownSince(before));
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+    const int toastDepth = depth(windowShownSince(before)->winId());
+    QVERIFY(toastDepth >= 0 && toastDepth < depth(m_pin->winId()));
+}
+
+void tst_PassiveWindowFocus::postCaptureCard()
+{
+    QPixmap pixmap(200, 100);
+    pixmap.fill(Qt::darkCyan);
+    PostCaptureCard card(pixmap, QGuiApplication::primaryScreen());
+    QTRY_VERIFY(depth(card.winId()) >= 0);
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+}
+
+QTEST_MAIN(tst_PassiveWindowFocus)
+#include "tst_PassiveWindowFocus.moc"
