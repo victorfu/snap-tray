@@ -170,6 +170,8 @@ public:
 signals:
     void regionSelected(const QPixmap &screenshot, const QPoint &globalPosition, const QRect &globalRect);
     void selectionCancelled();
+    // The user is back in the capture after a dialog, Settings or a failed export.
+    void captureResumed();
     void delayedCaptureRequested(int seconds, QScreen* screen, const QRect& localRegion);
     void saveRequested(const QPixmap &screenshot);
     void saveCompleted(const QPixmap &screenshot, const QString &filePath);

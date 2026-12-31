@@ -6,6 +6,10 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ## [Unreleased]
 
+### Fixed
+
+- On macOS, a new pin keeps keyboard focus when you open and close Device Sync settings during a capture. Focus returns to your previous app when you finish a capture after cancelling a save, even if you switched apps while the save dialog was open.
+
 ## [1.0.76] - 2026-12-26
 
 ### Added

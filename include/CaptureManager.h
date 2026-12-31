@@ -10,7 +10,6 @@
 
 #include <functional>
 #include <memory>
-#include <optional>
 
 #include "settings/RegionCaptureSettingsManager.h"
 #include "PlatformFeatures.h"
@@ -163,7 +162,7 @@ private:
     QPointer<RegionSelector> m_regionSelector;
     SnapTray::PreviousAppFocus m_previousAppFocus;
 #ifdef Q_OS_MACOS
-    std::optional<SnapTray::DockPresenceClaim> m_dockPresence;
+    std::unique_ptr<SnapTray::DockPresenceClaim> m_dockPresence;
 #endif
     QPointer<RegionExportManager> m_fullScreenExport;
     std::unique_ptr<snaptray::capture::OwnWindowCaptureHider> m_ownWindowHider;

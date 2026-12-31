@@ -31,6 +31,7 @@
 #include <QDialog>
 #include <QImage>
 #include <QTimer>
+#include <optional>
 
 namespace {
 
@@ -154,14 +155,11 @@ void CaptureManager::triggerFinishSelection()
 void CaptureManager::setRegionPausedForSettings(bool paused)
 {
     if (m_regionSelector && (!paused || hasCompleteSelection())) {
-        if (!paused && m_regionSelector->isPausedForSettings()) {
-            m_previousAppFocus.clearUserChoice();
-        }
 #ifdef Q_OS_MACOS
         // Leaving the Dock when Settings closes deactivates the app, which would
         // cancel the capture. Stay there until the capture ends.
         if (paused && !m_dockPresence) {
-            m_dockPresence.emplace();
+            m_dockPresence = std::make_unique<SnapTray::DockPresenceClaim>();
         }
 #endif
         m_regionSelector->setPausedForSettings(paused);
@@ -203,6 +201,10 @@ void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
     if (m_regionSelector->screen() == cursorScreen) {
         CapturePerfRecorder::recordEvent("RegionHotkey.sameScreen");
 #ifdef Q_OS_MACOS
+        // The user may be coming back from the Library or a pin.
+        if (!m_regionSelector->hasPendingExport()) {
+            m_previousAppFocus.clearUserChoice();
+        }
         m_regionSelector->restoreCaptureWindow();
 #endif
         return;
@@ -969,6 +971,8 @@ void CaptureManager::showPreparedRegionSelector(QScreen *targetScreen)
 void CaptureManager::returnFocusWhenSelectorCloses()
 {
     m_previousAppFocus.remember();
+    connect(m_regionSelector, &RegionSelector::captureResumed,
+            this, [this] { m_previousAppFocus.clearUserChoice(); });
     // Wait for the event loop, so a pin or result window opened by this capture
     // has taken focus and is left alone.
     connect(m_regionSelector, &QObject::destroyed, this, [this] {
@@ -976,7 +980,7 @@ void CaptureManager::returnFocusWhenSelectorCloses()
             if (!m_regionSelector) {
                 m_previousAppFocus.giveBack();
 #ifdef Q_OS_MACOS
-                m_dockPresence.reset();
+                SnapTray::releaseDockPresenceWhenUnfocused(std::move(m_dockPresence));
 #endif
             }
         });

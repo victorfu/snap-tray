@@ -4025,6 +4025,7 @@ void RegionSelector::hideDetachedFloatingUi()
 
 void RegionSelector::restoreAfterDialogCancelled()
 {
+    emit captureResumed();
     if (m_restoreAfterDialogCancelledHook) {
         m_restoreAfterDialogCancelledHook();
         return;

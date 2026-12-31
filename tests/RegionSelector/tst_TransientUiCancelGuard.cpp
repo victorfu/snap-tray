@@ -276,14 +276,17 @@ void tst_RegionSelectorTransientUiCancelGuard::testDeviceSettingsPauseKeepsCaptu
     int restored = 0;
     selector.m_restoreAfterDialogCancelledHook = [&restored] { ++restored; };
     QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+    QSignalSpy resumed(&selector, &RegionSelector::captureResumed);
     selector.setPausedForSettings(true);
     QVERIFY(selector.hasBlockingTransientUiOpen());
     QEvent deactivate(QEvent::ApplicationDeactivate);
     selector.eventFilter(qApp, &deactivate);
     QCOMPARE(cancelled.count(), 0);
+    QCOMPARE(resumed.count(), 0);
     selector.setPausedForSettings(false);
     selector.setPausedForSettings(false);
     QCOMPARE(restored, 1);
+    QCOMPARE(resumed.count(), 1);
     QVERIFY(!selector.hasBlockingTransientUiOpen());
 }
 
