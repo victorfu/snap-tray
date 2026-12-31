@@ -580,7 +580,7 @@ private:
     QSize m_contentLogicalSize;
     QRectF m_sourceSampleRect;
     qreal m_zoomLevel;
-    qreal m_mosaicZoom = 1.0;
+    QSizeF m_mosaicScale{1, 1};
     QRect m_lastAnnotationInteractionVisualRect;
     QPoint m_dragStartPos;
     QPoint m_initialPosition;
@@ -711,6 +711,13 @@ private:
         quint64 historyCeiling = 0;
         qreal zoom = 1.0;
         quint64 lastId = 0;
+
+        QPointF translation(bool mosaic, qreal currentZoom) const
+        {
+            // Fixed-size tools share a whole-unit shift. Mosaics must keep
+            // the fractional display origin across all history transitions.
+            return mosaic ? displayOffset * (currentZoom / zoom) : QPointF(displayOffset.toPoint());
+        }
     };
     struct LiveStrip {
         qreal cropOffset = 0;
@@ -741,7 +748,6 @@ private:
         QVector<LayoutRegion> croppedStoredRegions;
         bool croppedHasMultiRegionData = false;
         bool croppedNativeResolutionExport = false;
-        QPointF annotationOffsetDisplay;
         std::optional<LiveCrop> liveCrop;
         std::uint64_t annotationHistoryState = 0;
         bool isLayout = false;

@@ -220,6 +220,53 @@ QImage MosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
     return resultImage;
 }
 
+// Both renderers must interpolate on the original grid. Recomputing the
+// step after zoom changes which squares cover the edges of a diagonal.
+template<typename Paint>
+bool MosaicStroke::visitStamps(int first, const QRect& bounds, Paint paint) const
+{
+    const bool projected = !m_zoomOrigin.isEmpty();
+    const auto& points = projected ? m_zoomOrigin : m_points;
+    const int radius = projected ? m_originalWidth : m_width;
+    const int step = qMax(1, radius / 2);
+    const qreal dpr = projected ? m_originalDpr : m_devicePixelRatio;
+    const QPoint origin = projected ? m_originalBoundsOrigin : bounds.topLeft();
+    const int side = qRound(2 * radius * dpr);
+    const auto stamp = [&](const QPointF& point) {
+        const QPoint center = CoordinateHelper::toPhysical(point - origin, dpr);
+        const QRect square(center - QPoint(side / 2, side / 2), QSize(side, side));
+        if (!projected) return paint(square);
+
+        // Map half-open edges outward, snapping away round-trip floating point noise.
+        const auto edge = [&](int pixel, int start, qreal factor, qreal shift, int target) {
+            const qreal value = ((start + pixel / dpr) * factor + shift - target) * m_devicePixelRatio;
+            const qreal nearest = qRound(value);
+            return qFuzzyIsNull(value - nearest) || qFuzzyCompare(value, nearest) ? nearest : value;
+        };
+        const auto x = [&](int v) {
+            return edge(v, origin.x(), m_zoomScale.width(), m_zoomTranslation.x(), bounds.left());
+        };
+        const auto y = [&](int v) {
+            return edge(v, origin.y(), m_zoomScale.height(), m_zoomTranslation.y(), bounds.top());
+        };
+        return paint(QRectF(QPointF(x(square.x()), y(square.y())),
+                            QPointF(x(square.x() + side), y(square.y() + side))).toAlignedRect());
+    };
+    for (int i = first; i < points.size(); ++i) {
+        if (!stamp(points[i])) return false;
+        if (i + 1 == points.size()) break;
+        const QPoint delta = points[i + 1] - points[i];
+        const double distanceSquared = double(delta.x()) * delta.x() + double(delta.y()) * delta.y();
+        if (distanceSquared <= double(step) * step) continue;
+        const int steps = int(qSqrt(distanceSquared) / step);
+        for (int j = 1; j < steps; ++j) {
+            const double t = double(j) / steps;
+            if (!stamp(QPointF(points[i]) + QPointF(delta) * t)) return false;
+        }
+    }
+    return true;
+}
+
 void MosaicStroke::draw(QPainter &painter) const
 {
     if (m_points.size() < 2) return;
@@ -246,10 +293,6 @@ void MosaicStroke::draw(QPainter &painter) const
         && m_cachedDpr == dpr;
 
     if (!cacheValid) {
-        // Use 2x width for mosaic brush (UI shows half the actual drawing size)
-        int effectiveWidth = m_width * 2;
-        int halfWidth = effectiveWidth / 2;
-
         // === Step 1: Create blurred/pixelated effect ===
         QImage mosaicImage;
         switch (m_blurType) {
@@ -275,44 +318,10 @@ void MosaicStroke::draw(QPainter &painter) const
         maskPainter.setPen(Qt::NoPen);
         maskPainter.setBrush(Qt::white);
 
-        // Interpolation step for gap-free coverage
-        int interpolationStep = qMax(1, halfWidth / 2);
-
-        // Draw squares along the stroke path with interpolation
-        for (int i = 0; i < m_points.size(); ++i) {
-            QPoint pt = m_points[i];
-            // Convert to mask coordinates (relative to bounds)
-            const QPoint maskPos = CoordinateHelper::toPhysical(pt - bounds.topLeft(), dpr);
-            const int mx = maskPos.x();
-            const int my = maskPos.y();
-            const int size = CoordinateHelper::toPhysical(QSize(effectiveWidth, effectiveWidth), dpr).width();
-
-            maskPainter.fillRect(mx - size / 2, my - size / 2, size, size, Qt::white);
-
-            // Interpolate to next point
-            if (i < m_points.size() - 1) {
-                QPoint nextPt = m_points[i + 1];
-                int dx = nextPt.x() - pt.x();
-                int dy = nextPt.y() - pt.y();
-                int distSq = dx * dx + dy * dy;
-
-                if (distSq > interpolationStep * interpolationStep) {
-                    double dist = qSqrt(static_cast<double>(distSq));
-                    int steps = static_cast<int>(dist / interpolationStep);
-
-                    for (int s = 1; s < steps; ++s) {
-                        double t = static_cast<double>(s) / steps;
-                        const QPointF interpPoint(
-                            pt.x() + dx * t - bounds.left(),
-                            pt.y() + dy * t - bounds.top());
-                        const QPoint interpPos = CoordinateHelper::toPhysical(interpPoint, dpr);
-                        const int interpX = interpPos.x();
-                        const int interpY = interpPos.y();
-                        maskPainter.fillRect(interpX - size / 2, interpY - size / 2, size, size, Qt::white);
-                    }
-                }
-            }
-        }
+        visitStamps(0, bounds, [&](const QRect& stamp) {
+            maskPainter.fillRect(stamp, Qt::white);
+            return true;
+        });
         maskPainter.end();
 
         // === Step 3: Composite mosaic image using mask ===
@@ -369,6 +378,8 @@ std::unique_ptr<AnnotationItem> MosaicStroke::clone() const
 {
     // SharedPixmap copy is cheap - just increments reference count
     auto copy = std::make_unique<MosaicStroke>(m_points, m_sourcePixmap, m_width, m_blockSize, m_blurType);
+    copy->m_originalBoundsOrigin = m_originalBoundsOrigin;
+    copy->m_originalDpr = m_originalDpr;
     copy->m_zoomOrigin = m_zoomOrigin;
     copy->m_zoomTranslation = m_zoomTranslation;
     copy->m_zoomScale = m_zoomScale;
@@ -393,7 +404,16 @@ void MosaicStroke::translate(const QPointF& delta)
         projectStroke();
         return;
     }
+    // Preserve the subpixel part even when the first move precedes the
+    // first zoom. The unscaled brush still paints on its integer grid.
     QPoint d = delta.toPoint();
+    m_zoomTranslation += delta - d;
+    // Carry accumulated fractions without changing the rounding of an
+    // earlier half-pixel move when an integral translation follows it.
+    const QPoint carry(qAbs(m_zoomTranslation.x()) > 0.5 ? qRound(m_zoomTranslation.x()) : 0,
+                       qAbs(m_zoomTranslation.y()) > 0.5 ? qRound(m_zoomTranslation.y()) : 0);
+    d += carry;
+    m_zoomTranslation -= carry;
     if (d.isNull()) return;
     m_pointBounds.translate(d);
     resetPixelateMask();
@@ -429,6 +449,8 @@ void MosaicStroke::setSourcePixmap(SharedPixmap pixmap, QSizeF scale)
 {
     if (scale != QSizeF(1, 1) && !m_points.isEmpty()) {
         if (m_zoomOrigin.isEmpty()) {
+            m_originalBoundsOrigin = boundingRect().topLeft();
+            m_originalDpr = m_devicePixelRatio;
             m_zoomOrigin = m_points;
             m_originalWidth = m_width;
             m_originalBlockSize = m_blockSize;
@@ -564,15 +586,9 @@ QRgb MosaicStroke::pixelateBlockColor(int x, int y, int blockSize) const
     return color;
 }
 
-bool MosaicStroke::stampPixelate(const QPointF& point, const QRect& bounds) const
+bool MosaicStroke::stampPixelate(const QRect& stamp) const
 {
     const qreal dpr = m_devicePixelRatio;
-    const QRect physicalBounds = CoordinateHelper::toPhysical(bounds, dpr);
-    const QPoint center = CoordinateHelper::toPhysical(point - bounds.topLeft(), dpr)
-        + physicalBounds.topLeft();
-    const int size = CoordinateHelper::toPhysical(QSize(m_width * 2, m_width * 2), dpr).width();
-    const QRect stamp = QRect(center - QPoint(size / 2, size / 2), QSize(size, size))
-        .intersected(physicalBounds);
     ++m_renderWork.stamps;
     if (stamp.isEmpty()) return true;
     const int blockSize = qMax(8, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), dpr).width());
@@ -616,29 +632,15 @@ bool MosaicStroke::updatePixelateTiles() const
         ++m_renderWork.maskRebuilds;
     }
     if (!m_sourcePixmap || m_sourcePixmap->isNull()) return true;
-    const int step = qMax(1, m_width / 2);
+    if (m_tilePointCount == m_points.size()) return true;
     // Revisit only the previous endpoint to interpolate its new outgoing edge.
-    for (int i = qMax(0, m_tilePointCount - 1); i < m_points.size(); ++i) {
-        if (m_tilePointCount == m_points.size()) break;
-        if (!stampPixelate(m_points[i], bounds)) {
-            m_tileBudgetExceeded = true;
-            resetPixelateMask();
-            return false;
-        }
-        if (i + 1 == m_points.size()) continue;
-        const QPoint delta = m_points[i + 1] - m_points[i];
-        const double distanceSquared = double(delta.x()) * delta.x() + double(delta.y()) * delta.y();
-        if (distanceSquared <= double(step) * step) continue;
-        const int steps = int(qSqrt(distanceSquared) / step);
-        for (int j = 1; j < steps; ++j) {
-            const double t = double(j) / steps;
-            if (!stampPixelate(QPointF(m_points[i].x() + delta.x() * t,
-                                      m_points[i].y() + delta.y() * t), bounds)) {
-                m_tileBudgetExceeded = true;
-                resetPixelateMask();
-                return false;
-            }
-        }
+    const QRect physical = CoordinateHelper::toPhysical(bounds, m_devicePixelRatio);
+    if (!visitStamps(qMax(0, m_tilePointCount - 1), bounds, [&](const QRect& stamp) {
+            return stampPixelate(stamp.translated(physical.topLeft()).intersected(physical));
+        })) {
+        m_tileBudgetExceeded = true;
+        resetPixelateMask();
+        return false;
     }
     m_tilePointCount = m_points.size();
     m_tileBounds = bounds;

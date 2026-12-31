@@ -1648,6 +1648,100 @@ private slots:
         verify();
     }
 
+    void mosaicResizeReset()
+    {
+        QPixmap source(2000, 1012);
+        source.fill(Qt::white);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        const QRect original(400, 980, 100, 20);
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap));
+        // Commit the rounded canvas a corner drag produces at 5%.
+        window.m_zoomLevel = 0.05;
+        window.setFixedSize(100, 51);
+        window.m_pendingHighQualityUpdate = true;
+        window.onResizeFinished();
+        window.resetZoom();
+        QCOMPARE(window.size(), source.size());
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+    }
+
+    void mosaicFractionalCrop()
+    {
+        QPixmap source(1200, 2000);
+        source.fill(Qt::white);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        const QRect original(400, 1100, 100, 40);
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap));
+        window.setZoomLevel(0.09);
+        const QRect crop(0, 1006, 1200, 900);
+        QVERIFY(window.applyCropSourcePixels(crop));
+        window.resetZoom();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original.translated(-crop.topLeft()));
+        window.handleToolbarUndo();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+        window.handleToolbarRedo();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original.translated(-crop.topLeft()));
+    }
+
+    void mosaicDiagonalCoverage_data()
+    {
+        QTest::addColumn<bool>("gaussian");
+        QTest::newRow("pixelate") << false;
+        QTest::newRow("gaussian") << true;
+    }
+
+    void mosaicDiagonalCoverage()
+    {
+        QFETCH(bool, gaussian);
+        QPixmap source(200, 200);
+        source.fill(Qt::white);
+        {
+            QPainter stripes(&source);
+            for (int x = 0; x < source.width(); x += 5)
+                stripes.fillRect(x, 0, 1, source.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{100, 100}, {110, 110}}, window.m_sharedSourcePixmap, 10, 12,
+            gaussian ? MosaicBlurType::Gaussian : MosaicBlurType::Pixelate));
+        window.setZoomLevel(1.5);
+        QImage actual(window.size(), QImage::Format_ARGB32_Premultiplied);
+        actual.fill(Qt::transparent);
+        QPainter painter(&actual);
+        window.drawPinAnnotations(painter);
+        painter.end();
+        // The original squares start at 90, 95 and 100. Project their outer edges.
+        const QRegion expected = QRegion(135, 135, 30, 30) + QRect(142, 142, 31, 31)
+            + QRect(150, 150, 30, 30);
+        const QImage background = window.getExportPixmap().toImage();
+        const QImage output = window.getExportPixmapWithAnnotations().toImage();
+        const QImage merged = window.exportPixmapForMerge().toImage();
+        const QImage native = source.toImage();
+        const QRegion original = QRegion(90, 90, 20, 20) + QRect(95, 95, 20, 20)
+            + QRect(100, 100, 20, 20);
+        QCOMPARE(output.size(), actual.size());
+        QCOMPARE(merged.size(), native.size());
+        for (int y = 0; y < actual.height(); ++y) {
+            for (int x = 0; x < actual.width(); ++x) {
+                const bool covered = expected.contains(QPoint(x, y));
+                QCOMPARE(qAlpha(actual.pixel(x, y)), covered ? 255 : 0);
+                QCOMPARE(output.pixel(x, y) != background.pixel(x, y), covered);
+            }
+        }
+        for (int y = 0; y < merged.height(); ++y)
+            for (int x = 0; x < merged.width(); ++x)
+                QCOMPARE(merged.pixel(x, y) != native.pixel(x, y), original.contains(QPoint(x, y)));
+    }
+
     void mosaicZoomHistory_data()
     {
         QTest::addColumn<qreal>("dpr");

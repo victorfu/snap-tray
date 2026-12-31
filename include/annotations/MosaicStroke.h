@@ -67,7 +67,11 @@ private:
     QSizeF m_zoomScale{1, 1};
     int m_originalWidth = 0;
     int m_originalBlockSize = 0;
+    QPoint m_originalBoundsOrigin;
+    qreal m_originalDpr = 1;
     void projectStroke();
+    template<typename Paint>
+    bool visitStamps(int first, const QRect& bounds, Paint paint) const;
     QVector<QPoint> m_points;
     SharedPixmap m_sourcePixmap;  // Shared to avoid memory duplication
     int m_width;      // Brush width
@@ -86,7 +90,7 @@ private:
     mutable bool m_requiresFullPreview = true;
     mutable RenderWork m_renderWork;
     bool updatePixelateTiles() const;
-    bool stampPixelate(const QPointF& point, const QRect& bounds) const;
+    bool stampPixelate(const QRect& stamp) const;
     QRgb pixelateBlockColor(int x, int y, int blockSize) const;
     void drawPixelateTiles(QPainter& painter, const QRect& bounds) const;
     void resetPixelateMask() const;
