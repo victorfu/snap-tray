@@ -766,11 +766,11 @@ bool CoreAudioCaptureEngine::continueAfterStartTimeout()
     // Invalidate both the shareable-content query and any in-flight stream
     // start before detaching SCK. A late successful stream stops itself.
     ++m_startGeneration;
-    handleSystemAudioCaptureFailure(QStringLiteral("System audio startup timed out"));
-    m_starting = false;
-    if (!m_microphoneActive) return false;
-    notifyActiveSourceChanged();
-    return true;
+    // As with an explicit startup failure, release queued microphone data
+    // without filling the gap up to the timeout with silence. The next
+    // delegate callback may still contain samples from before the deadline.
+    m_systemAudioFailed = true;
+    return finishStart(false);
 }
 
 bool CoreAudioCaptureEngine::start()

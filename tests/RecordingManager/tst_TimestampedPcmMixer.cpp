@@ -815,7 +815,15 @@ void tst_TimestampedPcmMixer::resumeOverlapIsNotAudioLoss()
     QCOMPARE(system.code, TimestampedPcmMixer::ResultCode::Accepted);
     QCOMPARE(mixer.stats().lateFrames, 0);
     QCOMPARE(samples(join(system.output)), QList<qint16>({60, 60, 80, 80}));
-    const auto duplicate = mixer.push(Source::Microphone, buffer, boundary);
+    const auto second = nsForFrames(482, 48000);
+    mixer.pause(second);
+    mixer.resume(second);
+    const InputChunk next{pcm16({30, 40, 50, 60}), boundary, format(48000, 1)};
+    QCOMPARE(mixer.push(Source::Microphone, next, second).code, TimestampedPcmMixer::ResultCode::Accepted);
+    const auto resumed = mixer.push(Source::SystemAudio, next, second);
+    QCOMPARE(samples(join(resumed.output)), QList<qint16>({100, 100, 120, 120}));
+    QCOMPARE(mixer.stats().lateFrames, 0);
+    const auto duplicate = mixer.push(Source::Microphone, next, second);
     QCOMPARE(duplicate.code, TimestampedPcmMixer::ResultCode::TooLate);
     QVERIFY(duplicate.droppedFrames > 0);
 }

@@ -100,6 +100,17 @@ void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()
     QSignalSpy changed(&engine, &IAudioCaptureEngine::activeSourceChanged);
     QSignalSpy audio(&engine, &IAudioCaptureEngine::audioDataReady);
 
+    // The next microphone packet straddles the one-second startup deadline.
+    constexpr qint64 kDeadlineMs = 1000;
+    constexpr qint64 kNsPerMs = 1000000;
+    constexpr qint64 kPrefixMs = kDeadlineMs - 15;
+    constexpr qint64 kPacketMs = kDeadlineMs - 5;
+    engine.m_startTime -= kDeadlineMs;
+    engine.m_mixer->reset(kPrefixMs * kNsPerMs);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const QByteArray prefix(480 * 4, '\1');
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, prefix, format,
+                                kPrefixMs * kNsPerMs, kPacketMs * kNsPerMs);
     QVERIFY(engine.continueAfterStartTimeout());
     QVERIFY(engine.m_startGeneration != pendingGeneration);
     QVERIFY(engine.isRunning());
@@ -110,16 +121,17 @@ void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()
     QVERIFY(!engine.continueAfterStartTimeout());
     QCOMPARE(changed.count(), 1);
 
-    const SnapTray::Audio::Pcm16Format format{48000, 2};
-    const QByteArray pcm(480 * 4, '\1');
+    const QByteArray pcm(480 * 4, '\2');
     const auto system = engine.m_mixer->push(SnapTray::Audio::Source::SystemAudio,
         {pcm, 1000000000, format}, 1020000000);
     QCOMPARE(system.code, SnapTray::Audio::TimestampedPcmMixer::ResultCode::SourceDisabled);
-    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format, 1000000000, 1020000000);
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format,
+                                kPacketMs * kNsPerMs, (kPacketMs + 10) * kNsPerMs);
     engine.deliverMixerOutput(engine.m_mixer->advanceTo(1020000000));
-    bool heardMicrophone = false;
-    for (const auto& event : audio) heardMicrophone |= event[0].toByteArray().contains('\1');
-    QVERIFY(heardMicrophone);
+    QByteArray delivered;
+    for (const auto& event : audio) delivered += event[0].toByteArray();
+    QCOMPARE(delivered.left(prefix.size() + pcm.size()), prefix + pcm);
+    QCOMPARE(engine.m_mixer->stats().lateFrames, 0);
     engine.stop();
 }
 
