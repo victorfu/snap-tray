@@ -5934,7 +5934,7 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Spela in helskärm</translation>
+        <translation>Spela in skärmen</translation>
     </message>
     <message>
         <source>Pin from Image</source>

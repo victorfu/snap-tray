@@ -5938,7 +5938,7 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Įrašyti visą ekraną</translation>
+        <translation>Įrašyti ekraną</translation>
     </message>
     <message>
         <source>Pin from Image</source>

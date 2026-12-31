@@ -5930,7 +5930,7 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>전체 화면 녹화</translation>
+        <translation>화면 녹화</translation>
     </message>
     <message>
         <source>Pin from Image</source>

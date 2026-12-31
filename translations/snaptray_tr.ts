@@ -5930,7 +5930,7 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Tam Ekran Kaydet</translation>
+        <translation>Ekranı kaydet</translation>
     </message>
     <message>
         <source>Pin from Image</source>

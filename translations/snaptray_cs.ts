@@ -5938,7 +5938,7 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Nahrát celou obrazovku</translation>
+        <translation>Nahrát obrazovku</translation>
     </message>
     <message>
         <source>Pin from Image</source>

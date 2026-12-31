@@ -5934,7 +5934,7 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Enregistrer le plein écran</translation>
+        <translation>Enregistrer l’écran</translation>
     </message>
     <message>
         <source>Pin from Image</source>

@@ -5709,7 +5709,7 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>บันทึกเต็มหน้าจอ</translation>
+        <translation>บันทึกหน้าจอ</translation>
     </message>
     <message>
         <source>Full Screen Capture</source>

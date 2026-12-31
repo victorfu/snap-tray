@@ -5934,7 +5934,7 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Tallenna koko näyttö</translation>
+        <translation>Tallenna näyttö</translation>
     </message>
     <message>
         <source>Pin from Image</source>

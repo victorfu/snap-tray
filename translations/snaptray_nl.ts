@@ -5934,7 +5934,7 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Volledig scherm opnemen</translation>
+        <translation>Scherm opnemen</translation>
     </message>
     <message>
         <source>Pin from Image</source>

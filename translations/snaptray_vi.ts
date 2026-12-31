@@ -5930,7 +5930,7 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Ghi toàn màn hình</translation>
+        <translation>Ghi màn hình</translation>
     </message>
     <message>
         <source>Pin from Image</source>

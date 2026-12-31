@@ -5938,7 +5938,7 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>Nagrywaj pełny ekran</translation>
+        <translation>Nagraj ekran</translation>
     </message>
     <message>
         <source>Pin from Image</source>

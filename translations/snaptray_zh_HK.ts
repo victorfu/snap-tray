@@ -6010,7 +6010,7 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>錄製全屏</translation>
+        <translation>錄製螢幕</translation>
     </message>
     <message>
         <source>Pin from Image</source>
