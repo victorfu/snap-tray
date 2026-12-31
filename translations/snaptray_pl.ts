@@ -5920,6 +5920,42 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <source>Scrolling Capture (Beta)</source>
         <translation>Zrzut z przewijaniem (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Przechwytywanie regionu</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Płótno ekranowe</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Wklej</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteka</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Nagrywaj pełny ekran</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Przypnij z obrazu</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Szybkie rozpoznawanie tekstu</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Szybkie przypinanie</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Ukryj/pokaż wszystkie przypinki</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

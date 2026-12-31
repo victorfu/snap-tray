@@ -5912,6 +5912,42 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Scrolling Capture (Beta)</source>
         <translation>스크롤 캡처 (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>영역 캡처</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>화면 캔버스</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>붙여넣기</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>보관함</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>전체 화면 녹화</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>이미지에서 고정</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>빠른 텍스트 인식</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>빠른 고정</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>모든 핀 숨기기/표시</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

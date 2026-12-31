@@ -5916,6 +5916,42 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <source>Scrolling Capture (Beta)</source>
         <translation>Capture défilante (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Capture de zone</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Canevas d'écran</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliothèque</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Enregistrer le plein écran</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Épingler depuis une image</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Reconnaissance rapide du texte</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Épinglage rapide</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Masquer/afficher toutes les épingles</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

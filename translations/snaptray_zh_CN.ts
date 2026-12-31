@@ -5992,6 +5992,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>将其他设备发来的最新图片放到剪贴板</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>区域截图</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>屏幕画布</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>素材库</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>录制全屏</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>从图片贴图</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>快速贴图</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>隐藏/显示所有图钉</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

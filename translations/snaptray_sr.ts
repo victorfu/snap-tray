@@ -5920,6 +5920,42 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Scrolling Capture (Beta)</source>
         <translation>Снимање са померањем (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Снимање области</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Платно екрана</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Налепи</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Сними цео екран</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Закачи из слике</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Брзо препознавање текста</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Брзо качење</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Сакриј/прикажи све закачке</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
