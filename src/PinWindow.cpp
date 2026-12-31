@@ -5648,25 +5648,25 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         // crop history eviction and apply to annotations added after the edit.
         const qreal cropOffset = rows ? m_liveSourceOffset.y() : m_liveSourceOffset.x();
         const qreal gap = request.operation == ImageStrip::Operation::Insert ? toolLength : 0;
-        entry.liveStrip = {cropOffset + (toolStart + gap / 2) / m_zoomLevel, shift / m_zoomLevel};
-        m_liveStrips.append(entry.liveStrip);
+        entry.liveStrip = {cropOffset + (toolStart + gap / 2) / m_zoomLevel, shift / m_zoomLevel, {}};
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;
         m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
             [&](AnnotationLayer::LayoutItemKey key, const AnnotationItem& annotation) {
                 ImageStrip::Placement placement = placementOf(annotation);
                 if (placement == ImageStrip::Placement::Crossing) {
-                    // Only items an Undo could restore get here, and undoing
-                    // that far undoes this strip first, with these very
-                    // shifts. Until then they follow their center.
+                    // Only Undo snapshots get here. Live Update discards strip
+                    // undo history, so keep the actual decision with the seam.
                     const QPointF center = QRectF(annotation.boundingRect()).center();
                     placement = (rows ? center.y() : center.x()) >= toolMiddle
                         ? ImageStrip::Placement::After : ImageStrip::Placement::Before;
+                    entry.liveStrip.shiftedHistoryItems.insert(key, placement == ImageStrip::Placement::After);
                 }
                 const QPointF delta = placement == ImageStrip::Placement::After ? shift : QPointF();
                 entry.layoutAnnotationOffsets.insert(key, delta);
                 return delta;
             });
+        m_liveStrips.append(entry.liveStrip);
     }
 
     m_cropRedoStack.clear();
@@ -7455,10 +7455,17 @@ void PinWindow::updateLiveFrame()
         // Restore source coordinates only when the first full frame arrives.
         // Walk the seams backwards, including for history-owned annotations.
         if (m_annotationLayer && (!m_liveSourceOffset.isNull() || !m_liveStrips.isEmpty())) {
-            const auto restoreOffset = [this](const AnnotationItem& item, bool* crosses = nullptr) {
+            const auto historyKeys = m_annotationLayer->historyItemKeys();
+            const auto restoreOffset = [this, &historyKeys](const AnnotationItem& item, bool* crosses = nullptr) {
                 const QRectF bounds(item.boundingRect());
+                const auto key = historyKeys.value(&item);
                 QPointF delta = m_liveSourceOffset * m_zoomLevel;
                 for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
+                    const auto shifted = it->shiftedHistoryItems.constFind(key);
+                    if (shifted != it->shiftedHistoryItems.cend()) {
+                        if (shifted.value()) delta -= it->shift * m_zoomLevel;
+                        continue;
+                    }
                     const QRectF at = bounds.translated(delta);
                     const bool rows = it->shift.x() == 0;
                     const qreal seam = it->boundary * m_zoomLevel;

@@ -698,6 +698,8 @@ private:
     struct LiveStrip {
         qreal boundary = 0;
         QPointF shift;
+        // Undo snapshots intersecting the strip cannot be mapped back by position.
+        QHash<QPair<quint64, quint64>, bool> shiftedHistoryItems;
     };
     struct CropUndoEntry {
         QPixmap pixmap;

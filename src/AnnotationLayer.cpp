@@ -368,6 +368,19 @@ void AnnotationLayer::forEachItem(const std::function<void(AnnotationItem*)>& vi
     }
 }
 
+QHash<const AnnotationItem*, AnnotationLayer::LayoutItemKey> AnnotationLayer::historyItemKeys() const
+{
+    QHash<const AnnotationItem*, LayoutItemKey> keys;
+    for (const auto* stack : {&m_undoStack, &m_redoStack}) {
+        for (const auto& command : *stack) {
+            for (const auto& record : command.items) {
+                if (record.item) keys.insert(record.item.get(), {command.afterState, record.id});
+            }
+        }
+    }
+    return keys;
+}
+
 void AnnotationLayer::translateLayoutOwnedItems(
     HistoryStateToken ceiling,
     const std::function<QPointF(LayoutItemKey, const AnnotationItem&)>& deltaForItem)

@@ -82,6 +82,8 @@ public:
     // A stable (command generation, annotation id) identifies each owned slot;
     // Modify undo/redo may replace its snapshot object without changing it.
     using LayoutItemKey = QPair<quint64, quint64>;
+    // Snapshot for a single layout pass. Only the keys survive history edits.
+    QHash<const AnnotationItem*, LayoutItemKey> historyItemKeys() const;
     HistoryStateToken latestHistoryGeneration() const { return m_nextHistoryState - 1; }
     void translateLayoutOwnedItems(HistoryStateToken ceiling,
         const std::function<QPointF(LayoutItemKey, const AnnotationItem&)>& deltaForItem);

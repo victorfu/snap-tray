@@ -712,6 +712,56 @@ private slots:
         window.stopLiveCapture();
     }
 
+    void liveFrameRestoresMosaicDeletedBeforeCut_data()
+    {
+        QTest::addColumn<int>("top");
+        QTest::addColumn<bool>("repeatCut");
+        QTest::newRow("above") << 40 << false;
+        QTest::newRow("removed-upper-half") << 85 << false;
+        QTest::newRow("removed-lower-half") << 105 << false;
+        QTest::newRow("below") << 145 << false;
+        QTest::newRow("two-cuts-after-redo") << 105 << true;
+    }
+
+    void liveFrameRestoresMosaicDeletedBeforeCut()
+    {
+        QFETCH(int, top);
+        QFETCH(bool, repeatCut);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        auto* layer = window.m_annotationLayer;
+        const QRect original(32, top, 40, 10);
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap, 12));
+        layer->setSelectedIndex(0);
+        QVERIFY(layer->removeSelectedItem());
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        if (repeatCut) {
+            window.handleToolbarUndo();
+            window.handleToolbarRedo();
+            // Now at y=65, the same snapshot falls in the upper half of this cut.
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(60 * dpr), qRound(40 * dpr)}));
+        }
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        window.handleToolbarUndo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+        window.stopLiveCapture();
+    }
+
     void liveFrameAfterZoomedCut_data()
     {
         QTest::addColumn<bool>("crossing");
