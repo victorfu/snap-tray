@@ -17,6 +17,34 @@
 class TestLinuxMedia : public QObject {
     Q_OBJECT
 private slots:
+    void seekIntoLongHold() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("hold.mp4");
+        constexpr qint64 kChangeMs = 10000;
+        constexpr qint64 kSeekMs = 8000;
+        FFmpegEncoder encoder;
+        QImage frame(160, 120, QImage::Format_RGB32);
+        QVERIFY(encoder.start(path, frame.size(), 30));
+        frame.fill(Qt::red);
+        encoder.writeFrame(frame, 0);
+        frame.fill(Qt::blue);
+        encoder.writeFrame(frame, kChangeMs);
+        encoder.finish();
+        QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+
+        SnapTray::FFmpeg::FrameReader reader(true);
+        QVERIFY2(reader.load(path), qPrintable(reader.lastError()));
+        // A trim starts inside the hold. Preview can also seek back into it.
+        for (int pass = 0; pass < 2; ++pass) {
+            const auto held = reader.frameAt(kSeekMs);
+            QVERIFY2(!held.isNull(), qPrintable(reader.lastError()));
+            QVERIFY(held.pixelColor(0, 0).red() > 200);
+            QCOMPARE(reader.nextTimestampMs(), kChangeMs);
+            QVERIFY(reader.frameAt(kChangeMs).pixelColor(0, 0).blue() > 200);
+        }
+    }
+
     void stalledPlaybackServer() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;

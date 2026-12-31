@@ -164,7 +164,11 @@ QImage FrameReader::frameAt(qint64 ms)
             }
         };
         QStringList args{"-nostdin", "-hide_banner", "-nostats", "-copyts", "-noautorotate", "-threads", "4"};
-        if (ms > kSeekThresholdMs) args << "-ss" << QString::number((ms - kSeekThresholdMs) / 1000.0, 'f', 3);
+        if (ms > kSeekThresholdMs) {
+            // A still frame can span the entire seek window. Keep the keyframe
+            // preroll so the loop below can select the last frame at or before ms.
+            args << "-noaccurate_seek" << "-ss" << QString::number((ms - kSeekThresholdMs) / 1000.0, 'f', 3);
+        }
         args << "-i" << input << "-map" << "0:v:0" << "-vf" << "settb=1/1000,showinfo=checksum=0"
              << "-vsync" << "0" << "-threads" << "1" << "-pix_fmt" << "bgra" << "-f" << "rawvideo" << "pipe:1";
         if (!decoder->launch(args)) { error = decoder->failure(); return {}; }
