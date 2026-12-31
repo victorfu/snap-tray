@@ -100,10 +100,15 @@ int Mp4ExportOptions::videoBitrate(const QSize& outputSize, int outputFps, int s
     return std::max(VideoBitrate::kMinBitrate, int(h264 * kHevcBitrateFactor));
 }
 
+bool Mp4ExportOptions::reducesFrameRate(double sourceFps) const
+{
+    return frameRate > 0 && sourceFps > 0 && outputFrameRate(sourceFps) < qRound(sourceFps);
+}
+
 bool Mp4ExportOptions::changesStream(const QSize& sourceSize, double sourceFps, const QString& sourceCodec) const
 {
     if (outputSize(sourceSize) != sourceSize) return true;
-    if (frameRate > 0 && sourceFps > 0 && outputFrameRate(sourceFps) < qRound(sourceFps)) return true;
+    if (reducesFrameRate(sourceFps)) return true;
     return codec != Codec::H264 && sourceCodec != codecId();
 }
 

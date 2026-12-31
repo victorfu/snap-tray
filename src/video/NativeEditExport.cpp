@@ -99,6 +99,7 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
 #ifdef Q_OS_WIN
     sourceRate = Mp4VideoSamples::exportFrameRate(request.inputPath, sourceRate);
 #endif
+    const bool reducingFrameRate = request.frameRate > 0 && request.frameRate < qRound(sourceRate);
     format.fps = qBound(1.0, request.frameRate > 0 ? qMin(double(request.frameRate), sourceRate) : sourceRate, 240.0);
     format.bitrate = request.videoBitrate > 0 ? request.videoBitrate
         : VideoBitrate::forQuality(format.size, qRound(format.fps), kDefaultTranscodeQuality);
@@ -224,8 +225,8 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
             constexpr qint64 kTimestampToleranceUs = 1000; // millisecond-timestamp capture sources
             // At source rate, normal and slowed parts retain every transition
             // even if the container supplies only an average cadence.
-            const bool preserveTransitions = part.speed <= 1.0 && request.frameRate <= 0;
-            const bool terminalPicture = request.frameRate <= 0 && nextOut == outEnd;
+            const bool preserveTransitions = part.speed <= 1.0 && !reducingFrameRate;
+            const bool terminalPicture = !reducingFrameRate && nextOut == outEnd;
             const bool keep = first || preserveTransitions || terminalPicture || pendingTime < 0
                 || nextOut - outUs >= intervalUs || outUs + kTimestampToleranceUs >= nextDueUs;
             if (keep && outUs > pendingTime) {

@@ -393,6 +393,7 @@ private slots:
     void plainCropPreservesVariableFrameTimes();
     void plainTrimEndsDuringStillFrame();
     void silentEditEndsDuringStillFrame();
+    void nonReducingFrameRateKeepsTail();
     void reopenedProjectKeepsTransitionTime();
     void plainTrimDropsAudioBeforeStartDuringStillFrame();
     void editedExportKeepsMotionBursts_data();
@@ -936,6 +937,25 @@ void tst_VideoTranscoder::reopenedProjectKeepsTransitionTime()
         const QColor color(frames[1].color);
         QVERIFY(color.green() > color.red() && color.green() > color.blue());
     }
+}
+
+void tst_VideoTranscoder::nonReducingFrameRateKeepsTail()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    request.outputPath = m_dir.filePath(QStringLiteral("short-tail.mp4"));
+    request.segments = {{1350, 1480, 1.0}};
+    request.frameRate = 10; // A saved 15 fps option capped at the source rate.
+    request.frameFilter = [](QImage&, qint64, qint64) {};
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    std::vector<DecodedVideoPixel> frames;
+    QString error;
+    QVERIFY2(decodeVideoPixels(request.outputPath, QPoint(50, 40), &frames, &error), qPrintable(error));
+    QCOMPARE(frames.size(), size_t(2));
+    QCOMPARE(qRound(frames.back().timeMs), 50);
+    const QColor color(frames.back().color);
+    QVERIFY(color.blue() > color.green() && color.blue() > color.red());
 }
 
 void tst_VideoTranscoder::plainCropPreservesVariableFrameTimes()

@@ -4396,7 +4396,7 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             const QSize outputSize = mp4Options.outputSize(baseSize);
             if (outputSize != baseSize) request.outputSize = outputSize;
             const int outputFps = mp4Options.outputFrameRate(sourceProbe.frameRate);
-            if (mp4Options.frameRate > 0) request.frameRate = outputFps;
+            if (mp4Options.reducesFrameRate(sourceProbe.frameRate)) request.frameRate = outputFps;
             if (mp4Options.codec != SnapTray::Mp4ExportOptions::Codec::H264) request.videoCodec = mp4Options.codecId();
             request.videoBitrate = mp4Options.videoBitrate(outputSize, outputFps, outputQuality);
             // The file name's {w}x{h} is the picture's real size.
