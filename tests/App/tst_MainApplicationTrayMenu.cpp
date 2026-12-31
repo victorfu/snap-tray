@@ -22,6 +22,7 @@
 #include <psapi.h>
 #endif
 #include "settings/FileSettingsManager.h"
+#include "settings/RecordingSettingsManager.h"
 #include "qml/QmlOverlayManager.h"
 #include <QtQml/qqmlextensionplugin.h>
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -446,6 +447,10 @@ private slots:
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
     void areaSelectorHoldsRecordingRecovery();
+#ifdef Q_OS_MACOS
+    void recordingSetupReturnsFocus_data();
+    void recordingSetupReturnsFocus();
+#endif
     void previewRejectsLateAreaSelection();
     void quitPreservesActiveRecording();
     void previewCloseDiscardsTemporaryFile_data();
@@ -6277,6 +6282,60 @@ void tst_MainApplicationTrayMenu::areaSelectorHoldsOtherCaptures()
     QVERIFY(application.canStartRegionCapture());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
+
+#ifdef Q_OS_MACOS
+void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus_data()
+{
+    QTest::addColumn<bool>("picker");
+    QTest::addColumn<bool>("records");
+    QTest::newRow("picker cancelled") << true << false;
+    QTest::newRow("picker, then recording") << true << true;
+    QTest::newRow("area cancelled") << false << false;
+    QTest::newRow("area, then recording") << false << true;
+}
+
+// #532: the setup takes the keyboard, and its windows are gone before the
+// countdown, so the app to return to must be known before they open.
+void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus()
+{
+    QFETCH(bool, picker);
+    QFETCH(bool, records);
+    const auto active = [] { return QGuiApplication::applicationState() == Qt::ApplicationActive; };
+    if (QGuiApplication::platformName() != QStringLiteral("cocoa") || active())
+        QSKIP("Needs another app in front");
+
+    MainApplication application;
+    application.m_captureManager = new CaptureManager(nullptr, &application);
+    auto* manager = new RecordingManager(&application);
+    application.m_recordingManager = manager;
+    RecordingSettingsManager::instance().setPreselectArea(true);
+    QScreen* screen = QGuiApplication::primaryScreen();
+    if (picker) {
+        auto* model = new SnapTray::ScreenPickerViewModel({}, &application);
+        auto* dialog = new SnapTray::QmlDialog(
+            QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/ScreenPickerDialog.qml")),
+            model, QStringLiteral("viewModel"), &application);
+        application.attachScreenPicker(dialog, model);
+        dialog->showCenteredOnScreen(screen);
+    } else {
+        application.startRecordingOn(screen);
+    }
+    QTRY_VERIFY(active());
+
+    picker ? application.closeScreenPicker() : application.closeAreaSelector();
+    if (records) {
+        // Preparation runs without the setup's windows, and the countdown is off.
+        manager->m_targetScreen = screen;
+        manager->setState(RecordingManager::State::Preparing);
+        QTest::qWait(100);
+        QVERIFY(active());
+        manager->startRecordingAfterCountdown();
+        QCOMPARE(manager->state(), RecordingManager::State::Recording);
+    }
+    QTRY_VERIFY(!active());
+    manager->cancelRecording();
+}
+#endif
 
 void tst_MainApplicationTrayMenu::areaSelectorHoldsRecordingRecovery()
 {
