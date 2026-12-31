@@ -1,5 +1,6 @@
 #include "recording/RecordingProject.h"
 #include "recording/RecordingDraft.h"
+#include "recording/RecordingSession.h"
 
 #include "recording/AudioTracks.h"
 #include "recording/CursorTimeline.h"
@@ -175,6 +176,7 @@ QJsonObject manifestOf(const RecordingProject& p)
             {QStringLiteral("created"), p.created.toString(Qt::ISODateWithMs)},
             {QStringLiteral("modified"), p.modified.toString(Qt::ISODateWithMs)},
             {QStringLiteral("durationMs"), double(p.durationMs)},
+            {QStringLiteral("frameRate"), p.frameRate},
             {QStringLiteral("savedPath"), p.savedPath},
             {QStringLiteral("recoveredFromProjectId"), p.recoveredFromProjectId},
             {QStringLiteral("recipe"), p.recipe},
@@ -298,6 +300,22 @@ qint64 RecordingProject::sizeBytes() const
 
 namespace RecordingProjects {
 
+int recordedFrameRate(const QString& videoPath)
+{
+    const auto session = RecordingSession::read(RecordingSession::manifestPathFor(videoPath));
+    if (session && session->frameRate > 0) return session->frameRate;
+
+    const QFileInfo video(videoPath);
+    if (video.completeBaseName() != QLatin1String("recording")) return 0;
+    QJsonObject manifest;
+    auto status = readManifest(video.dir().filePath(QLatin1String(kManifestName)), manifest);
+    if (status == ManifestRead::Missing || status == ManifestRead::Corrupt)
+        status = readManifest(video.dir().filePath(QLatin1String(kPreviousManifestName)), manifest);
+    if (status != ManifestRead::Valid || manifest.value(QStringLiteral("video")).toString() != video.fileName())
+        return 0;
+    return manifest.value(QStringLiteral("frameRate")).toInt();
+}
+
 RecordingProjectEvents* events()
 {
     static RecordingProjectEvents notifier;
@@ -408,6 +426,7 @@ std::optional<RecordingProject> create(const QString& videoPath, bool copy, cons
     project.videoName = QStringLiteral("recording.") + (suffix.isEmpty() ? QStringLiteral("mp4") : suffix);
     project.created = project.modified = now;
     project.durationMs = durationMs;
+    project.frameRate = recordedFrameRate(videoPath);
     project.savedPath = savedPath;
     project.recipe = recipe;
     project.recoveredFromProjectId = recoveredFromProjectId;
@@ -514,6 +533,7 @@ std::optional<RecordingProject> load(const QString& dir)
     p.modified = QDateTime::fromString(m.value(QStringLiteral("modified")).toString(), Qt::ISODateWithMs);
     if (!p.modified.isValid()) p.modified = p.created;
     p.durationMs = qint64(m.value(QStringLiteral("durationMs")).toDouble(0));
+    p.frameRate = m.value(QStringLiteral("frameRate")).toInt();
     p.savedPath = m.value(QStringLiteral("savedPath")).toString();
     p.recoveredFromProjectId = m.value(QStringLiteral("recoveredFromProjectId")).toString();
     p.thumbnailGeneration = m.value(QStringLiteral("thumbnailGeneration")).toString();

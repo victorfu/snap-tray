@@ -48,6 +48,7 @@ struct RecordingProject {
     QDateTime created;
     QDateTime modified;
     qint64 durationMs = 0;
+    int frameRate = 0; // Unknown in older projects.
     QString savedPath;   // the last file exported from it
     QJsonObject recipe;
     bool recoveredFromBackup = false;
@@ -79,6 +80,9 @@ signals:
 };
 
 namespace RecordingProjects {
+
+// Read capture metadata without touching project or thumbnail state.
+int recordedFrameRate(const QString& videoPath);
 RecordingProjectEvents* events();
 // Publishes only if the snapshot still identifies the committed generation.
 bool publishThumbnail(const RecordingProject& snapshot, const QImage& image);

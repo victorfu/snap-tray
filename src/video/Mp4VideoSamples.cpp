@@ -1,5 +1,5 @@
 #include "video/Mp4VideoSamples.h"
-#include "recording/RecordingSession.h"
+#include "recording/RecordingProject.h"
 
 #include <QFile>
 #include <QtEndian>
@@ -401,9 +401,8 @@ double Mp4VideoSamples::peakFrameRate() const
 double Mp4VideoSamples::exportFrameRate(const QString& path, double nominal)
 {
     constexpr int kMaxCaptureFps = 120;
-    const auto session = RecordingSession::read(RecordingSession::manifestPathFor(path));
-    if (session && session->frameRate > 0 && session->frameRate <= kMaxCaptureFps)
-        return session->frameRate;
+    const int recorded = RecordingProjects::recordedFrameRate(path);
+    if (recorded > 0 && recorded <= kMaxCaptureFps) return recorded;
 
     const double peak = read(path).peakFrameRate();
     // Millisecond capture timestamps alternate between e.g. 33 and 34 ms

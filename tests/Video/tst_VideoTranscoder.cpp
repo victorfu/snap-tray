@@ -10,6 +10,8 @@
 #include "recording/AudioTracks.h"
 #include "recording/RecordingFrameFilter.h"
 #include "recording/RecordingSession.h"
+#include "recording/RecordingProject.h"
+#include <QScopeGuard>
 #include "encoding/VideoBitrate.h"
 
 #include <QCryptographicHash>
@@ -391,6 +393,7 @@ private slots:
     void plainCropPreservesVariableFrameTimes();
     void plainTrimEndsDuringStillFrame();
     void silentEditEndsDuringStillFrame();
+    void reopenedProjectKeepsTransitionTime();
     void plainTrimDropsAudioBeforeStartDuringStillFrame();
     void editedExportKeepsMotionBursts_data();
     void editedExportKeepsMotionBursts();
@@ -859,6 +862,9 @@ void tst_VideoTranscoder::plainTrimDropsAudioBeforeStartDuringStillFrame()
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QVERIFY(result.audioCopied);
     verifyAudioPulses(request.outputPath, request.startMs, request.endMs, request.inputPath);
+    const auto videoEnd = SnapTray::Mp4VideoSamples::read(request.outputPath).endMs();
+    QVERIFY2(qAbs(videoEnd - (request.endMs - request.startMs)) <= kFrameIntervalMs,
+             qPrintable(QString::number(videoEnd)));
     QCOMPARE(result.startMs, request.startMs);
 }
 
@@ -894,6 +900,42 @@ void tst_VideoTranscoder::silentEditEndsDuringStillFrame()
     QVERIFY(!probe.hasAudio);
     QVERIFY2(qAbs(probe.durationMs - 800) <= kDurationToleranceMs,
              qPrintable(QString::number(probe.durationMs)));
+}
+
+void tst_VideoTranscoder::reopenedProjectKeepsTransitionTime()
+{
+    using namespace SnapTray;
+    VideoTranscodeRequest request;
+    request.inputPath = m_dir.filePath(QStringLiteral("session-vfr.mp4"));
+    QVERIFY(QFile::copy(QFINDTESTDATA("fixtures/edit-vfr.mp4"), request.inputPath));
+    RecordingSessionInfo session;
+    session.videoPath = request.inputPath;
+    session.frameRate = 30;
+    QVERIFY(RecordingSession::write(session));
+    RecordingProjects::setRootForTests(m_dir.filePath(QStringLiteral("projects")));
+    const auto restore = qScopeGuard([] { RecordingProjects::setRootForTests({}); });
+    request.segments = {{950, 1300, 2.0}};
+    for (const bool reopen : {false, true}) {
+        if (reopen) {
+            const auto saved = RecordingProjects::create(request.inputPath, true,
+                RecordingRecipe::toJson({}, {}), {}, 1700, {});
+            QVERIFY(saved);
+            const auto project = RecordingProjects::load(saved->dir);
+            QVERIFY(project);
+            request.inputPath = project->videoPath();
+        }
+        request.outputPath = m_dir.filePath(reopen ? QStringLiteral("reopened.mp4")
+                                                  : QStringLiteral("initial.mp4"));
+        const auto result = m_transcoder->transcode(request, {});
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        std::vector<DecodedVideoPixel> frames;
+        QString error;
+        QVERIFY2(decodeVideoPixels(request.outputPath, QPoint(50, 40), &frames, &error), qPrintable(error));
+        QVERIFY(frames.size() >= 2);
+        QCOMPARE(qRound(frames[1].timeMs), 25);
+        const QColor color(frames[1].color);
+        QVERIFY(color.green() > color.red() && color.green() > color.blue());
+    }
 }
 
 void tst_VideoTranscoder::plainCropPreservesVariableFrameTimes()
