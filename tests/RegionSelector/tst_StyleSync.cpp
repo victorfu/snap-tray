@@ -1832,7 +1832,7 @@ void TestRegionSelectorStyleSync::hotkeyPreservesInlineText()
 void TestRegionSelectorStyleSync::annotationDragAcrossScreens_data()
 {
     QTest::addColumn<QString>("gesture");
-    for (const auto* name : {"sticker", "pencil", "select", "resize", "move", "escape-filter", "escape-widget", "window-click"})
+    for (const auto* name : {"sticker", "pencil", "select", "resize", "move", "escape-filter", "escape-widget", "window-click", "focus-click"})
         QTest::newRow(name) << QString::fromLatin1(name);
 }
 
@@ -1868,6 +1868,15 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
         QCOMPARE(resumed.count(), 1);
         QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
         return;
+    } else if (gesture == "focus-click") {
+        selection->clearSelection();
+        prepareSmartFocus(selector);
+        const QPoint target = kSelectionRect.center();
+        selector.m_focusLevels = {kSelectionRect};
+        selector.m_focusLevel = 0;
+        selector.m_focusWindowRegion = QRegion(kSelectionRect);
+        mouse(selector, QEvent::MouseButtonPress, target);
+        QVERIFY(selector.m_inputHandler->hasPendingFocusClick());
     } else if (gesture == "window-click") {
         selection->clearSelection();
         selector.m_inputState.hasDetectedWindow = true;
@@ -1911,6 +1920,14 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
         selector.returnToCapture(screens.at(1));
         QCOMPARE(resumed.count(), 1);
         QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
+        return;
+    }
+    if (gesture == "focus-click") {
+        QVERIFY(selector.m_inputHandler->hasPendingFocusClick());
+        detachToolbarWhenOffscreen(selector);
+        mouse(selector, QEvent::MouseButtonRelease, kSelectionRect.center());
+        QCOMPARE(selection->selectionRect(), kSelectionRect);
+        QVERIFY(!selector.m_inputHandler->hasPendingFocusClick());
         return;
     }
     if (gesture != "sticker") return;
