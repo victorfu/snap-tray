@@ -272,9 +272,16 @@ RecordingManager::RecordingManager(QObject *parent)
     , m_countdownEnabled(true)
     , m_countdownSeconds(3)
 {
-    m_isRecordingPlayable = [](const QString& path) {
+    m_probeRecording = [](const QString& path) {
         const auto transcoder = IVideoTranscoder::create();
-        return transcoder && transcoder->probe(path).valid;
+        SnapTray::RecordingSession::ProbeResult result;
+        if (!transcoder) return result;
+        const auto info = transcoder->probe(path);
+        result.probeTimedOut = info.probeTimedOut;
+        result.decodable = info.valid;
+        result.durationMs = info.durationMs;
+        result.hasAudio = info.hasAudio;
+        return result;
     };
     m_freeBytesForPath = [](const QString& path) { return QStorageInfo(path).bytesAvailable(); };
     m_captureControlsMayBeVisible = [] {
@@ -1886,18 +1893,7 @@ void RecordingManager::scanForRecoveries()
         emit recoveriesFound(watcher->result());
     });
     const QString directory = SnapTray::RecordingSession::tempDirectory();
-    watcher->setFuture(QtConcurrent::run([directory]() {
-        std::unique_ptr<IVideoTranscoder> transcoder = IVideoTranscoder::create();
-        const SnapTray::RecordingSession::Probe videoProbe = [&transcoder](const QString& path) {
-            SnapTray::RecordingSession::ProbeResult result;
-            if (!transcoder) return result;
-            const VideoFileProbe info = transcoder->probe(path);
-            result.probeTimedOut = info.probeTimedOut;
-            result.decodable = info.valid;
-            result.durationMs = info.durationMs;
-            result.hasAudio = info.hasAudio;
-            return result;
-        };
+    watcher->setFuture(QtConcurrent::run([directory, videoProbe = m_probeRecording]() {
         // GIF and WebP are checked as images: the video probe cannot open
         // them on every platform (#172 review).
         const auto probe = [&videoProbe](const QString& path) {
@@ -2688,14 +2684,17 @@ void RecordingManager::reportEncodingFailure(const QString& outputPath, bool cra
     // thread, before promising recovery (#173 review).
     const QString partKept = tr("The recording could not be finished. The part recorded so far was kept; "
                                 "recover it from the tray menu.");
-    const auto playable = m_isRecordingPlayable;
+    const QString unchecked = tr("The recording was kept, but checking it timed out. "
+                                 "Retry from Recover Recordings in the tray menu.");
     const QPointer<RecordingManager> guard(this);
-    (void)QtConcurrent::run([guard, outputPath, playable, partKept, nothingKept]() {
-        const bool kept = playable && playable(outputPath);
-        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, kept, partKept, nothingKept]() {
+    (void)QtConcurrent::run([guard, outputPath, probe = m_probeRecording, partKept, unchecked, nothingKept]() {
+        const auto result = probe(outputPath);
+        const bool rescan = result.decodable || result.probeTimedOut;
+        const auto message = result.probeTimedOut ? unchecked : result.decodable ? partKept : nothingKept;
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, message, rescan]() {
             if (!guard) return;
-            emit guard->recordingError(kept ? partKept : nothingKept);
-            if (kept) guard->scanForRecoveries();
+            emit guard->recordingError(message);
+            if (guard && rescan) guard->scanForRecoveries();
         }, Qt::QueuedConnection);
     });
 }

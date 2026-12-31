@@ -92,13 +92,14 @@ DialogBase {
                                     spacing: 6
                                     DialogButton {
                                         objectName: "recoveryRecoverButton"
-                                        visible: modelData.canRecover || modelData.canRetry
+                                        visible: modelData.canRecover || modelData.canRetry || modelData.needsSetup
                                         height: 30
-                                        text: modelData.canRetry ? qsTr("Retry") : qsTr("Recover")
+                                        text: modelData.needsSetup ? qsTr("Set Up")
+                                            : modelData.canRetry ? qsTr("Retry") : qsTr("Recover")
                                         style: "primary"
                                         Accessible.role: Accessible.Button
-                                        Accessible.name: modelData.canRetry
-                                            ? qsTr("Retry checking %1").arg(modelData.title)
+                                        Accessible.name: modelData.needsSetup ? qsTr("Set up FFmpeg")
+                                            : modelData.canRetry ? qsTr("Retry checking %1").arg(modelData.title)
                                             : qsTr("Recover %1").arg(modelData.title)
                                         onClicked: root.viewModel.recover(index)
                                     }

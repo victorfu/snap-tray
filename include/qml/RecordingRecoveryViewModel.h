@@ -18,7 +18,7 @@ class RecordingRecoveryViewModel : public QObject
 public:
     explicit RecordingRecoveryViewModel(QObject* parent = nullptr);
 
-    void setRecoveries(const QList<RecordingSession::Recoverable>& recoveries);
+    void setRecoveries(const QList<RecordingSession::Recoverable>& recoveries, bool missingTools = false);
     QVariantList recordings() const { return m_rows; }
     int count() const { return m_items.size(); }
 
@@ -36,6 +36,7 @@ public:
 signals:
     void recordingsChanged();
     void retryRequested();
+    void setupRequested();
     void recoverRequested(const QString& videoPath);
     void discarded(const QString& videoPath);
     void closeRequested();
@@ -45,6 +46,8 @@ private:
 
     QList<RecordingSession::Recoverable> m_items;
     QVariantList m_rows;
+    bool needsSetup(const RecordingSession::Recoverable& item) const;
+    bool m_missingTools = false;
     bool m_retrying = false;
     QSet<QString> m_busy;
     QHash<QString, QString> m_discardErrors;

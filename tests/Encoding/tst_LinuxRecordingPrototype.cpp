@@ -1,4 +1,5 @@
 #include "qml/FFmpegSetup.h"
+#include "qml/VideoPlaybackItem.h"
 #include <QQuickView>
 #include <QQuickItem>
 #include <QClipboard>
@@ -35,6 +36,8 @@ class TestLinuxRecordingPrototype : public QObject
     Q_OBJECT
 private slots:
     void missingFFmpeg();
+    void previewLoadKeepsGuiResponsive();
+    void previewReplacesPendingLoad();
     void captureFullScreen();
     void captureContinuesWhileGuiBlocked();
     void benchmark4K();
@@ -43,6 +46,48 @@ private slots:
     void chosenAreaQuickModeRecordsTheArea();
     void chosenAreaEditModeRecordsTheScreenAndCrops();
 };
+
+void TestLinuxRecordingPrototype::previewLoadKeepsGuiResponsive()
+{
+    QTemporaryDir dir;
+    QFile script(dir.filePath("ffprobe"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write("#!/bin/sh\n/bin/sleep 1\necho invalid >&2\nexit 1\n");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + path);
+    VideoPlaybackItem item;
+    QSignalSpy errors(&item, &VideoPlaybackItem::errorOccurred);
+    const auto file = dir.filePath("private.mp4");
+    bool responsive = false;
+    QTimer::singleShot(50, &item, [&] { responsive = errors.isEmpty(); });
+    item.setSource(file);
+    QTRY_VERIFY(!errors.isEmpty());
+    QCOMPARE(errors.size(), 1);
+    QVERIFY(!errors.first().first().toString().contains(file));
+    QVERIFY(responsive);
+}
+
+void TestLinuxRecordingPrototype::previewReplacesPendingLoad()
+{
+    const auto file = QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4");
+    QVERIFY(!file.isEmpty());
+    VideoPlaybackItem item;
+    QSignalSpy loaded(&item, &VideoPlaybackItem::videoLoaded);
+    QSignalSpy errors(&item, &VideoPlaybackItem::errorOccurred);
+    item.setSource(file + ".missing");
+    item.setSource(file);
+    item.setLooping(true);
+    item.play(); // RecordingPreview requests playback during component completion.
+    QTRY_COMPARE(loaded.size(), 1);
+    QTRY_VERIFY(item.isPlaying());
+    QVERIFY(item.duration() > 0);
+    QVERIFY(!item.videoSize().isEmpty());
+    QCOMPARE(errors.size(), 0);
+    item.stop();
+}
 
 void TestLinuxRecordingPrototype::missingFFmpeg()
 {

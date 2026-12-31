@@ -1801,6 +1801,9 @@ void tst_VideoTranscoder::spedPartsKeepAudioAndStayInSync()
 
 void tst_VideoTranscoder::segmentsStayInSync()
 {
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    QTest::failOnWarning(QRegularExpression("QSocketNotifier:.*another thread"));
+#endif
     if (!m_transcoder->supportsSegments()) QSKIP("This transcoder does not join parts");
     const QString input = fixture(true);
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");

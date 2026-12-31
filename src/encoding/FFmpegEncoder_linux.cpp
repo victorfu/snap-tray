@@ -110,6 +110,19 @@ QByteArray block(bool audio, qint64 pts, int bytes)
 }
 }
 
+// With our fragmented MP4 flags FFmpeg ends the random-access index with
+// a fixed-size mfro box. Older builds can silently lose a buffered final
+// write, so check the actual reserved inode before publishing the recording.
+bool hasFragmentTrailer(const QFileDevice& output)
+{
+    constexpr int kOffsetBoxBytes = 16;
+    QFile file(QStringLiteral("/proc/self/fd/%1").arg(output.handle()));
+    if (!file.open(QIODevice::ReadOnly) || file.size() < kOffsetBoxBytes
+        || !file.seek(file.size() - kOffsetBoxBytes)) return false;
+    const auto box = file.read(kOffsetBoxBytes);
+    return box.size() == kOffsetBoxBytes && box.startsWith(QByteArray::fromHex("000000106d66726f"));
+}
+
 QStringList codecOptions(QSize size, bool hevc, const QString& codec)
 {
     const bool hd = size.width() >= kHdWidth || size.height() >= kHdHeight;
@@ -207,7 +220,7 @@ bool FFmpegEncoder::start(const QString& path, const QSize& size, int frameRate)
     }
     m_state = std::move(state);
 
-    QStringList args{"-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-filter_threads", "4"};
+    QStringList args{"-hide_banner", "-loglevel", "error", "-xerror", "-nostdin", "-y", "-filter_threads", "4"};
     QString codec = m_hevc ? "libx265" : "libx264";
     const auto preference = qEnvironmentVariable("SNAPTRAY_FFMPEG_ENCODER");
     const QString family = m_hevc ? "hevc" : "h264";
@@ -317,6 +330,8 @@ void FFmpegEncoder::finish()
         auto& s = *m_state;
         if (!m_framesWritten) fail(QCoreApplication::translate("FFmpeg", "No video frames were recorded."));
         else if (!s.process.complete() || !s.output->size()) fail(s.process.failure());
+        else if (m_fragmented && !hasFragmentTrailer(*s.output))
+            fail(QCoreApplication::translate("FFmpeg", "The MP4 recording is incomplete."));
         else {
             m_writtenBytes->store(s.output->size());
             if (!s.direct && !static_cast<QSaveFile*>(s.output.get())->commit())

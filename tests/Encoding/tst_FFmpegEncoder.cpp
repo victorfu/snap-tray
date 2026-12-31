@@ -27,6 +27,9 @@ private slots:
     void cliLifecycle();
     void missingAacFallsBackToVideo();
     void modernFrameTiming();
+    void timingProbeRetriesAfterTimeout();
+    void trailerFailure_data();
+    void trailerFailure();
     void slowMetadataProbe();
     void unresponsiveProcess();
     void roundTrip_data();
@@ -105,6 +108,94 @@ echo '{"format":{"duration":"1.5"},"streams":[{"codec_type":"video","width":128,
     QVERIFY(!result.probeTimedOut);
     QVERIFY(result.valid);
     QCOMPARE(result.durationMs, 1500);
+}
+
+void TestFFmpegEncoder::timingProbeRetriesAfterTimeout()
+{
+    QTemporaryDir dir;
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write(R"(#!/bin/sh
+if [ ! -f "$0.attempted" ]; then
+    : > "$0.attempted"
+    exec /bin/sleep 10
+fi
+echo "ffmpeg version"
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8());
+    passthroughTiming();
+    QCOMPARE(passthroughTiming(), QStringList({"-fps_mode", "passthrough"}));
+}
+
+void TestFFmpegEncoder::trailerFailure_data()
+{
+    QTest::addColumn<bool>("existing");
+    QTest::addColumn<bool>("silent");
+    QTest::newRow("keep fragmented prefix") << false << false;
+    QTest::newRow("preserve destination") << true << false;
+    QTest::newRow("silent short trailer") << false << true;
+    QTest::newRow("silent short replacement") << true << true;
+}
+
+void TestFFmpegEncoder::trailerFailure()
+{
+    QFETCH(bool, existing);
+    QFETCH(bool, silent);
+    QTemporaryDir dir;
+    if (silent) {
+        QFile marker(dir.filePath("ffmpeg.short"));
+        QVERIFY(marker.open(QIODevice::WriteOnly));
+    }
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    // Model the FFmpeg 4.4 trailer error that only changes the exit status with -xerror.
+    script.write(R"(#!/bin/sh
+PATH=${PATH#*:}
+case " $* " in
+    *" -f matroska "*) ;;
+    *) exec ffmpeg "$@" ;;
+esac
+ffmpeg "$@" || exit 1
+if [ -f "$0.short" ]; then
+    for output do :; done
+    exec truncate -s -16 "$output"
+fi
+echo 'Error writing trailer: No space left on device' >&2
+case " $* " in *" -xerror "*) exit 1 ;; esac
+exit 0
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + path);
+    QFile destination(dir.filePath("video.mp4"));
+    if (existing) {
+        QVERIFY(destination.open(QIODevice::WriteOnly));
+        destination.write("original");
+        destination.close();
+    }
+    FFmpegEncoder encoder;
+    QSignalSpy finished(&encoder, &IVideoEncoder::finished);
+    QVERIFY(encoder.setFragmentedOutput(true));
+    QImage frame(128, 96, QImage::Format_RGB32);
+    frame.fill(Qt::red);
+    QVERIFY(encoder.start(destination.fileName(), frame.size(), 30));
+    for (int i = 0; i < 90; ++i) encoder.writeFrame(frame, i * 1000 / 30);
+    encoder.finish();
+    QCOMPARE(finished.count(), 1);
+    QVERIFY(!finished.first().first().toBool());
+    QVERIFY2(encoder.lastError().contains(silent ? "incomplete" : "No space left"), qPrintable(encoder.lastError()));
+    if (existing) {
+        QVERIFY(destination.open(QIODevice::ReadOnly));
+        QCOMPARE(destination.readAll(), QByteArray("original"));
+    } else {
+        QVERIFY(IVideoTranscoder::create()->probe(destination.fileName()).valid);
+    }
 }
 
 void TestFFmpegEncoder::modernFrameTiming()

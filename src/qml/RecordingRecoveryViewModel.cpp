@@ -17,8 +17,9 @@ RecordingRecoveryViewModel::RecordingRecoveryViewModel(QObject* parent)
 {
 }
 
-void RecordingRecoveryViewModel::setRecoveries(const QList<RecordingSession::Recoverable>& recoveries)
+void RecordingRecoveryViewModel::setRecoveries(const QList<RecordingSession::Recoverable>& recoveries, bool missingTools)
 {
+    m_missingTools = missingTools;
     m_retrying = false;
     m_items = recoveries;
     m_busy.clear();
@@ -61,6 +62,12 @@ QString RecordingRecoveryViewModel::statusText(const RecordingSession::Recoverab
     return text;
 }
 
+bool RecordingRecoveryViewModel::needsSetup(const RecordingSession::Recoverable& item) const
+{
+    return m_missingTools && !item.accessBlocked && !item.info.cleanupPending
+        && !RecordingSession::isAnimatedFormat(item.info.videoPath);
+}
+
 void RecordingRecoveryViewModel::rebuildRows()
 {
     m_rows.clear();
@@ -72,14 +79,17 @@ void RecordingRecoveryViewModel::rebuildRows()
             ? QLocale().toString(when, QLocale::ShortFormat)
             : tr("Unknown date");
         const bool busy = m_busy.contains(item.info.videoPath);
+        const bool setup = needsSetup(item);
+        row[QStringLiteral("needsSetup")] = setup;
+        const auto status = setup ? tr("Install FFmpeg to check this recording.") : statusText(item);
         row[QStringLiteral("status")] = busy
             ? tr("Open in another SnapTray window. Close it there, then try again.")
-            : m_discardErrors.value(item.info.videoPath, statusText(item));
-        const bool canRetry = item.probeTimedOut && !item.info.cleanupPending;
+            : m_discardErrors.value(item.info.videoPath, status);
+        const bool canRetry = !setup && item.probeTimedOut && !item.info.cleanupPending;
         row[QStringLiteral("canRetry")] = canRetry;
         row[QStringLiteral("retrying")] = m_retrying;
         if (canRetry && m_retrying) row[QStringLiteral("status")] = tr("Checking recording…");
-        row[QStringLiteral("canRecover")] = item.decodable && !item.info.cleanupPending;
+        row[QStringLiteral("canRecover")] = !setup && item.decodable && !item.info.cleanupPending;
         row[QStringLiteral("busy")] = busy;
         m_rows.append(row);
     }
@@ -91,7 +101,9 @@ void RecordingRecoveryViewModel::recover(int index)
     if (m_retrying || index < 0 || index >= m_items.size()) return;
     const auto& item = m_items.at(index);
     if (item.info.cleanupPending) return;
-    if (item.probeTimedOut) {
+    if (needsSetup(item)) {
+        emit setupRequested();
+    } else if (item.probeTimedOut) {
         m_retrying = true;
         rebuildRows();
         emit retryRequested();

@@ -9,6 +9,7 @@ class FFmpegSetup final : public QObject
 public:
     // Returns true when the caller can proceed immediately. Otherwise resume
     // the original action only after a successful, explicit retry.
+    static bool installed();
     static bool ensure(QObject* owner, std::function<void()> retry);
     Q_INVOKABLE void copyCommand();
     Q_INVOKABLE void cancel() { emit dismissed(); }

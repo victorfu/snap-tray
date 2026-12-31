@@ -20,6 +20,9 @@ public:
 
     // Lifecycle
     virtual bool load(const QString &filePath) = 0;
+    // Interactive loads may complete asynchronously via mediaLoaded or error.
+    // Keep load() available to synchronous conversion and frame consumers.
+    virtual bool loadForPlayback(const QString& filePath) { return load(filePath); }
     virtual void play() = 0;
     virtual void pause() = 0;
     virtual void stop() = 0;

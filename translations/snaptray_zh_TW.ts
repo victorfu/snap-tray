@@ -1067,6 +1067,10 @@ File size: %3</source>
 <context>
     <name>MainApplication</name>
     <message>
+        <source>Checking unsaved recordings timed out. Choose Recover Recordings in the tray menu to try again.</source>
+        <translation>檢查未儲存的錄影逾時。請從系統匣選單選擇「復原錄製」再試一次。</translation>
+    </message>
+    <message>
         <source>Cancel Scrolling Capture</source>
         <translation>取消長截圖</translation>
     </message>
@@ -2915,6 +2919,10 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingManager</name>
+    <message>
+        <source>The recording was kept, but checking it timed out. Retry from Recover Recordings in the tray menu.</source>
+        <translation>已保留錄影，但檢查逾時。請從系統匣選單的「復原錄製」重試。</translation>
+    </message>
     <message>
         <source>%1 already exists. Replace it?</source>
         <translation>%1 已存在。要取代這個檔案嗎？</translation>
@@ -5048,6 +5056,14 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingRecoveryDialog</name>
     <message>
+        <source>Set Up</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <source>Set up FFmpeg</source>
+        <translation>設定 FFmpeg</translation>
+    </message>
+    <message>
         <source>Retry</source>
         <translation>重試</translation>
     </message>
@@ -6280,6 +6296,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Install FFmpeg to check this recording.</source>
+        <translation>請安裝 FFmpeg 以檢查這段錄影。</translation>
+    </message>
     <message>
         <source>Checking this recording timed out. The file is still saved.</source>
         <translation>檢查錄影逾時。檔案仍保留。</translation>
@@ -8225,6 +8245,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>FFmpeg</name>
     <message>
+        <source>The MP4 recording is incomplete.</source>
+        <translation>MP4 錄影檔不完整。</translation>
+    </message>
+    <message>
         <source>Checking the recording timed out. Try again.</source>
         <translation>檢查錄影逾時，請再試一次。</translation>
     </message>
@@ -8275,6 +8299,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Install FFmpeg on Ubuntu with sudo apt install ffmpeg.</source>
         <translation>請在 Ubuntu 執行 sudo apt install ffmpeg 安裝 FFmpeg。</translation>
+    </message>
+</context>
+<context>
+    <name>VideoPlaybackItem</name>
+    <message>
+        <source>Cannot open this recording.</source>
+        <translation>無法開啟這段錄影。</translation>
     </message>
 </context>
 </TS>

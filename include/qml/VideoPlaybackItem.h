@@ -133,6 +133,7 @@ private:
 
     IVideoPlayer *m_player = nullptr;
     QString m_source;
+    bool m_playerReportedError = false;
     QColor m_backgroundColor = Qt::black;
     QImage m_currentFrame;
     QImage m_rawFrame;

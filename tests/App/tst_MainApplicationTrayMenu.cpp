@@ -449,6 +449,8 @@ private slots:
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
     void areaSelectorHoldsRecordingRecovery();
+    void timedOutRecoveryNotice();
+    void recoveryWithoutMediaTools();
 #ifdef Q_OS_MACOS
     void recordingSetupReturnsFocus_data();
     void recordingSetupReturnsFocus();
@@ -6349,6 +6351,57 @@ void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus()
     manager->cancelRecording();
 }
 #endif
+
+void tst_MainApplicationTrayMenu::timedOutRecoveryNotice()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    QStringList shown;
+    application.m_recordingWarningToast = [&shown](const QString&, const QString& text) { shown.append(text); };
+    // The offscreen Qt platform does not advertise X11 recording.
+    if (!application.m_recoverRecordingsAction)
+        application.m_recoverRecordingsAction = new QAction(&application);
+    application.m_recoverRecordingsAction->setVisible(false);
+    SnapTray::RecordingSession::Recoverable pending;
+    pending.info.videoPath = "pending.mp4";
+    pending.probeTimedOut = true;
+    emit application.m_recordingManager->recoveriesFound({pending});
+    QCOMPARE(shown.size(), 1);
+    QVERIFY(shown.first().contains("timed out"));
+    QVERIFY(application.m_recoverRecordingsAction->isVisible());
+}
+
+void tst_MainApplicationTrayMenu::recoveryWithoutMediaTools()
+{
+    QTemporaryDir dir;
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8());
+    MainApplication application;
+    auto* manager = new RecordingManager(&application);
+    application.m_recordingManager = manager;
+    application.showRecoveryDialog();
+    auto* model = application.findChild<SnapTray::RecordingRecoveryViewModel*>();
+    QVERIFY(model);
+    SnapTray::RecordingSession::Recoverable animation;
+    animation.info.videoPath = dir.filePath("SnapTray_Recording_still.gif");
+    animation.decodable = true;
+    SnapTray::RecordingSession::Recoverable video;
+    video.info.videoPath = dir.filePath("SnapTray_Recording_broken.mp4");
+    emit manager->recoveriesFound({animation, video});
+    QVERIFY(model->recordings().first().toMap().value("canRecover").toBool());
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    QVERIFY(model->recordings().last().toMap().value("needsSetup").toBool());
+    QSignalSpy setup(model, &SnapTray::RecordingRecoveryViewModel::setupRequested);
+    model->recover(1);
+    QCOMPARE(setup.count(), 1);
+#endif
+    QSignalSpy discarded(model, &SnapTray::RecordingRecoveryViewModel::discarded);
+    model->discard(1);
+    QCOMPARE(discarded.size(), 1);
+    QCOMPARE(model->count(), 1);
+}
 
 void tst_MainApplicationTrayMenu::areaSelectorHoldsRecordingRecovery()
 {

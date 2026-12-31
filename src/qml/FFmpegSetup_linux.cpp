@@ -5,11 +5,9 @@
 #include <QGuiApplication>
 
 namespace SnapTray {
-namespace {
-bool installed()
+bool FFmpegSetup::installed()
 {
     return !FFmpeg::executable().isEmpty() && !FFmpeg::executable("ffprobe").isEmpty();
-}
 }
 
 bool FFmpegSetup::ensure(QObject* owner, std::function<void()> retry)

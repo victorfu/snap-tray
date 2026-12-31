@@ -783,6 +783,7 @@ set_target_properties(App_MainApplicationTrayMenu PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 target_compile_definitions(App_MainApplicationTrayMenu PRIVATE
+    $<$<BOOL:${SNAPTRAY_ENABLE_LINUX_RECORDING}>:SNAPTRAY_ENABLE_LINUX_RECORDING>
     SNAPTRAY_TEST_TRANSLATION_DIR="${CMAKE_BINARY_DIR}"
 )
 target_include_directories(App_MainApplicationTrayMenu PRIVATE

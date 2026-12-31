@@ -1736,12 +1736,15 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept_data()
     QTest::addColumn<bool>("playable");
     QTest::addColumn<bool>("partKept");
     QTest::addColumn<bool>("workerError");
-    QTest::newRow("crash-safe, playable") << true << true << true << false;
-    QTest::newRow("worker error") << true << true << true << true;
+    QTest::addColumn<bool>("timedOut");
+    QTest::newRow("crash-safe, playable") << true << true << true << false << false;
+    QTest::newRow("worker error") << true << true << true << true << false;
+    QTest::newRow("finish probe timed out") << true << false << false << false << true;
+    QTest::newRow("worker probe timed out") << true << false << false << true << true;
     // PR #173 review: a non-empty but unplayable file (headers only) is not
     // a kept part: recovery would refuse it.
-    QTest::newRow("crash-safe, unplayable") << true << false << false << false;
-    QTest::newRow("unfinished regular file") << false << true << false << false;
+    QTest::newRow("crash-safe, unplayable") << true << false << false << false << false;
+    QTest::newRow("unfinished regular file") << false << true << false << false << false;
 }
 
 void TestRecordingStartup::failedFinishSaysWhatWasKept()
@@ -1750,11 +1753,18 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept()
     QFETCH(bool, playable);
     QFETCH(bool, partKept);
     QFETCH(bool, workerError);
+    QFETCH(bool, timedOut);
     QTemporaryDir dir;
     const QString output = dir.filePath(QStringLiteral("SnapTray_Recording_f.mp4"));
     QVERIFY(writeFile(output, "partial"));
     RecordingManager manager;
-    manager.m_isRecordingPlayable = [playable](const QString&) { return playable; };
+    manager.m_probeRecording = [playable, timedOut](const QString&) {
+        SnapTray::RecordingSession::ProbeResult result;
+        result.decodable = playable;
+        result.probeTimedOut = timedOut;
+        return result;
+    };
+    QSignalSpy scans(&manager, &RecordingManager::recoveriesFound);
     manager.m_session.fragmented = fragmented;
     manager.m_session.videoPath = output;
     manager.m_state = RecordingManager::State::Encoding;
@@ -1768,7 +1778,11 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept()
     QCOMPARE(manager.state(), RecordingManager::State::Idle);
     QTRY_COMPARE(errors.count(), 1);
     const QString message = errors.first().first().toString();
-    if (partKept) {
+    if (timedOut) {
+        QVERIFY2(message.contains("timed out") && message.contains("tray menu"), qPrintable(message));
+        QVERIFY(QFileInfo::exists(output));
+        QTRY_COMPARE(scans.count(), 1);
+    } else if (partKept) {
         QVERIFY2(message.contains(QStringLiteral("recover it from the tray menu")), qPrintable(message));
     } else {
         QVERIFY2(message.contains(QStringLiteral("Nothing usable could be kept")), qPrintable(message));

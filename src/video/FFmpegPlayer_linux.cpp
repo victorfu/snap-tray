@@ -170,30 +170,68 @@ public:
     }
     ~FFmpegPlayer() override { timer.stop(); watcher.waitForFinished(); }
     bool load(const QString& path) override {
-        stop(); watcher.waitForFinished(); ++generation; output.close();
+        beginLoad();
+        watcher.waitForFinished();
+        return install(path, prepare(path));
+    }
+    bool loadForPlayback(const QString& path) override {
+        beginLoad();
+        loading = true;
+        const auto id = loadId;
+        auto* job = new QFutureWatcher<Prepared>(this);
+        connect(job, &QFutureWatcher<Prepared>::finished, this, [this, job, path, id] {
+            // A previous playback read may still own the readers being replaced.
+            auto apply = [this, job, path, id] {
+                job->deleteLater();
+                if (id != loadId) return;
+                loading = false;
+                const bool autoplay = std::exchange(playWhenReady, false);
+                if (install(path, job->future().takeResult()) && autoplay && id == loadId) play();
+            };
+            if (watcher.isRunning())
+                connect(&watcher, &QFutureWatcher<Decoded>::finished, this, apply, Qt::SingleShotConnection);
+            else apply();
+        });
+        // No player or GUI objects are captured by the blocking operations.
+        job->setFuture(QtConcurrent::run([path] { return prepare(path); }));
+        return true;
+    }
+private:
+    struct Prepared {
+        std::unique_ptr<SnapTray::FFmpeg::FrameReader> reader;
+        QImage first;
+    };
+    static Prepared prepare(const QString& path) {
+        Prepared result{std::make_unique<SnapTray::FFmpeg::FrameReader>(true), {}};
+        if (result.reader->load(path)) result.first = result.reader->frameAt(0);
+        return result;
+    }
+    void beginLoad() {
+        stop();
+        media = {};
+        output.close();
         if (audioOpening || audioReady) {
             audioOpening = audioReady = false;
             emit audioPlaybackSupportedChanged();
         }
-        decodedPosition = -1;
-        nextFramePosition = -1;
-        video = std::make_unique<SnapTray::FFmpeg::FrameReader>(true);
+        decodedPosition = nextFramePosition = -1;
+    }
+    bool install(const QString& path, Prepared prepared) {
+        video = std::move(prepared.reader);
         audio = std::make_unique<SnapTray::FFmpeg::AudioReader>();
-        if (!video->load(path)) { emit error(video->lastError()); media = {}; return false; }
+        if (prepared.first.isNull()) { emit error(video->lastError()); return false; }
         media = video->metadata();
-        requestedPosition = 0; positionBase = 0; audioCursor = 0;
-        // Deliver the first frame before mediaLoaded: consumers may immediately
-        // inspect the frame size or request an export after successful load().
-        const auto first = video->frameAt(0);
-        if (first.isNull()) { emit error(video->lastError()); media = {}; return false; }
+        requestedPosition = positionBase = audioCursor = 0;
         // Audio failure leaves video usable. The preview has a dedicated
         // silent-playback notice, whereas error() reports a failed video load.
         if (media.hasAudio && audio->load(path, &media)) openAudio();
         decodedPosition = 0;
         nextFramePosition = video->nextTimestampMs();
-        emit frameReady(first); emit durationChanged(duration()); emit mediaLoaded(); return true;
+        emit frameReady(prepared.first); emit durationChanged(duration()); emit mediaLoaded(); return true;
     }
+public:
     void play() override {
+        if (loading) { playWhenReady = true; return; }
         if (!hasVideo() || m_state == State::Playing) return;
         pendingSteps = 0;
         if (positionBase >= duration()) seek(0);
@@ -202,11 +240,14 @@ public:
         timer.start(); emit stateChanged(m_state); tick();
     }
     void pause() override {
+        playWhenReady = false;
         if (m_state != State::Playing) return;
         positionBase = position(); m_state = State::Paused; timer.stop();
         output.reset(false, rate); ++generation; emit stateChanged(m_state);
     }
     void stop() override {
+        ++loadId;
+        loading = playWhenReady = false;
         pendingSteps = 0;
         timer.stop(); ++generation; m_state = State::Stopped; positionBase = 0;
         requestedPosition = 0; audioCursor = 0; output.reset(false, rate);
@@ -285,6 +326,8 @@ private:
             emit audioPlaybackSupportedChanged();
         });
     }
+    quint64 loadId = 0;
+    bool loading = false, playWhenReady = false;
     bool audioOpening = false;
     bool seekPending = false;
     void seekTo(qint64 ms) {

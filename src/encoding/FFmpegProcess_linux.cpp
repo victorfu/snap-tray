@@ -25,8 +25,17 @@ QStringList passthroughTiming()
     static thread_local std::pair<QString, QDateTime> checked;
     static thread_local bool modern = false;
     if (checked != revision) {
-        modern = !query("ffmpeg", {"-fps_mode", "passthrough", "-version"}).isEmpty();
-        checked = revision;
+        Process probe;
+        const bool started = probe.launch({"-fps_mode", "passthrough", "-version"});
+        modern = started && probe.complete(kStartupMs);
+        // Only remember an explicit parser verdict. A busy or unavailable
+        // executable must get a fresh probe on the next call.
+        if (modern || (started && probe.state() == QProcess::NotRunning
+                       && probe.failure().contains("Unrecognized option 'fps_mode'"))) {
+            checked = revision;
+        } else {
+            checked = {};
+        }
     }
     return modern ? QStringList{"-fps_mode", "passthrough"} : QStringList{"-vsync", "0"};
 }
