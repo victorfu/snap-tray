@@ -50,6 +50,7 @@ private slots:
     void boundsFollowTheContentAndThePicture();
     void fadesInAndOut();
     void drawsOnlyInsideItsBoundsAndTime();
+    void shortTitleBetweenSamples();
     void imageKeepsItsShape();
     void cjkTextRenders();
     void jsonRoundTrip();
@@ -86,6 +87,28 @@ void TestOverlayTrack::fadesInAndOut()
     QCOMPARE(s.opacityAt(999999), 1.0);
     s.fadeMs = 0;
     QCOMPARE(s.opacityAt(1000), 1.0);
+}
+
+void TestOverlayTrack::shortTitleBetweenSamples()
+{
+    auto label = title(QStringLiteral("Title"));
+    label.startMs = 110;
+    label.endMs = 210;
+    label.fadeMs = 0;
+    OverlayTrack track;
+    track.segments.push_back(label);
+    const QImage base = blank();
+    QImage held = base;
+    track.paint(held, 102, 222);
+    QImage expected = base;
+    track.paint(expected, 150);
+    QVERIFY(expected != base);
+    QCOMPARE(held, expected);
+    QImage shorter = base;
+    track.paint(shorter, 102, 172);
+    QCOMPARE(shorter, base);
+    track.paint(shorter, 172, 222);
+    QCOMPARE(shorter, expected);
 }
 
 void TestOverlayTrack::drawsOnlyInsideItsBoundsAndTime()

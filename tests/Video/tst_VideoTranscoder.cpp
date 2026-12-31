@@ -1322,7 +1322,9 @@ void tst_VideoTranscoder::overlayBetweenFrameStarts()
     if (irregular) {
         std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
         QVERIFY(encoder && encoder->start(input, kSourceSize, 30));
-        for (const int ms : {0, 102, 172, 222, 260, 320, 400, 500})
+        // Keep the probed average above the target even on readers that
+        // report the file's average rather than the recording preference.
+        for (const int ms : {0, 102, 172, 222, 260, 293, 327, 360, 393, 427, 460, 493})
             QCOMPARE(writeFrameWithRetry(*encoder, fixtureFrame(0), ms), 1);
         QSignalSpy finished(encoder.get(), &IVideoEncoder::finished);
         encoder->finish();
@@ -1336,6 +1338,7 @@ void tst_VideoTranscoder::overlayBetweenFrameStarts()
     QVERIFY(SnapTray::RecordingSession::write(session));
     auto request = requestFor(input, name + "-out.mp4");
     request.frameRate = irregular ? 15 : 0;
+    if (irregular) QVERIFY(m_transcoder->probe(input).frameRate > request.frameRate);
     SnapTray::PreviewEditState state;
     SnapTray::OverlaySegment label;
     label.text = QStringLiteral("ABC");
@@ -1353,16 +1356,36 @@ void tst_VideoTranscoder::overlayBetweenFrameStarts()
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     auto reader = IVideoFrameReader::create();
     QVERIFY(reader && reader->load(request.outputPath));
-    const auto visible = [&](qint64 us) {
-        const auto frame = reader->frameAtMicroseconds(us);
-        for (int y = 0; y < frame.height(); ++y)
-            for (int x = 0; x < frame.width(); ++x)
-                if (frame.pixelColor(x, y).lightness() > 20) return true;
-        return false;
+    // Compare the decoded glyphs to the expected title. A single bright
+    // pixel can survive lossy compression even on a following black frame.
+    QImage reference(kSourceSize, QImage::Format_RGB32);
+    reference.fill(Qt::black);
+    const auto middle = (label.startMs + label.endMs) / 2;
+    state.overlays.paint(reference, middle);
+    QVector<QPoint> glyph;
+    constexpr int kMinimumInk = 25; // the 100 ms fade peaks at 1/6 opacity
+    for (int y = 0; y < reference.height(); ++y)
+        for (int x = 0; x < reference.width(); ++x)
+            if (qGray(reference.pixel(x, y)) >= kMinimumInk) glyph.append({x, y});
+    QVERIFY(!glyph.isEmpty());
+    const auto brightness = [&](const QImage& frame) {
+        qint64 sum = 0;
+        for (const auto& point : glyph) sum += qGray(frame.pixel(point));
+        return double(sum) / glyph.size();
     };
-    QVERIFY(!visible(0));
-    QVERIFY(visible(150000));
-    QVERIFY(!visible(350000));
+    const auto before = reader->frameAtMicroseconds(0);
+    // Some backends retain the 172 ms transition, others hold 102 to 222.
+    const auto during = reader->frameAtMicroseconds(irregular ? 190000 : 150000);
+    const auto after = reader->frameAtMicroseconds(350000);
+    QCOMPARE(before.size(), kSourceSize);
+    QCOMPARE(during.size(), kSourceSize);
+    QCOMPARE(after.size(), kSourceSize);
+    const double expected = brightness(reference);
+    const auto detail = QStringLiteral("glyph brightness before %1, during %2, after %3, reference %4")
+        .arg(brightness(before)).arg(brightness(during)).arg(brightness(after)).arg(expected);
+    QVERIFY2(brightness(before) < expected / 4, qPrintable(detail));
+    QVERIFY2(brightness(during) > expected / 2, qPrintable(detail));
+    QVERIFY2(brightness(after) < expected / 4, qPrintable(detail));
 }
 
 void tst_VideoTranscoder::shortPartsDoNotStarveOverlay()
