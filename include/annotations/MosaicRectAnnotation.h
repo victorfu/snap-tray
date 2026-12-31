@@ -43,7 +43,8 @@ public:
 
 private:
     QRectF m_exactRect;
-    qreal m_exactBlockSize;
+    int m_originalBlockSize;
+    QSizeF m_zoomScale{1, 1};
     void projectRect();
     QRect m_rect;           // Rectangle in logical coordinates
     SharedPixmap m_sourcePixmap; // Shared to avoid memory duplication

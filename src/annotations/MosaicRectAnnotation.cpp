@@ -11,7 +11,7 @@
 MosaicRectAnnotation::MosaicRectAnnotation(const QRect& rect, SharedPixmap sourcePixmap,
                                            int blockSize, BlurType blurType)
     : m_exactRect(rect)
-    , m_exactBlockSize(blockSize)
+    , m_originalBlockSize(blockSize)
     , m_rect(rect)
     , m_sourcePixmap(std::move(sourcePixmap))
     , m_blockSize(blockSize)
@@ -282,7 +282,8 @@ std::unique_ptr<AnnotationItem> MosaicRectAnnotation::clone() const
     // SharedPixmap copy is cheap - just increments reference count
     auto copy = std::make_unique<MosaicRectAnnotation>(m_rect, m_sourcePixmap, m_blockSize, m_blurType);
     copy->m_exactRect = m_exactRect;
-    copy->m_exactBlockSize = m_exactBlockSize;
+    copy->m_originalBlockSize = m_originalBlockSize;
+    copy->m_zoomScale = m_zoomScale;
     return copy;
 }
 
@@ -302,14 +303,18 @@ void MosaicRectAnnotation::projectRect()
     };
     m_rect = QRectF(QPointF(snap(m_exactRect.left()), snap(m_exactRect.top())),
                     QPointF(snap(m_exactRect.right()), snap(m_exactRect.bottom()))).toAlignedRect();
-    m_blockSize = qMax(1, qRound(m_exactBlockSize));
+    // Take the larger axis only after composing the scales. Rounding the
+    // canvas can swap the larger axis on the return trip.
+    const qreal largest = qMax(m_zoomScale.width(), m_zoomScale.height());
+    m_blockSize = qMax(1, qRound(m_originalBlockSize * largest));
 }
 
 void MosaicRectAnnotation::setSourcePixmap(SharedPixmap pixmap, QSizeF scale)
 {
     if (scale != QSizeF(1, 1)) {
         m_exactRect = QTransform::fromScale(scale.width(), scale.height()).mapRect(m_exactRect);
-        m_exactBlockSize *= qMax(scale.width(), scale.height());
+        m_zoomScale.rwidth() *= scale.width();
+        m_zoomScale.rheight() *= scale.height();
         projectRect();
     }
     m_sourcePixmap = std::move(pixmap);

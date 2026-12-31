@@ -63,9 +63,54 @@ class TestMosaicRectAnnotation : public QObject
 {
     Q_OBJECT
 private slots:
+    void roundedZoomRoundTrip_data();
+    void roundedZoomRoundTrip();
     void gaussianCoverage_data();
     void gaussianCoverage();
 };
+
+void TestMosaicRectAnnotation::roundedZoomRoundTrip_data()
+{
+    QTest::addColumn<bool>("gaussian");
+    QTest::newRow("pixelate") << false;
+    QTest::newRow("gaussian") << true;
+}
+
+void TestMosaicRectAnnotation::roundedZoomRoundTrip()
+{
+    QFETCH(bool, gaussian);
+    const auto type = gaussian ? MosaicBlurType::Gaussian : MosaicBlurType::Pixelate;
+    const auto source = std::make_shared<const QPixmap>(sourcePixmap(1).copy(0, 0, 101, 100));
+    const auto half = std::make_shared<const QPixmap>(source->scaled(source->size() * 0.5));
+    const qreal sx = qreal(half->width()) / source->width();
+    const qreal sy = qreal(half->height()) / source->height();
+    const QRect rect(10, 10, 80, 60);
+    constexpr int blockSize = 12;
+    MosaicRectAnnotation mask(rect, source, blockSize, type);
+    const QImage original = render(mask, 1);
+    // The 51 x 50 canvas has a larger horizontal factor on the way
+    // down and a larger vertical factor on the way back.
+    for (int i = 0; i < 5; ++i) {
+        mask.setSourcePixmap(half, QSizeF(sx, sy));
+        QCOMPARE(mask.blockSize(), blockSize / 2);
+        mask.setSourcePixmap(source, QSizeF(1 / sx, 1 / sy));
+    }
+    QCOMPARE(mask.rect(), rect);
+    QCOMPARE(mask.blockSize(), blockSize);
+    QCOMPARE(render(mask, 1), original);
+
+    // A history snapshot taken while zoomed must keep both factors.
+    const auto small = std::make_shared<const QPixmap>(source->scaled(30, 30));
+    const QSizeF restoreScale(qreal(source->width()) / small->width(),
+                              qreal(source->height()) / small->height());
+    mask.setSourcePixmap(small, QSizeF(1 / restoreScale.width(), 1 / restoreScale.height()));
+    auto copy = mask.clone();
+    auto* restored = dynamic_cast<MosaicRectAnnotation*>(copy.get());
+    QVERIFY(restored);
+    restored->setSourcePixmap(source, restoreScale);
+    QCOMPARE(restored->blockSize(), blockSize);
+    QCOMPARE(render(*restored, 1), original);
+}
 
 void TestMosaicRectAnnotation::gaussianCoverage_data()
 {
