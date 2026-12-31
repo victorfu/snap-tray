@@ -6,9 +6,11 @@
 
 #include <memory>
 
+#include "RecordingManager.h"
 #include "capture/PostCaptureCard.h"
 #include "pinwindow/PinHoverBar.h"
 #include "qml/PinHoverBarViewModel.h"
+#include "qml/QmlRecordingControlBar.h"
 #include "qml/QmlToast.h"
 
 #import <AppKit/AppKit.h>
@@ -61,6 +63,9 @@ private slots:
     void screenToast();
     void pinToast();
     void postCaptureCard();
+    void recordingControlBarAndTooltip();
+    void countdownReturnsFocus_data();
+    void countdownReturnsFocus();
 
 private:
     std::unique_ptr<QWidget> m_pin;
@@ -154,6 +159,57 @@ void tst_PassiveWindowFocus::postCaptureCard()
     QTRY_VERIFY(depth(card.winId()) >= 0);
     QTest::qWait(kActivationSettleMs);
     QVERIFY(!NSApp.isActive);
+}
+
+void tst_PassiveWindowFocus::recordingControlBarAndTooltip()
+{
+    SnapTray::QmlRecordingControlBar bar;
+    bar.show();
+    QTRY_VERIFY(depth(bar.winId()) >= 0);
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+
+    const auto before = QGuiApplication::topLevelWindows();
+    QVERIFY(QMetaObject::invokeMethod(&bar, "onButtonHovered", Q_ARG(int, 0), Q_ARG(double, 0),
+                                      Q_ARG(double, 0), Q_ARG(double, 24), Q_ARG(double, 24)));
+    QTRY_VERIFY(windowShownSince(before));
+    QTest::qWait(kActivationSettleMs);
+    QVERIFY(!NSApp.isActive);
+}
+
+void tst_PassiveWindowFocus::countdownReturnsFocus_data()
+{
+    QTest::addColumn<bool>("cancelled");
+    QTest::newRow("finished") << false;
+    QTest::newRow("cancelled") << true;
+}
+
+// The countdown needs the keyboard for Esc. The recording after it does not.
+void tst_PassiveWindowFocus::countdownReturnsFocus()
+{
+    QFETCH(bool, cancelled);
+    const pid_t other = NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
+    RecordingManager manager;
+    manager.m_targetScreen = QGuiApplication::primaryScreen();
+    manager.m_recordingRegion = QGuiApplication::primaryScreen()->geometry();
+    manager.m_countdownSeconds = 10;
+    manager.setState(RecordingManager::State::Preparing);
+    manager.m_controlBar = new SnapTray::QmlRecordingControlBar(&manager);
+    manager.m_controlBar->show();
+
+    manager.startCountdown();
+    QTRY_VERIFY(NSApp.isActive);
+    QTest::qWait(kActivationSettleMs);
+    if (cancelled) {
+        manager.onCountdownCancelled();
+    } else {
+        manager.startRecordingAfterCountdown();
+        QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    }
+    QTRY_VERIFY(!NSApp.isActive);
+    QTest::qWait(kActivationSettleMs);
+    QCOMPARE(NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier, other);
+    manager.cancelRecording();
 }
 
 QTEST_MAIN(tst_PassiveWindowFocus)
