@@ -161,6 +161,8 @@ public:
     bool hasPendingExport() const { return m_saveDialogOpen || m_exportInProgress; }
     bool isPausedForSettings() const { return m_pausedForSettings; }
     void setPausedForSettings(bool paused);
+    // An open result dialog gets the keyboard instead of the capture under it.
+    void takeKeyboard();
 
     void setWindowDetector(WindowDetector *detector);
     void setCaptureTimeline(const snaptray::region::CaptureTimeline& timeline);
@@ -471,6 +473,7 @@ private:
     bool m_pausedForSettings = false;
     bool m_dropdownOpen;
     int m_openBlockingDialogCount = 0;
+    QPointer<SnapTray::QmlDialog> m_blockingDialog;
     bool m_adjustingSelectionWithKeyboard = false;
 
     // Window detection state

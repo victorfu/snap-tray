@@ -64,6 +64,8 @@ public:
     // Call when the user opens another SnapTray window, so that a capture still
     // saving in the background does not take focus away from it.
     void keepFocusOnChosenWindow() { m_previousAppFocus.noteUserChoice(); }
+    // Gives the keyboard back to a region capture still on screen, or to its open dialog.
+    bool focusVisibleCapture();
 
     // A region capture started by `snaptray gui` with script options. When
     // reportResult is set the capture ends with scriptedCaptureFinished or

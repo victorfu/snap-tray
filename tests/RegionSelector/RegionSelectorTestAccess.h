@@ -8,6 +8,7 @@
 #include <QPainter>
 #include <QRegion>
 
+#include "detection/OCRTypes.h"
 #include "RegionSelector.h"
 #include "qml/QmlFloatingSubToolbar.h"
 #include "qml/QmlFloatingToolbar.h"
@@ -29,6 +30,14 @@ public:
     static void setExportInProgress(RegionSelector& selector, bool busy)
     {
         selector.m_exportInProgress = busy;
+    }
+
+    static void showOCRResult(RegionSelector& selector, const QString& text)
+    {
+        OCRResult result;
+        result.success = true;
+        result.text = text;
+        selector.showOCRResultDialog(result);
     }
 
     static void setCutoutProvider(RegionSelector& selector, SnapTray::ForegroundCutout::MaskProvider provider)

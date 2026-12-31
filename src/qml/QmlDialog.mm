@@ -235,6 +235,13 @@ void QmlDialog::close()
     deleteLater();
 }
 
+void QmlDialog::activate()
+{
+    if (m_view && m_view->isVisible() && m_activatesOnShow) {
+        m_view->requestActivate();
+    }
+}
+
 void QmlDialog::setModal(bool modal)
 {
     if (m_modal == modal) return;

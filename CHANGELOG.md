@@ -10,6 +10,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 - On macOS, a new pin keeps keyboard focus when you open and close Device Sync settings during a capture. Focus returns to your previous app when you finish a capture after cancelling a save, even if you switched apps while the save dialog was open.
 - On macOS, the controls that appear when you point at a pin no longer take keyboard focus from the app you are using.
+- On macOS, focus returns to your previous app when you close the Library or finish a capture started from it.
 - On macOS, notifications and the card shown after a capture no longer take keyboard focus from the app you are using.
 - On macOS, you can keep typing in your app when a recording starts. The recording controls no longer take keyboard focus, even when you click them, and focus returns to your app after the recording setup and countdown, or when you cancel them.
 - Region Capture now closes if the screen resolution or scaling changes while you are selecting, instead of staying open out of position.

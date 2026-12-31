@@ -127,6 +127,7 @@ private:
     bool canOpenRecordingEditor() const;
     void closeAreaSelector();
     void returnFocusAfterRecordingSetup();
+    void returnFocusAfterLibrary(bool openedPin);
     void onScreenPickerCancelled();
     void onScreenPickerClosed(SnapTray::QmlDialog* dialog);
     void closeScreenPicker();

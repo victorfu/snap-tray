@@ -38,6 +38,8 @@ public:
 
 signals:
     void toastRequested(int level, const QString& title, const QString& message);
+    // Sent before closeRequested, so the new pin can keep the keyboard.
+    void pinned();
     void closeRequested();
 
 private:

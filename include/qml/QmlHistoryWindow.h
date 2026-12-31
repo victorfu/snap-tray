@@ -43,6 +43,9 @@ public:
     LibraryModel* libraryModel() const { return m_library; }
 
 signals:
+    // Closed by the user or by an action that finished, not hidden for a capture.
+    // openedPin: it closed because the user pinned an entry.
+    void closed(bool openedPin);
     void captureRequested();
     void recordingSettingsRequested();
     void openProjectRequested(const QString& projectDir);
@@ -55,6 +58,7 @@ private:
     QPointer<QQuickView> m_view;
     HistoryModel* m_model = nullptr;
     HistoryBackend* m_backend = nullptr;
+    bool m_openedPin = false;
     RecordingLibraryViewModel* m_recordings = nullptr;
     LibraryModel* m_library = nullptr;
     QString m_openProjectDir;

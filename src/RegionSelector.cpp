@@ -4126,6 +4126,15 @@ bool RegionSelector::hasBlockingTransientUiOpen() const
     return false;
 }
 
+void RegionSelector::takeKeyboard()
+{
+    if (!hasBlockingTransientUiOpen()) {
+        activateWindow();
+    } else if (m_blockingDialog) {
+        m_blockingDialog->activate();
+    }
+}
+
 SnapTray::QmlDialog* RegionSelector::createTransientDialog(const QUrl& qmlSource,
                                                            QObject* viewModel,
                                                            const QString& contextPropertyName)
@@ -4153,6 +4162,7 @@ void RegionSelector::trackBlockingDialog(SnapTray::QmlDialog* dialog)
     }
 
     ++m_openBlockingDialogCount;
+    m_blockingDialog = dialog;
     auto released = std::make_shared<bool>(false);
     auto release = [this, released]() {
         if (*released) {

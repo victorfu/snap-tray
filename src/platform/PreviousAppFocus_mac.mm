@@ -6,6 +6,29 @@
 
 #include <utility>
 
+namespace {
+
+pid_t lastUsedApp = 0;
+
+void noteUsedApp(NSRunningApplication* app)
+{
+    if (app && ![app isEqual:NSRunningApplication.currentApplication]) {
+        lastUsedApp = app.processIdentifier;
+    }
+}
+
+void activateApp(pid_t processId)
+{
+    NSRunningApplication* app = [NSRunningApplication runningApplicationWithProcessIdentifier:processId];
+    if (!app || app.isTerminated) {
+        return;
+    }
+    [NSApp yieldActivationToApplication:app];
+    [app activateFromApplication:NSRunningApplication.currentApplication options:0];
+}
+
+} // namespace
+
 namespace SnapTray {
 
 // Notices when the user leaves SnapTray, or clicks, types or scrolls in a window
@@ -103,6 +126,8 @@ void PreviousAppFocus::giveBack(const QList<WId>& ownWindows)
     const bool userChoseWindow = m_watch && m_watch->userChoseWindow;
     m_watch.reset();
     if (processId == 0) {
+        // The task started from a SnapTray window, such as the Library.
+        returnToLastUsedApp();
         return;
     }
     @autoreleasepool {
@@ -116,13 +141,38 @@ void PreviousAppFocus::giveBack(const QList<WId>& ownWindows)
         if (NSApp.modalWindow || !mayGiveBack(NSApp.isActive, keyWindow, windowsBefore, userChoseWindow)) {
             return;
         }
-        NSRunningApplication* previous = [NSRunningApplication
-            runningApplicationWithProcessIdentifier:static_cast<pid_t>(processId)];
-        if (!previous || previous.isTerminated) {
-            return;
+        activateApp(static_cast<pid_t>(processId));
+    }
+}
+
+void PreviousAppFocus::trackLastUsedApp()
+{
+    static bool tracking = false;
+    if (tracking || QGuiApplication::platformName() != QStringLiteral("cocoa")) {
+        return;
+    }
+    tracking = true;
+    @autoreleasepool {
+        noteUsedApp(NSWorkspace.sharedWorkspace.frontmostApplication);
+        [NSWorkspace.sharedWorkspace.notificationCenter
+            addObserverForName:NSWorkspaceDidActivateApplicationNotification
+                        object:nil
+                         queue:nil
+                    usingBlock:^(NSNotification* note) {
+                        noteUsedApp(note.userInfo[NSWorkspaceApplicationKey]);
+                    }];
+    }
+}
+
+void PreviousAppFocus::returnToLastUsedApp()
+{
+    if (lastUsedApp == 0) {
+        return;
+    }
+    @autoreleasepool {
+        if (NSApp.isActive && !NSApp.modalWindow && !NSApp.keyWindow.isVisible) {
+            activateApp(lastUsedApp);
         }
-        [NSApp yieldActivationToApplication:previous];
-        [previous activateFromApplication:NSRunningApplication.currentApplication options:0];
     }
 }
 

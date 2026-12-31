@@ -144,6 +144,15 @@ bool CaptureManager::hasCompleteSelection() const
            m_regionSelector->isSelectionComplete();
 }
 
+bool CaptureManager::focusVisibleCapture()
+{
+    if (!m_regionSelector || !m_regionSelector->isVisible()) {
+        return false;
+    }
+    m_regionSelector->takeKeyboard();
+    return true;
+}
+
 void CaptureManager::triggerFinishSelection()
 {
     if (m_regionSelector && m_regionSelector->isVisible()) {
