@@ -218,6 +218,7 @@ void AnnotationLayer::undo()
     if (!undoCommand(m_undoStack.back())) {
         return;
     }
+    notifyGeometrySwap(m_undoStack.back());
     refreshCommandRetainedBytes(m_undoStack.back());
     const std::size_t afterBytes = m_undoStack.back().retainedBytes;
     adjustHistoryBytes(beforeBytes, afterBytes);
@@ -261,6 +262,7 @@ void AnnotationLayer::redo()
     if (!redoCommand(m_redoStack.back())) {
         return;
     }
+    notifyGeometrySwap(m_redoStack.back());
     refreshCommandRetainedBytes(m_redoStack.back());
     const std::size_t afterBytes = m_redoStack.back().retainedBytes;
     adjustHistoryBytes(beforeBytes, afterBytes);
@@ -759,6 +761,15 @@ bool AnnotationLayer::moveSceneItem(AnnotationId id, std::size_t toIndex)
         std::rotate(m_items.begin() + to, sceneIt, sceneIt + 1);
     }
     return true;
+}
+
+void AnnotationLayer::notifyGeometrySwap(const HistoryCommand& command)
+{
+    if (command.kind == HistoryCommandKind::Reorder
+        || (command.kind == HistoryCommandKind::Modify && !(command.parts & ModifyGeometry)))
+        return;
+    for (const auto& record : command.items)
+        emit historyGeometrySwapped(command.afterState, record.id);
 }
 
 bool AnnotationLayer::undoCommand(HistoryCommand& command)

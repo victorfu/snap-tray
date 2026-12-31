@@ -20,6 +20,7 @@
 #include "annotations/MosaicStroke.h"
 #include "annotations/MosaicRectAnnotation.h"
 #include "annotations/MarkerStroke.h"
+#include "annotations/ShapeAnnotation.h"
 #include "annotations/ArrowAnnotation.h"
 #include "capture/ICaptureEngine.h"
 #include "pinwindow/ResizeHandler.h"
@@ -715,7 +716,7 @@ private slots:
     void liveFrameAfterHistoryChanges_data()
     {
         QTest::addColumn<QString>("edit");
-        for (const auto* name : {"cutout-undo", "cutout-redo", "rounded-crop"})
+        for (const auto* name : {"cutout-undo", "cutout-redo", "move-redo", "delete-redo", "rounded-crop"})
             QTest::newRow(name) << QString::fromLatin1(name);
     }
 
@@ -735,22 +736,43 @@ private slots:
         window.showToolbar();
         window.setZoomLevel(1.0);
         auto* layer = window.m_annotationLayer;
-        QRect expected(20, 20, 40, 20);
-        const int left = rounded ? 752 : 50;
-        if (rounded) window.setZoomLevel(0.1);
-        QVERIFY(window.applyCropSourcePixels(QRect(qRound(left * dpr), 0,
-            source.width() - qRound(left * dpr), source.height())));
-        window.setZoomLevel(1.0);
-        layer->addItem(std::make_unique<MosaicRectAnnotation>(expected, window.m_sharedSourcePixmap, 12));
-        expected.translate(left, 0);
-        if (!rounded) {
-            window.flipHorizontal();
-            QImage cutout = window.m_originalPixmap.toImage();
-            cutout.fill(Qt::blue);
-            QVERIFY(window.applyForegroundCutout(cutout));
+        const bool move = edit == "move-redo";
+        const bool deletion = edit == "delete-redo";
+        QRect expected(20, deletion ? 160 : 20, 40, 20);
+        if (!move && !deletion) {
+            const int left = rounded ? 752 : 50;
+            if (rounded) window.setZoomLevel(0.1);
+            QVERIFY(window.applyCropSourcePixels(QRect(qRound(left * dpr), 0,
+                source.width() - qRound(left * dpr), source.height())));
+            window.setZoomLevel(1.0);
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(expected, window.m_sharedSourcePixmap, 12));
+            expected.translate(left, 0);
+            if (!rounded) {
+                window.flipHorizontal();
+                QImage cutout = window.m_originalPixmap.toImage();
+                cutout.fill(Qt::blue);
+                QVERIFY(window.applyForegroundCutout(cutout));
+                window.handleToolbarUndo();
+                if (edit == "cutout-redo") window.handleToolbarRedo();
+                window.flipHorizontal();
+            }
+        } else {
+            if (move) {
+                layer->addItem(std::make_unique<ShapeAnnotation>(expected, ShapeType::Rectangle, Qt::green, 2, true));
+                expected = layer->itemAt(0)->boundingRect();
+                layer->setSelectedIndex(0);
+                QVERIFY(layer->translateSelectedItems(QPointF(0, 140), QStringLiteral("move")));
+            } else {
+                layer->addItem(std::make_unique<MosaicRectAnnotation>(expected, window.m_sharedSourcePixmap, 12));
+                layer->setSelectedIndex(0);
+                QVERIFY(layer->removeSelectedItem());
+            }
             window.handleToolbarUndo();
-            if (edit == "cutout-redo") window.handleToolbarRedo();
-            window.flipHorizontal();
+            using namespace ImageStrip;
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+            window.handleToolbarRedo();
+            QCOMPARE(layer->itemCount(), deletion ? size_t(0) : size_t(1));
+            if (move) QCOMPARE(layer->itemAt(0)->boundingRect(), expected.translated(0, 100));
         }
         auto* capture = new PinFrameFixture(&window);
         window.m_captureEngine = capture;
@@ -763,6 +785,7 @@ private slots:
         }
         window.updateLiveFrame();
         QVERIFY(window.isLiveMode());
+        if (move || deletion) window.handleToolbarUndo();
         QCOMPARE(layer->itemCount(), size_t(1));
         QCOMPARE(layer->itemAt(0)->boundingRect(), expected);
         const auto image = window.getExportPixmapWithAnnotations().toImage();

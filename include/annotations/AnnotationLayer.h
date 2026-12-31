@@ -293,6 +293,8 @@ public:
 signals:
     void changed();
     void selectionChanged();
+    // Undo/redo transferred geometry between a scene item and a stored snapshot.
+    void historyGeometrySwapped(quint64 commandState, quint64 itemId);
 
 private:
     void registerBindingItem(AnnotationItem& item, std::size_t order);
@@ -345,6 +347,7 @@ private:
     void pushAppliedCommand(HistoryCommand command);
     bool m_blockMosaicRestore = false;
     bool blocksRestore(const HistoryCommand& command) const;
+    void notifyGeometrySwap(const HistoryCommand& command);
     bool undoCommand(HistoryCommand& command);
     bool swapModifiedParts(HistoryCommand& command);
     bool moveSceneItem(AnnotationId id, std::size_t toIndex);

@@ -4452,6 +4452,22 @@ void PinWindow::initializeAnnotationComponents()
 {
     // Initialize annotation layer
     m_annotationLayer = new AnnotationLayer(this);
+    connect(m_annotationLayer, &AnnotationLayer::historyGeometrySwapped, this,
+            [this](quint64 state, quint64 id) {
+        // A redo after cutting a strip can change which geometry a command holds.
+        // Transfer the shift with it, including a recorded shift of zero.
+        const AnnotationLayer::LayoutItemKey scene{0, id}, snapshot{state, id};
+        for (auto& strip : m_liveStrips) {
+            if (state > strip.historyCeiling) continue;
+            auto& shifts = strip.historyShifts;
+            const bool hadScene = shifts.contains(scene);
+            const bool hadSnapshot = shifts.contains(snapshot);
+            const auto fromScene = shifts.take(scene);
+            const auto fromSnapshot = shifts.take(snapshot);
+            if (hadScene) shifts.insert(snapshot, fromScene);
+            if (hadSnapshot) shifts.insert(scene, fromSnapshot);
+        }
+    });
     m_multiSelection = std::make_unique<AnnotationSelectionController>(m_annotationLayer);
     // Layout can be applied before the annotation toolbar is ever opened.
     // Bind those image-only undo entries to the newly created empty layer.
@@ -7474,8 +7490,11 @@ void PinWindow::updateLiveFrame()
                     delta += predates(crop.historyCeiling) ? crop.displayOffset : crop.offset * m_zoomLevel;
                 for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
                     if (predates(it->historyCeiling)) {
-                        delta -= it->historyShifts.value(*key);
-                        continue;
+                        const auto shift = it->historyShifts.constFind(*key);
+                        if (shift != it->historyShifts.cend()) {
+                            delta -= *shift;
+                            continue;
+                        }
                     }
                     const QRectF at = bounds.translated(delta);
                     const bool rows = it->shift.x() == 0;
