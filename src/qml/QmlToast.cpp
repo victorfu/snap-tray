@@ -314,6 +314,8 @@ void QmlToast::positionAndShow(Announcement announcement)
             setWindowExcludedFromCapture(m_view, true);
         }
         QmlOverlayManager::enableNativeShadow(m_view);
+        // Most toasts appear while another app is in front.
+        QmlOverlayManager::preventWindowHideOnDeactivate(m_view);
         raiseWithoutActivating(m_view);
 
         // Trigger the QML show() function

@@ -238,7 +238,8 @@ void QmlOverlayManager::preventWindowHideOnDeactivate(QQuickView* view)
     // LSUIElement apps hide all windows when the app deactivates (e.g. when
     // opening System Settings via NSWorkspace).  Apply this AFTER show() so
     // that Qt's platform integration does not reset the flag.
-    if (!view)
+    // winId() is an NSView only on the cocoa platform plugin.
+    if (!view || QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return;
     NSView* nsView = reinterpret_cast<NSView*>(view->winId());
     if (!nsView) {

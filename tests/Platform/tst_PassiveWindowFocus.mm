@@ -137,6 +137,8 @@ void tst_PassiveWindowFocus::screenToast()
     QTRY_VERIFY(windowShownSince(before));
     QTest::qWait(kActivationSettleMs);
     QVERIFY(!NSApp.isActive);
+    // Qt reports a panel macOS hides from inactive apps as visible.
+    QVERIFY(depth(windowShownSince(before)->winId()) >= 0);
 }
 
 void tst_PassiveWindowFocus::pinToast()
