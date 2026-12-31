@@ -511,9 +511,12 @@ void SettingsBackend::loadAllSettings()
 
     // Updates
     auto& updateMgr = UpdateSettingsManager::instance();
-    refresh(m_autoCheckUpdates, updateMgr.isAutoCheckEnabled(), &SettingsBackend::autoCheckUpdatesChanged);
-    refresh(m_checkFrequencyHours, updateMgr.checkIntervalHours(),
-            &SettingsBackend::checkFrequencyHoursChanged);
+    const bool autoCheck = updateMgr.isAutoCheckEnabled();
+    const int intervalHours = updateMgr.checkIntervalHours();
+    if (autoCheck != m_autoCheckUpdates || intervalHours != m_checkFrequencyHours)
+        UpdateCoordinator::instance().syncSettings(autoCheck, intervalHours);
+    refresh(m_autoCheckUpdates, autoCheck, &SettingsBackend::autoCheckUpdatesChanged);
+    refresh(m_checkFrequencyHours, intervalHours, &SettingsBackend::checkFrequencyHoursChanged);
 
     if (m_ocrLoaded) {
         auto& ocr = OCRSettingsManager::instance();

@@ -80,6 +80,7 @@ private slots:
 
     void testCLICompletion_data();
     void refreshAfterExternalSettingsChange();
+    void refreshSynchronizesAutomaticUpdates();
     void testCLICompletion();
     void testAvailableLanguages_PrioritizesConfiguredAsianLanguages();
     void testCursorCompanionStyle_RoundTripPersistsAndSignals();
@@ -127,6 +128,8 @@ void tst_SettingsBackend::initTestCase()
         QStringLiteral("general/startOnLogin"),
         QStringLiteral("regionCapture/cursorCompanionStyle"),
         QStringLiteral("regionCapture/fullScreenCaptureAction"),
+        QStringLiteral("update/autoCheck"),
+        QStringLiteral("update/checkIntervalHours"),
         QStringLiteral("update/lastCheckTime"),
         QStringLiteral("files/clipboardImageMode"),
         QStringLiteral("files/filenameTemplate"),
@@ -175,6 +178,8 @@ void tst_SettingsBackend::clearTestSettings()
     settings.remove("general/startOnLogin");
     settings.remove("regionCapture/cursorCompanionStyle");
     settings.remove("regionCapture/fullScreenCaptureAction");
+    settings.remove("update/autoCheck");
+    settings.remove("update/checkIntervalHours");
     settings.remove("update/lastCheckTime");
     settings.remove("files/clipboardImageMode");
     settings.remove("files/filenameTemplate");
@@ -208,6 +213,35 @@ void tst_SettingsBackend::refreshAfterExternalSettingsChange()
     backend.refreshSettings();
     QCOMPARE(backend.filenameTemplate(), defaultTemplate);
     QCOMPARE(names.count(), 2);
+}
+
+void tst_SettingsBackend::refreshSynchronizesAutomaticUpdates()
+{
+    installFakeUpdateService(UpdateCheckResult::started());
+    auto external = SnapTray::getSettings();
+    external.setValue("update/autoCheck", true);
+    external.setValue("update/checkIntervalHours", 24);
+    external.sync();
+    UpdateCoordinator::instance().initialize();
+    SettingsBackend backend;
+    QVERIFY(g_fakeUpdateService);
+    QVERIFY(g_fakeUpdateService->lastAutoCheckEnabled);
+    external.setValue("update/autoCheck", false);
+    external.sync();
+    backend.refreshSettings();
+    QVERIFY(!backend.autoCheckUpdates());
+    QVERIFY(!g_fakeUpdateService->lastAutoCheckEnabled);
+    external.setValue("update/checkIntervalHours", 72);
+    external.sync();
+    backend.refreshSettings();
+    QCOMPARE(g_fakeUpdateService->lastCheckIntervalHours, 72);
+    QVERIFY(!g_fakeUpdateService->lastAutoCheckEnabled);
+    external.setValue("update/autoCheck", true);
+    external.setValue("update/checkIntervalHours", 12);
+    external.sync();
+    backend.refreshSettings();
+    QVERIFY(g_fakeUpdateService->lastAutoCheckEnabled);
+    QCOMPARE(g_fakeUpdateService->lastCheckIntervalHours, 12);
 }
 
 void tst_SettingsBackend::installFakeUpdateService(UpdateCheckResult result)
