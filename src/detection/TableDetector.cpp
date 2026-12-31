@@ -437,8 +437,8 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     }
 
     int rowsWithAtLeastTwoColumns = 0;
+    auto gridRowCount = rows.size();
     QVector<int> columnPresence(allAnchors.size(), 0);
-    QVector<int> captionCount(allAnchors.size(), 0);
     for (int rowIndex = 0; rowIndex < cellTokens.size(); ++rowIndex) {
         int nonEmptyColumns = 0;
         int lastColumn = -1;
@@ -453,7 +453,10 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
         if (nonEmptyColumns >= 2) {
             ++rowsWithAtLeastTwoColumns;
         } else if (nonEmptyColumns == 1 && (rowIndex == 0 || rowIndex == cellTokens.size() - 1)) {
-            ++captionCount[lastColumn];
+            // A caption can align with a data column. Exclude it from both
+            // sides of the coverage ratio, but keep its text for export.
+            --gridRowCount;
+            --columnPresence[lastColumn];
         }
     }
 
@@ -467,16 +470,9 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     int stableColumns = 0;
     QVector<int> outputColumns;
     outputColumns.reserve(allAnchors.size());
-    auto gridRowCount = rows.size();
     for (int columnIndex = 0; columnIndex < columnPresence.size(); ++columnIndex) {
-        if (columnPresence[columnIndex] == captionCount[columnIndex]) {
-            // Off-grid captions contribute neither columns nor rows to coverage.
-            gridRowCount -= captionCount[columnIndex];
-            continue;
-        }
+        if (columnPresence[columnIndex] == 0) continue;
         outputColumns.push_back(columnIndex);
-    }
-    for (int columnIndex : outputColumns) {
         const qreal coverage = static_cast<qreal>(columnPresence[columnIndex])
             / static_cast<qreal>(gridRowCount);
         if (coverage >= kStableColumnCoverage) {
@@ -497,7 +493,7 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
         // row so they don't add empty columns to every data row.
         if (rowIndex == 0 || rowIndex == cellTokens.size() - 1) {
             for (int column = 0; column < columnPresence.size(); ++column) {
-                if (columnPresence[column] == captionCount[column] && !cellTokens[rowIndex][column].isEmpty())
+                if (columnPresence[column] == 0 && !cellTokens[rowIndex][column].isEmpty())
                     cellTokens[rowIndex][outputColumns.first()] = cellTokens[rowIndex][column];
             }
         }

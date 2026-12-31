@@ -30,6 +30,7 @@ private slots:
     void testDetect_SeparateCellsInSameColumn();
     void testDetect_RaggedRows_TableDetectedWithEmptyCell();
     void testDetect_SparseColumnsKeepTheirText();
+    void singleLineCaptionsDoNotCreateColumns_data();
     void singleLineCaptionsDoNotCreateColumns();
     void testDetect_Paragraph_NotTable();
     void testDetect_TerminalAlignedOutput_TableDetected();
@@ -210,15 +211,25 @@ void tst_TableDetector::testDetect_SparseColumnsKeepTheirText()
     QCOMPARE(result.tsv, QStringLiteral("Name\tNotes\tRank\tExtra\nAlice\t\t1\t\nBob\tNew\t2\t\nCarol\t\t3\t"));
 }
 
+void tst_TableDetector::singleLineCaptionsDoNotCreateColumns_data()
+{
+    QTest::addColumn<qreal>("titleX");
+    QTest::addColumn<qreal>("footerX");
+    QTest::newRow("off-grid") << 0.35 << 0.75;
+    QTest::newRow("left-aligned") << 0.10 << 0.10;
+}
+
 void tst_TableDetector::singleLineCaptionsDoNotCreateColumns()
 {
+    QFETCH(qreal, titleX);
+    QFETCH(qreal, footerX);
     QVector<OCRTextBlock> blocks{
-        makeBlock("Title", 0.35, 0.05),
+        makeBlock("Title", titleX, 0.05),
         makeBlock("Name", 0.10, 0.10), makeBlock("Rank", 0.54, 0.10),
         makeBlock("Alice", 0.10, 0.15), makeBlock("1", 0.54, 0.15),
     };
-    auto withFooter = [](QVector<OCRTextBlock> rows) {
-        rows.append(makeBlock("Footer", 0.75, 0.25));
+    auto withFooter = [footerX](QVector<OCRTextBlock> rows) {
+        rows.append(makeBlock("Footer", footerX, 0.25));
         return TableDetector::detect(rows);
     };
     const auto small = withFooter(blocks);
