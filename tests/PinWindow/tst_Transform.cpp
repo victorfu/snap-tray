@@ -962,6 +962,53 @@ private slots:
         window.stopLiveCapture();
     }
 
+    void liveFrameWaitsForMosaicRelease_data()
+    {
+        QTest::addColumn<bool>("crossing");
+        QTest::newRow("below") << false;
+        QTest::newRow("crossing") << true;
+    }
+
+    void liveFrameWaitsForMosaicRelease()
+    {
+        QFETCH(bool, crossing);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        const auto imageKey = window.m_originalPixmap.cacheKey();
+        auto* tools = window.m_toolManager;
+        tools->setCurrentTool(ToolId::Mosaic);
+        tools->setWidth(4);
+        const int y = crossing ? 80 : 120;
+        tools->handleMousePress(QPoint(40, y));
+        QVERIFY(tools->isDrawing());
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.m_originalPixmap.cacheKey(), imageKey);
+        tools->handleMouseRelease(QPoint(80, y));
+        auto* layer = window.m_annotationLayer;
+        QCOMPARE(layer->itemCount(), size_t(1));
+        const auto bounds = layer->itemAt(0)->boundingRect();
+        window.updateLiveFrame();
+        QCOMPARE(window.isLiveMode(), !crossing);
+        if (crossing) QCOMPARE(window.m_originalPixmap.cacheKey(), imageKey);
+        QCOMPARE(layer->itemAt(0)->boundingRect(), crossing ? bounds : bounds.translated(0, 40));
+        window.stopLiveCapture();
+    }
+
     void liveFrameAfterZoomedCut_data()
     {
         QTest::addColumn<bool>("crossing");

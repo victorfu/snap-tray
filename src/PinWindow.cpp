@@ -7483,6 +7483,13 @@ void PinWindow::updateLiveFrame()
         return;
     }
 
+    // A pending stroke still belongs to the tool until mouse release. Wait
+    // for it to join the layer before restoring geometry or checking seams.
+    if ((!m_liveStrips.isEmpty() || !m_liveCrops.isEmpty())
+        && m_toolManager && m_toolManager->isDrawing()) {
+        return;
+    }
+
     QScreen* sourceScreen = m_sourceScreen.data();
     if (!sourceScreen || !QGuiApplication::screens().contains(sourceScreen)) {
         qWarning() << "Source screen disconnected during live capture";
