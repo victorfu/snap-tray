@@ -712,11 +712,12 @@ private:
         qreal zoom = 1.0;
         quint64 lastId = 0;
 
-        QPointF translation(bool mosaic, qreal currentZoom) const
+        QPointF translation(bool mosaic, QSizeF scale) const
         {
-            // Fixed-size tools share a whole-unit shift. Mosaics must keep
-            // the fractional display origin across all history transitions.
-            return mosaic ? displayOffset * (currentZoom / zoom) : QPointF(displayOffset.toPoint());
+            // Translate before projecting onto the next canvas. A crop and
+            // its undo can start on grids with different rounding.
+            return mosaic ? QPointF(offset.x() * scale.width(), offset.y() * scale.height())
+                          : QPointF(displayOffset.toPoint());
         }
     };
     struct LiveStrip {
@@ -727,7 +728,6 @@ private:
         QPointF shift;
         quint64 historyCeiling = 0;
         QHash<QPair<quint64, quint64>, QPointF> historyShifts;
-        qreal zoom = 1.0;
     };
     struct CropUndoEntry {
         QPixmap pixmap;

@@ -222,6 +222,7 @@ private slots:
         window.initializeAnnotationComponents();
         auto* layer = window.m_annotationLayer;
         const int x = undo ? 120 : 114;
+        const qreal sourceX = qreal(x) * source.width() / window.width();
         layer->addItem(std::make_unique<MosaicStroke>(
             QVector<QPoint>{{x, 30}, {x, 60}}, window.m_sharedSourcePixmap, 2));
         window.setMultiRegionData({makeRegion(source.toImage(), kLeftRegionRect, 1),
@@ -237,11 +238,14 @@ private slots:
         window.exitRegionLayoutMode(true);
         const auto* stroke = dynamic_cast<const MosaicStroke*>(layer->itemAt(0));
         QVERIFY(stroke);
-        QCOMPARE(stroke->points().first().x(), x + qRound(shift * window.m_zoomLevel));
+        const qreal movedX = (sourceX + shift) * window.width() / (source.width() + shift);
+        QCOMPARE(stroke->exactOrigin().x(), movedX);
+        QCOMPARE(stroke->points().first().x(), qRound(movedX));
         if (undo) {
             window.setZoomLevel(3.0);
             window.handleToolbarUndo();
-            QCOMPARE(stroke->points().first().x(), x * 4);
+            QCOMPARE(stroke->exactOrigin().x(), sourceX * 3);
+            QCOMPARE(stroke->points().first().x(), qRound(sourceX * 3));
         } else {
             window.handleToolbarUndo();
             window.setZoomLevel(0.1);

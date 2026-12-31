@@ -454,9 +454,12 @@ void MosaicStroke::projectStroke()
     m_renderedCache = {};
 }
 
-void MosaicStroke::setSourcePixmap(SharedPixmap pixmap, QSizeF scale)
+void MosaicStroke::projectOntoSource(SharedPixmap pixmap, QSizeF scale)
 {
-    if (scale != QSizeF(1, 1) && !m_points.isEmpty()) {
+    // A crop can move the source by a fraction of a tool pixel without
+    // changing scale. Project the stamp edges on this first refresh too.
+    const bool fractionalMove = m_zoomOrigin.isEmpty() && !m_zoomTranslation.isNull();
+    if ((scale != QSizeF(1, 1) || fractionalMove) && !m_points.isEmpty()) {
         if (m_zoomOrigin.isEmpty()) {
             m_originalBoundsOrigin = boundingRect().topLeft();
             m_originalDpr = m_devicePixelRatio;
@@ -470,6 +473,11 @@ void MosaicStroke::setSourcePixmap(SharedPixmap pixmap, QSizeF scale)
         m_zoomTranslation.ry() *= scale.height();
         projectStroke();
     }
+    setSourcePixmap(std::move(pixmap));
+}
+
+void MosaicStroke::setSourcePixmap(SharedPixmap pixmap)
+{
     resetPixelateMask();
     m_blockColors.clear();
     m_tileBudgetExceeded = false;

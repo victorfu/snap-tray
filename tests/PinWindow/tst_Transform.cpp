@@ -661,6 +661,52 @@ private slots:
         QCOMPARE(window.m_sharedSourcePixmap->toImage().pixelColor(0, 0), QColor(Qt::blue));
     }
 
+    void firstLiveMosaicAfterStretch()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(200, 0, 1, size.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.resetZoom();
+        window.setFixedSize(2 * size.width(), size.height());
+        window.m_pendingHighQualityUpdate = true;
+        window.onResizeFinished();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Mosaic));
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.size(), size);
+
+        auto* tools = window.m_toolManager;
+        tools->handleMousePress(QPoint(200, 60));
+        tools->handleMouseMove(QPoint(200, 100));
+        QPixmap preview = window.getExportPixmap();
+        const QPoint sample = QPoint(200, 80) * dpr;
+        const auto original = preview.toImage().pixel(sample);
+        {
+            QPainter painter(&preview);
+            tools->drawCurrentPreview(painter);
+        }
+        QVERIFY(preview.toImage().pixel(sample) != original);
+        tools->handleMouseRelease(QPoint(200, 100));
+        QCOMPARE(window.m_annotationLayer->itemCount(), size_t(1));
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage().pixel(sample),
+                 preview.toImage().pixel(sample));
+        window.stopLiveCapture();
+    }
+
     void testLiveMosaicsUseCurrentUnrotatedFrame_data() {
         QTest::addColumn<qreal>("zoom");
         QTest::addColumn<bool>("rectangle");
@@ -1141,9 +1187,14 @@ private slots:
         if (redo) layer->undo();
         QVERIFY(window.applyCropSourcePixels(QRect(0, 94, 320, 143)));
         if (redo) layer->redo();
-        QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, -84));
+        // Use the projected center, since the conservative brush margin
+        // grows when the rounded canvas places a stamp between pixels.
+        const auto origin = [layer](int index) {
+            return static_cast<const MosaicStroke*>(layer->itemAt(index))->exactOrigin();
+        };
+        const qreal croppedY = (150.0 * 237 / 213 - 94) * 129 / 143;
+        QCOMPARE(origin(0), QPointF(50, croppedY));
         stroke(70);
-        const auto added = layer->itemAt(1)->boundingRect();
         QVERIFY(window.applyCropSourcePixels(QRect(0, 10, 320, 133)));
         if (erase) {
             layer->setSelectedIndex(0);
@@ -1157,7 +1208,8 @@ private slots:
         QVERIFY(window.isLiveMode());
         if (erase) layer->undo();
         QCOMPARE(layer->itemAt(0)->boundingRect(), before);
-        QCOMPARE(layer->itemAt(1)->boundingRect(), added.translated(0, 85));
+        const qreal restoredY = (70.0 * 143 / 129 + 94) * 213 / 237;
+        QCOMPARE(origin(1), QPointF(50, restoredY));
         if (screen->devicePixelRatio() == 1) {
             // Compare the first masked scanline, above the second stroke.
             const QImage output = window.getExportPixmapWithAnnotations().toImage();
@@ -1251,7 +1303,12 @@ private slots:
             QCOMPARE(window.canUndoCrop(), !plain);
         } else {
             QCOMPARE(before.top(), 132);
-            QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, 40));
+            const auto* stroke = dynamic_cast<const MosaicStroke*>(layer->itemAt(0));
+            QVERIFY(stroke);
+            // The cut canvas rounded to 176 rows. Restore the 44 source rows
+            // before mapping to the full 216-row display.
+            QCOMPARE(stroke->exactOrigin().y(), (y * 196.0 / 176 + 44) * 216 / 240);
+            QCOMPARE(stroke->points().first(), QPoint(50, y + 40));
             window.stopLiveCapture();
         }
     }
@@ -1652,34 +1709,86 @@ private slots:
     {
         QPixmap source(2000, 1012);
         source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(800, 0, 20, source.height(), Qt::black);
+        }
         PinWindow window(source, QPoint(), nullptr, false, false);
         window.resetZoom();
         window.initializeAnnotationComponents();
         const QRect original(400, 980, 100, 20);
         auto* layer = window.m_annotationLayer;
         layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap));
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{700, 990}, {900, 990}}, window.m_sharedSourcePixmap, 10, 12));
         // Commit the rounded canvas a corner drag produces at 5%.
         window.m_zoomLevel = 0.05;
         window.setFixedSize(100, 51);
         window.m_pendingHighQualityUpdate = true;
         window.onResizeFinished();
+        if (!window.m_contextMenu) window.createContextMenu();
+        QAction* smoothing = nullptr;
+        for (auto* action : window.m_contextMenu->findChildren<QAction*>())
+            if (action->text() == PinWindow::tr("Smoothing")) smoothing = action;
+        QVERIFY(smoothing);
+        for (int pass = 0; pass < 2; ++pass) {
+            if (pass) smoothing->trigger();
+            const auto merged = window.exportPixmapForMerge().toImage();
+            QCOMPARE(merged.size(), source.size());
+            QVERIFY(merged.pixel(810, 999) != qRgb(0, 0, 0));
+        }
         window.resetZoom();
         QCOMPARE(window.size(), source.size());
         QCOMPARE(layer->itemAt(0)->boundingRect(), original);
     }
 
-    void mosaicFractionalCrop()
+    void mosaicMergeAfterFractionalCrop()
     {
         QPixmap source(1200, 2000);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(600, 0, 20, source.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setZoomLevel(0.09);
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{40, 120}, {70, 120}}, window.m_sharedSourcePixmap, 4, 12));
+        QVERIFY(window.applyCropSourcePixels(QRect(0, 1006, 1200, 900)));
+        // The last stamp ends at display row 124 - 90.54 = 33.46.
+        // A whole-pixel shift loses the part below native row 366.
+        const QImage merged = window.exportPixmapForMerge().toImage();
+        QCOMPARE(merged.size(), QSize(1200, 900));
+        QVERIFY(merged.pixel(610, 370) != qRgb(0, 0, 0));
+        QCOMPARE(merged.pixel(610, 380), qRgb(0, 0, 0));
+    }
+
+    void mosaicFractionalCrop_data()
+    {
+        QTest::addColumn<int>("height");
+        QTest::addColumn<qreal>("zoom");
+        QTest::addColumn<int>("top");
+        QTest::addColumn<QRect>("crop");
+        QTest::newRow("fractional-offset") << 2000 << 0.09 << 1100 << QRect(0, 1006, 1200, 900);
+        QTest::newRow("rounded-height") << 2004 << 0.10 << 1600 << QRect(0, 1503, 1200, 501);
+    }
+
+    void mosaicFractionalCrop()
+    {
+        QFETCH(int, height);
+        QFETCH(qreal, zoom);
+        QFETCH(int, top);
+        QFETCH(QRect, crop);
+        QPixmap source(1200, height);
         source.fill(Qt::white);
         PinWindow window(source, QPoint(), nullptr, false, false);
         window.resetZoom();
         window.initializeAnnotationComponents();
         auto* layer = window.m_annotationLayer;
-        const QRect original(400, 1100, 100, 40);
+        const QRect original(400, top, 100, 40);
         layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap));
-        window.setZoomLevel(0.09);
-        const QRect crop(0, 1006, 1200, 900);
+        window.setZoomLevel(zoom);
         QVERIFY(window.applyCropSourcePixels(crop));
         window.resetZoom();
         QCOMPARE(layer->itemAt(0)->boundingRect(), original.translated(-crop.topLeft()));

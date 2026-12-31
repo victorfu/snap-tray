@@ -47,7 +47,8 @@ public:
     // All pending additions since the last draw, including a conservative full
     // invalidation when the legacy fractional-DPR mapping changes.
     QRect previewAffectedBoundingRect() const;
-    void setSourcePixmap(SharedPixmap pixmap, QSizeF scale = QSizeF(1, 1));
+    void setSourcePixmap(SharedPixmap pixmap);
+    void projectOntoSource(SharedPixmap pixmap, QSizeF scale);
 
     void addPoint(const QPoint &point);
     QVector<QPoint> points() const { return m_points; }

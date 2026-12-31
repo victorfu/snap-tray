@@ -488,10 +488,11 @@ namespace {
         return dynamic_cast<const MosaicStroke*>(&item) || dynamic_cast<const MosaicRectAnnotation*>(&item);
     }
 
-    // Only mosaic geometry follows zoom. Other annotations keep tool units.
-    qreal mosaicOffsetScale(const AnnotationItem& item, qreal from, qreal to)
+    // History stores mosaic shifts in source units and other tools in display units.
+    QPointF displayShift(const AnnotationItem& item, QPointF shift, QSizeF mosaicScale)
     {
-        return isMosaic(item) ? to / from : 1.0;
+        if (!isMosaic(item)) return shift;
+        return QPointF(shift.x() * mosaicScale.width(), shift.y() * mosaicScale.height());
     }
 
     QSizeF mosaicResizeScale(const SharedPixmap& source, const QSize& target)
@@ -509,7 +510,7 @@ namespace {
 
         layer->forEachOwnedItem([&sourcePixmap, scale](AnnotationItem* item) {
             if (auto* stroke = dynamic_cast<MosaicStroke*>(item))
-                stroke->setSourcePixmap(sourcePixmap, scale);
+                stroke->projectOntoSource(sourcePixmap, scale);
             else if (auto* rect = dynamic_cast<MosaicRectAnnotation*>(item))
                 rect->setSourcePixmap(sourcePixmap, scale);
         });
@@ -4498,24 +4499,21 @@ void PinWindow::refreshMosaicSources(bool liveFrame)
         source = buildUnorientedDisplaySource(
             m_displayPixmap, m_rotationAngle, m_flipHorizontal, m_flipVertical);
     }
-    // A drag rounds each extent independently. Keep both factors so the next
-    // zoom inverts the actual resize, even when the aspect ratio looks unchanged.
-    QSizeF targetScale(m_zoomLevel, m_zoomLevel);
+    // Zoom and drag both round each axis independently. The unrotated
+    // canvas is also the coordinate system used for drawing and cropping.
     const QSize base = baseContentLogicalSize();
-    // Stopping live capture or toggling smoothing refreshes the same stretched
-    // canvas after the resize timer has cleared the pending flag.
-    const QSize zoomSize = (base * m_zoomLevel).expandedTo(QSize(1, 1));
-    const bool stretched = source.size() != CoordinateHelper::toPhysical(zoomSize, source.devicePixelRatio());
-    if ((m_pendingHighQualityUpdate || stretched) && !base.isEmpty()) {
-        const QSize canvas = source.deviceIndependentSize().toSize();
-        targetScale = QSizeF(qreal(canvas.width()) / base.width(), qreal(canvas.height()) / base.height());
-    }
+    const QSize canvas = source.deviceIndependentSize().toSize();
+    const QSizeF targetScale = base.isEmpty() || canvas.isEmpty()
+        ? QSizeF(m_zoomLevel, m_zoomLevel)
+        : QSizeF(qreal(canvas.width()) / base.width(), qreal(canvas.height()) / base.height());
     const QSizeF scale(targetScale.width() / m_mosaicScale.width(),
                        targetScale.height() / m_mosaicScale.height());
     m_sharedSourcePixmap = std::make_shared<const QPixmap>(source);
     m_toolManager->setSourcePixmap(m_sharedSourcePixmap);
     m_mosaicSourceDirty = false;
-    if (!liveFrame || m_hasVisibleMosaicAnnotations) {
+    // A live frame can restore the aspect ratio before the first stroke.
+    // Reproject history now, before the tool commits points in the new grid.
+    if (!liveFrame || m_hasVisibleMosaicAnnotations || targetScale != m_mosaicScale) {
         refreshAllMosaicSources(m_annotationLayer, m_sharedSourcePixmap, scale);
         m_mosaicScale = targetScale;
         if (m_annotationLayer) {
@@ -5749,8 +5747,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         entry.liveStrip = {cropOffset, gridExtent / dpr, (gridExtent + signedLengthForScale) / dpr,
                            request.start / dpr + gap / 2,
                            ImageStrip::shiftAfter(request.axis, request.operation, sourceLength),
-                           entry.layoutHistoryCeiling, {}, m_zoomLevel};
-        entry.layoutViewScale = m_zoomLevel;
+                           entry.layoutHistoryCeiling, {}};
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;
         m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
@@ -5762,9 +5759,10 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
                     placement = (rows ? center.y() : center.x()) >= toolMiddle
                         ? ImageStrip::Placement::After : ImageStrip::Placement::Before;
                 }
-                const QPointF delta = placement == ImageStrip::Placement::After ? shift : QPointF();
+                const QPointF movement = isMosaic(annotation) ? entry.liveStrip.shift : shift;
+                const QPointF delta = placement == ImageStrip::Placement::After ? movement : QPointF();
                 entry.layoutAnnotationOffsets.insert(key, delta);
-                return delta;
+                return displayShift(annotation, delta, m_mosaicScale);
             });
         // Live Update discards the strip's undo entry but still needs these.
         entry.liveStrip.historyShifts = entry.layoutAnnotationOffsets;
@@ -6016,7 +6014,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
                                   m_annotationLayer->latestAnnotationId()};
         m_liveCrops.append(*entry.liveCrop);
         m_annotationLayer->translateOwnedItems([this, &entry](const AnnotationItem& item) {
-            return -entry.liveCrop->translation(isMosaic(item), m_zoomLevel);
+            return -entry.liveCrop->translation(isMosaic(item), m_mosaicScale);
         });
     }
 
@@ -6207,13 +6205,12 @@ void PinWindow::undoCrop()
         if (entry.isLayout || entry.isStrip) {
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
-                    return -entry.layoutAnnotationOffsets.value(key)
-                        * mosaicOffsetScale(item, entry.layoutViewScale, m_zoomLevel);
+                    return -displayShift(item, entry.layoutAnnotationOffsets.value(key), m_mosaicScale);
                 });
         } else if (entry.liveCrop) {
             if (!m_liveCrops.isEmpty()) m_liveCrops.removeLast();
             m_annotationLayer->translateOwnedItems([this, &entry](const AnnotationItem& item) {
-                return entry.liveCrop->translation(isMosaic(item), m_zoomLevel);
+                return entry.liveCrop->translation(isMosaic(item), m_mosaicScale);
             });
         }
     }
@@ -6256,26 +6253,27 @@ void PinWindow::redoCrop()
             m_liveStrips.append(entry.liveStrip);
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
-                    return entry.layoutAnnotationOffsets.value(key)
-                        * mosaicOffsetScale(item, entry.layoutViewScale, m_zoomLevel);
+                    return displayShift(item, entry.layoutAnnotationOffsets.value(key), m_mosaicScale);
                 });
         } else if (entry.isLayout) {
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
-                    const qreal scale = mosaicOffsetScale(item, entry.layoutViewScale, m_zoomLevel);
+                    const bool mosaic = isMosaic(item);
                     // At low zoom a rounded center can land in the gap between
                     // regions. Replay the original owner's shift when available.
-                    if (isMosaic(item) && entry.layoutAnnotationOffsets.contains(key))
-                        return entry.layoutAnnotationOffsets.value(key) * scale;
-                    const QPointF delta = RegionLayoutManager::annotationTranslationBetween(
-                        item, entry.storedRegions, entry.croppedStoredRegions, entry.layoutViewScale * scale);
-                    entry.layoutAnnotationOffsets.insert(key, delta / scale);
-                    return delta;
+                    if (mosaic && entry.layoutAnnotationOffsets.contains(key))
+                        return displayShift(item, entry.layoutAnnotationOffsets.value(key), m_mosaicScale);
+                    const qreal zoom = mosaic ? m_zoomLevel : entry.layoutViewScale;
+                    QPointF delta = RegionLayoutManager::annotationTranslationBetween(
+                        item, entry.storedRegions, entry.croppedStoredRegions, zoom);
+                    if (mosaic) delta /= zoom;
+                    entry.layoutAnnotationOffsets.insert(key, delta);
+                    return displayShift(item, delta, m_mosaicScale);
                 });
         } else if (entry.liveCrop) {
             m_liveCrops.append(*entry.liveCrop);
             m_annotationLayer->translateOwnedItems([this, &entry](const AnnotationItem& item) {
-                return -entry.liveCrop->translation(isMosaic(item), m_zoomLevel);
+                return -entry.liveCrop->translation(isMosaic(item), m_mosaicScale);
             });
         }
     }
@@ -7616,16 +7614,15 @@ void PinWindow::updateLiveFrame()
                     // or redo changes ownership but preserves the original ID.
                     const auto id = key == historyKeys.cend() ? sceneIds.value(&item) : key->second;
                     const bool mosaic = isMosaic(item);
-                    const bool existing = id && id <= crop.lastId
-                        && (mosaic || qFuzzyCompare(crop.zoom, m_zoomLevel));
-                    delta += existing || predates(crop.historyCeiling)
-                        ? crop.translation(mosaic, m_zoomLevel) : crop.offset * m_zoomLevel;
+                    const bool existing = id && id <= crop.lastId && qFuzzyCompare(crop.zoom, m_zoomLevel);
+                    delta += mosaic || existing || predates(crop.historyCeiling)
+                        ? crop.translation(mosaic, m_mosaicScale) : crop.offset * m_zoomLevel;
                 }
                 for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
                     if (predates(it->historyCeiling)) {
                         const auto shift = it->historyShifts.constFind(*key);
                         if (shift != it->historyShifts.cend()) {
-                            delta -= *shift * mosaicOffsetScale(item, it->zoom, m_zoomLevel);
+                            delta -= displayShift(item, *shift, m_mosaicScale);
                             continue;
                         }
                     }
@@ -7635,8 +7632,10 @@ void PinWindow::updateLiveFrame()
                     // can differ from the full image scale after a zoom change.
                     const int edited = qMax(1, qRound(qRound(it->editedExtent) * m_zoomLevel));
                     const int displayed = qMax(1, qRound(qRound(it->sourceExtent) * m_zoomLevel));
-                    const qreal scale = displayed / it->sourceExtent;
-                    const qreal seam = it->cropOffset * m_zoomLevel + it->boundary * edited / it->editedExtent;
+                    const qreal axisScale = rows ? m_mosaicScale.height() : m_mosaicScale.width();
+                    const qreal scale = isMosaic(item) ? axisScale : displayed / it->sourceExtent;
+                    const qreal seam = isMosaic(item) ? (it->cropOffset + it->boundary) * axisScale
+                        : it->cropOffset * m_zoomLevel + it->boundary * edited / it->editedExtent;
                     if (crosses && (rows ? at.top() : at.left()) < seam
                         && (rows ? at.bottom() : at.right()) > seam) {
                         *crosses = true;
@@ -8129,9 +8128,10 @@ void PinWindow::exitRegionLayoutMode(bool apply)
             entry.layoutHistoryCeiling = m_annotationLayer->latestHistoryGeneration();
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& annotation) {
-                    const QPointF delta = m_regionLayoutManager->annotationTranslation(annotation, m_zoomLevel);
+                    QPointF delta = m_regionLayoutManager->annotationTranslation(annotation, m_zoomLevel);
+                    if (isMosaic(annotation)) delta /= m_zoomLevel;
                     entry.layoutAnnotationOffsets.insert(key, delta);
-                    return delta;
+                    return displayShift(annotation, delta, m_mosaicScale);
                 });
         }
         clearCropRedoHistory();
