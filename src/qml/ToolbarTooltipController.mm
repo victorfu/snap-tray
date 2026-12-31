@@ -229,7 +229,7 @@ void ToolbarTooltipController::showFor(const QString& text,
             m_rootItem->setVisible(true);
             m_view->show();
             applyWindowFlags(ownerGuard.data());
-            m_view->raise();
+            raiseWithoutActivating(m_view);
         });
 }
 

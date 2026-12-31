@@ -13,6 +13,10 @@
 void raiseWindowAboveMenuBar(QWidget *widget);
 void raiseWindowAboveMenuBar(QWindow *window);
 
+// QWindow::raise() also activates the app on macOS. Use this for windows that
+// appear on hover, so they do not take the keyboard from another app.
+void raiseWithoutActivating(QWindow *window);
+
 // Sets click-through mode for a window (mouse events pass through to windows underneath)
 void setWindowClickThrough(QWidget *widget, bool enabled);
 
