@@ -9,6 +9,7 @@
 #include <QClipboard>
 
 #include "PinWindow.h"
+#include "InlineTextEditor.h"
 #include "detection/RecognitionSession.h"
 #include "detection/LiveTextOverlay.h"
 #include "qml/PinToolbarViewModel.h"
@@ -922,8 +923,16 @@ private slots:
         window.stopLiveCapture();
     }
 
-    void liveFrameDropsRedoDependentOnUndoneStrip()
+    void liveFrameDropsRedoDependentOnUndoneEdit_data()
     {
+        QTest::addColumn<bool>("crop");
+        QTest::newRow("strip") << false;
+        QTest::newRow("zoomed-crop") << true;
+    }
+
+    void liveFrameDropsRedoDependentOnUndoneEdit()
+    {
+        QFETCH(bool, crop);
         auto* screen = QGuiApplication::primaryScreen();
         QVERIFY(screen);
         const qreal dpr = screen->devicePixelRatio();
@@ -942,10 +951,15 @@ private slots:
         };
         addMask(20);
         using namespace ImageStrip;
-        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        if (crop) {
+            window.applyCrop(QRect(0, 40, 320, 200));
+            window.setZoomLevel(2.0);
+        } else {
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        }
         addMask(120);
-        window.handleToolbarUndo(); // post-strip mask
-        window.handleToolbarUndo(); // strip
+        window.handleToolbarUndo(); // mask on the edited canvas
+        window.handleToolbarUndo(); // strip or crop
         window.handleToolbarUndo(); // independent mask
         QCOMPARE(layer->itemCount(), size_t(0));
         auto* capture = new PinFrameFixture(&window);
@@ -1007,6 +1021,129 @@ private slots:
         if (crossing) QCOMPARE(window.m_originalPixmap.cacheKey(), imageKey);
         QCOMPARE(layer->itemAt(0)->boundingRect(), crossing ? bounds : bounds.translated(0, 40));
         window.stopLiveCapture();
+    }
+
+    void liveFrameWaitsForEditor_data()
+    {
+        QTest::addColumn<bool>("text");
+        QTest::newRow("text") << true;
+        QTest::newRow("drag") << false;
+    }
+
+    void liveFrameWaitsForEditor()
+    {
+        QFETCH(bool, text);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        QPixmap source(320, 240);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), source.size()), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 80, 40}));
+        auto* layer = window.m_annotationLayer;
+        if (text) {
+            window.m_textEditor->startEditing({40, 130}, window.rect());
+            QVERIFY(window.m_textEditor->isEditing());
+        } else {
+            layer->addItem(std::make_unique<ShapeAnnotation>(
+                QRect(40, 120, 30, 20), ShapeType::Rectangle, Qt::green, 2, true));
+            QVERIFY(layer->beginGesture(layer->idAt(0)));
+        }
+        const auto key = window.m_originalPixmap.cacheKey();
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.m_originalPixmap.cacheKey(), key);
+        if (text) window.m_textEditor->cancelEditing();
+        else layer->cancelGesture();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        QVERIFY(window.m_originalPixmap.cacheKey() != key);
+        window.stopLiveCapture();
+    }
+
+    void liveFrameAtUnchangedRoundedZoom()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const QSize size(320, 236);
+        QPixmap source(size);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(0.90);
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{50, 175}, {100, 175}}, window.m_sharedSourcePixmap, 4, 12));
+        const QRect initial = layer->itemAt(0)->boundingRect();
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 118, 59}));
+        QCOMPARE(layer->itemAt(0)->boundingRect().top(), 106);
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        QCOMPARE(layer->itemAt(0)->boundingRect(), initial);
+        window.stopLiveCapture();
+    }
+
+    void liveFramePreflightsOnlyRetainedHistory_data()
+    {
+        QTest::addColumn<bool>("crossing");
+        QTest::newRow("discarded-redo") << false;
+        QTest::newRow("retained-mask-crosses") << true;
+    }
+
+    void liveFramePreflightsOnlyRetainedHistory()
+    {
+        QFETCH(bool, crossing);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const QSize size(320, 240);
+        QPixmap source(size);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        const auto addMask = [&](int y) {
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(40, y, 40, 20), window.m_sharedSourcePixmap, 12));
+        };
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 80, 40}));
+        if (crossing) addMask(70);
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, crossing ? 20 : 40, 40}));
+        addMask(70);
+        window.handleToolbarUndo();
+        window.handleToolbarUndo();
+        if (crossing) window.handleToolbarUndo();
+        QCOMPARE(layer->itemCount(), size_t(0));
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.isLiveMode(), !crossing);
+        if (crossing) {
+            window.handleToolbarRedo();
+            window.handleToolbarRedo();
+            window.handleToolbarRedo();
+            QCOMPARE(layer->itemCount(), size_t(2));
+        } else {
+            QVERIFY(!layer->canRedo());
+            QVERIFY(!window.canRedoCrop());
+            window.stopLiveCapture();
+        }
     }
 
     void liveFrameAfterZoomedCut_data()

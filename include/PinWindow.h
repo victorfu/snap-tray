@@ -448,6 +448,7 @@ private:
     void redoCrop();
     bool canUndoCrop();
     bool canRedoCrop();
+    std::optional<quint64> cropRedoCeiling() const;
     void clearCropRedoHistory();
     void clearCropUndoHistory();
     bool matchesCropAnnotationBoundary(const CropUndoEntry& entry) const;
@@ -704,6 +705,8 @@ private:
         quint64 historyCeiling = 0;
     };
     struct LiveStrip {
+        qreal cropOffset = 0;
+        qreal sourceExtent = 0;
         qreal boundary = 0;
         QPointF shift;
         quint64 historyCeiling = 0;

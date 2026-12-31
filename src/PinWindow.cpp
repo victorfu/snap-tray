@@ -1,4 +1,5 @@
 #include "PinWindow.h"
+#include <QSet>
 #include <QColorSpace>
 #include <QScopeGuard>
 #include <utility>
@@ -5669,7 +5670,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         // the inverse mapping and keep the actual tool shift for snapshots.
         const qreal sourceLength = request.length / dpr;
         const qreal gap = request.operation == ImageStrip::Operation::Insert ? sourceLength : 0;
-        entry.liveStrip = {cropOffset + request.start / dpr + gap / 2,
+        entry.liveStrip = {cropOffset, gridExtent / dpr, request.start / dpr + gap / 2,
                            ImageStrip::shiftAfter(request.axis, request.operation, sourceLength),
                            entry.layoutHistoryCeiling, {}};
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
@@ -6228,16 +6229,23 @@ bool PinWindow::canRedoCrop()
     return matchesCropAnnotationBoundary(m_cropRedoStack.constLast());
 }
 
+std::optional<quint64> PinWindow::cropRedoCeiling() const
+{
+    // Snapshots made on a later canvas cannot be replayed once the image
+    // edit they depend on is gone. Image-only undo entries keep their grid.
+    std::optional<quint64> ceiling;
+    for (const auto& entry : m_cropRedoStack) {
+        if (!entry.isStrip && !entry.liveCrop) continue;
+        const quint64 generation = entry.isStrip ? entry.layoutHistoryCeiling : entry.liveCrop->historyCeiling;
+        if (!ceiling || generation < *ceiling) ceiling = generation;
+    }
+    return ceiling;
+}
+
 void PinWindow::clearCropRedoHistory()
 {
-    // Undoing a strip leaves later redo snapshots in the stripped canvas.
-    // Once the strip itself cannot be redone, those coordinates are invalid.
-    if (m_annotationLayer) {
-        for (const auto& entry : std::as_const(m_cropRedoStack)) {
-            if (entry.isStrip)
-                m_annotationLayer->discardRedoAfter(entry.layoutHistoryCeiling);
-        }
-    }
+    const auto ceiling = cropRedoCeiling();
+    if (m_annotationLayer && ceiling) m_annotationLayer->discardRedoAfter(*ceiling);
     m_cropRedoStack.clear();
 }
 
@@ -7483,10 +7491,12 @@ void PinWindow::updateLiveFrame()
         return;
     }
 
-    // A pending stroke still belongs to the tool until mouse release. Wait
-    // for it to join the layer before restoring geometry or checking seams.
-    if ((!m_liveStrips.isEmpty() || !m_liveCrops.isEmpty())
-        && m_toolManager && m_toolManager->isDrawing()) {
+    // Wait until pending edits have joined the layer before checking seams
+    // or replacing the canvas under a drag or inline text editor.
+    if ((!m_liveStrips.isEmpty() || !m_liveCrops.isEmpty() || !m_cropRedoStack.isEmpty())
+        && ((m_toolManager && m_toolManager->isDrawing())
+            || (m_textEditor && m_textEditor->isEditing())
+            || (m_annotationLayer && m_annotationLayer->isAnyGestureActive()))) {
         return;
     }
 
@@ -7522,22 +7532,33 @@ void PinWindow::updateLiveFrame()
                     }
                     const QRectF at = bounds.translated(delta);
                     const bool rows = it->shift.x() == 0;
-                    const qreal seam = it->boundary * m_zoomLevel;
+                    // Match the rounded display grid used by applyStrip at
+                    // this zoom. Earlier crops are already in full-image units.
+                    const int displayed = qMax(1, qRound(qRound(it->sourceExtent) * m_zoomLevel));
+                    const qreal scale = displayed / it->sourceExtent;
+                    const qreal seam = it->cropOffset * m_zoomLevel + it->boundary * scale;
                     if (crosses && (rows ? at.top() : at.left()) < seam
                         && (rows ? at.bottom() : at.right()) > seam) {
                         *crosses = true;
                     }
                     if ((rows ? at.center().y() : at.center().x()) >= seam)
-                        delta -= it->shift * m_zoomLevel;
+                        delta -= it->shift * scale;
                 }
                 return delta;
             };
-            // Check exactly the items translateOwnedItems will move. A mask
-            // restored by Undo or Redo must still cover both sides of the seam.
+            // A rejected frame must leave redo intact. Exclude only snapshots
+            // that clearCropRedoHistory will discard on a successful switch.
+            QSet<const AnnotationItem*> discarded;
+            if (const auto ceiling = cropRedoCeiling()) {
+                m_annotationLayer->forEachRedoItem([&](const AnnotationItem* item) {
+                    const auto key = historyKeys.constFind(item);
+                    if (key != historyKeys.cend() && key->first > *ceiling) discarded.insert(item);
+                });
+            }
             bool crosses = false;
-            m_annotationLayer->forEachOwnedItem([&](const AnnotationItem* item) {
-                if (!crosses && (dynamic_cast<const MosaicStroke*>(item)
-                                 || dynamic_cast<const MosaicRectAnnotation*>(item)))
+            std::as_const(*m_annotationLayer).forEachOwnedItem([&](const AnnotationItem* item) {
+                if (crosses || discarded.contains(item)) return;
+                if (dynamic_cast<const MosaicStroke*>(item) || dynamic_cast<const MosaicRectAnnotation*>(item))
                     restoreOffset(*item, &crosses);
             });
             if (crosses) {
@@ -7546,6 +7567,7 @@ void PinWindow::updateLiveFrame()
                     tr("Live Update stopped. A mosaic in the image or its history crosses a strip boundary."));
                 return;
             }
+            clearCropRedoHistory();
             m_annotationLayer->translateOwnedItems([&](const AnnotationItem& item) {
                 return restoreOffset(item);
             });
