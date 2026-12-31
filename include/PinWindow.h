@@ -241,6 +241,7 @@ private:
     void onContextTextEditingCancelled() override;
 
 
+    void refreshDisplayAtCurrentSize();
     void updateSize(bool liveFrame = false);
     void createContextMenu();
     void refreshMoveToScreenMenu();
@@ -402,7 +403,7 @@ private:
     void cancelImageEditGesture();
     // Any annotation, shown or kept in undo/redo history.
     bool hasOwnedAnnotations() const;
-    bool isStretched() const;
+    QString stretchedMosaicBlocker() const;
     bool rejectStretchedMosaics();
     // Grid for the crop draft's corner; see CropDraftModel::setPositionStep().
     QSize cropPositionStep() const;

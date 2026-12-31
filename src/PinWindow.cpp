@@ -722,14 +722,10 @@ void PinWindow::setPinWindowManager(PinWindowManager* manager)
     m_pinWindowManager = manager;
 }
 
-bool PinWindow::isStretched() const
+QString PinWindow::stretchedMosaicBlocker() const
 {
-    return size() != (transformedContentLogicalSize() * m_zoomLevel).expandedTo(QSize(1, 1));
-}
-
-bool PinWindow::rejectStretchedMosaics()
-{
-    if (!m_annotationLayer || !isStretched()) return false;
+    if (!m_annotationLayer || size() == (transformedContentLogicalSize() * m_zoomLevel).expandedTo(QSize(1, 1)))
+        return {};
 
     // Normalizing the background alone would expose the original pixels,
     // including after a subsequent undo, export or Live Update retry.
@@ -738,11 +734,15 @@ bool PinWindow::rejectStretchedMosaics()
         masked = masked || dynamic_cast<const MosaicStroke*>(item)
                         || dynamic_cast<const MosaicRectAnnotation*>(item);
     });
-    if (masked) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Error,
-            tr("Cannot change proportions. Mosaics in the image or its history would move."));
-    }
-    return masked;
+    return masked ? tr("Cannot change proportions. Mosaics in the image or its history would move.") : QString();
+}
+
+bool PinWindow::rejectStretchedMosaics()
+{
+    const auto reason = stretchedMosaicBlocker();
+    if (reason.isEmpty()) return false;
+    m_toast->showToast(SnapTray::QmlToast::Level::Error, reason);
+    return true;
 }
 
 void PinWindow::setZoomLevel(qreal zoom)
@@ -1190,18 +1190,21 @@ void PinWindow::ensureTransformCacheValid() const
     m_cachedFlipV = m_flipVertical;
 }
 
+void PinWindow::refreshDisplayAtCurrentSize()
+{
+    m_displayPixmap = buildDisplayPixmap(size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation);
+    refreshMosaicSources();
+    if (m_annotationLayer && !m_annotationLayer->isEmpty())
+        recognitionSourceChanged();
+    update();
+}
+
 void PinWindow::onResizeFinished()
 {
     if (m_pendingHighQualityUpdate && !m_isResizing) {
         m_resizeFinishTimer->stop();
-        // Perform high-quality scaling after resize is complete
-        m_displayPixmap = buildDisplayPixmap(size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation);
-        refreshMosaicSources();
-        if (m_annotationLayer && !m_annotationLayer->isEmpty())
-            recognitionSourceChanged();
-
+        refreshDisplayAtCurrentSize();
         m_pendingHighQualityUpdate = false;
-        update();
     }
 }
 
@@ -1412,8 +1415,9 @@ void PinWindow::createContextMenu()
     smoothingAction->setChecked(m_smoothing);
     connect(smoothingAction, &QAction::toggled, this, [this](bool checked) {
         m_smoothing = checked;
-        updateSize();
-        });
+        closeStaleImageExport();
+        refreshDisplayAtCurrentSize();
+    });
 
     // Opacity sits next to Zoom (#225), not under Image processing.
     QMenu* opacityMenu = m_contextMenu->addMenu(tr("Opacity"));
@@ -2191,7 +2195,7 @@ QString PinWindow::backgroundRemovalBlocker() const
             && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive()))) {
         return tr("The background cannot be removed right now");
     }
-    return QString();
+    return stretchedMosaicBlocker();
 }
 
 void PinWindow::removeBackground()
@@ -7964,6 +7968,7 @@ void PinWindow::enterRegionLayoutMode()
         return;
     }
 
+    if (rejectStretchedMosaics()) return;
     m_regionLayoutOriginalWindowPos = pos();
     m_hasRegionLayoutOriginalWindowPos = true;
 

@@ -72,6 +72,8 @@ normal pin windows, but Live Update is disabled because those versions cannot
 exclude the pin itself from screen capture. Linux beta does not support Live Update.
 Changing the frame rate while Live Update is running also updates the capture engine.
 
+If you stretched the pin by dragging an edge, reset the zoom **before** drawing mosaics. Once the stretched image or its undo history contains a mosaic, SnapTray blocks Live Update and zoom resets to keep the same pixels covered. To start over, pin the source again at its original proportions and redraw the mosaics.
+
 ### Click-through
 
 With click-through on, clicks pass through the pin to the window below, and a **Click-through · Turn off ✕** label sits at the pin's top-right corner. Click that label to turn it off, or use **Pin Windows → Turn Off Click-through for All Pins** in the tray menu. Click-through is available on macOS and Windows.

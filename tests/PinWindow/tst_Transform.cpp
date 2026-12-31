@@ -1194,12 +1194,11 @@ private slots:
         auto* screen = QGuiApplication::primaryScreen();
         QVERIFY(screen);
         const QSize size(320, 240);
-        QPixmap source(size);
         QImage pattern(size, QImage::Format_RGB32);
         for (int row = 0; row < size.height(); ++row)
             for (int x = 0; x < size.width(); ++x)
                 pattern.setPixel(x, row, x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0));
-        source = QPixmap::fromImage(pattern);
+        const QPixmap source = QPixmap::fromImage(pattern);
         PinWindow window(source, QPoint(), nullptr, false, false);
         window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
         window.showToolbar();
@@ -1229,6 +1228,14 @@ private slots:
             QCOMPARE(layer->itemAt(0)->boundingRect(), before);
             const auto output = window.getExportPixmapWithAnnotations().toImage();
             QVERIFY(output.pixel(70, y) != window.getExportPixmap().toImage().pixel(70, y));
+            if (!window.m_contextMenu) window.createContextMenu();
+            QAction* smoothing = nullptr;
+            for (auto* action : window.m_contextMenu->findChildren<QAction*>())
+                if (action->text() == PinWindow::tr("Smoothing")) smoothing = action;
+            QVERIFY(smoothing);
+            smoothing->trigger();
+            QCOMPARE(window.height(), height);
+            smoothing->trigger();
             window.resetZoom();
             QCOMPARE(window.height(), height);
             capture = new PinFrameFixture(&window);
