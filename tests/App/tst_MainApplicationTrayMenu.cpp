@@ -81,6 +81,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include <QUuid>
 #include <QImageReader>
 #include <QFutureWatcher>
+#include <algorithm>
 #include <functional>
 #include <QMimeData>
 #include <QTemporaryDir>
@@ -6302,6 +6303,14 @@ void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus()
 {
     QFETCH(bool, picker);
     QFETCH(bool, records);
+    // Earlier cases can leave this app in front with nothing to return to.
+    // CTest runs this one on its own as App_RecordingSetupFocus.
+    const QStringList arguments = QCoreApplication::arguments();
+    const bool selected = std::any_of(arguments.cbegin(), arguments.cend(), [](const QString& argument) {
+        return argument.startsWith(QStringLiteral("recordingSetupReturnsFocus"));
+    });
+    if (!selected)
+        QSKIP("Runs on its own as App_RecordingSetupFocus");
     const auto active = [] { return QGuiApplication::applicationState() == Qt::ApplicationActive; };
     if (QGuiApplication::platformName() != QStringLiteral("cocoa") || active())
         QSKIP("Needs another app in front");

@@ -2,7 +2,7 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
-#include <QQuickWindow>
+#include <QHoverEvent>
 #include <QSignalSpy>
 #include <QtQml/qqmlextensionplugin.h>
 
@@ -95,28 +95,27 @@ void TestRecordingControlBarIndicator::preparingIndicatorStillAnimates()
 
 void TestRecordingControlBarIndicator::pausingUnderThePointerRefreshesTooltip()
 {
-    QQuickWindow window;
-    m_bar->setParentItem(window.contentItem());
-    window.resize(400, 100);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto* button = m_bar->findChild<QQuickItem*>(QStringLiteral("pauseResumeButton"));
     QVERIFY(button);
     QSignalSpy hovered(m_bar, SIGNAL(buttonHovered(int,double,double,double,double)));
     QVERIFY(hovered.isValid());
 
     // Not hovered: a state change must not open a tooltip.
-    QTest::mouseMove(&window, QPoint(399, 99));
     QVERIFY(m_bar->setProperty("isPaused", true));
     QVERIFY(m_bar->setProperty("isPaused", false));
     QCOMPARE(hovered.count(), 0);
 
-    QTest::mouseMove(&window, button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint());
-    QTRY_COMPARE(hovered.count(), 1);
+    // Keep the pointer on the button without native cursor events clearing the hover.
+    const QPointF center = button->boundingRect().center();
+    auto* mouseArea = button->childAt(center.x(), center.y());
+    QVERIFY(mouseArea && mouseArea->acceptHoverEvents());
+    QHoverEvent enter(QEvent::HoverEnter, center, mouseArea->mapToGlobal(center), QPointF(-1, -1));
+    QCoreApplication::sendEvent(mouseArea, &enter);
+    QCOMPARE(hovered.count(), 1);
+    QCOMPARE(hovered.last().first().toInt(), button->property("buttonId").toInt());
     QVERIFY(m_bar->setProperty("isPaused", true));
     QCOMPARE(hovered.count(), 2);
     QCOMPARE(hovered.last().first().toInt(), button->property("buttonId").toInt());
-    m_bar->setParentItem(nullptr);
 }
 
 void TestRecordingControlBarIndicator::reducedMotionKeepsStatusWithoutMovement()
