@@ -85,6 +85,11 @@ public:
     }
     QString engineName() const override { return "test"; }
 };
+bool writeFile(const QString& path, const QByteArray& data = "x")
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+}
 }
 
 class TestRecordingStartup : public QObject
@@ -154,8 +159,13 @@ private:
         manager.m_sessionLock = std::move(result.sessionLock);
         manager.m_sessionHeartbeat = 0;
     }
+    static QSharedPointer<RecordingInitTask> makeInitTask(std::shared_ptr<AudioEncoderTestState> encoderState,
+                                                          const QString& outputPath, bool audioEnabled);
     void prepare(RecordingManager& manager);
-    // Brings `manager` into Recording with fake capture and encoder.
+    // Brings a prepared `manager` into Recording with fake capture and encoder.
+    void startWithFakeEngines(RecordingManager& manager, std::shared_ptr<AudioEncoderTestState> encoderState,
+                              const QString& outputPath, bool audioEnabled = false);
+    // The same for a silent recording, including the preparation.
     void startFakeRecording(RecordingManager& manager, std::shared_ptr<AudioEncoderTestState> encoderState);
     void startFakeRecordingForDisk(RecordingManager& manager, IVideoEncoder::ByteCounter written = nullptr);
 };
@@ -202,22 +212,8 @@ void TestRecordingStartup::nativeStreamStopFinishesRecording()
     RecordingManager manager;
     prepare(manager);
     auto encoderState = std::make_shared<AudioEncoderTestState>();
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.outputPath = "unused-native-stop-test.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-native-stop-test.mp4");
+    if (QTest::currentTestFailed()) return;
     if (paused) manager.pauseRecording();
     QSignalSpy errors(&manager, &RecordingManager::recordingError);
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
@@ -267,16 +263,7 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
     RecordingManager manager;
     prepare(manager);
     manager.m_createAudioEngine = [audioState] { return new FakeStartupAudio(audioState); };
-    RecordingInitTask::Config config;
-    config.region = QRect(0,0,16,16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16,16);
-    config.audioEnabled = requested;
-    config.outputPath = "unused-fake.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
+    auto task = makeInitTask(encoderState, "unused-fake.mp4", requested);
     QCOMPARE(task->initializeEncoder(), starts);
     QCOMPARE(task->result().audioEnabled, starts && requested && acceptsAudio);
     task->result().success = starts;
@@ -372,23 +359,8 @@ void TestRecordingStartup::lostSystemAudioDeviceKeepsTheMicrophone()
     RecordingManager manager;
     prepare(manager);
     manager.m_createAudioEngine = [audioState] { return new FakeStartupAudio(audioState); };
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.audioEnabled = true;
-    config.outputPath = "unused-device-lost.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-device-lost.mp4", true);
+    if (QTest::currentTestFailed()) return;
     using AudioState = SnapTray::AudioSourceState;
     QCOMPARE(manager.audioStatus().microphone, AudioState::Active);
     auto* audio = static_cast<FakeStartupAudio*>(manager.m_audioEngine.get());
@@ -467,34 +439,15 @@ void TestRecordingStartup::startFakeRecordingForDisk(RecordingManager& manager, 
     prepare(manager);
     auto encoderState = std::make_shared<AudioEncoderTestState>();
     encoderState->written = written;
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.outputPath = "unused-buffered-disk-test.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
     manager.m_recordingFilePath = QStringLiteral("unused-buffered-disk-test.mp4");
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-buffered-disk-test.mp4");
 }
 
 void TestRecordingStartup::recoveredRecordingKeepsItsQuality()
 {
     QTemporaryDir dir;
     const QString video = dir.filePath(QStringLiteral("SnapTray_Recording_q.mp4"));
-    {
-        QFile file(video);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("x");
-    }
+    QVERIFY(writeFile(video));
     SnapTray::RecordingSessionInfo info;
     info.videoPath = video;
     info.intermediate = false; // recorded at the selected quality
@@ -513,11 +466,7 @@ void TestRecordingStartup::saveDialogSessionSurvivesANewRecording()
     QTemporaryDir dir;
     const QString first = dir.filePath(QStringLiteral("SnapTray_Recording_first.mp4"));
     const QString second = dir.filePath(QStringLiteral("SnapTray_Recording_second.mp4"));
-    {
-        QFile file(first);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("x");
-    }
+    QVERIFY(writeFile(first));
     RecordingManager manager;
     manager.m_startSettings.showPreview = false;
     beginSession(manager, first, QSize(16, 16), false);
@@ -684,6 +633,36 @@ void TestRecordingStartup::prepare(RecordingManager& manager)
     QVERIFY(manager.m_targetScreen);
     manager.m_recordingRegion = manager.m_targetScreen->geometry();
     manager.initializeStartState();
+}
+
+QSharedPointer<RecordingInitTask> TestRecordingStartup::makeInitTask(
+    std::shared_ptr<AudioEncoderTestState> encoderState, const QString& outputPath, bool audioEnabled)
+{
+    RecordingInitTask::Config config;
+    config.region = QRect(0, 0, 16, 16);
+    config.screenInfo.geometry = config.region;
+    config.frameSize = QSize(16, 16);
+    config.audioEnabled = audioEnabled;
+    config.outputPath = outputPath;
+    auto task = QSharedPointer<RecordingInitTask>::create(config);
+    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
+        return EncoderFactoryTestAccess::create(options, parent, encoderState);
+    };
+    return task;
+}
+
+void TestRecordingStartup::startWithFakeEngines(RecordingManager& manager,
+                                                std::shared_ptr<AudioEncoderTestState> encoderState,
+                                                const QString& outputPath, bool audioEnabled)
+{
+    auto task = makeInitTask(encoderState, outputPath, audioEnabled);
+    QVERIFY(task->initializeEncoder());
+    task->result().success = true;
+    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
+    task->result().captureEngineStarted = true;
+    manager.m_initTask = task;
+    manager.onInitializationComplete(task, manager.m_initGeneration);
+    QCOMPARE(manager.state(), RecordingManager::State::Recording);
 }
 
 void TestRecordingStartup::basicBackendIgnoresUnsupportedPreferences()
@@ -971,22 +950,8 @@ void TestRecordingStartup::sessionClockFollowsRecordingLifecycle()
     QVERIFY(!manager.m_sessionClock.isStarted());
 
     auto encoderState = std::make_shared<AudioEncoderTestState>();
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.outputPath = "unused-session-clock-test.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-session-clock-test.mp4");
+    if (QTest::currentTestFailed()) return;
     QVERIFY(manager.m_sessionClock.isStarted());
 
     qint64 ms = -1;
@@ -1026,22 +991,8 @@ void TestRecordingStartup::sustainedFrameLossWarnsOnce()
     RecordingManager manager;
     prepare(manager);
     auto encoderState = std::make_shared<AudioEncoderTestState>();
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.outputPath = "unused-health-test.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-health-test.mp4");
+    if (QTest::currentTestFailed()) return;
     QVERIFY(manager.m_health);
 
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
@@ -1140,23 +1091,9 @@ void TestRecordingStartup::diskSamplesWarnAndStopSafely()
     RecordingManager manager;
     prepare(manager);
     auto encoderState = std::make_shared<AudioEncoderTestState>();
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.outputPath = "unused-disk-test.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
     manager.m_recordingFilePath = QStringLiteral("unused-disk-test.mp4");
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-disk-test.mp4");
+    if (QTest::currentTestFailed()) return;
     QCOMPARE(manager.recordingOpensPreview(), editMode);
     QVERIFY(manager.m_diskTimer);  // monitoring runs while recording
 
@@ -1240,11 +1177,7 @@ void TestRecordingStartup::finishedRecordingStaysRecoverable()
     QFETCH(bool, editMode);
     QTemporaryDir dir;
     const QString video = dir.filePath(QStringLiteral("SnapTray_Recording_m.mp4"));
-    {
-        QFile file(video);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("x");
-    }
+    QVERIFY(writeFile(video));
     RecordingManager manager;
     manager.m_startSettings.showPreview = editMode;
     beginSession(manager, video, QSize(16, 16), false);
@@ -1284,11 +1217,7 @@ void TestRecordingStartup::quickModeSavesAndReportsTheFile()
     files.saveAutoSaveRecordings(true);
     files.saveRecordingPath(out.path());
     const QString video = dir.filePath(QStringLiteral("SnapTray_Recording_q193.mp4"));
-    {
-        QFile file(video);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("x");
-    }
+    QVERIFY(writeFile(video));
     RecordingManager manager;
     manager.m_startSettings.showPreview = false;
     beginSession(manager, video, QSize(16, 16), false);
@@ -1339,10 +1268,7 @@ void TestRecordingStartup::cleanupPendingCannotBeRecovered()
 {
     QTemporaryDir dir;
     const QString video = dir.filePath(QStringLiteral("SnapTray_Recording_pending.mp4"));
-    QFile file(video);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.write("data");
-    file.close();
+    QVERIFY(writeFile(video, "data"));
     SnapTray::RecordingSessionInfo info;
     info.videoPath = video;
     info.cleanupPending = true;
@@ -1361,11 +1287,7 @@ void TestRecordingStartup::recoveredRecordingOpensInPreview()
 {
     QTemporaryDir dir;
     const QString video = dir.filePath(QStringLiteral("SnapTray_Recording_r.mp4"));
-    {
-        QFile file(video);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("x");
-    }
+    QVERIFY(writeFile(video));
     SnapTray::RecordingSessionInfo info;
     info.videoPath = video;
     QVERIFY(SnapTray::RecordingSession::write(info));
@@ -1398,11 +1320,7 @@ void TestRecordingStartup::recoveredRecordingKeepsTheChosenArea()
 {
     QTemporaryDir dir;
     const QString video = dir.filePath(QStringLiteral("SnapTray_Recording_area.mp4"));
-    {
-        QFile file(video);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("x");
-    }
+    QVERIFY(writeFile(video));
     SnapTray::RecordingSessionInfo info;
     info.videoPath = video;
     info.frameSize = QSize(1920, 1080);
@@ -1450,22 +1368,7 @@ void TestRecordingStartup::startFakeRecording(RecordingManager& manager,
 {
     RecordingSettingsManager::instance().setAudioEnabled(false);
     prepare(manager);
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.outputPath = "unused-interruption-test.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-interruption-test.mp4");
 }
 
 void TestRecordingStartup::interruptionsKeepTheRecording_data()
@@ -1609,11 +1512,7 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept()
     QFETCH(bool, workerError);
     QTemporaryDir dir;
     const QString output = dir.filePath(QStringLiteral("SnapTray_Recording_f.mp4"));
-    {
-        QFile file(output);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("partial");
-    }
+    QVERIFY(writeFile(output, "partial"));
     RecordingManager manager;
     manager.m_isRecordingPlayable = [playable](const QString&) { return playable; };
     manager.m_session.fragmented = fragmented;
@@ -1644,23 +1543,8 @@ void TestRecordingStartup::microphoneLossIsReported()
     RecordingManager manager;
     prepare(manager);
     manager.m_createAudioEngine = [audioState] { return new FakeStartupAudio(audioState); };
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.audioEnabled = true;
-    config.outputPath = "unused-mic-loss.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-mic-loss.mp4", true);
+    if (QTest::currentTestFailed()) return;
     QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Active);
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
     QSignalSpy interrupted(&manager, &RecordingManager::recordingInterrupted);
@@ -1685,11 +1569,7 @@ void TestRecordingStartup::recoveredAnimationIsSavedDirectly()
     QTemporaryDir dir;
     QTemporaryDir out;
     const QString gif = dir.filePath(QStringLiteral("SnapTray_Recording_a.gif"));
-    {
-        QFile file(gif);
-        QVERIFY(file.open(QIODevice::WriteOnly));
-        file.write("GIF89a");
-    }
+    QVERIFY(writeFile(gif, "GIF89a"));
     SnapTray::RecordingSessionInfo info;
     info.videoPath = gif;
     info.format = QStringLiteral("gif");
@@ -1741,24 +1621,9 @@ void TestRecordingStartup::asynchronousAudioStart()
     RecordingManager manager;
     prepare(manager);
     manager.m_createAudioEngine = [audioState] { return new FakeStartupAudio(audioState); };
-    RecordingInitTask::Config config;
-    config.region = QRect(0, 0, 16, 16);
-    config.screenInfo.geometry = config.region;
-    config.frameSize = QSize(16, 16);
-    config.audioEnabled = true;
-    config.outputPath = "unused-async-audio.mp4";
-    auto task = QSharedPointer<RecordingInitTask>::create(config);
-    task->m_createEncoder = [encoderState](const auto& options, QObject* parent) {
-        return EncoderFactoryTestAccess::create(options, parent, encoderState);
-    };
-    QVERIFY(task->initializeEncoder());
-    task->result().success = true;
-    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
-    task->result().captureEngineStarted = true;
-    manager.m_initTask = task;
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
-    manager.onInitializationComplete(task, manager.m_initGeneration);
-    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    startWithFakeEngines(manager, encoderState, "unused-async-audio.mp4", true);
+    if (QTest::currentTestFailed()) return;
     QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Starting);
     QPointer<IAudioCaptureEngine> audio(manager.m_audioEngine.get());
     if (result == -2) {

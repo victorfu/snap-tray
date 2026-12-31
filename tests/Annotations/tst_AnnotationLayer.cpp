@@ -83,6 +83,56 @@ private:
     std::size_t m_retainedBytes;
 };
 
+QImage renderCached(AnnotationLayer& layer, const QSize& canvasSize, const QPoint& origin = QPoint())
+{
+    QImage frame(canvasSize, QImage::Format_ARGB32_Premultiplied);
+    frame.fill(Qt::transparent);
+    QPainter painter(&frame);
+    layer.drawCached(painter, canvasSize, 1.0, origin);
+    return frame;
+}
+
+// Drag rendering: the excluded item is drawn live over a cache of the others.
+QImage renderWithDirtyRegion(AnnotationLayer& layer, const QSize& canvasSize, int excludeIndex)
+{
+    QImage frame(canvasSize, QImage::Format_ARGB32_Premultiplied);
+    frame.fill(Qt::transparent);
+    QPainter painter(&frame);
+    layer.drawWithDirtyRegion(painter, canvasSize, 1.0, excludeIndex);
+    return frame;
+}
+
+// The bottom items of the layer are strokes through these rows, in this order.
+template <typename Stroke>
+void verifyStrokeRows(AnnotationLayer& layer, std::initializer_list<int> rows)
+{
+    int index = 0;
+    for (int y : rows) {
+        const QByteArray detail = QStringLiteral("item %1, row %2").arg(index).arg(y).toUtf8();
+        auto* stroke = dynamic_cast<Stroke*>(layer.itemAt(index));
+        QVERIFY2(stroke != nullptr, detail.constData());
+        QVERIFY2(stroke->intersectsCircle(QPoint(80, y), 1), detail.constData());
+        ++index;
+    }
+}
+
+// `layer` holds strokes at rows 20, 40, 60 and 80; the middle two are erased.
+template <typename Stroke>
+void verifyAdjacentRemovalsTrackIndices(AnnotationLayer& layer)
+{
+    layer.beginEraseTransaction();
+    auto removed = layer.removeItemsIntersecting(QPoint(80, 50), 24);
+
+    QCOMPARE(removed.size(), static_cast<size_t>(2));
+    QCOMPARE(removed[0].originalIndex, static_cast<size_t>(1));
+    QCOMPARE(removed[1].originalIndex, static_cast<size_t>(2));
+    QCOMPARE(layer.itemCount(), static_cast<size_t>(2));
+
+    verifyStrokeRows<Stroke>(layer, {20, 80});
+    if (QTest::currentTestFailed()) return;
+    QVERIFY(layer.commitEraseTransaction(std::move(removed)));
+}
+
 } // namespace
 
 class TestAnnotationLayer : public QObject
@@ -179,6 +229,7 @@ private:
     static bool hasVisiblePixel(const QImage& image, const QRect& probe);
     static std::unique_ptr<PolylineAnnotation> createPolyline(int y);
     static std::unique_ptr<PencilStroke> createPencil(int y);
+    static AnnotationItem* addPencil(AnnotationLayer& layer, int y);
     static std::unique_ptr<MarkerStroke> createMarker(int y);
     static std::unique_ptr<TextBoxAnnotation> createTextBox(const QPointF& pos, const QString& text);
 };
@@ -213,6 +264,15 @@ std::unique_ptr<PencilStroke> TestAnnotationLayer::createPencil(int y)
         QPointF(140.0, static_cast<qreal>(y))
     };
     return std::make_unique<PencilStroke>(points, QColor(Qt::red), 2, LineStyle::Solid);
+}
+
+// The returned item may still be deferred by an erase transaction.
+AnnotationItem* TestAnnotationLayer::addPencil(AnnotationLayer& layer, int y)
+{
+    auto pencil = createPencil(y);
+    AnnotationItem* item = pencil.get();
+    layer.addItem(std::move(pencil));
+    return item;
 }
 
 std::unique_ptr<MarkerStroke> TestAnnotationLayer::createMarker(int y)
@@ -331,12 +391,7 @@ void TestAnnotationLayer::testDrawWithDirtyRegion_ExcludesDraggedItemFromFullCac
     layer.setSelectedIndex(0);
 
     // Build an initial full cache that includes the polyline at y=20.
-    QImage initialFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    initialFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&initialFrame);
-        layer.drawCached(painter, canvasSize, 1.0);
-    }
+    renderCached(layer, canvasSize);
 
     auto* selectedPolyline = dynamic_cast<PolylineAnnotation*>(layer.itemAt(0));
     QVERIFY(selectedPolyline != nullptr);
@@ -344,12 +399,7 @@ void TestAnnotationLayer::testDrawWithDirtyRegion_ExcludesDraggedItemFromFullCac
     // Simulate drag update: move selected polyline down to y=50.
     selectedPolyline->moveBy(QPoint(0, 30));
 
-    QImage dragFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    dragFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&dragFrame);
-        layer.drawWithDirtyRegion(painter, canvasSize, 1.0, 0);
-    }
+    const QImage dragFrame = renderWithDirtyRegion(layer, canvasSize, 0);
 
     // Old location should not remain visible; only the moved polyline should be drawn.
     QVERIFY(!hasVisiblePixel(dragFrame, QRect(70, 12, 24, 16)));
@@ -365,20 +415,10 @@ void TestAnnotationLayer::testDrawCached_RebuildsAfterExcludeCache()
     layer.setSelectedIndex(0);
 
     // Build cache in "exclude selected item" mode.
-    QImage dragFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    dragFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&dragFrame);
-        layer.drawWithDirtyRegion(painter, canvasSize, 1.0, 0);
-    }
+    renderWithDirtyRegion(layer, canvasSize, 0);
 
     // drawCached must rebuild a full cache and include the selected polyline again.
-    QImage cachedFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    cachedFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&cachedFrame);
-        layer.drawCached(painter, canvasSize, 1.0);
-    }
+    const QImage cachedFrame = renderCached(layer, canvasSize);
 
     QVERIFY(hasVisiblePixel(cachedFrame, QRect(70, 22, 24, 16)));
 }
@@ -391,30 +431,14 @@ void TestAnnotationLayer::testDrawCached_RebuildsAfterDraggedItemMoved()
     layer.addItem(createPolyline(20));
     layer.setSelectedIndex(0);
 
-    QImage initialFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    initialFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&initialFrame);
-        layer.drawCached(painter, canvasSize, 1.0);
-    }
+    renderCached(layer, canvasSize);
 
     auto* selectedPolyline = dynamic_cast<PolylineAnnotation*>(layer.itemAt(0));
     QVERIFY(selectedPolyline != nullptr);
     selectedPolyline->moveBy(QPoint(0, 30));
 
-    QImage dragFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    dragFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&dragFrame);
-        layer.drawWithDirtyRegion(painter, canvasSize, 1.0, 0);
-    }
-
-    QImage cachedFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    cachedFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&cachedFrame);
-        layer.drawCached(painter, canvasSize, 1.0);
-    }
+    renderWithDirtyRegion(layer, canvasSize, 0);
+    const QImage cachedFrame = renderCached(layer, canvasSize);
 
     QVERIFY(!hasVisiblePixel(cachedFrame, QRect(70, 12, 24, 16)));
     QVERIFY(hasVisiblePixel(cachedFrame, QRect(70, 42, 24, 16)));
@@ -511,12 +535,7 @@ void TestAnnotationLayer::testDrawCached_AppliesViewportOrigin()
     layer.addItem(std::make_unique<PolylineAnnotation>(
         points, QColor(Qt::red), 4, LineEndStyle::None, LineStyle::Solid));
 
-    QImage cachedFrame(canvasSize, QImage::Format_ARGB32_Premultiplied);
-    cachedFrame.fill(Qt::transparent);
-    {
-        QPainter painter(&cachedFrame);
-        layer.drawCached(painter, canvasSize, 1.0, QPoint(200, 0));
-    }
+    const QImage cachedFrame = renderCached(layer, canvasSize, QPoint(200, 0));
 
     QVERIFY(hasVisiblePixel(cachedFrame, QRect(70, 32, 24, 16)));
 }
@@ -958,60 +977,21 @@ void TestAnnotationLayer::testRedo_RemoveCommand_ReappliesDeletion()
 void TestAnnotationLayer::testRemoveItemsIntersecting_AdjacentRemovals_TrackOriginalIndices()
 {
     AnnotationLayer layer;
-    layer.addItem(createPencil(20));
-    layer.addItem(createPencil(40));
-    layer.addItem(createPencil(60));
-    layer.addItem(createPencil(80));
-
-    layer.beginEraseTransaction();
-    auto removed = layer.removeItemsIntersecting(QPoint(80, 50), 24);
-
-    QCOMPARE(removed.size(), static_cast<size_t>(2));
-    QCOMPARE(removed[0].originalIndex, static_cast<size_t>(1));
-    QCOMPARE(removed[1].originalIndex, static_cast<size_t>(2));
-    QCOMPARE(layer.itemCount(), static_cast<size_t>(2));
-
-    auto* firstRemaining = dynamic_cast<PencilStroke*>(layer.itemAt(0));
-    auto* secondRemaining = dynamic_cast<PencilStroke*>(layer.itemAt(1));
-    QVERIFY(firstRemaining != nullptr);
-    QVERIFY(secondRemaining != nullptr);
-    QVERIFY(firstRemaining->intersectsCircle(QPoint(80, 20), 1));
-    QVERIFY(secondRemaining->intersectsCircle(QPoint(80, 80), 1));
-    QVERIFY(layer.commitEraseTransaction(std::move(removed)));
+    for (int y : {20, 40, 60, 80}) layer.addItem(createPencil(y));
+    verifyAdjacentRemovalsTrackIndices<PencilStroke>(layer);
 }
 
 void TestAnnotationLayer::testRemoveItemsIntersecting_MarkerRemovals_TrackOriginalIndices()
 {
     AnnotationLayer layer;
-    layer.addItem(createMarker(20));
-    layer.addItem(createMarker(40));
-    layer.addItem(createMarker(60));
-    layer.addItem(createMarker(80));
-
-    layer.beginEraseTransaction();
-    auto removed = layer.removeItemsIntersecting(QPoint(80, 50), 24);
-
-    QCOMPARE(removed.size(), static_cast<size_t>(2));
-    QCOMPARE(removed[0].originalIndex, static_cast<size_t>(1));
-    QCOMPARE(removed[1].originalIndex, static_cast<size_t>(2));
-    QCOMPARE(layer.itemCount(), static_cast<size_t>(2));
-
-    auto* firstRemaining = dynamic_cast<MarkerStroke*>(layer.itemAt(0));
-    auto* secondRemaining = dynamic_cast<MarkerStroke*>(layer.itemAt(1));
-    QVERIFY(firstRemaining != nullptr);
-    QVERIFY(secondRemaining != nullptr);
-    QVERIFY(firstRemaining->intersectsCircle(QPoint(80, 20), 1));
-    QVERIFY(secondRemaining->intersectsCircle(QPoint(80, 80), 1));
-    QVERIFY(layer.commitEraseTransaction(std::move(removed)));
+    for (int y : {20, 40, 60, 80}) layer.addItem(createMarker(y));
+    verifyAdjacentRemovalsTrackIndices<MarkerStroke>(layer);
 }
 
 void TestAnnotationLayer::testRedo_RemoveCommand_AdjacentRemovals_PreservesOrder()
 {
     AnnotationLayer layer;
-    layer.addItem(createPencil(20));
-    layer.addItem(createPencil(40));
-    layer.addItem(createPencil(60));
-    layer.addItem(createPencil(80));
+    for (int y : {20, 40, 60, 80}) layer.addItem(createPencil(y));
 
     layer.beginEraseTransaction();
     auto removed = layer.removeItemsIntersecting(QPoint(80, 50), 24);
@@ -1024,39 +1004,21 @@ void TestAnnotationLayer::testRedo_RemoveCommand_AdjacentRemovals_PreservesOrder
 
     QVERIFY(layer.canRedo());
     QCOMPARE(layer.itemCount(), static_cast<size_t>(4));
-    auto* restored0 = dynamic_cast<PencilStroke*>(layer.itemAt(0));
-    auto* restored1 = dynamic_cast<PencilStroke*>(layer.itemAt(1));
-    auto* restored2 = dynamic_cast<PencilStroke*>(layer.itemAt(2));
-    auto* restored3 = dynamic_cast<PencilStroke*>(layer.itemAt(3));
-    QVERIFY(restored0 != nullptr);
-    QVERIFY(restored1 != nullptr);
-    QVERIFY(restored2 != nullptr);
-    QVERIFY(restored3 != nullptr);
-    QVERIFY(restored0->intersectsCircle(QPoint(80, 20), 1));
-    QVERIFY(restored1->intersectsCircle(QPoint(80, 40), 1));
-    QVERIFY(restored2->intersectsCircle(QPoint(80, 60), 1));
-    QVERIFY(restored3->intersectsCircle(QPoint(80, 80), 1));
+    verifyStrokeRows<PencilStroke>(layer, {20, 40, 60, 80});
+    if (QTest::currentTestFailed()) return;
 
     layer.redo();
 
     QCOMPARE(layer.itemCount(), static_cast<size_t>(2));
     QVERIFY(!layer.canRedo());
 
-    auto* firstRemaining = dynamic_cast<PencilStroke*>(layer.itemAt(0));
-    auto* secondRemaining = dynamic_cast<PencilStroke*>(layer.itemAt(1));
-    QVERIFY(firstRemaining != nullptr);
-    QVERIFY(secondRemaining != nullptr);
-    QVERIFY(firstRemaining->intersectsCircle(QPoint(80, 20), 1));
-    QVERIFY(secondRemaining->intersectsCircle(QPoint(80, 80), 1));
+    verifyStrokeRows<PencilStroke>(layer, {20, 80});
 }
 
 void TestAnnotationLayer::testRedo_RemoveCommand_UsesStableIds()
 {
     AnnotationLayer layer;
-    layer.addItem(createPencil(20));
-    layer.addItem(createPencil(40));
-    layer.addItem(createPencil(60));
-    layer.addItem(createPencil(80));
+    for (int y : {20, 40, 60, 80}) layer.addItem(createPencil(y));
 
     AnnotationItem* erasedFirst = layer.itemAt(1);
     AnnotationItem* erasedSecond = layer.itemAt(2);
@@ -1078,12 +1040,7 @@ void TestAnnotationLayer::testRedo_RemoveCommand_UsesStableIds()
     layer.redo();
 
     QCOMPARE(layer.itemCount(), static_cast<size_t>(2));
-    auto* firstRemaining = dynamic_cast<PencilStroke*>(layer.itemAt(0));
-    auto* secondRemaining = dynamic_cast<PencilStroke*>(layer.itemAt(1));
-    QVERIFY(firstRemaining != nullptr);
-    QVERIFY(secondRemaining != nullptr);
-    QVERIFY(firstRemaining->intersectsCircle(QPoint(80, 20), 1));
-    QVERIFY(secondRemaining->intersectsCircle(QPoint(80, 80), 1));
+    verifyStrokeRows<PencilStroke>(layer, {20, 80});
 }
 
 void TestAnnotationLayer::testHistoryCountLimit_CommitsOldestVisibleItem()
@@ -1249,9 +1206,7 @@ void TestAnnotationLayer::testAddDuringEraseTransaction_DefersUntilCommit()
     auto removed = layer.removeItemsIntersecting(QPoint(80, 20), 24);
     QCOMPARE(removed.size(), static_cast<size_t>(1));
 
-    auto deferred = createPencil(60);
-    AnnotationItem* deferredItem = deferred.get();
-    layer.addItem(std::move(deferred));
+    AnnotationItem* deferredItem = addPencil(layer, 60);
     QCOMPARE(layer.itemCount(), static_cast<size_t>(0));
 
     QVERIFY(layer.commitEraseTransaction(std::move(removed)));
@@ -1276,9 +1231,7 @@ void TestAnnotationLayer::testAddDuringEraseTransaction_DefersUntilCancel()
     auto removed = layer.removeItemsIntersecting(QPoint(80, 20), 24);
     QCOMPARE(removed.size(), static_cast<size_t>(1));
 
-    auto deferred = createPencil(60);
-    AnnotationItem* deferredItem = deferred.get();
-    layer.addItem(std::move(deferred));
+    AnnotationItem* deferredItem = addPencil(layer, 60);
     QVERIFY(layer.cancelEraseTransaction(std::move(removed)));
 
     QCOMPARE(layer.itemCount(), static_cast<size_t>(2));
@@ -1297,9 +1250,7 @@ void TestAnnotationLayer::testAddDuringEraseTransaction_DefersUntilEmptyCommit()
     AnnotationLayer layer;
     layer.beginEraseTransaction();
 
-    auto deferred = createPencil(60);
-    AnnotationItem* deferredItem = deferred.get();
-    layer.addItem(std::move(deferred));
+    AnnotationItem* deferredItem = addPencil(layer, 60);
     QCOMPARE(layer.itemCount(), static_cast<size_t>(0));
     layer.translateAll(QPointF(5.0, 7.0));
 
@@ -1318,12 +1269,8 @@ void TestAnnotationLayer::testDeferredAdds_FlushAsSingleBatch()
     QSignalSpy changedSpy(&layer, &AnnotationLayer::changed);
     layer.beginEraseTransaction();
 
-    auto first = createPencil(20);
-    auto second = createPencil(40);
-    AnnotationItem* firstItem = first.get();
-    AnnotationItem* secondItem = second.get();
-    layer.addItem(std::move(first));
-    layer.addItem(std::move(second));
+    AnnotationItem* firstItem = addPencil(layer, 20);
+    AnnotationItem* secondItem = addPencil(layer, 40);
     QCOMPARE(changedSpy.count(), 0);
 
     QVERIFY(layer.commitEraseTransaction({}));
@@ -1346,9 +1293,7 @@ void TestAnnotationLayer::testDeferredAddAfterCancel_ClearsRedoBranch()
     QVERIFY(layer.canRedo());
 
     layer.beginEraseTransaction();
-    auto deferred = createPencil(60);
-    AnnotationItem* deferredItem = deferred.get();
-    layer.addItem(std::move(deferred));
+    AnnotationItem* deferredItem = addPencil(layer, 60);
     QVERIFY(layer.cancelEraseTransaction({}));
 
     QCOMPARE(layer.itemCount(), static_cast<size_t>(1));
@@ -1409,6 +1354,15 @@ ArrowAnnotation* arrowAt(AnnotationLayer& layer, int index)
 {
     return static_cast<ArrowAnnotation*>(layer.itemAt(index));
 }
+template <typename Item>
+bool modifyColor(AnnotationLayer& layer, AnnotationLayer::AnnotationId id, const QColor& color,
+                 const QString& coalesceKey = QString())
+{
+    return layer.modifyItem(id, coalesceKey, [&color](AnnotationItem& item) {
+        static_cast<Item&>(item).setColor(color);
+        return true;
+    });
+}
 } // namespace
 
 void TestAnnotationLayer::modifyIsUndoable()
@@ -1417,10 +1371,7 @@ void TestAnnotationLayer::modifyIsUndoable()
     layer.addItem(redArrow());
     const auto id = layer.idAt(0);
     QVERIFY(id != 0);
-    QVERIFY(layer.modifyItem(id, {}, [](AnnotationItem& item) {
-        static_cast<ArrowAnnotation&>(item).setColor(Qt::blue);
-        return true;
-    }));
+    QVERIFY(modifyColor<ArrowAnnotation>(layer, id, Qt::blue));
     QCOMPARE(arrowAt(layer, 0)->color(), QColor(Qt::blue));
     layer.undo();
     QCOMPARE(arrowAt(layer, 0)->color(), QColor(Qt::red));
@@ -1438,8 +1389,7 @@ void TestAnnotationLayer::modifyKeepsSelectionAcrossUndo()
     AnnotationLayer layer;
     layer.addItem(redArrow());
     layer.setSelectedIndex(0);
-    layer.modifyItem(layer.idAt(0), {}, [](AnnotationItem& i) {
-        static_cast<ArrowAnnotation&>(i).setColor(Qt::blue); return true; });
+    modifyColor<ArrowAnnotation>(layer, layer.idAt(0), Qt::blue);
     layer.undo();
     QCOMPARE(layer.selectedIndex(), 0);
     layer.redo();
@@ -1460,13 +1410,11 @@ void TestAnnotationLayer::modifyCoalesces()
     layer.redo();
     QCOMPARE(arrowAt(layer, 0)->width(), 6);
     // A different key starts a new command.
-    layer.modifyItem(id, QStringLiteral("color"), [](AnnotationItem& i) {
-        static_cast<ArrowAnnotation&>(i).setColor(Qt::green); return true; });
+    modifyColor<ArrowAnnotation>(layer, id, Qt::green, QStringLiteral("color"));
     QCOMPARE(layer.historyCommandCount(), size_t(3));
     // So does an explicit end of coalescing with the same key.
     layer.endModifyCoalescing();
-    layer.modifyItem(id, QStringLiteral("color"), [](AnnotationItem& i) {
-        static_cast<ArrowAnnotation&>(i).setColor(Qt::yellow); return true; });
+    modifyColor<ArrowAnnotation>(layer, id, Qt::yellow, QStringLiteral("color"));
     QCOMPARE(layer.historyCommandCount(), size_t(4));
 }
 
@@ -1549,8 +1497,7 @@ void TestAnnotationLayer::modifyUndoKeepsLaterGeometry()
     // Moves are not undoable yet; undoing a colour change must not revert them.
     AnnotationLayer layer;
     layer.addItem(redArrow());
-    layer.modifyItem(layer.idAt(0), {}, [](AnnotationItem& i) {
-        static_cast<ArrowAnnotation&>(i).setColor(Qt::blue); return true; });
+    modifyColor<ArrowAnnotation>(layer, layer.idAt(0), Qt::blue);
     arrowAt(layer, 0)->translate(QPointF(30, 40));
     const QRect moved = arrowAt(layer, 0)->boundingRect();
     layer.undo();
@@ -1567,8 +1514,7 @@ void TestAnnotationLayer::modifyUndoKeepsVisibility()
     AnnotationLayer layer;
     layer.addItem(std::make_unique<TextBoxAnnotation>(QPointF(10, 10), QStringLiteral("Hi"),
                                                       QFont(), Qt::black));
-    layer.modifyItem(layer.idAt(0), {}, [](AnnotationItem& i) {
-        static_cast<TextBoxAnnotation&>(i).setColor(Qt::red); return true; });
+    modifyColor<TextBoxAnnotation>(layer, layer.idAt(0), Qt::red);
     auto* text = static_cast<TextBoxAnnotation*>(layer.itemAt(0));
     text->setVisible(false);
     layer.undo();
@@ -1676,10 +1622,7 @@ void TestAnnotationLayer::styleThenMoveUndoIndependently()
     AnnotationLayer layer;
     addShape(layer);
     const auto id = layer.idAt(0);
-    QVERIFY(layer.modifyItem(id, QString(), [](AnnotationItem& item) {
-        static_cast<ShapeAnnotation&>(item).setColor(Qt::blue);
-        return true;
-    }));
+    QVERIFY(modifyColor<ShapeAnnotation>(layer, id, Qt::blue));
     QVERIFY(layer.beginGesture(id));
     static_cast<ShapeAnnotation*>(layer.itemAt(0))->moveBy(QPointF(25, 0));
     QVERIFY(layer.commitGesture(AnnotationLayer::ModifyGeometry));
@@ -1700,10 +1643,7 @@ void TestAnnotationLayer::moveThenStyleUndoIndependently()
     QVERIFY(layer.beginGesture(id));
     static_cast<ShapeAnnotation*>(layer.itemAt(0))->moveBy(QPointF(25, 0));
     QVERIFY(layer.commitGesture(AnnotationLayer::ModifyGeometry));
-    QVERIFY(layer.modifyItem(id, QString(), [](AnnotationItem& item) {
-        static_cast<ShapeAnnotation&>(item).setColor(Qt::blue);
-        return true;
-    }));
+    QVERIFY(modifyColor<ShapeAnnotation>(layer, id, Qt::blue));
     layer.undo();   // the style only
     auto* shape = static_cast<ShapeAnnotation*>(layer.itemAt(0));
     QCOMPARE(shape->color(), QColor(Qt::red));

@@ -113,8 +113,7 @@ private slots:
         auto move=makeMouseEvent(QEvent::MouseMove,{197,220},Qt::NoButton,Qt::LeftButton);
         m_handler->handleMousePress(&press);m_handler->handleMouseMove(&move);
         QCOMPARE(emoji()->precisePosition(),QPointF(200,220));
-        auto release=makeMouseEvent(QEvent::MouseButtonRelease,{240,220},Qt::LeftButton,Qt::NoButton);
-        m_handler->handleMouseRelease(&release);
+        releaseLeft({240,220});
         QCOMPARE(emoji()->precisePosition(),QPointF(240,220));
         QVERIFY(m_annotationLayer->snapController().guideBounds().isEmpty());
         m_annotationLayer->undo(); QCOMPARE(emoji()->precisePosition(),QPointF(140,220));
@@ -153,6 +152,39 @@ private slots:
     void testFreehandDrawingPreservesFractionalMovePositions();
 
 private:
+    void pressLeft(const QPoint& pos)
+    {
+        auto event = makeMouseEvent(QEvent::MouseButtonPress, pos, Qt::LeftButton, Qt::LeftButton);
+        m_handler->handleMousePress(&event);
+    }
+    void dragLeft(const QPoint& pos)
+    {
+        auto event = makeMouseEvent(QEvent::MouseMove, pos, Qt::NoButton, Qt::LeftButton);
+        m_handler->handleMouseMove(&event);
+    }
+    void releaseLeft(const QPoint& pos,
+                     RegionInputHandler::ReleaseTarget target = RegionInputHandler::ReleaseTarget::Canvas)
+    {
+        auto event = makeMouseEvent(QEvent::MouseButtonRelease, pos, Qt::LeftButton, Qt::NoButton);
+        m_handler->handleMouseRelease(&event, target);
+    }
+    void setDetectedWindow(const QRect& window)
+    {
+        m_state.hasDetectedWindow = true;
+        m_state.highlightedWindowRect = window;
+    }
+    // Snaps to a capture that turns from black to white at x = 100.
+    void useBoundaryAtX100()
+    {
+        QImage image(400, 400, QImage::Format_RGB32);
+        image.fill(Qt::black);
+        {
+            QPainter painter(&image);
+            painter.fillRect(100, 0, 300, 400, Qt::white);
+        }
+        m_handler->setBoundarySnapSource(image, 1);
+    }
+
     RegionInputHandler* m_handler = nullptr;
     SelectionStateManager* m_selectionManager = nullptr;
     AnnotationLayer* m_annotationLayer = nullptr;
@@ -195,9 +227,7 @@ void tst_RegionInputHandler::cleanup()
 
 void tst_RegionInputHandler::testBoundarySnapInteraction()
 {
-    QImage image(400,400,QImage::Format_RGB32); image.fill(Qt::black);
-    { QPainter p(&image); p.fillRect(100,0,300,400,Qt::white); }
-    m_handler->setBoundarySnapSource(image,1);
+    useBoundaryAtX100();
     m_selectionManager->setSelectionRect(QRect(20,20,77,80));
     const QPoint press(98,60); // two pixels away from the inclusive right edge
     auto down=makeMouseEvent(QEvent::MouseButtonPress,press,Qt::LeftButton,Qt::LeftButton);
@@ -220,8 +250,7 @@ void tst_RegionInputHandler::testBoundarySnapInteraction()
     m_handler->handleMousePress(&down);
     m_handler->handleBoundarySnapKey(Qt::Key_S,true);
     // Release at a new position must query the final raw geometry, even with no move event.
-    auto up=makeMouseEvent(QEvent::MouseButtonRelease,QPoint(111,60),Qt::LeftButton,Qt::NoButton);
-    m_handler->handleMouseRelease(&up);
+    releaseLeft(QPoint(111,60));
     QCOMPARE(m_selectionManager->selectionRect(),QRect(20,20,90,80));
     QVERIFY(m_selectionManager->isComplete()); QVERIFY(!m_selectionManager->snappedEdges());
     m_handler->handleBoundarySnapKey(Qt::Key_S,false);
@@ -237,14 +266,10 @@ void tst_RegionInputHandler::testBoundarySnapInteraction()
 
 void tst_RegionInputHandler::testBoundarySnapToggleDoesNotAccumulate()
 {
-    QImage image(400,400,QImage::Format_RGB32);image.fill(Qt::black);
-    {QPainter p(&image);p.fillRect(100,0,300,400,Qt::white);}
-    m_handler->setBoundarySnapSource(image,1);
+    useBoundaryAtX100();
     m_selectionManager->setSelectionRect(QRect(20,20,77,80));
-    auto down=makeMouseEvent(QEvent::MouseButtonPress,{98,60},Qt::LeftButton,Qt::LeftButton);
-    m_handler->handleMousePress(&down);
-    auto move=makeMouseEvent(QEvent::MouseMove,{99,60},Qt::NoButton,Qt::LeftButton);
-    m_handler->handleMouseMove(&move);
+    pressLeft({98,60});
+    dragLeft({99,60});
     QCOMPARE(m_selectionManager->selectionRect(),QRect(20,20,78,80)); // offset preserved
     QSignalSpy changes(m_selectionManager,&SelectionStateManager::selectionChanged);
     for (int i=0;i<20;++i) {
@@ -275,9 +300,7 @@ void tst_RegionInputHandler::testBoundarySnapToggleDoesNotAccumulate()
 
 void tst_RegionInputHandler::testBoundarySnapLeavesCreationAndMoveAlone()
 {
-    QImage image(400,400,QImage::Format_RGB32);image.fill(Qt::black);
-    {QPainter p(&image);p.fillRect(100,0,300,400,Qt::white);}
-    m_handler->setBoundarySnapSource(image,1);
+    useBoundaryAtX100();
     m_selectionManager->startSelection({20,20});
     QMouseEvent move(QEvent::MouseMove,QPointF(97,99),QPointF(97,99),
                      Qt::NoButton,Qt::LeftButton,Qt::AltModifier);
@@ -296,9 +319,7 @@ void tst_RegionInputHandler::testBoundarySnapLeavesCreationAndMoveAlone()
 
 void tst_RegionInputHandler::testBoundarySnapExcludedModes()
 {
-    QImage image(400,400,QImage::Format_RGB32);image.fill(Qt::black);
-    {QPainter p(&image);p.fillRect(100,0,300,400,Qt::white);}
-    m_handler->setBoundarySnapSource(image,1);
+    useBoundaryAtX100();
     for (bool historyMode : {false, true}) {
         m_handler->setBoundarySnapAllowed(!historyMode);
         m_selectionManager->setAspectRatio(historyMode ? 0.0 : 1.0);
@@ -331,17 +352,10 @@ void tst_RegionInputHandler::testBoundarySnapExcludedModes()
 
 void tst_RegionInputHandler::testModifiedSDoesNotSnap()
 {
-    QImage image(400, 400, QImage::Format_RGB32);
-    image.fill(Qt::black);
-    {
-        QPainter painter(&image);
-        painter.fillRect(100, 0, 300, 400, Qt::white);
-    }
-    m_handler->setBoundarySnapSource(image, 1);
+    useBoundaryAtX100();
     const QRect raw(20, 20, 77, 80);
     m_selectionManager->setSelectionRect(raw);
-    auto press = makeMouseEvent(QEvent::MouseButtonPress, {98, 60}, Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&press);
+    pressLeft({98, 60});
     for (auto modifier : {Qt::ControlModifier, Qt::MetaModifier, Qt::ShiftModifier}) {
         QSignalSpy changed(m_selectionManager, &SelectionStateManager::selectionChanged);
         QVERIFY(!m_handler->handleBoundarySnapKey(Qt::Key_S, true, false, modifier));
@@ -377,15 +391,12 @@ void tst_RegionInputHandler::testReleaseAppliesFinalSelectionPoint()
     QSignalSpy finished(m_handler, &RegionInputHandler::selectionFinished);
     QSignalSpy fullscreen(m_handler, &RegionInputHandler::fullScreenSelectionRequested);
     QSignalSpy cleared(m_handler, &RegionInputHandler::detectionCleared);
-    auto press = makeMouseEvent(QEvent::MouseButtonPress, QPoint(100,100), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&press);
+    pressLeft(QPoint(100,100));
     if (moved) {
-        auto move = makeMouseEvent(QEvent::MouseMove, QPoint(140,150), Qt::NoButton, Qt::LeftButton);
-        m_handler->handleMouseMove(&move);
+        dragLeft(QPoint(140,150));
     }
-    auto release = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(180,190), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&release, floating ? RegionInputHandler::ReleaseTarget::FloatingUi
-                                                    : RegionInputHandler::ReleaseTarget::Canvas);
+    releaseLeft(QPoint(180,190), floating ? RegionInputHandler::ReleaseTarget::FloatingUi
+                                          : RegionInputHandler::ReleaseTarget::Canvas);
     QCOMPARE(m_selectionManager->selectionRect(), QRect(100,100,81,91));
     QCOMPARE(m_state.currentPoint, QPoint(180,190));
     QVERIFY(m_selectionManager->isComplete());
@@ -401,16 +412,14 @@ void tst_RegionInputHandler::testReleaseAppliesFinalResizeAndMove()
     m_selectionManager->setSelectionRect(original);
     m_selectionManager->startResize(original.bottomRight(), SelectionStateManager::ResizeHandle::BottomRight);
     m_selectionManager->updateResize(QPoint(150,130));
-    auto release = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(170,160), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&release, RegionInputHandler::ReleaseTarget::FloatingUi);
+    releaseLeft(QPoint(170,160), RegionInputHandler::ReleaseTarget::FloatingUi);
     QCOMPARE(m_selectionManager->selectionRect(), QRect(40,40,131,121));
     QVERIFY(m_selectionManager->isComplete());
 
     m_selectionManager->setSelectionRect(original);
     m_selectionManager->startMove(QPoint(80,80));
     m_selectionManager->updateMove(QPoint(90,90));
-    auto moveRelease = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(110,120), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&moveRelease);
+    releaseLeft(QPoint(110,120));
     QCOMPARE(m_selectionManager->selectionRect(), original.translated(30,40));
     QVERIFY(m_selectionManager->isComplete());
 }
@@ -446,15 +455,12 @@ void tst_RegionInputHandler::testAspectLockedCornerResizeKeepsPressOffset()
     QFETCH(QRect, expected);
     m_selectionManager->setSelectionRect(QRect(100, 100, 100, 80));
     m_selectionManager->setAspectRatio(1.25);
-    auto press = makeMouseEvent(QEvent::MouseButtonPress, pressPos, Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&press);
+    pressLeft(pressPos);
     QVERIFY(m_selectionManager->isResizing());
 
     // No move event: release must apply the final delta without snapping to
     // the pointer's offset within the handle's hit area.
-    auto release = makeMouseEvent(QEvent::MouseButtonRelease, pressPos + releaseDelta,
-                                  Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&release);
+    releaseLeft(pressPos + releaseDelta);
     QCOMPARE(m_selectionManager->selectionRect(), expected);
     QVERIFY(m_selectionManager->isComplete());
 }
@@ -484,10 +490,8 @@ void tst_RegionInputHandler::testOutsideClickAtRoundedBound()
     QSignalSpy changed(m_selectionManager, &SelectionStateManager::selectionChanged);
     QSignalSpy stateChanged(m_selectionManager, &SelectionStateManager::stateChanged);
     for (int repeat = 0; repeat < 3; ++repeat) {
-        auto press = makeMouseEvent(QEvent::MouseButtonPress, pos, Qt::LeftButton, Qt::LeftButton);
-        m_handler->handleMousePress(&press);
-        auto release = makeMouseEvent(QEvent::MouseButtonRelease, pos, Qt::LeftButton, Qt::NoButton);
-        m_handler->handleMouseRelease(&release);
+        pressLeft(pos);
+        releaseLeft(pos);
         QCOMPARE(m_selectionManager->selectionRect(), original);
     }
     QCOMPARE(changed.count(), 0);
@@ -521,10 +525,8 @@ void tst_RegionInputHandler::testOutsideClickHonorsAspectRatio()
     m_selectionManager->setAspectRatio(ratio);
     QSignalSpy changed(m_selectionManager, &SelectionStateManager::selectionChanged);
     QSignalSpy stateChanged(m_selectionManager, &SelectionStateManager::stateChanged);
-    auto press = makeMouseEvent(QEvent::MouseButtonPress, position, Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&press);
-    auto release = makeMouseEvent(QEvent::MouseButtonRelease, position, Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&release);
+    pressLeft(position);
+    releaseLeft(position);
     QCOMPARE(m_selectionManager->selectionRect(), expected);
     QCOMPARE(m_selectionManager->aspectRatio(), ratio);
     QVERIFY(m_selectionManager->isComplete());
@@ -535,21 +537,17 @@ void tst_RegionInputHandler::testOutsideClickHonorsAspectRatio()
 void tst_RegionInputHandler::testTinyMoveKeepsDetectedWindowSelection()
 {
     const QRect detectedWindow(120, 140, 220, 160);
-    m_state.hasDetectedWindow = true;
-    m_state.highlightedWindowRect = detectedWindow;
+    setDetectedWindow(detectedWindow);
 
     QSignalSpy fullScreenSpy(m_handler, &RegionInputHandler::fullScreenSelectionRequested);
     QSignalSpy selectionFinishedSpy(m_handler, &RegionInputHandler::selectionFinished);
     QSignalSpy detectionClearedSpy(m_handler, &RegionInputHandler::detectionCleared);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(160, 180));
 
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(163, 182), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(163, 182));
 
-    auto releaseEvent = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(163, 182), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&releaseEvent);
+    releaseLeft(QPoint(163, 182));
 
     QCOMPARE(fullScreenSpy.count(), 0);
     QCOMPARE(selectionFinishedSpy.count(), 1);
@@ -564,17 +562,14 @@ void tst_RegionInputHandler::testTinyMoveKeepsDetectedWindowSelection()
 void tst_RegionInputHandler::testNoMoveKeepsDetectedWindowSelection()
 {
     const QRect detectedWindow(40, 60, 280, 190);
-    m_state.hasDetectedWindow = true;
-    m_state.highlightedWindowRect = detectedWindow;
+    setDetectedWindow(detectedWindow);
 
     QSignalSpy fullScreenSpy(m_handler, &RegionInputHandler::fullScreenSelectionRequested);
     QSignalSpy selectionFinishedSpy(m_handler, &RegionInputHandler::selectionFinished);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(90, 90), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(90, 90));
 
-    auto releaseEvent = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(90, 90), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&releaseEvent);
+    releaseLeft(QPoint(90, 90));
 
     QCOMPARE(fullScreenSpy.count(), 0);
     QCOMPARE(selectionFinishedSpy.count(), 1);
@@ -590,14 +585,11 @@ void tst_RegionInputHandler::testTinyMoveWithoutDetectionFallsBackToFullScreen()
     QSignalSpy fullScreenSpy(m_handler, &RegionInputHandler::fullScreenSelectionRequested);
     QSignalSpy selectionFinishedSpy(m_handler, &RegionInputHandler::selectionFinished);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(200, 220), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(200, 220));
 
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(203, 223), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(203, 223));
 
-    auto releaseEvent = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(203, 223), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&releaseEvent);
+    releaseLeft(QPoint(203, 223));
 
     QCOMPARE(fullScreenSpy.count(), 1);
     QCOMPARE(selectionFinishedSpy.count(), 1);
@@ -607,20 +599,16 @@ void tst_RegionInputHandler::testTinyMoveWithoutDetectionFallsBackToFullScreen()
 void tst_RegionInputHandler::testLargeDragUsesDragSelectionInsteadOfPendingWindow()
 {
     const QRect detectedWindow(500, 520, 180, 140);
-    m_state.hasDetectedWindow = true;
-    m_state.highlightedWindowRect = detectedWindow;
+    setDetectedWindow(detectedWindow);
 
     QSignalSpy fullScreenSpy(m_handler, &RegionInputHandler::fullScreenSelectionRequested);
     QSignalSpy selectionFinishedSpy(m_handler, &RegionInputHandler::selectionFinished);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(100, 110), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(100, 110));
 
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(145, 155), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(145, 155));
 
-    auto releaseEvent = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(145, 155), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&releaseEvent);
+    releaseLeft(QPoint(145, 155));
 
     QCOMPARE(fullScreenSpy.count(), 0);
     QCOMPARE(selectionFinishedSpy.count(), 1);
@@ -635,19 +623,16 @@ void tst_RegionInputHandler::testLargeDragUsesDragSelectionInsteadOfPendingWindo
 void tst_RegionInputHandler::testDetectedWindowClickDefersSelectionUntilRealDrag()
 {
     const QRect detectedWindow(120, 140, 220, 160);
-    m_state.hasDetectedWindow = true;
-    m_state.highlightedWindowRect = detectedWindow;
+    setDetectedWindow(detectedWindow);
 
     QSignalSpy detectionClearedSpy(m_handler, &RegionInputHandler::detectionCleared);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(160, 180));
 
     QVERIFY(!m_selectionManager->hasActiveSelection());
     QCOMPARE(detectionClearedSpy.count(), 0);
 
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(163, 182), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(163, 182));
 
     QVERIFY(!m_selectionManager->hasActiveSelection());
     QCOMPARE(detectionClearedSpy.count(), 0);
@@ -656,16 +641,13 @@ void tst_RegionInputHandler::testDetectedWindowClickDefersSelectionUntilRealDrag
 void tst_RegionInputHandler::testDetectedWindowRealDragClearsDetectionAndStartsSelection()
 {
     const QRect detectedWindow(120, 140, 220, 160);
-    m_state.hasDetectedWindow = true;
-    m_state.highlightedWindowRect = detectedWindow;
+    setDetectedWindow(detectedWindow);
 
     QSignalSpy detectionClearedSpy(m_handler, &RegionInputHandler::detectionCleared);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(160, 180));
 
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(210, 230), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(210, 230));
 
     QVERIFY(m_selectionManager->isSelecting());
     QCOMPARE(detectionClearedSpy.count(), 1);
@@ -677,16 +659,13 @@ void tst_RegionInputHandler::testDetectedWindowRealDragClearsDetectionAndStartsS
 void tst_RegionInputHandler::testDetectedWindowRealDragMarksSelectionTransition()
 {
     const QRect detectedWindow(120, 140, 220, 160);
-    m_state.hasDetectedWindow = true;
-    m_state.highlightedWindowRect = detectedWindow;
+    setDetectedWindow(detectedWindow);
 
     QSignalSpy detectionClearedSpy(m_handler, &RegionInputHandler::detectionCleared);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(160, 180));
 
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(210, 230), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(210, 230));
 
     QCOMPARE(detectionClearedSpy.count(), 1);
     const auto clearArgs = detectionClearedSpy.takeFirst();
@@ -700,14 +679,12 @@ void tst_RegionInputHandler::testSelectionMoveSetsAndClearsDragStateOnRelease()
     m_selectionManager->setSelectionRect(QRect(100, 120, 200, 160));
     QVERIFY(m_selectionManager->isComplete());
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(160, 180));
 
     QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Moving);
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::SelectionDrag);
 
-    auto releaseEvent = makeMouseEvent(QEvent::MouseButtonRelease, QPoint(160, 180), Qt::LeftButton, Qt::NoButton);
-    m_handler->handleMouseRelease(&releaseEvent);
+    releaseLeft(QPoint(160, 180));
 
     QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Complete);
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::None);
@@ -719,15 +696,13 @@ void tst_RegionInputHandler::testSelectionMoveClearsDragStateOnRightClickCancel(
     m_selectionManager->setSelectionRect(QRect(100, 120, 200, 160));
     QVERIFY(m_selectionManager->isComplete());
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(160, 180));
 
     QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Moving);
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::SelectionDrag);
 
     QSignalSpy cancelled(m_handler, &RegionInputHandler::selectionCancelledByRightClick);
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(185, 200), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(185, 200));
     QVERIFY(m_selectionManager->selectionRect() != QRect(100, 120, 200, 160));
 
     auto cancelEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(185, 200), Qt::RightButton, Qt::LeftButton | Qt::RightButton);
@@ -797,11 +772,9 @@ void tst_RegionInputHandler::testMouseMoveEmitsCurrentPointUpdatedDuringSelectio
 {
     QSignalSpy pointSpy(m_handler, &RegionInputHandler::currentPointUpdated);
 
-    auto pressEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(120, 140), Qt::LeftButton, Qt::LeftButton);
-    m_handler->handleMousePress(&pressEvent);
+    pressLeft(QPoint(120, 140));
 
-    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(180, 210), Qt::NoButton, Qt::LeftButton);
-    m_handler->handleMouseMove(&moveEvent);
+    dragLeft(QPoint(180, 210));
 
     QCOMPARE(pointSpy.count(), 1);
     QCOMPARE(pointSpy.takeFirst().at(0).toPoint(), QPoint(180, 210));

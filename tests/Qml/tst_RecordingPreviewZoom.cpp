@@ -44,6 +44,50 @@ public:
     VideoFileProbe probe(const QString&) override { return {}; }
 };
 
+// GIF draws zooms on every platform.
+void loadAsGif(RecordingPreviewBackend& backend, qint64 durationMs = 10000)
+{
+    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
+    backend.updateVideoSize(kFrame);
+    backend.updateDuration(durationMs);
+}
+
+QQuickView* visiblePreview()
+{
+    QQuickView* view = nullptr;
+    for (QWindow* window : QGuiApplication::topLevelWindows()) {
+        if (window->isVisible() && window->title() == RecordingPreviewBackend::tr("Recording Preview"))
+            view = qobject_cast<QQuickView*>(window);
+    }
+    return view;
+}
+
+// The shown preview once it is exposed; null when that does not happen in time.
+QQuickView* exposedPreview()
+{
+    QQuickView* view = nullptr;
+    const bool shown = QTest::qWaitFor([&view] { return (view = visiblePreview()) != nullptr; }, 5000);
+    return shown && QTest::qWaitForWindowExposed(view) ? view : nullptr;
+}
+
+// What typing does: new text, marked as edited, not yet confirmed.
+void typeInto(QQuickItem* field, const QString& text)
+{
+    field->setProperty("text", text);
+    field->setProperty("edited", true);
+}
+
+// The part of `picture` inside `viewport`, drawn at the picture's own size.
+QImage enlarged(const QImage& picture, const QRectF& viewport)
+{
+    QImage result(picture.size(), picture.format());
+    QPainter painter(&result);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.drawImage(QRectF(result.rect()), picture, viewport);
+    painter.end();
+    return result;
+}
+
 } // namespace
 
 class tst_RecordingPreviewZoom : public QObject
@@ -68,6 +112,15 @@ private slots:
     void pendingZoomTimesApplyOnSave();
     void zoomedPictureStaysInItsFrame();
     void typedTimesStayWithTheirZoom();
+
+private:
+    // One zoom over the whole recording that follows the pointer.
+    static void zoomFollowingThePointer(RecordingPreviewBackend& backend)
+    {
+        SnapTray::ZoomSegment segment{0, 10000, 2.0, QPointF(300, 300), true};
+        segment.follow = true;
+        backend.editZoom([&](SnapTray::ZoomTrack& track) { track.setSegments({segment}); });
+    }
 };
 
 void tst_RecordingPreviewZoom::cameraBlurControlsPreviewAndExport()
@@ -80,13 +133,7 @@ void tst_RecordingPreviewZoom::cameraBlurControlsPreviewAndExport()
     QVERIFY(backend.addZoomAt(2000) >= 0);
     backend.show();
     QQuickView* view = nullptr;
-    QTRY_VERIFY(([&] {
-        for (auto* window : QGuiApplication::topLevelWindows()) {
-            if (window->isVisible() && window->title() == RecordingPreviewBackend::tr("Recording Preview"))
-                view = qobject_cast<QQuickView*>(window);
-        }
-        return view != nullptr;
-    })());
+    QTRY_VERIFY((view = visiblePreview()) != nullptr);
     auto* player = view->rootObject()->findChild<VideoPlaybackItem*>("previewVideoPlayer");
     auto* control = view->rootObject()->findChild<QQuickItem*>("previewCameraMotionBlur");
     QVERIFY(player && control);
@@ -148,9 +195,7 @@ void tst_RecordingPreviewZoom::manualFocusOverridesAutoFollowStart()
 {
     QTemporaryDir dir;
     RecordingPreviewBackend backend(writeClicks(dir));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
+    loadAsGif(backend);
     QVERIFY(backend.generateAutoZoom() > 0);
     QVERIFY(backend.zoomTrack().segments().front().followStart.has_value());
     backend.setZoomFocusFromView(0, QPointF(960, 540), QRectF(QPointF(), QSizeF(kFrame)));
@@ -167,12 +212,8 @@ void tst_RecordingPreviewZoom::followPreviewAndExportAgree()
 {
     QTemporaryDir dir;
     RecordingPreviewBackend backend(writeClicks(dir));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
-    SnapTray::ZoomSegment segment{0, 10000, 2.0, QPointF(300, 300), true};
-    segment.follow = true;
-    backend.editZoom([&](SnapTray::ZoomTrack& track) { track.setSegments({segment}); });
+    loadAsGif(backend);
+    zoomFollowingThePointer(backend);
     backend.setShowCursor(false);
     const auto filter = backend.effectsFrameFilter();
     QImage source(kFrame, QImage::Format_RGB32);
@@ -181,11 +222,7 @@ void tst_RecordingPreviewZoom::followPreviewAndExportAgree()
     const QList<qint64> times{0, 1000, 2000, 6000, 7000, 9000, 10000, 7000, 2000};
     for (qint64 ms : times) {
         const QRectF view = backend.zoomViewportInView(ms, QRectF(QPointF(), QSizeF(kFrame)));
-        QImage expected(kFrame, source.format());
-        QPainter painter(&expected);
-        painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        painter.drawImage(QRectF(expected.rect()), source, view);
-        painter.end();
+        const QImage expected = enlarged(source, view);
         QImage exported = source;
         filter(exported, ms, ms + 33);
         QCOMPARE(exported, expected);
@@ -203,12 +240,8 @@ void tst_RecordingPreviewZoom::exportReusesPreparedFollowPath()
 {
     QTemporaryDir dir;
     RecordingPreviewBackend backend(writeClicks(dir));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
-    SnapTray::ZoomSegment segment{0, 10000, 2.0, QPointF(300, 300), true};
-    segment.follow = true;
-    backend.editZoom([&](SnapTray::ZoomTrack& track) { track.setSegments({segment}); });
+    loadAsGif(backend);
+    zoomFollowingThePointer(backend);
     const auto prepared = backend.preparedZoom();
     const auto owners = prepared.use_count();
     {
@@ -224,18 +257,14 @@ void tst_RecordingPreviewZoom::followComposesWithEdits()
 {
     QTemporaryDir dir;
     RecordingPreviewBackend backend(writeClicks(dir));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
+    loadAsGif(backend);
     backend.setShowCursor(false);
     backend.m_cropRect = QRect(100, 100, 1600, 900);
     backend.m_trimStart = 500;
     backend.m_trimEnd = 9500;
     backend.m_timeline.splits = {3000, 6000};
     backend.m_timeline.parts = {{false, 1.0}, {true, 1.0}, {false, 2.0}};
-    SnapTray::ZoomSegment segment{0, 10000, 2.0, QPointF(300, 300), true};
-    segment.follow = true;
-    backend.editZoom([&](SnapTray::ZoomTrack& track) { track.setSegments({segment}); });
+    zoomFollowingThePointer(backend);
     backend.m_redaction.masks.push_back({QRect(200, 200, 300, 300), 0, 10000});
     SnapTray::OverlaySegment title;
     title.text = QStringLiteral("Form entry");
@@ -250,11 +279,7 @@ void tst_RecordingPreviewZoom::followComposesWithEdits()
         backend.m_redaction.apply(masked, ms, QRectF(QPointF(), QSizeF(kFrame)));
         masked = masked.copy(backend.m_cropRect);
         const QRectF view = backend.zoomViewportInView(ms, QRectF(QPointF(), QSizeF(kFrame)));
-        QImage expected(masked.size(), masked.format());
-        QPainter painter(&expected);
-        painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        painter.drawImage(QRectF(expected.rect()), masked, view.translated(-bounds.topLeft()));
-        painter.end();
+        QImage expected = enlarged(masked, view.translated(-bounds.topLeft()));
         backend.m_overlays.paint(expected, ms);
         QImage exported = source.copy(backend.m_cropRect);
         filter(exported, ms, ms + 33);
@@ -267,9 +292,7 @@ void tst_RecordingPreviewZoom::autoZoomKeepsTheUsersZooms()
     QTemporaryDir dir;
     RecordingPreviewBackend backend(writeClicks(dir));
     // GIF draws zooms on every platform (MP4 only where the transcoder can).
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
+    loadAsGif(backend);
     QVERIFY(backend.autoZoomAvailable());
     QCOMPARE(backend.generateAutoZoom(), 2);
     QCOMPARE(backend.zoomSegments().size(), 2);
@@ -305,9 +328,7 @@ void tst_RecordingPreviewZoom::autoZoomNeverLeavesAStaleSelection()
 {
     QTemporaryDir dir;
     RecordingPreviewBackend backend(writeClicks(dir));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
+    loadAsGif(backend);
     QCOMPARE(backend.generateAutoZoom(), 2);
     backend.setSelectedZoom(1);
     QCOMPARE(backend.selectedZoom(), 1);
@@ -331,9 +352,7 @@ void tst_RecordingPreviewZoom::withoutPointerDataOnlyManualZoom()
 {
     QTemporaryDir dir;
     RecordingPreviewBackend backend(dir.filePath(QStringLiteral("missing.mp4")));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
+    loadAsGif(backend);
     QVERIFY(!backend.autoZoomAvailable());
     QCOMPARE(backend.generateAutoZoom(), 0); // nothing invented
     QVERIFY(backend.zoomSegments().isEmpty());
@@ -352,9 +371,7 @@ void tst_RecordingPreviewZoom::rangeEditsStayLegal()
 {
     QTemporaryDir dir;
     RecordingPreviewBackend backend(writeClicks(dir));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(10000);
+    loadAsGif(backend);
     QVERIFY(backend.zoomAvailable());
     // A zoom added at the playhead follows the pointer there.
     QCOMPARE(backend.addZoomAt(1000), 0);
@@ -390,15 +407,8 @@ void tst_RecordingPreviewZoom::previewControls()
     RecordingPreviewBackend backend(writeClicks(dir));
     backend.setSelectedFormat(RecordingPreviewBackend::GIF);
     backend.show();
-    QQuickView* view = nullptr;
-    QVERIFY(QTest::qWaitFor([&view] {
-        for (QWindow* window : QGuiApplication::topLevelWindows()) {
-            if (window->isVisible() && window->title() == RecordingPreviewBackend::tr("Recording Preview"))
-                view = qobject_cast<QQuickView*>(window);
-        }
-        return view != nullptr;
-    }, 5000));
-    QVERIFY(QTest::qWaitForWindowExposed(view));
+    QQuickView* view = exposedPreview();
+    QVERIFY(view);
     backend.updateVideoSize(kFrame);
     backend.updateDuration(10000);
     QVERIFY(backend.zoomAvailable()); // GIF: on every platform
@@ -464,9 +474,7 @@ void tst_RecordingPreviewZoom::addZoomNeverChangesExistingZooms()
     // PR #176 review: adding just before an existing zoom trimmed or deleted it.
     QTemporaryDir dir;
     RecordingPreviewBackend backend(dir.filePath(QStringLiteral("missing.mp4")));
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrame);
-    backend.updateDuration(20000);
+    loadAsGif(backend, 20000);
     QCOMPARE(backend.addZoomAt(5000), 0);
     QVERIFY(backend.setZoomRange(0, 5000, 6000));
     const auto existing = backend.zoomTrack().segments().front();
@@ -495,15 +503,8 @@ void tst_RecordingPreviewZoom::pendingZoomTimesApplyOnSave()
     RecordingPreviewBackend::freeBytesForPathOverride() = [](const QString&) { return qint64(0); };
     auto restore = qScopeGuard([] { RecordingPreviewBackend::freeBytesForPathOverride() = {}; });
     backend.show();
-    QQuickView* view = nullptr;
-    QVERIFY(QTest::qWaitFor([&view] {
-        for (QWindow* window : QGuiApplication::topLevelWindows()) {
-            if (window->isVisible() && window->title() == RecordingPreviewBackend::tr("Recording Preview"))
-                view = qobject_cast<QQuickView*>(window);
-        }
-        return view != nullptr;
-    }, 5000));
-    QVERIFY(QTest::qWaitForWindowExposed(view));
+    QQuickView* view = exposedPreview();
+    QVERIFY(view);
     backend.updateVideoSize(kFrame);
     backend.updateDuration(10000);
     QCOMPARE(backend.generateAutoZoom(), 2);
@@ -515,8 +516,7 @@ void tst_RecordingPreviewZoom::pendingZoomTimesApplyOnSave()
     QTRY_VERIFY(start->isVisible());
 
     // Invalid: the save stops, nothing changes, the field says why.
-    start->setProperty("text", QStringLiteral("nonsense"));
-    start->setProperty("edited", true);
+    typeInto(start, QStringLiteral("nonsense"));
     QVERIFY(!backend.canRetrySave());
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "saveWithCrop"));
     QVERIFY(!backend.canRetrySave());
@@ -527,8 +527,7 @@ void tst_RecordingPreviewZoom::pendingZoomTimesApplyOnSave()
     const qint64 newStart = first.startMs + 200;
     const qint64 newEnd = first.endMs + 400;
     start->setProperty("text", backend.formatPreciseTime(newStart));
-    end->setProperty("text", backend.formatPreciseTime(newEnd));
-    end->setProperty("edited", true);
+    typeInto(end, backend.formatPreciseTime(newEnd));
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "saveWithCrop"));
     QCOMPARE(backend.zoomTrack().segments().at(0).startMs, newStart);
     QCOMPARE(backend.zoomTrack().segments().at(0).endMs, newEnd);
@@ -546,15 +545,8 @@ void tst_RecordingPreviewZoom::zoomedPictureStaysInItsFrame()
     RecordingPreviewBackend backend(writeClicks(dir));
     backend.setSelectedFormat(RecordingPreviewBackend::GIF);
     backend.show();
-    QQuickView* view = nullptr;
-    QVERIFY(QTest::qWaitFor([&view] {
-        for (QWindow* window : QGuiApplication::topLevelWindows()) {
-            if (window->isVisible() && window->title() == RecordingPreviewBackend::tr("Recording Preview"))
-                view = qobject_cast<QQuickView*>(window);
-        }
-        return view != nullptr;
-    }, 5000));
-    QVERIFY(QTest::qWaitForWindowExposed(view));
+    QQuickView* view = exposedPreview();
+    QVERIFY(view);
     QQuickItem* video = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("previewVideoPlayer"));
     QVERIFY(video);
     // A very wide picture is letterboxed at any window size the screen allows
@@ -606,15 +598,8 @@ void tst_RecordingPreviewZoom::typedTimesStayWithTheirZoom()
     RecordingPreviewBackend::freeBytesForPathOverride() = [](const QString&) { return qint64(0); };
     auto restore = qScopeGuard([] { RecordingPreviewBackend::freeBytesForPathOverride() = {}; });
     backend.show();
-    QQuickView* view = nullptr;
-    QVERIFY(QTest::qWaitFor([&view] {
-        for (QWindow* window : QGuiApplication::topLevelWindows()) {
-            if (window->isVisible() && window->title() == RecordingPreviewBackend::tr("Recording Preview"))
-                view = qobject_cast<QQuickView*>(window);
-        }
-        return view != nullptr;
-    }, 5000));
-    QVERIFY(QTest::qWaitForWindowExposed(view));
+    QQuickView* view = exposedPreview();
+    QVERIFY(view);
     backend.updateVideoSize(kFrame);
     backend.updateDuration(10000);
     QVERIFY(backend.addZoomAt(1000) >= 0);
@@ -627,8 +612,7 @@ void tst_RecordingPreviewZoom::typedTimesStayWithTheirZoom()
     backend.setSelectedZoom(0);
     QTRY_VERIFY(end->isVisible());
     // 7000 for the first zoom overlaps the second: rejected.
-    end->setProperty("text", backend.formatPreciseTime(7000));
-    end->setProperty("edited", true);
+    typeInto(end, backend.formatPreciseTime(7000));
     QVERIFY(QMetaObject::invokeMethod(end, "editingFinished"));
     QVERIFY(end->property("invalid").toBool());
     QCOMPARE(backend.zoomTrack().segments().at(0).endMs, qint64(3000));
@@ -641,8 +625,7 @@ void tst_RecordingPreviewZoom::typedTimesStayWithTheirZoom()
     QCOMPARE(backend.zoomTrack().segments().at(0).endMs, qint64(3000));
 
     // Done applies a valid typed end to the zoom being edited.
-    end->setProperty("text", backend.formatPreciseTime(8500));
-    end->setProperty("edited", true);
+    typeInto(end, backend.formatPreciseTime(8500));
     QQuickItem* done = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("editorReturnToProject"));
     QVERIFY(done);
     QVERIFY(QMetaObject::invokeMethod(done, "clicked"));
@@ -660,9 +643,7 @@ void tst_RecordingPreviewZoom::mp4FollowIgnoresAnimatedLoopReturn()
     RecordingPreviewBackend backend(writeClicks(dir));
     backend.updateVideoSize(kFrame);
     backend.updateDuration(10000);
-    SnapTray::ZoomSegment segment{0, 10000, 2.0, QPointF(300, 300), true};
-    segment.follow = true;
-    backend.editZoom([&](SnapTray::ZoomTrack& track) { track.setSegments({segment}); });
+    zoomFollowingThePointer(backend);
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
     const auto ordinary = backend.preparedZoom();
     backend.setSelectedFormat(RecordingPreviewBackend::GIF);

@@ -1661,6 +1661,7 @@ list(TRANSFORM TS_FILES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 qt_add_translations(${PROJECT_NAME}
     TS_FILES ${TS_FILES}
     RESOURCE_PREFIX "/i18n"
+    LUPDATE_OPTIONS -locations none
     SOURCE_TARGETS
         snaptray_qml
         snaptray_core

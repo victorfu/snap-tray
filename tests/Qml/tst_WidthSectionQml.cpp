@@ -11,6 +11,8 @@
 #include <QSignalSpy>
 #include <QtQml/qqmlextensionplugin.h>
 
+#include <memory>
+
 #include "qml/PinToolOptionsViewModel.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -29,6 +31,51 @@ QQuickItem* findVisualItem(QQuickItem* root, const QString& objectName)
             return result;
     }
     return nullptr;
+}
+
+// Returns null and logs the reason if the section cannot be created.
+std::unique_ptr<QQuickItem> createWidthSection(QQmlEngine& engine, QObject* viewModel = nullptr)
+{
+    QQmlComponent component(
+        &engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/WidthSection.qml")));
+    QVariantMap initialProperties;
+    if (viewModel)
+        initialProperties.insert(QStringLiteral("viewModel"), QVariant::fromValue(viewModel));
+    std::unique_ptr<QQuickItem> section(qobject_cast<QQuickItem*>(
+        component.createWithInitialProperties(initialProperties)));
+    if (!section)
+        qWarning().noquote() << component.errorString();
+    return section;
+}
+
+// QQuickView logs QML errors itself.
+bool loadOptionsStrip(QQuickView& view, PinToolOptionsViewModel& viewModel)
+{
+    view.rootContext()->setContextProperty(
+        QStringLiteral("pinToolOptionsViewModel"), &viewModel);
+    view.setResizeMode(QQuickView::SizeViewToRootObject);
+    view.setSource(
+        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/ToolOptionsStrip.qml")));
+    return view.status() == QQuickView::Ready;
+}
+
+// Sends one wheel step up over the item; returns whether it was accepted.
+bool wheelUpAt(QQuickView& view, const QQuickItem* item)
+{
+    const QPointF localPosition = item->mapToScene(
+        QPointF(item->width() / 2.0, item->height() / 2.0));
+    const QPointF globalPosition = view.mapToGlobal(localPosition.toPoint());
+    QWheelEvent wheelEvent(localPosition,
+                           globalPosition,
+                           QPoint(),
+                           QPoint(0, 120),
+                           Qt::NoButton,
+                           Qt::NoModifier,
+                           Qt::NoScrollPhase,
+                           false);
+    wheelEvent.setAccepted(false);
+    QCoreApplication::sendEvent(&view, &wheelEvent);
+    return wheelEvent.isAccepted();
 }
 }
 
@@ -112,19 +159,9 @@ private slots:
 void tst_WidthSectionQml::testPreviewDotCenterStaysFixedAcrossWidthChanges()
 {
     QQmlEngine engine;
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/WidthSection.qml")));
-    if (component.status() != QQmlComponent::Ready) {
-        const auto errors = component.errors();
-        QStringList messages;
-        for (const auto& error : errors) {
-            messages.append(error.toString());
-        }
-        QFAIL(qPrintable(messages.join('\n')));
-    }
-
     FakeWidthViewModel viewModel;
-    const QScopedPointer<QObject> created(component.create());
-    auto* rootItem = qobject_cast<QQuickItem*>(created.get());
+    const auto section = createWidthSection(engine);
+    QQuickItem* rootItem = section.get();
     QVERIFY(rootItem);
     QVERIFY(rootItem->setProperty("viewModel", QVariant::fromValue(static_cast<QObject*>(&viewModel))));
 
@@ -167,18 +204,8 @@ void tst_WidthSectionQml::testPreviewDotCenterStaysFixedAcrossWidthChanges()
 void tst_WidthSectionQml::testNonMosaicPreviewRemainsCompact()
 {
     QQmlEngine engine;
-    QQmlComponent component(
-        &engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/WidthSection.qml")));
-    if (component.status() != QQmlComponent::Ready) {
-        const auto errors = component.errors();
-        QStringList messages;
-        for (const auto& error : errors)
-            messages.append(error.toString());
-        QFAIL(qPrintable(messages.join('\n')));
-    }
-
-    const QScopedPointer<QObject> created(component.create());
-    auto* rootItem = qobject_cast<QQuickItem*>(created.get());
+    const auto section = createWidthSection(engine);
+    QQuickItem* rootItem = section.get();
     QVERIFY(rootItem);
     QCOMPARE(rootItem->implicitWidth(), 28.0);
     QCOMPARE(rootItem->implicitHeight(), 28.0);
@@ -196,26 +223,11 @@ void tst_WidthSectionQml::testNonMosaicPreviewRemainsCompact()
 void tst_WidthSectionQml::testMosaicPresetsFollowToolAndHaveExpectedGeometry()
 {
     QQmlEngine engine;
-    QQmlComponent component(
-        &engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/WidthSection.qml")));
-    if (component.status() != QQmlComponent::Ready) {
-        const auto errors = component.errors();
-        QStringList messages;
-        for (const auto& error : errors)
-            messages.append(error.toString());
-        QFAIL(qPrintable(messages.join('\n')));
-    }
-
     PinToolOptionsViewModel viewModel;
     viewModel.showForTool(static_cast<int>(ToolId::Mosaic));
 
-    QVariantMap initialProperties;
-    initialProperties.insert(
-        QStringLiteral("viewModel"),
-        QVariant::fromValue(static_cast<QObject*>(&viewModel)));
-    const QScopedPointer<QObject> created(
-        component.createWithInitialProperties(initialProperties));
-    auto* rootItem = qobject_cast<QQuickItem*>(created.get());
+    const auto section = createWidthSection(engine, &viewModel);
+    QQuickItem* rootItem = section.get();
     QVERIFY(rootItem);
 
     auto* previewSlot =
@@ -289,26 +301,11 @@ void tst_WidthSectionQml::testMosaicPresetsFollowToolAndHaveExpectedGeometry()
 void tst_WidthSectionQml::testMosaicPresetActiveStateRequiresExactWidth()
 {
     QQmlEngine engine;
-    QQmlComponent component(
-        &engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/WidthSection.qml")));
-    if (component.status() != QQmlComponent::Ready) {
-        const auto errors = component.errors();
-        QStringList messages;
-        for (const auto& error : errors)
-            messages.append(error.toString());
-        QFAIL(qPrintable(messages.join('\n')));
-    }
-
     PinToolOptionsViewModel viewModel;
     viewModel.showForTool(static_cast<int>(ToolId::Mosaic));
 
-    QVariantMap initialProperties;
-    initialProperties.insert(
-        QStringLiteral("viewModel"),
-        QVariant::fromValue(static_cast<QObject*>(&viewModel)));
-    const QScopedPointer<QObject> created(
-        component.createWithInitialProperties(initialProperties));
-    auto* rootItem = qobject_cast<QQuickItem*>(created.get());
+    const auto section = createWidthSection(engine, &viewModel);
+    QQuickItem* rootItem = section.get();
     QVERIFY(rootItem);
 
     auto* smallButton = findVisualItem(
@@ -354,18 +351,7 @@ void tst_WidthSectionQml::testMosaicPresetClickUpdatesWidth()
     viewModel.setCurrentWidth(3);
 
     QQuickView view;
-    view.rootContext()->setContextProperty(
-        QStringLiteral("pinToolOptionsViewModel"), &viewModel);
-    view.setResizeMode(QQuickView::SizeViewToRootObject);
-    view.setSource(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/ToolOptionsStrip.qml")));
-    if (view.status() != QQuickView::Ready) {
-        const auto errors = view.errors();
-        QStringList messages;
-        for (const auto& error : errors)
-            messages.append(error.toString());
-        QFAIL(qPrintable(messages.join('\n')));
-    }
+    QVERIFY(loadOptionsStrip(view, viewModel));
 
     auto* rootItem = view.rootObject();
     QVERIFY(rootItem);
@@ -397,18 +383,7 @@ void tst_WidthSectionQml::testMosaicPresetConsumesWheelWithoutChangingWidth()
     viewModel.setCurrentWidth(18);
 
     QQuickView view;
-    view.rootContext()->setContextProperty(
-        QStringLiteral("pinToolOptionsViewModel"), &viewModel);
-    view.setResizeMode(QQuickView::SizeViewToRootObject);
-    view.setSource(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/ToolOptionsStrip.qml")));
-    if (view.status() != QQuickView::Ready) {
-        const auto errors = view.errors();
-        QStringList messages;
-        for (const auto& error : errors)
-            messages.append(error.toString());
-        QFAIL(qPrintable(messages.join('\n')));
-    }
+    QVERIFY(loadOptionsStrip(view, viewModel));
 
     view.show();
     if (!QTest::qWaitForWindowExposed(&view))
@@ -420,23 +395,10 @@ void tst_WidthSectionQml::testMosaicPresetConsumesWheelWithoutChangingWidth()
         rootItem, QStringLiteral("mosaicWidthPresetButton_18"));
     QVERIFY(mediumButton);
 
-    const QPointF localPosition = mediumButton->mapToScene(
-        QPointF(mediumButton->width() / 2.0,
-                mediumButton->height() / 2.0));
-    const QPointF globalPosition = view.mapToGlobal(localPosition.toPoint());
-    QWheelEvent wheelEvent(localPosition,
-                           globalPosition,
-                           QPoint(),
-                           QPoint(0, 120),
-                           Qt::NoButton,
-                           Qt::NoModifier,
-                           Qt::NoScrollPhase,
-                           false);
-    wheelEvent.setAccepted(false);
-    QCoreApplication::sendEvent(&view, &wheelEvent);
+    const bool accepted = wheelUpAt(view, mediumButton);
 
     QCOMPARE(viewModel.currentWidth(), 18);
-    QVERIFY(wheelEvent.isAccepted());
+    QVERIFY(accepted);
 }
 
 void tst_WidthSectionQml::testNonMosaicWidthPreviewAllowsStripWideWheelAdjustment()
@@ -449,19 +411,7 @@ void tst_WidthSectionQml::testNonMosaicWidthPreviewAllowsStripWideWheelAdjustmen
     viewModel.setCurrentWidth(18);
 
     QQuickView view;
-    view.rootContext()->setContextProperty(
-        QStringLiteral("pinToolOptionsViewModel"), &viewModel);
-    view.setResizeMode(QQuickView::SizeViewToRootObject);
-    view.setSource(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/ToolOptionsStrip.qml")));
-
-    if (view.status() != QQuickView::Ready) {
-        const auto errors = view.errors();
-        QStringList messages;
-        for (const auto& error : errors)
-            messages.append(error.toString());
-        QFAIL(qPrintable(messages.join('\n')));
-    }
+    QVERIFY(loadOptionsStrip(view, viewModel));
 
     view.show();
     if (!QTest::qWaitForWindowExposed(&view))
@@ -473,23 +423,10 @@ void tst_WidthSectionQml::testNonMosaicWidthPreviewAllowsStripWideWheelAdjustmen
         rootItem->findChild<QQuickItem*>(QStringLiteral("widthPreviewContainer"));
     QVERIFY(previewContainer);
 
-    const QPointF localPosition = previewContainer->mapToScene(
-        QPointF(previewContainer->width() / 2.0,
-                previewContainer->height() / 2.0));
-    const QPointF globalPosition = view.mapToGlobal(localPosition.toPoint());
-    QWheelEvent wheelEvent(localPosition,
-                           globalPosition,
-                           QPoint(),
-                           QPoint(0, 120),
-                           Qt::NoButton,
-                           Qt::NoModifier,
-                           Qt::NoScrollPhase,
-                           false);
-    wheelEvent.setAccepted(false);
-    QCoreApplication::sendEvent(&view, &wheelEvent);
+    const bool accepted = wheelUpAt(view, previewContainer);
 
     QTRY_COMPARE(viewModel.currentWidth(), 19);
-    QVERIFY(wheelEvent.isAccepted());
+    QVERIFY(accepted);
 }
 
 // #304: Snap to text is a 24x24 icon toggle styled like Shape's Filled toggle,
@@ -504,12 +441,7 @@ void tst_WidthSectionQml::testMarkerTextSnapToggleHoverAndStates()
     viewModel.showForTool(static_cast<int>(ToolId::Marker));
 
     QQuickView view;
-    view.rootContext()->setContextProperty(
-        QStringLiteral("pinToolOptionsViewModel"), &viewModel);
-    view.setResizeMode(QQuickView::SizeViewToRootObject);
-    view.setSource(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/ToolOptionsStrip.qml")));
-    QCOMPARE(view.status(), QQuickView::Ready);
+    QVERIFY(loadOptionsStrip(view, viewModel));
 
     view.show();
     if (!QTest::qWaitForWindowExposed(&view))
@@ -576,10 +508,7 @@ void tst_WidthSectionQml::testStripLabelNamesTarget()
     PinToolOptionsViewModel viewModel;
     viewModel.showForTool(static_cast<int>(ToolId::Arrow));
     QQuickView view;
-    view.rootContext()->setContextProperty(QStringLiteral("pinToolOptionsViewModel"), &viewModel);
-    view.setResizeMode(QQuickView::SizeViewToRootObject);
-    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/ToolOptionsStrip.qml")));
-    QCOMPARE(view.status(), QQuickView::Ready);
+    QVERIFY(loadOptionsStrip(view, viewModel));
     auto* rootItem = view.rootObject();
     auto* label = findVisualItem(rootItem, QStringLiteral("toolOptionsTargetLabel"));
     QVERIFY(label);

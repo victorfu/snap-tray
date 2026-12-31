@@ -94,6 +94,34 @@ QQuickItem* findToolbarButton(QQuickItem* node, ToolId tool)
         if (auto* found = findToolbarButton(child, tool)) return found;
     return nullptr;
 }
+
+void addFilledRect(AnnotationLayer& layer, const QRect& rect, const QColor& color, int width)
+{
+    layer.addItem(std::make_unique<ShapeAnnotation>(rect, ShapeType::Rectangle, color, width, true));
+}
+
+void addSelectedArrow(AnnotationLayer& layer, const QColor& color = Qt::red)
+{
+    layer.addItem(std::make_unique<ArrowAnnotation>(QPoint(60, 60), QPoint(150, 60), color, 3));
+    layer.setSelectedIndex(0);
+}
+
+QImage transparentCanvas(const QSize& size)
+{
+    QImage image(size, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    return image;
+}
+
+class ScopedAutoSaveOff
+{
+public:
+    ScopedAutoSaveOff() { settings.saveAutoSaveScreenshots(false); }
+    ~ScopedAutoSaveOff() { settings.saveAutoSaveScreenshots(previous); }
+private:
+    FileSettingsManager& settings = FileSettingsManager::instance();
+    bool previous = settings.loadAutoSaveScreenshots();
+};
 }  // namespace
 
 class TestRegionSelectorStyleSync : public QObject
@@ -108,6 +136,15 @@ private:
                       Qt::MouseButton button = Qt::LeftButton);
     static void prepareLiveTextSelector(RegionSelector& selector, const QRect& area);
     static LiveTextOverlay* startLiveText(RegionSelector& selector);
+    static void drag(RegionSelector& selector, QPoint from, QPoint via, QPoint to);
+    static void dispatchHeldMouseMove(RegionSelector& selector, const QPoint& pos);
+    static void initializeWithSolidCapture(RegionSelector& selector, QScreen* screen,
+                                           const QColor& color);
+    static void initializeRevealed(RegionSelector& selector, QScreen* screen);
+    static QString moveCursorFromToolbarToSelection(RegionSelector& selector, ToolId tool);
+    static void verifyColorShortcutsIgnored(RegionSelector& selector);
+    static void prepareSmartFocus(RegionSelector& selector);
+    static void detachToolbarWhenOffscreen(RegionSelector& selector);
 
 private slots:
     void testHostToolbarKeys()
@@ -195,8 +232,7 @@ private slots:
         selector.showOCRResultDialog({true, "visible"}, selector.prepareSelectionExport().pixmap);
         auto* vm = selector.findChild<OCRResultViewModel*>();
         QVERIFY(vm);
-        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(40, 40, 60, 60), ShapeType::Rectangle, Qt::black, 1, true));
+        addFilledRect(*selector.m_annotationLayer, QRect(40, 40, 60, 60), Qt::black, 1);
         QTRY_COMPARE(vm->text(), QString("covered"));
         selector.m_annotationLayer->undo();
         QTRY_COMPARE(vm->text(), QString("visible"));
@@ -266,8 +302,7 @@ private slots:
         QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
         QSignalSpy copied(&selector, &RegionSelector::copyRequested);
         auto* layer = selector.m_annotationLayer;
-        layer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(140, 140, 20, 20), ShapeType::Rectangle, Qt::red, 1, true));
+        addFilledRect(*layer, QRect(140, 140, 20, 20), Qt::red, 1);
         const auto click = [vm](ToolId id) { vm->handleButtonClicked(int(id)); };
         click(ToolId::RemoveBackground);
         QTRY_COMPARE(calls->load(), 1);
@@ -318,8 +353,7 @@ private slots:
         RegionSelector selector;
         const QRect area(100, 100, 240, 160);
         prepareLiveTextSelector(selector, area);
-        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(110, 110, 40, 40), ShapeType::Rectangle, Qt::red, 3, true));
+        addFilledRect(*selector.m_annotationLayer, QRect(110, 110, 40, 40), Qt::red, 3);
         const auto key = selector.m_backgroundPixmap.cacheKey();
         const auto token = selector.m_initialRevealToken;
         const auto revision = selector.m_annotationLayer->revision();
@@ -488,10 +522,7 @@ private slots:
 
     void invalidCutoutSaveFailsBeforeDialog()
     {
-        auto& file = FileSettingsManager::instance();
-        const bool autoSave = file.loadAutoSaveScreenshots();
-        auto restore = qScopeGuard([&] { file.saveAutoSaveScreenshots(autoSave); });
-        file.saveAutoSaveScreenshots(false);
+        const ScopedAutoSaveOff autoSaveOff;
         RegionSelectorTestAccess::TraceProbe trace;
         RegionSelector selector;
         selector.setAttribute(Qt::WA_DeleteOnClose, false);
@@ -651,10 +682,7 @@ private slots:
         selector.m_guiClipboardWriter = [&](const QImage&, auto) { copied = true; };
         bool prompted = false;
         selector.m_exportManager->m_saveFileDialog = [&](auto...) { prompted = true; return QString(); };
-        auto& settings = FileSettingsManager::instance();
-        const bool autoSave = settings.loadAutoSaveScreenshots();
-        auto restore = qScopeGuard([&] { settings.saveAutoSaveScreenshots(autoSave); });
-        settings.saveAutoSaveScreenshots(false);
+        const ScopedAutoSaveOff autoSaveOff;
         for (const auto& sequence : {QKeySequence(QKeySequence::Save), QKeySequence(QKeySequence::Copy),
                                      QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Enter),
                                      QKeySequence(Qt::Key_Escape)}) {
@@ -677,8 +705,7 @@ private slots:
         const auto before = selector.prepareSelectionExport().image;
         QVERIFY(!before.isNull());
         auto* tools = selector.m_toolManager;
-        selector.m_inputState.currentTool = ToolId::Pencil;
-        tools->setCurrentTool(ToolId::Pencil);
+        RegionSelectorTestAccess::setCurrentTool(selector, ToolId::Pencil);
         tools->setColor(Qt::red);
         tools->handleMousePress(QPoint(120, 120));
         tools->handleMouseMove(QPoint(200, 200));
@@ -689,10 +716,7 @@ private slots:
         selector.m_guiClipboardWriter = [&](const QImage&, auto) { copied = true; };
         bool prompted = false;
         selector.m_exportManager->m_saveFileDialog = [&](auto...) { prompted = true; return QString(); };
-        auto& settings = FileSettingsManager::instance();
-        const bool autoSave = settings.loadAutoSaveScreenshots();
-        auto restore = qScopeGuard([&] { settings.saveAutoSaveScreenshots(autoSave); });
-        settings.saveAutoSaveScreenshots(false);
+        const ScopedAutoSaveOff autoSaveOff;
         QTest::keySequence(&selector, QKeySequence::Save);
         QTest::keySequence(&selector, QKeySequence::Copy);
         QTest::keyClick(&selector, Qt::Key_Return);
@@ -717,11 +741,8 @@ private slots:
         QVERIFY(dir.isValid());
         const auto previous = qgetenv("SNAPTRAY_HISTORY_DIR");
         qputenv("SNAPTRAY_HISTORY_DIR", dir.filePath("history").toUtf8());
-        auto& file = FileSettingsManager::instance();
-        const bool autoSave = file.loadAutoSaveScreenshots();
-        file.saveAutoSaveScreenshots(false);
+        const ScopedAutoSaveOff autoSaveOff;
         auto restore = qScopeGuard([&] {
-            file.saveAutoSaveScreenshots(autoSave);
             if (previous.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
             else qputenv("SNAPTRAY_HISTORY_DIR", previous);
         });
@@ -734,8 +755,7 @@ private slots:
         selector.toggleCutout();
         QVERIFY(selector.cutoutBusy());
         QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
-        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(250, 140, 40, 40), ShapeType::Rectangle, Qt::red, 1, true));
+        addFilledRect(*selector.m_annotationLayer, QRect(250, 140, 40, 40), Qt::red, 1);
         QImage output;
         QSignalSpy written(&SnapTray::HistoryRecorder::instance(), &SnapTray::HistoryRecorder::captureSessionWritten);
         if (route == "pin" || route == "enter") {
@@ -812,8 +832,7 @@ private slots:
         preparePatternSelector(selector, area, dpr);
         QCOMPARE(selector.m_devicePixelRatio, dpr);
         selector.m_cornerRadius = radius;
-        if (annotated) selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(250, 140, 40, 40), ShapeType::Rectangle, Qt::red, 1, true));
+        if (annotated) addFilledRect(*selector.m_annotationLayer, QRect(250, 140, 40, 40), Qt::red, 1);
         QList<QImage> samples;
         selector.m_ocrRunnerOverride = [&](const QPixmap& pixels, const auto& done) {
             samples.append(pixels.toImage());
@@ -913,8 +932,7 @@ private slots:
         RegionSelector selector;
         prepareLiveTextSelector(selector, QRect(20, 30, 200, 100));
         auto* vm = selector.m_toolbarViewModel;
-        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(40, 40, 60, 60), ShapeType::Rectangle, Qt::black, 1, true));
+        addFilledRect(*selector.m_annotationLayer, QRect(40, 40, 60, 60), Qt::black, 1);
         vm->handleButtonClicked(int(ToolId::Eraser));
         QCOMPARE(selector.m_inputState.currentTool, ToolId::Eraser);
         QPointer<LiveTextOverlay> overlay;
@@ -1082,11 +1100,6 @@ void TestRegionSelectorStyleSync::testHostFallbackPaintsAboveShortcutHints()
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier,
         false);
 
-    auto makeCanvas = [&selector]() {
-        QImage image(selector.size(), QImage::Format_ARGB32_Premultiplied);
-        image.fill(Qt::transparent);
-        return image;
-    };
     auto drawFallback = [&selector, &fallbackRect](QImage& image) {
         QPainter painter(&image);
         painter.setClipRect(fallbackRect, Qt::IntersectClip);
@@ -1097,17 +1110,17 @@ void TestRegionSelectorStyleSync::testHostFallbackPaintsAboveShortcutHints()
         selector.m_shortcutHintsOverlay->draw(painter, selector.size());
     };
 
-    QImage expected = makeCanvas();
+    QImage expected = transparentCanvas(selector.size());
     drawHints(expected);
     drawFallback(expected);
 
-    QImage reversed = makeCanvas();
+    QImage reversed = transparentCanvas(selector.size());
     drawFallback(reversed);
     drawHints(reversed);
     QVERIFY2(expected != reversed,
              "The probe must exercise pixels shared by the hints and companion.");
 
-    QImage actual = makeCanvas();
+    QImage actual = transparentCanvas(selector.size());
     {
         QPainter painter(&actual);
         selector.paintHostForegroundOverlays(painter, false);
@@ -1141,13 +1154,8 @@ void TestRegionSelectorStyleSync::testHostFallbackUsesOverlayRenderHints()
         RegionCaptureSettingsManager::CursorCompanionStyle::Beaver,
         false);
 
-    auto makeCanvas = [&selector]() {
-        QImage image(selector.size(), QImage::Format_ARGB32_Premultiplied);
-        image.fill(Qt::transparent);
-        return image;
-    };
     auto drawSource = [&](bool smooth) {
-        QImage image = makeCanvas();
+        QImage image = transparentCanvas(selector.size());
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing, true);
         painter.setRenderHint(QPainter::SmoothPixmapTransform, smooth);
@@ -1160,7 +1168,7 @@ void TestRegionSelectorStyleSync::testHostFallbackUsesOverlayRenderHints()
     QVERIFY2(fastReference != smoothReference,
              "The probe image must distinguish fast and smooth pixmap scaling.");
 
-    QImage fallback = makeCanvas();
+    QImage fallback = transparentCanvas(selector.size());
     {
         QPainter painter(&fallback);
         QVERIFY(!painter.testRenderHint(QPainter::Antialiasing));
@@ -1267,8 +1275,7 @@ void TestRegionSelectorStyleSync::testMacInitialCursorCompanionUsesHostUntilDeta
 void TestRegionSelectorStyleSync::prepareSelectionTool(RegionSelector& selector)
 {
     selector.m_selectionManager->setSelectionRect(kSelectionRect);
-    selector.m_inputState.currentTool = ToolId::Selection;
-    selector.m_toolManager->setCurrentTool(ToolId::Selection);
+    RegionSelectorTestAccess::setCurrentTool(selector, ToolId::Selection);
 }
 
 void TestRegionSelectorStyleSync::addSelectedCurvedArrow(RegionSelector& selector)
@@ -1289,11 +1296,30 @@ QRect TestRegionSelectorStyleSync::showToolbarForTool(RegionSelector& selector, 
 
     selector.setGeometry(screen->geometry());
     selector.m_selectionManager->setSelectionRect(kSelectionRect);
-    selector.m_inputState.currentTool = tool;
-    selector.m_toolManager->setCurrentTool(tool);
+    RegionSelectorTestAccess::setCurrentTool(selector, tool);
     selector.syncDetachedSelectionUiDuringPaint();
     QCoreApplication::processEvents();
     return RegionSelectorTestAccess::toolbarGeometry(selector);
+}
+
+void TestRegionSelectorStyleSync::initializeWithSolidCapture(
+    RegionSelector& selector, QScreen* screen, const QColor& color)
+{
+    QPixmap preCapture(screen->geometry().size().boundedTo(QSize(320, 240)));
+    preCapture.fill(color);
+    selector.initializeForScreen(screen, preCapture);
+}
+
+void TestRegionSelectorStyleSync::initializeRevealed(RegionSelector& selector, QScreen* screen)
+{
+    QPixmap capture(screen->geometry().size());
+    capture.fill(Qt::black);
+    selector.initializeForScreen(screen, capture);
+    RegionSelectorTestAccess::markInitialRevealRevealed(selector);
+#ifdef Q_OS_WIN
+    selector.show();
+    QCoreApplication::processEvents();
+#endif
 }
 
 void TestRegionSelectorStyleSync::testUsesAuthorityModeByDefault()
@@ -1386,9 +1412,7 @@ void TestRegionSelectorStyleSync::pickedColorEditsSelectionUndoably()
     QCOMPARE(settings.loadColor(), picked);
 
     settings.saveColor(Qt::red);
-    selector.m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(60, 60), QPoint(150, 60), Qt::green, 3));
-    selector.m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*selector.m_annotationLayer, Qt::green);
     QVERIFY(vm->editingSelection());
     selector.applyPickedColor(picked);
     auto arrow = [&] { return static_cast<ArrowAnnotation*>(selector.m_annotationLayer->itemAt(0)); };
@@ -1410,9 +1434,7 @@ void TestRegionSelectorStyleSync::selectedArrowStyleIsUndoable()
     });
     RegionSelector selector;
     RegionSelectorTestAccess::setSelectionRect(selector, kSelectionRect);
-    selector.m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(60, 60), QPoint(150, 60), Qt::red, 3));
-    selector.m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*selector.m_annotationLayer);
     auto* vm = selector.m_toolOptionsViewModel;
     QVERIFY(vm->editingSelection());
     QCOMPARE(vm->targetLabel(), QStringLiteral("Selected: Arrow"));
@@ -1450,6 +1472,21 @@ void TestRegionSelectorStyleSync::mouse(RegionSelector& selector, QEvent::Type t
     else selector.mouseReleaseEvent(&event);
 }
 
+void TestRegionSelectorStyleSync::drag(RegionSelector& selector, QPoint from, QPoint via, QPoint to)
+{
+    mouse(selector, QEvent::MouseButtonPress, from);
+    mouse(selector, QEvent::MouseMove, via);
+    mouse(selector, QEvent::MouseMove, to);
+    mouse(selector, QEvent::MouseButtonRelease, to);
+}
+
+// A move delivered to the input handler while the left button is down.
+void TestRegionSelectorStyleSync::dispatchHeldMouseMove(RegionSelector& selector, const QPoint& pos)
+{
+    QMouseEvent event(QEvent::MouseMove, pos, pos, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    selector.m_inputHandler->handleMouseMove(&event);
+}
+
 // #237: dragging an arrow's end handle is one undo step that also restores
 // the curve's control point.
 void TestRegionSelectorStyleSync::arrowEndpointDragIsUndoable()
@@ -1461,10 +1498,7 @@ void TestRegionSelectorStyleSync::arrowEndpointDragIsUndoable()
     selector.m_annotationLayer->addItem(std::move(arrow));
     selector.m_annotationLayer->setSelectedIndex(0);
     auto item = [&] { return static_cast<ArrowAnnotation*>(selector.m_annotationLayer->itemAt(0)); };
-    mouse(selector, QEvent::MouseButtonPress, QPoint(150, 60));
-    mouse(selector, QEvent::MouseMove, QPoint(160, 80));
-    mouse(selector, QEvent::MouseMove, QPoint(170, 90));
-    mouse(selector, QEvent::MouseButtonRelease, QPoint(170, 90));
+    drag(selector, QPoint(150, 60), QPoint(160, 80), QPoint(170, 90));
     QCOMPARE(item()->end(), QPoint(170, 90));
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));   // the edit, not the add
@@ -1495,8 +1529,8 @@ void TestRegionSelectorStyleSync::multiSelectionGroupEditsAreSingleSteps()
     RegionSelector selector;
     prepareSelectionTool(selector);
     auto* layer = selector.m_annotationLayer;
-    layer->addItem(std::make_unique<ShapeAnnotation>(QRect(60, 60, 30, 30), ShapeType::Rectangle, Qt::red, 3, true));
-    layer->addItem(std::make_unique<ShapeAnnotation>(QRect(120, 60, 30, 30), ShapeType::Rectangle, Qt::blue, 3, true));
+    addFilledRect(*layer, QRect(60, 60, 30, 30), Qt::red, 3);
+    addFilledRect(*layer, QRect(120, 60, 30, 30), Qt::blue, 3);
     layer->addItem(std::make_unique<ArrowAnnotation>(QPoint(60, 140), QPoint(150, 140), Qt::red, 4));
     auto rectAt = [layer](int i) { return static_cast<ShapeAnnotation*>(layer->itemAt(i))->rectF(); };
     auto send = [&selector](QEvent::Type type, QPoint pos, Qt::KeyboardModifiers modifiers) {
@@ -1557,8 +1591,7 @@ void TestRegionSelectorStyleSync::multiSelectionGroupEditsAreSingleSteps()
     QCOMPARE(cancelled.count(), 0);
 
     // An open polyline takes a Shift+click on an annotation as its next point.
-    selector.m_inputState.currentTool = ToolId::Polyline;
-    selector.m_toolManager->setCurrentTool(ToolId::Polyline);
+    RegionSelectorTestAccess::setCurrentTool(selector, ToolId::Polyline);
     send(QEvent::MouseButtonPress, QPoint(170, 112), Qt::NoModifier);
     send(QEvent::MouseButtonRelease, QPoint(170, 112), Qt::NoModifier);
     QVERIFY(selector.m_toolManager->isDrawing());
@@ -1574,8 +1607,7 @@ void TestRegionSelectorStyleSync::groupDragOwnsArrowKeys()
     prepareSelectionTool(selector);
     auto* layer = selector.m_annotationLayer;
     for (const int x : {60, 120}) {
-        layer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(x, 60, 30, 30), ShapeType::Rectangle, Qt::red, 3, true));
+        addFilledRect(*layer, QRect(x, 60, 30, 30), Qt::red, 3);
     }
     layer->selectAll();
     const auto history = layer->historyCommandCount();
@@ -1604,8 +1636,7 @@ void TestRegionSelectorStyleSync::selectAllDuringSingleDragPreservesMoveUndo()
     prepareSelectionTool(selector);
     auto* layer = selector.m_annotationLayer;
     for (const int x : {60, 140}) {
-        layer->addItem(std::make_unique<ShapeAnnotation>(
-            QRect(x, 60, 40, 40), ShapeType::Rectangle, Qt::red, 3, true));
+        addFilledRect(*layer, QRect(x, 60, 40, 40), Qt::red, 3);
     }
     layer->setSelectedIndex(0);
     auto firstRect = [layer] { return static_cast<ShapeAnnotation*>(layer->itemAt(0))->rectF(); };
@@ -1637,8 +1668,7 @@ void TestRegionSelectorStyleSync::toolbarCopyCommitsInlineText()
     background.fill(Qt::white);
     selector.initializeForScreen(screen, background);
     selector.m_selectionManager->setFromDetectedWindow(kSelectionRect);
-    selector.m_inputState.currentTool = ToolId::Text;
-    selector.m_toolManager->setCurrentTool(ToolId::Text);
+    RegionSelectorTestAccess::setCurrentTool(selector, ToolId::Text);
     selector.m_inputState.annotationColor = Qt::black;
     selector.m_textAnnotationEditor->startEditing({70, 70}, kSelectionRect, Qt::black);
     selector.m_textEditor->textEdit()->setPlainText(QStringLiteral("Hello"));
@@ -1708,10 +1738,7 @@ void TestRegionSelectorStyleSync::polylineVertexDragIsUndoable()
         QVector<QPoint>{{60, 120}, {110, 70}, {160, 120}}, Qt::red, 3));
     selector.m_annotationLayer->setSelectedIndex(0);
     auto item = [&] { return static_cast<PolylineAnnotation*>(selector.m_annotationLayer->itemAt(0)); };
-    mouse(selector, QEvent::MouseButtonPress, QPoint(110, 70));
-    mouse(selector, QEvent::MouseMove, QPoint(115, 60));
-    mouse(selector, QEvent::MouseMove, QPoint(120, 55));
-    mouse(selector, QEvent::MouseButtonRelease, QPoint(120, 55));
+    drag(selector, QPoint(110, 70), QPoint(115, 60), QPoint(120, 55));
     QCOMPARE(item()->points().at(1), QPoint(120, 55));
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));   // the edit, not the add
@@ -1727,10 +1754,7 @@ void TestRegionSelectorStyleSync::emojiMoveIsUndoable()
     selector.m_annotationLayer->setSelectedIndex(0);
     auto item = [&] { return static_cast<EmojiStickerAnnotation*>(selector.m_annotationLayer->itemAt(0)); };
     const QPoint start = item()->center().toPoint();
-    mouse(selector, QEvent::MouseButtonPress, start);
-    mouse(selector, QEvent::MouseMove, start + QPoint(10, 0));
-    mouse(selector, QEvent::MouseMove, start + QPoint(20, 5));
-    mouse(selector, QEvent::MouseButtonRelease, start + QPoint(20, 5));
+    drag(selector, start, start + QPoint(10, 0), start + QPoint(20, 5));
     QCOMPARE(item()->position(), QPoint(120, 105));
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));   // the edit, not the add
@@ -1741,14 +1765,10 @@ void TestRegionSelectorStyleSync::shapeMoveIsUndoable()
 {
     RegionSelector selector;
     RegionSelectorTestAccess::setSelectionRect(selector, kSelectionRect);
-    selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
-        QRect(70, 70, 60, 40), ShapeType::Rectangle, Qt::red, 3, true));
+    addFilledRect(*selector.m_annotationLayer, QRect(70, 70, 60, 40), Qt::red, 3);
     selector.m_annotationLayer->setSelectedIndex(0);
     auto item = [&] { return static_cast<ShapeAnnotation*>(selector.m_annotationLayer->itemAt(0)); };
-    mouse(selector, QEvent::MouseButtonPress, QPoint(100, 90));
-    mouse(selector, QEvent::MouseMove, QPoint(110, 90));
-    mouse(selector, QEvent::MouseMove, QPoint(130, 95));
-    mouse(selector, QEvent::MouseButtonRelease, QPoint(130, 95));
+    drag(selector, QPoint(100, 90), QPoint(110, 90), QPoint(130, 95));
     QCOMPARE(item()->rectF().topLeft(), QPointF(100, 75));
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));   // the edit, not the add
@@ -1760,9 +1780,7 @@ void TestRegionSelectorStyleSync::escapeMidDragRestores()
 {
     RegionSelector selector;
     RegionSelectorTestAccess::setSelectionRect(selector, kSelectionRect);
-    selector.m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(60, 60), QPoint(150, 60), Qt::red, 3));
-    selector.m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*selector.m_annotationLayer);
     const auto token = selector.m_annotationLayer->historyStateToken();
     QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
     auto item = [&] { return static_cast<ArrowAnnotation*>(selector.m_annotationLayer->itemAt(0)); };
@@ -1785,9 +1803,7 @@ void TestRegionSelectorStyleSync::rightClickMidDragRestores()
 {
     RegionSelector selector;
     RegionSelectorTestAccess::setSelectionRect(selector, kSelectionRect);
-    selector.m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(60, 60), QPoint(150, 60), Qt::red, 3));
-    selector.m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*selector.m_annotationLayer);
     auto item = [&] { return static_cast<ArrowAnnotation*>(selector.m_annotationLayer->itemAt(0)); };
     mouse(selector, QEvent::MouseButtonPress, QPoint(80, 60));
     mouse(selector, QEvent::MouseMove, QPoint(100, 90));
@@ -1801,9 +1817,7 @@ void TestRegionSelectorStyleSync::undoDisabledWhileDragging()
 {
     RegionSelector selector;
     RegionSelectorTestAccess::setSelectionRect(selector, kSelectionRect);
-    selector.m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(60, 60), QPoint(150, 60), Qt::red, 3));
-    selector.m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*selector.m_annotationLayer);
     QTRY_VERIFY(selector.m_toolbarViewModel->canUndo());
     mouse(selector, QEvent::MouseButtonPress, QPoint(80, 60));
     mouse(selector, QEvent::MouseMove, QPoint(100, 90));
@@ -2332,26 +2346,13 @@ void TestRegionSelectorStyleSync::testSelectionCompletionShowsToolbarBeforeChrom
     }
 
     RegionSelector selector;
-    QPixmap capture(screen->geometry().size());
-    capture.fill(Qt::black);
-    selector.initializeForScreen(screen, capture);
-    RegionSelectorTestAccess::markInitialRevealRevealed(selector);
-#ifdef Q_OS_WIN
-    selector.show();
-    QCoreApplication::processEvents();
-#endif
+    initializeRevealed(selector, screen);
 
     const QPoint start(40, 40);
     const QPoint end(180, 150);
     RegionSelectorTestAccess::dispatchMousePress(selector, start);
 
-    QMouseEvent moveEvent(QEvent::MouseMove,
-                          QPointF(end),
-                          QPointF(end),
-                          Qt::NoButton,
-                          Qt::LeftButton,
-                          Qt::NoModifier);
-    selector.m_inputHandler->handleMouseMove(&moveEvent);
+    dispatchHeldMouseMove(selector, end);
 
     // Exercise the widget entry point as well as the input handler, including
     // the opt-in Windows release-to-toolbar timing start.
@@ -2407,14 +2408,7 @@ void TestRegionSelectorStyleSync::testSelectionCompletionPositionsToolbarBeforeC
     }
 
     RegionSelector selector;
-    QPixmap capture(screen->geometry().size());
-    capture.fill(Qt::black);
-    selector.initializeForScreen(screen, capture);
-    RegionSelectorTestAccess::markInitialRevealRevealed(selector);
-#ifdef Q_OS_WIN
-    selector.show();
-    QCoreApplication::processEvents();
-#endif
+    initializeRevealed(selector, screen);
 
     const QSize viewportSize = selector.size();
     if (viewportSize.width() < 360 || viewportSize.height() < 260) {
@@ -2429,13 +2423,7 @@ void TestRegionSelectorStyleSync::testSelectionCompletionPositionsToolbarBeforeC
     const QPoint end(left + selectionWidth, top + selectionHeight);
 
     RegionSelectorTestAccess::dispatchMousePress(selector, start);
-    QMouseEvent moveEvent(QEvent::MouseMove,
-                          QPointF(end),
-                          QPointF(end),
-                          Qt::NoButton,
-                          Qt::LeftButton,
-                          Qt::NoModifier);
-    selector.m_inputHandler->handleMouseMove(&moveEvent);
+    dispatchHeldMouseMove(selector, end);
     RegionSelectorTestAccess::dispatchMouseRelease(selector, end);
 
 #ifdef Q_OS_WIN
@@ -2484,15 +2472,11 @@ void TestRegionSelectorStyleSync::testSelectionDragUsesArrowCursor()
 
     prepareSelectionTool(selector);
 
-    QMouseEvent pressEvent(QEvent::MouseButtonPress, kSelectionBodyPos, kSelectionBodyPos,
-                           Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMousePress(&pressEvent);
+    RegionSelectorTestAccess::dispatchMousePress(selector, kSelectionBodyPos);
 
     verifySelectionBodyCursor(selector.cursor());
 
-    QMouseEvent releaseEvent(QEvent::MouseButtonRelease, kSelectionBodyPos, kSelectionBodyPos,
-                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMouseRelease(&releaseEvent);
+    RegionSelectorTestAccess::dispatchMouseRelease(selector, kSelectionBodyPos);
 }
 
 void TestRegionSelectorStyleSync::testReleaseOverFloatingUiFinishesSelectionDrag()
@@ -2503,10 +2487,7 @@ void TestRegionSelectorStyleSync::testReleaseOverFloatingUiFinishesSelectionDrag
         QSKIP("Floating toolbar is unavailable on this platform.");
     }
 
-    QMouseEvent pressEvent(QEvent::MouseButtonPress,
-                           kSelectionBodyPos, kSelectionBodyPos,
-                           Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMousePress(&pressEvent);
+    RegionSelectorTestAccess::dispatchMousePress(selector, kSelectionBodyPos);
     QVERIFY(selector.m_selectionManager->isMoving());
 
     // Selection dragging normally suppresses its toolbar. Re-show it to exercise
@@ -2535,10 +2516,7 @@ void TestRegionSelectorStyleSync::testReleaseOverFloatingUiFinishesDrawingDrag()
         QSKIP("Floating toolbar is unavailable on this platform.");
     }
 
-    QMouseEvent pressEvent(QEvent::MouseButtonPress,
-                           kSelectionBodyPos, kSelectionBodyPos,
-                           Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMousePress(&pressEvent);
+    RegionSelectorTestAccess::dispatchMousePress(selector, kSelectionBodyPos);
     QVERIFY(selector.m_inputState.isDrawing);
 
     const QPoint releaseGlobalPos = toolbarGeometry.center();
@@ -2577,10 +2555,7 @@ void TestRegionSelectorStyleSync::testReleaseOverFloatingUiCancelsSingleClickAnn
 
     QSignalSpy drawingStateSpy(
         selector.m_inputHandler, &RegionInputHandler::drawingStateChanged);
-    QMouseEvent pressEvent(QEvent::MouseButtonPress,
-                           kSelectionBodyPos, kSelectionBodyPos,
-                           Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMousePress(&pressEvent);
+    RegionSelectorTestAccess::dispatchMousePress(selector, kSelectionBodyPos);
     QVERIFY(selector.m_inputState.isDrawing);
     QCOMPARE(selector.m_annotationLayer->itemCount(), static_cast<size_t>(0));
 
@@ -2603,14 +2578,8 @@ void TestRegionSelectorStyleSync::testReleaseOverFloatingUiCancelsSingleClickAnn
 
     // Cancelling the captured release must leave the tool ready for the next
     // ordinary canvas click.
-    QMouseEvent nextPressEvent(QEvent::MouseButtonPress,
-                               kSelectionBodyPos, kSelectionBodyPos,
-                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMousePress(&nextPressEvent);
-    QMouseEvent nextReleaseEvent(QEvent::MouseButtonRelease,
-                                 kSelectionBodyPos, kSelectionBodyPos,
-                                 Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMouseRelease(&nextReleaseEvent);
+    RegionSelectorTestAccess::dispatchMousePress(selector, kSelectionBodyPos);
+    RegionSelectorTestAccess::dispatchMouseRelease(selector, kSelectionBodyPos);
 
     QCOMPARE(selector.m_annotationLayer->itemCount(), static_cast<size_t>(1));
     QVERIFY(!selector.m_inputState.isDrawing);
@@ -2623,8 +2592,7 @@ void TestRegionSelectorStyleSync::testOverlayRequestRestoreReturnsArrowToolCurso
     auto& cursorManager = CursorManager::instance();
 
     selector.m_selectionManager->setSelectionRect(kSelectionRect);
-    selector.m_inputState.currentTool = ToolId::Arrow;
-    selector.m_toolManager->setCurrentTool(ToolId::Arrow);
+    RegionSelectorTestAccess::setCurrentTool(selector, ToolId::Arrow);
     selector.restoreRegionCursorAt(kSelectionBodyPos);
 
     QCOMPARE(selector.cursor().shape(), Qt::CrossCursor);
@@ -2699,19 +2667,18 @@ void TestRegionSelectorStyleSync::testFloatingToolbarWindowOwnsArrowCursor()
     QCursor::setPos(originalCursorPos);
 }
 
-void TestRegionSelectorStyleSync::testToolbarLeaveRestoresArrowToolCrossCursor()
+// Moves the system cursor onto the toolbar and back over the selection body.
+// Returns why the environment cannot run this, or an empty string.
+QString TestRegionSelectorStyleSync::moveCursorFromToolbarToSelection(RegionSelector& selector, ToolId tool)
 {
-    RegionSelector selector;
-    auto& cursorManager = CursorManager::instance();
-
-    const QRect toolbarGeometry = showToolbarForTool(selector, ToolId::Arrow);
+    const QRect toolbarGeometry = showToolbarForTool(selector, tool);
     if (!toolbarGeometry.isValid() || toolbarGeometry.isEmpty()) {
-        QSKIP("Floating toolbar did not produce a valid geometry in this environment.");
+        return QStringLiteral("Floating toolbar did not produce a valid geometry in this environment.");
     }
 
     QWindow* toolbarWindow = RegionSelectorTestAccess::toolbarWindow(selector);
     if (!toolbarWindow) {
-        QSKIP("Floating toolbar window did not initialize in this environment.");
+        return QStringLiteral("Floating toolbar window did not initialize in this environment.");
     }
 
     const QPoint originalCursorPos = QCursor::pos();
@@ -2720,7 +2687,7 @@ void TestRegionSelectorStyleSync::testToolbarLeaveRestoresArrowToolCrossCursor()
 
     QCursor::setPos(toolbarPos);
     if (QCursor::pos() != toolbarPos) {
-        QSKIP("System cursor position could not be adjusted for toolbar round-trip test.");
+        return QStringLiteral("System cursor position could not be adjusted for toolbar hover.");
     }
 
     RegionSelectorTestAccess::dispatchWindowEnter(toolbarWindow, toolbarPos);
@@ -2728,13 +2695,24 @@ void TestRegionSelectorStyleSync::testToolbarLeaveRestoresArrowToolCrossCursor()
     QCursor::setPos(selectionBodyGlobal);
     if (QCursor::pos() != selectionBodyGlobal) {
         QCursor::setPos(originalCursorPos);
-        QSKIP("System cursor position could not be adjusted for selector restore test.");
+        return QStringLiteral("System cursor position could not be adjusted for selection restore.");
     }
 
     QEvent leaveEvent(QEvent::Leave);
     QCoreApplication::sendEvent(toolbarWindow, &leaveEvent);
     RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, kSelectionBodyPos);
-    cursorManager.reapplyCursorForWidget(&selector);
+    CursorManager::instance().reapplyCursorForWidget(&selector);
+    return {};
+}
+
+void TestRegionSelectorStyleSync::testToolbarLeaveRestoresArrowToolCrossCursor()
+{
+    RegionSelector selector;
+    const QPoint originalCursorPos = QCursor::pos();
+    const QString skipReason = moveCursorFromToolbarToSelection(selector, ToolId::Arrow);
+    if (!skipReason.isEmpty()) {
+        QSKIP(qPrintable(skipReason));
+    }
 
     QTRY_COMPARE(selector.cursor().shape(), Qt::CrossCursor);
     QCursor::setPos(originalCursorPos);
@@ -2743,39 +2721,11 @@ void TestRegionSelectorStyleSync::testToolbarLeaveRestoresArrowToolCrossCursor()
 void TestRegionSelectorStyleSync::testToolbarLeaveRestoresSelectionBodyCursor()
 {
     RegionSelector selector;
-    auto& cursorManager = CursorManager::instance();
-
-    const QRect toolbarGeometry = showToolbarForTool(selector, ToolId::Selection);
-    if (!toolbarGeometry.isValid() || toolbarGeometry.isEmpty()) {
-        QSKIP("Floating toolbar did not produce a valid geometry in this environment.");
-    }
-
-    QWindow* toolbarWindow = RegionSelectorTestAccess::toolbarWindow(selector);
-    if (!toolbarWindow) {
-        QSKIP("Floating toolbar window did not initialize in this environment.");
-    }
-
     const QPoint originalCursorPos = QCursor::pos();
-    const QPoint toolbarPos = toolbarGeometry.center();
-    const QPoint selectionBodyGlobal = selector.mapToGlobal(kSelectionBodyPos);
-
-    QCursor::setPos(toolbarPos);
-    if (QCursor::pos() != toolbarPos) {
-        QSKIP("System cursor position could not be adjusted for selection restore test.");
+    const QString skipReason = moveCursorFromToolbarToSelection(selector, ToolId::Selection);
+    if (!skipReason.isEmpty()) {
+        QSKIP(qPrintable(skipReason));
     }
-
-    RegionSelectorTestAccess::dispatchWindowEnter(toolbarWindow, toolbarPos);
-
-    QCursor::setPos(selectionBodyGlobal);
-    if (QCursor::pos() != selectionBodyGlobal) {
-        QCursor::setPos(originalCursorPos);
-        QSKIP("System cursor position could not be adjusted for selection restore test.");
-    }
-
-    QEvent leaveEvent(QEvent::Leave);
-    QCoreApplication::sendEvent(toolbarWindow, &leaveEvent);
-    RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, kSelectionBodyPos);
-    cursorManager.reapplyCursorForWidget(&selector);
 
     QTRY_VERIFY(isSelectionBodyCursor(selector.cursor()));
     QCursor::setPos(originalCursorPos);
@@ -2789,22 +2739,16 @@ void TestRegionSelectorStyleSync::testArrowControlReleaseRestoresSelectionBodyCu
     prepareSelectionTool(selector);
     addSelectedCurvedArrow(selector);
 
-    QMouseEvent pressEvent(QEvent::MouseButtonPress, kArrowControlHandlePos, kArrowControlHandlePos,
-                           Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMousePress(&pressEvent);
+    RegionSelectorTestAccess::dispatchMousePress(selector, kArrowControlHandlePos);
     QCOMPARE(selector.cursor().shape(), Qt::PointingHandCursor);
 
-    QMouseEvent moveEvent(QEvent::MouseMove, kArrowDraggedControlPos, kArrowDraggedControlPos,
-                          Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMouseMove(&moveEvent);
+    dispatchHeldMouseMove(selector, kArrowDraggedControlPos);
 
     auto* arrow = dynamic_cast<ArrowAnnotation*>(selector.m_annotationLayer->selectedItem());
     QVERIFY(arrow);
     const QPointF draggedControl = arrow->controlPoint();
 
-    QMouseEvent releaseEvent(QEvent::MouseButtonRelease, kSelectionBodyPos, kSelectionBodyPos,
-                             Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    selector.m_inputHandler->handleMouseRelease(&releaseEvent);
+    RegionSelectorTestAccess::dispatchMouseRelease(selector, kSelectionBodyPos);
     cursorManager.reapplyCursorForWidget(&selector);
 
     QCOMPARE(arrow->controlPoint(), draggedControl);
@@ -2890,8 +2834,7 @@ void TestRegionSelectorStyleSync::testMosaicWidthChangeImmediatelyUpdatesCursor(
 
     RegionSelector selector;
     selector.m_selectionManager->setSelectionRect(kSelectionRect);
-    selector.m_inputState.currentTool = ToolId::Mosaic;
-    selector.m_toolManager->setCurrentTool(ToolId::Mosaic);
+    RegionSelectorTestAccess::setCurrentTool(selector, ToolId::Mosaic);
 
     constexpr int cursorPadding = 4;
     const QList<int> presetWidths{10, 18, 30};
@@ -2935,11 +2878,7 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_DisabledMagnifierPreve
     settings.setMagnifierEnabled(false);
 
     RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(Qt::red);
-
-    selector.initializeForScreen(screen, preCapture);
+    initializeWithSolidCapture(selector, screen, Qt::red);
 
     QVERIFY(!selector.shouldShowMagnifier());
     QCOMPARE(selector.m_magnifierEnabled, false);
@@ -2959,11 +2898,7 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_BeaverStyleDisablesMag
         RegionCaptureSettingsManager::CursorCompanionStyle::Beaver);
 
     RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(Qt::darkYellow);
-
-    selector.initializeForScreen(screen, preCapture);
+    initializeWithSolidCapture(selector, screen, Qt::darkYellow);
 
     QCOMPARE(
         selector.m_cursorCompanionStyle,
@@ -2987,11 +2922,7 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_BeaverStyleSkipsMagnif
         RegionCaptureSettingsManager::CursorCompanionStyle::Beaver);
 
     RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(Qt::cyan);
-
-    selector.initializeForScreen(screen, preCapture);
+    initializeWithSolidCapture(selector, screen, Qt::cyan);
 
     QCOMPARE(selector.m_cursorCompanionStyle,
              RegionCaptureSettingsManager::CursorCompanionStyle::Beaver);
@@ -3022,11 +2953,7 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_MagnifierStylePrewarms
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
 
     RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(Qt::magenta);
-
-    selector.initializeForScreen(screen, preCapture);
+    initializeWithSolidCapture(selector, screen, Qt::magenta);
 
     QCOMPARE(selector.m_cursorCompanionStyle,
              RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
@@ -3037,20 +2964,10 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_MagnifierStylePrewarms
 void TestRegionSelectorStyleSync::testLiveTextSelection()
 {
     RegionSelector selector;
-    auto* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-    QPixmap image(screen->size() * screen->devicePixelRatio());
-    image.setDevicePixelRatio(screen->devicePixelRatio());
-    image.fill(Qt::white);
-    selector.initializeForScreen(screen, image);
-    selector.show();
     const QRect area(20, 30, 200, 100);
-    selector.m_selectionManager->setFromDetectedWindow(area);
-    selector.m_ocrRunnerOverride = [](const QPixmap&, const auto& done) {
-        done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
-    };
+    prepareLiveTextSelector(selector, area);
+    if (QTest::currentTestFailed()) return;
     const auto before = selector.capturePlainSelectionPixmap().toImage();
-    selector.m_toolbarViewModel->setOCRAvailable(true);
     selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::LiveText));
     auto* overlay = selector.findChild<LiveTextOverlay*>();
     QVERIFY(overlay && overlay->isVisible());
@@ -3214,8 +3131,7 @@ void TestRegionSelectorStyleSync::testRecognitionUsesVisiblePixels()
     };
     selector.m_recognition->requestText({});
     auto original = finish;
-    selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
-        QRect(40, 40, 60, 60), ShapeType::Rectangle, Qt::black, 1, true));
+    addFilledRect(*selector.m_annotationLayer, QRect(40, 40, 60, 60), Qt::black, 1);
     selector.m_recognition->requestText({});
     original({true, "hidden"});
     QVERIFY(selector.m_recognition->suggestions().isEmpty());
@@ -3247,6 +3163,20 @@ void TestRegionSelectorStyleSync::testCopySamplesLatestPointBeforePaint()
     QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("rgb(255, 0, 0)"));
 }
 
+void TestRegionSelectorStyleSync::verifyColorShortcutsIgnored(RegionSelector& selector)
+{
+    selector.m_magnifierPanel->setShowHexColor(false);
+    QGuiApplication::clipboard()->setText(QStringLiteral("keep-me"));
+
+    QKeyEvent shiftEvent(QEvent::KeyPress, Qt::Key_Shift, Qt::NoModifier);
+    selector.keyPressEvent(&shiftEvent);
+    QCOMPARE(selector.m_magnifierPanel->showHexColor(), false);
+
+    QKeyEvent copyEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
+    selector.keyPressEvent(&copyEvent);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("keep-me"));
+}
+
 void TestRegionSelectorStyleSync::testDisabledMagnifierIgnoresShiftAndCopyShortcuts()
 {
     REQUIRE_ISOLATED_QT_CLIPBOARD();
@@ -3259,21 +3189,9 @@ void TestRegionSelectorStyleSync::testDisabledMagnifierIgnoresShiftAndCopyShortc
     settings.setMagnifierEnabled(false);
 
     RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(Qt::blue);
-    selector.initializeForScreen(screen, preCapture);
+    initializeWithSolidCapture(selector, screen, Qt::blue);
 
-    selector.m_magnifierPanel->setShowHexColor(false);
-    QGuiApplication::clipboard()->setText(QStringLiteral("keep-me"));
-
-    QKeyEvent shiftEvent(QEvent::KeyPress, Qt::Key_Shift, Qt::NoModifier);
-    selector.keyPressEvent(&shiftEvent);
-    QCOMPARE(selector.m_magnifierPanel->showHexColor(), false);
-
-    QKeyEvent copyEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
-    selector.keyPressEvent(&copyEvent);
-    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("keep-me"));
+    verifyColorShortcutsIgnored(selector);
 
     settings.setMagnifierEnabled(true);
 }
@@ -3291,21 +3209,9 @@ void TestRegionSelectorStyleSync::testBeaverStyleIgnoresShiftAndCopyShortcuts()
         RegionCaptureSettingsManager::CursorCompanionStyle::Beaver);
 
     RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(Qt::darkGreen);
-    selector.initializeForScreen(screen, preCapture);
+    initializeWithSolidCapture(selector, screen, Qt::darkGreen);
 
-    selector.m_magnifierPanel->setShowHexColor(false);
-    QGuiApplication::clipboard()->setText(QStringLiteral("keep-me"));
-
-    QKeyEvent shiftEvent(QEvent::KeyPress, Qt::Key_Shift, Qt::NoModifier);
-    selector.keyPressEvent(&shiftEvent);
-    QCOMPARE(selector.m_magnifierPanel->showHexColor(), false);
-
-    QKeyEvent copyEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
-    selector.keyPressEvent(&copyEvent);
-    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("keep-me"));
+    verifyColorShortcutsIgnored(selector);
 
     settings.setCursorCompanionStyle(
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
@@ -3319,11 +3225,7 @@ void TestRegionSelectorStyleSync::testInitialRevealTimeoutRevealsReadySelector()
     }
 
     RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(Qt::darkBlue);
-
-    selector.initializeForScreen(screen, preCapture);
+    initializeWithSolidCapture(selector, screen, Qt::darkBlue);
     selector.show();
     QCoreApplication::processEvents();
 
@@ -3385,6 +3287,25 @@ QImage focusSource(qreal dpr)
 }
 } // namespace
 
+void TestRegionSelectorStyleSync::prepareSmartFocus(RegionSelector& selector)
+{
+    selector.resize(kFocusScreen.size());
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
+    selector.m_inputHandler->setBoundarySnapSource(focusSource(1), 1);
+    selector.m_backgroundPixmap = QPixmap::fromImage(focusSource(1));
+}
+
+void TestRegionSelectorStyleSync::detachToolbarWhenOffscreen(RegionSelector& selector)
+{
+    // The offscreen plugin has no native handle for the Cocoa toolbar.
+    // Keep gesture handling intact and test the toolbar on native desktops.
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+        QObject::disconnect(selector.m_inputHandler, &RegionInputHandler::selectionFinished,
+                            &selector, nullptr);
+    }
+}
+
 void TestRegionSelectorStyleSync::testSmartFocusGeometry()
 {
     for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
@@ -3427,23 +3348,13 @@ void TestRegionSelectorStyleSync::testSmartFocusRejectsUncertainEdges()
 void TestRegionSelectorStyleSync::testSmartFocusDwellAndDrag()
 {
     RegionSelector selector;
-    selector.resize(kFocusScreen.size());
-    selector.m_currentScreen = QGuiApplication::primaryScreen();
-    // The offscreen plugin has no native handle for the Cocoa toolbar.
-    // Keep gesture handling intact and test the toolbar on native desktops.
-    if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
-        QObject::disconnect(selector.m_inputHandler, &RegionInputHandler::selectionFinished,
-                            &selector, nullptr);
-    }
-    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
-    selector.m_inputHandler->setBoundarySnapSource(focusSource(1), 1);
-    selector.m_backgroundPixmap = QPixmap::fromImage(focusSource(1));
+    prepareSmartFocus(selector);
+    detachToolbarWhenOffscreen(selector);
     selector.m_inputState.currentPoint = kFocusPoint;
     selector.syncMagnifierOverlay();
     auto& overlay = *selector.m_magnifierOverlay;
     auto paint = [&] {
-        QImage image(selector.size(), QImage::Format_ARGB32_Premultiplied);
-        image.fill(Qt::transparent);
+        QImage image = transparentCanvas(selector.size());
         QPainter painter(&image);
         overlay.paintFallback(painter, selector.size());
         painter.end();
@@ -3789,11 +3700,7 @@ void TestRegionSelectorStyleSync::testSmartFocusKeepsWindowWhileMoving()
     RegionSelectorTestAccess::TraceProbe probe;
     RegionSelector selector;
     RegionSelectorTestAccess::attachTraceProbe(selector, &probe);
-    selector.resize(kFocusScreen.size());
-    selector.m_currentScreen = QGuiApplication::primaryScreen();
-    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
-    selector.m_backgroundPixmap = QPixmap::fromImage(focusSource(1));
-    selector.m_inputHandler->setBoundarySnapSource(focusSource(1), 1);
+    prepareSmartFocus(selector);
     selector.m_inputState.hasDetectedWindow = true;
     selector.m_inputState.highlightedWindowRect = kFocusWindow;
     selector.m_inputState.currentPoint = QPoint(530, 260);
@@ -3834,17 +3741,8 @@ void TestRegionSelectorStyleSync::testSmartFocusKeepsWindowWhileMoving()
 void TestRegionSelectorStyleSync::testSmartFocusSelectionLifecycle()
 {
     RegionSelector selector;
-    selector.resize(kFocusScreen.size());
-    selector.m_currentScreen = QGuiApplication::primaryScreen();
-    // The offscreen plugin has no native handle for the Cocoa toolbar.
-    // Keep gesture handling intact and test the toolbar on native desktops.
-    if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
-        QObject::disconnect(selector.m_inputHandler, &RegionInputHandler::selectionFinished,
-                            &selector, nullptr);
-    }
-    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
-    selector.m_inputHandler->setBoundarySnapSource(focusSource(1), 1);
-    selector.m_backgroundPixmap = QPixmap::fromImage(focusSource(1));
+    prepareSmartFocus(selector);
+    detachToolbarWhenOffscreen(selector);
     selector.m_inputState.currentPoint = kFocusPoint;
     selector.m_inputState.hasDetectedWindow = true;
     selector.m_inputState.highlightedWindowRect = kFocusWindow;
