@@ -1904,6 +1904,10 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Reaaliaikainen päivitys pysähtyi. Kuvassa tai sen muokkaushistoriassa oleva mosaiikki ylittää kaistaleen reunan.</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>Kuva on liian suuri skannattavaksi</translation>
     </message>

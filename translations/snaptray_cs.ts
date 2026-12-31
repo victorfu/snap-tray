@@ -1905,6 +1905,10 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Živá aktualizace se zastavila. Mozaika v obrázku nebo v historii úprav přesahuje hranici pruhu.</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>Obrázek je příliš velký pro skenování</translation>
     </message>

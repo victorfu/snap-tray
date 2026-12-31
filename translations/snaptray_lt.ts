@@ -1905,6 +1905,10 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Tiesioginis atnaujinimas sustabdytas. Vaizdo arba jo istorijos mozaika kerta juostos ribą.</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>Vaizdas per didelis nuskaityti</translation>
     </message>

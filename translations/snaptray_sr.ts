@@ -1905,6 +1905,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Ажурирање уживо је заустављено. Мозаик на слици или у историји измена прелази границу траке.</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>Слика је превелика за скенирање</translation>
     </message>

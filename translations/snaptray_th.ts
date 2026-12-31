@@ -1788,6 +1788,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>หยุดการอัปเดตแบบสดแล้ว เนื่องจากโมเสกในภาพหรือประวัติการแก้ไขข้ามขอบแถบ</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>รูปภาพมีขนาดใหญ่เกินกว่าจะสแกนได้</translation>
     </message>

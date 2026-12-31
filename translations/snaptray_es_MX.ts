@@ -1904,6 +1904,10 @@ El inglés siempre está incluido y no se puede quitar.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Se detuvo la actualización en vivo. Un mosaico en la imagen o en su historial cruza el límite de una franja.</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>La imagen es demasiado grande para escanearla</translation>
     </message>

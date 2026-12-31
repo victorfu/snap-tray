@@ -1903,6 +1903,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>ライブ更新を停止しました。画像または編集履歴のモザイクが帯の境界をまたいでいます。</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>画像が大きすぎるためスキャンできません</translation>
     </message>

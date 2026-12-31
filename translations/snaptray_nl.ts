@@ -1904,6 +1904,10 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Live bijwerken is gestopt. Een mozaïek in de afbeelding of de bewerkingsgeschiedenis loopt over de rand van een strook.</translation>
+    </message>
+    <message>
         <source>The image is too large to scan</source>
         <translation>De afbeelding is te groot om te scannen</translation>
     </message>
