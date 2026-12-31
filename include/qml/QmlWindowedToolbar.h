@@ -72,7 +72,7 @@ signals:
 private slots:
     void onButtonHovered(int buttonId, double anchorX, double anchorY,
                          double anchorW, double anchorH);
-    void onButtonUnhovered();
+    void hideTooltip();
     void onDragStarted();
     void onDragFinished();
     void onDragMoved(double deltaX, double deltaY);
@@ -86,8 +86,6 @@ private:
     void applyPlatformWindowFlags();
     void syncCursorSurface(const CursorStyleSpec* explicitStyle = nullptr);
 
-    void showTooltip(const QString& text, const QRect& anchorRect);
-    void hideTooltip();
     void hideOverflow();
     void updateOverflowLayout(QScreen* screen);
     void applyOverflowLayout(const QRect& usableBounds);

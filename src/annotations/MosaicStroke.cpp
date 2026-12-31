@@ -1,6 +1,6 @@
 #include "annotations/MosaicStroke.h"
 #include "utils/CoordinateHelper.h"
-#include "utils/ImageBlur.h"
+#include "MosaicRendering.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QPainterPathStroker>
@@ -26,198 +26,6 @@ MosaicStroke::MosaicStroke(const QVector<QPoint> &points, SharedPixmap sourcePix
     if (m_devicePixelRatio <= 0.0) {
         m_devicePixelRatio = 1.0;
     }
-}
-
-QRgb MosaicStroke::calculateBlockAverageColor(const QImage &image, int x, int y,
-                                               int blockW, int blockH) const
-{
-    // Calculate sampling bounds
-    int startX = qBound(0, x, image.width() - 1);
-    int startY = qBound(0, y, image.height() - 1);
-    int endX = qBound(0, x + blockW, image.width());
-    int endY = qBound(0, y + blockH, image.height());
-
-    if (startX >= endX || startY >= endY) {
-        return qRgba(128, 128, 128, 255);  // Fallback gray
-    }
-
-    // Calculate average color using scanLine for performance
-    qint64 totalR = 0, totalG = 0, totalB = 0, totalA = 0;
-    int pixelCount = 0;
-
-    for (int py = startY; py < endY; ++py) {
-        const QRgb *scanLine = reinterpret_cast<const QRgb*>(image.constScanLine(py));
-        for (int px = startX; px < endX; ++px) {
-            QRgb pixel = scanLine[px];
-            totalR += qRed(pixel);
-            totalG += qGreen(pixel);
-            totalB += qBlue(pixel);
-            totalA += qAlpha(pixel);
-            ++pixelCount;
-        }
-    }
-
-    if (pixelCount == 0) {
-        return qRgba(128, 128, 128, 255);
-    }
-
-    return qRgba(
-        static_cast<int>(totalR / pixelCount),
-        static_cast<int>(totalG / pixelCount),
-        static_cast<int>(totalB / pixelCount),
-        static_cast<int>(totalA / pixelCount)
-    );
-}
-
-QImage MosaicStroke::applyPixelatedMosaic(const QRect &strokeBounds) const
-{
-    // Calculate effective block size with DPI scaling
-    const int effectiveBlockSize = qMax(
-        8, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), m_devicePixelRatio).width());
-
-    // Convert stroke bounds to device pixels for sampling
-    const QRect deviceStrokeBounds = CoordinateHelper::toPhysical(strokeBounds, m_devicePixelRatio);
-
-    if (deviceStrokeBounds.isEmpty()) {
-        return QImage();
-    }
-
-    auto floorToBlock = [](int value, int block) {
-        int rem = value % block;
-        if (rem < 0) {
-            rem += block;
-        }
-        return value - rem;
-    };
-
-    int startBlockX = floorToBlock(deviceStrokeBounds.left(), effectiveBlockSize);
-    int startBlockY = floorToBlock(deviceStrokeBounds.top(), effectiveBlockSize);
-    int endBlockX = deviceStrokeBounds.right();
-    int endBlockY = deviceStrokeBounds.bottom();
-
-    // Determine fetch area (aligned blocks)
-    QRect blockAlignedRect(
-        startBlockX,
-        startBlockY,
-        endBlockX - startBlockX + effectiveBlockSize,
-        endBlockY - startBlockY + effectiveBlockSize
-    );
-    
-    // Intersect with source image bounds
-    if (!m_sourcePixmap) {
-        return QImage();
-    }
-    QRect sourceBounds(0, 0, m_sourcePixmap->width(), m_sourcePixmap->height());
-    QRect fetchRect = blockAlignedRect.intersected(sourceBounds);
-
-    if (fetchRect.isEmpty()) {
-        return QImage();
-    }
-
-    // Fetch ONLY the required patch
-    QImage sourcePatch = m_sourcePixmap->copy(fetchRect).toImage().convertToFormat(QImage::Format_ARGB32);
-
-    // Create result image for the stroke bounds region
-    QImage resultImage(deviceStrokeBounds.size(), QImage::Format_ARGB32);
-    resultImage.fill(Qt::transparent);
-
-    // Process blocks aligned to the full image grid for stable pixelation
-    for (int blockY = startBlockY; blockY <= endBlockY; blockY += effectiveBlockSize) {
-        for (int blockX = startBlockX; blockX <= endBlockX; blockX += effectiveBlockSize) {
-            QRect blockRectGlobal(blockX, blockY, effectiveBlockSize, effectiveBlockSize);
-            
-            // Check intersection with deviceStrokeBounds (target)
-            QRect targetRect = blockRectGlobal.intersected(deviceStrokeBounds);
-            if (targetRect.isEmpty()) {
-                continue;
-            }
-
-            // Check intersection with fetchRect (source data)
-            QRect sampleRectGlobal = blockRectGlobal.intersected(fetchRect);
-            if (sampleRectGlobal.isEmpty()) {
-                continue;
-            }
-
-            // Calculate local coordinates for sampling from sourcePatch
-            int localSampleX = sampleRectGlobal.x() - fetchRect.x();
-            int localSampleY = sampleRectGlobal.y() - fetchRect.y();
-
-            QRgb blockColor = calculateBlockAverageColor(
-                sourcePatch,
-                localSampleX,
-                localSampleY,
-                sampleRectGlobal.width(),
-                sampleRectGlobal.height()
-            );
-
-            int destX = targetRect.x() - deviceStrokeBounds.x();
-            int destY = targetRect.y() - deviceStrokeBounds.y();
-
-            for (int py = 0; py < targetRect.height(); ++py) {
-                if (destY + py >= resultImage.height()) break;
-                QRgb *destLine = reinterpret_cast<QRgb*>(resultImage.scanLine(destY + py));
-                int fillWidth = qMin(targetRect.width(), resultImage.width() - destX);
-                if (fillWidth > 0 && destX >= 0) {
-                    std::fill(destLine + destX, destLine + destX + fillWidth, blockColor);
-                }
-            }
-        }
-    }
-
-    return resultImage;
-}
-
-QImage MosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
-{
-    // Convert stroke bounds to device pixels
-    const QRect deviceStrokeBounds = CoordinateHelper::toPhysical(strokeBounds, m_devicePixelRatio);
-
-    if (deviceStrokeBounds.isEmpty()) {
-        return QImage();
-    }
-
-    // Clamp to image bounds
-    if (!m_sourcePixmap) {
-        return QImage();
-    }
-    QRect sourceBounds(0, 0, m_sourcePixmap->width(), m_sourcePixmap->height());
-    QRect clampedBounds = deviceStrokeBounds.intersected(sourceBounds);
-
-    if (clampedBounds.isEmpty()) {
-        return QImage();
-    }
-
-    // Extract region from source (Just the needed part)
-    QImage regionImage = m_sourcePixmap->copy(clampedBounds).toImage();
-    QImage rgb = regionImage.convertToFormat(QImage::Format_RGB32);
-    // The patch and result canvas use physical pixels. Copied pixmaps retain
-    // their DPR, which would shrink the patch during drawImage below. Restore
-    // the source DPR only on the final rendered cache in draw().
-    rgb.setDevicePixelRatio(1.0);
-
-    // Calculate sigma based on physical block size (larger block = more blur)
-    const int physicalBlockSize = CoordinateHelper::toPhysical(
-        QSize(m_blockSize, m_blockSize), m_devicePixelRatio).width();
-    double sigma = static_cast<double>(physicalBlockSize) / 2.0;
-    if (sigma < 1.0) {
-        sigma = 1.0;
-    }
-
-    SnapTray::gaussianBlur(rgb, sigma);
-
-    // Create result image with proper offset
-    QImage resultImage(deviceStrokeBounds.size(), QImage::Format_ARGB32);
-    resultImage.fill(Qt::transparent);
-
-    // Paint blurred region into result at correct offset
-    int offsetX = clampedBounds.x() - deviceStrokeBounds.x();
-    int offsetY = clampedBounds.y() - deviceStrokeBounds.y();
-
-    QPainter p(&resultImage);
-    p.drawImage(offsetX, offsetY, rgb);
-    p.end();
-
-    return resultImage;
 }
 
 void MosaicStroke::draw(QPainter &painter) const
@@ -250,17 +58,12 @@ void MosaicStroke::draw(QPainter &painter) const
         int effectiveWidth = m_width * 2;
         int halfWidth = effectiveWidth / 2;
 
-        // === Step 1: Create blurred/pixelated effect ===
-        QImage mosaicImage;
-        switch (m_blurType) {
-        case BlurType::Gaussian:
-            mosaicImage = applyGaussianBlur(bounds);
-            break;
-        case BlurType::Pixelate:
-        default:
-            mosaicImage = applyPixelatedMosaic(bounds);
-            break;
-        }
+        const QRect pixels = CoordinateHelper::toPhysical(bounds, dpr);
+        if (!m_sourcePixmap || pixels.isEmpty()) return;
+        const int block = CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), dpr).width();
+        QImage mosaicImage = m_blurType == BlurType::Gaussian
+            ? SnapTray::Mosaic::blur(*m_sourcePixmap, pixels, block / 2.0)
+            : SnapTray::Mosaic::pixelate(*m_sourcePixmap, pixels, qMax(SnapTray::Mosaic::kMinBlockSize, block));
         if (mosaicImage.isNull()) {
             m_renderedCache = QPixmap();
             return;
@@ -509,7 +312,7 @@ QRgb MosaicStroke::pixelateBlockColor(int x, int y, int blockSize) const
     const QRect sample = QRect(x, y, blockSize, blockSize).intersected(m_sourcePixmap->rect());
     if (!sample.isEmpty()) {
         const QImage patch = m_sourcePixmap->copy(sample).toImage().convertToFormat(QImage::Format_ARGB32);
-        color = calculateBlockAverageColor(patch, 0, 0, patch.width(), patch.height());
+        if (!patch.isNull()) color = SnapTray::Mosaic::average(patch, patch.rect());
         // Legacy composition replaces alpha with the binary square mask,
         // including transparent source pixels and blocks outside the source.
         color = qRgb(qRed(color), qGreen(color), qBlue(color));
@@ -530,7 +333,7 @@ bool MosaicStroke::stampPixelate(const QPointF& point, const QRect& bounds) cons
         .intersected(physicalBounds);
     ++m_renderWork.stamps;
     if (stamp.isEmpty()) return true;
-    const int blockSize = qMax(8, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), dpr).width());
+    const int blockSize = qMax(SnapTray::Mosaic::kMinBlockSize, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), dpr).width());
     for (int ty = floorToGrid(stamp.top(), kTileSize); ty <= stamp.bottom(); ty += kTileSize) {
         for (int tx = floorToGrid(stamp.left(), kTileSize); tx <= stamp.right(); tx += kTileSize) {
             const quint64 key = tileKey(tx, ty);
@@ -604,7 +407,7 @@ void MosaicStroke::drawPixelateTiles(QPainter& painter, const QRect& bounds) con
 {
     if (!m_sourcePixmap || m_sourcePixmap->isNull() || m_tiles.isEmpty()) return;
     const QRect physical = CoordinateHelper::toPhysical(bounds, m_devicePixelRatio);
-    const int blockSize = qMax(8, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), m_devicePixelRatio).width());
+    const int blockSize = qMax(SnapTray::Mosaic::kMinBlockSize, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), m_devicePixelRatio).width());
     // The legacy effect is entirely empty when its aligned fetch misses source.
     const int left = floorToGrid(physical.left(), blockSize);
     const int top = floorToGrid(physical.top(), blockSize);

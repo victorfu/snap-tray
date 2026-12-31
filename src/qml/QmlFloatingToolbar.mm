@@ -452,7 +452,7 @@ void QmlFloatingToolbar::setupConnections()
                   SLOT(onButtonHovered(int,double,double,double,double)),
                   "buttonHovered");
     connectOrWarn(SIGNAL(buttonUnhovered()),
-                  SLOT(onButtonUnhovered()),
+                  SLOT(hideTooltip()),
                   "buttonUnhovered");
 
     connectOrWarn(SIGNAL(dragStarted()), SLOT(onDragStarted()), "dragStarted");
@@ -487,25 +487,8 @@ void QmlFloatingToolbar::applyOverflowLayout(const QRect& usableBoundsGlobal)
     if (!m_rootItem || !vm || usableBoundsGlobal.isEmpty()) return;
     const bool boundsChanged = usableBoundsGlobal != m_overflowBounds;
     m_overflowBounds = usableBoundsGlobal;
-    QVariantList available;
-    const auto buttons = vm->buttons();
-    for (const auto& b : buttons)
-        if (!b.toMap().value("isOCR").toBool() || vm->ocrAvailable()) available.append(b);
-    const ToolbarLayoutMetrics metrics{
-        m_rootItem->property("buttonWidth").toInt(), m_rootItem->property("buttonSpacing").toInt(),
-        m_rootItem->property("separatorWidth").toInt(), m_rootItem->property("margin").toInt(),
-        m_rootItem->property("dragHandleWidth").toInt(), m_rootItem->property("contentSpacing").toInt(),
-        m_rootItem->property("groupGap").toInt()};
-    const auto layout = computeToolbarOverflow(available, usableBoundsGlobal.width(),
-                                               vm->activeTool(), metrics,
-                                               vm->overflowKeepTool());
-    if (m_overflow && (boundsChanged
-            || m_rootItem->property("overflowButtons").toList() != layout.overflowButtons))
-        m_overflow->hide();
-    ToolbarNavigation::setButtons(m_rootItem, layout.visibleButtons, layout.overflowButtons);
-    m_rootItem->setProperty("showDragHandle", layout.showDragHandle);
-    m_rootItem->setProperty("constrainedWidth", layout.width);
-    const QSize size(layout.width, m_rootItem->property("barHeight").toInt());
+    const QSize size = ToolbarNavigation::applyLayout(m_rootItem, *vm, m_overflow.get(),
+        usableBoundsGlobal.width(), vm->overflowKeepTool(), boundsChanged);
     if (m_view->size() != size) m_view->resize(size);
 }
 
@@ -1130,55 +1113,13 @@ bool QmlFloatingToolbar::eventFilter(QObject* obj, QEvent* event)
 
 // ── Tooltip management ──
 
-void QmlFloatingToolbar::onButtonHovered(int buttonId, double anchorX, double anchorY,
-                                         double anchorW, double anchorH)
+void QmlFloatingToolbar::onButtonHovered(int buttonId, double anchorX, double, double anchorW, double)
 {
-    if (!m_view || !m_viewModel)
-        return;
-
+    if (!m_view || !m_viewModel) return;
     syncCursorSurface();
-
-    // Find tooltip text from ViewModel's button list
-    QString tip;
-    QVariantList buttons = m_viewModel->property("buttons").toList();
-    for (const auto& btn : buttons) {
-        QVariantMap map = btn.toMap();
-        if (map["id"].toInt() == buttonId) {
-            tip = map["tooltip"].toString();
-            if (m_viewModel->property("suggestedTools").toList().contains(buttonId))
-                tip += QStringLiteral(" · ") + tr("Right-click for actions") + QStringLiteral(" (Shift+F10)");
-            break;
-        }
-    }
-
-    if (m_rootItem && buttonId == m_rootItem->property("moreKeyboardButton").toInt())
-        tip = m_rootItem->property("moreTooltipText").toString();
-    if (tip.isEmpty()) {
-        hideTooltip();
-        return;
-    }
-
-    QPoint globalPos(m_view->x() + qRound(anchorX),
-                     m_view->y() + qRound(anchorY));
-    QRect anchorRect(globalPos, QSize(qRound(anchorW), qRound(anchorH)));
-
-    showTooltip(tip, anchorRect);
-}
-
-void QmlFloatingToolbar::onButtonUnhovered()
-{
-    hideTooltip();
-}
-
-void QmlFloatingToolbar::showTooltip(const QString& text, const QRect& anchorRect)
-{
-    if (!m_view || m_isDragging || (m_overflow && m_overflow->isVisible()))
-        return;
-    const QRect barAnchor(anchorRect.x(), m_view->y(), anchorRect.width(), m_view->height());
-    if (ToolbarNavigation::active(m_rootItem))
-        m_tooltip.showFor(text, barAnchor, m_view, TooltipPlacement::Above);
-    else
-        m_tooltip.showOnHover(text, barAnchor, m_view, TooltipPlacement::Above);
+    if (m_isDragging || (m_overflow && m_overflow->isVisible())) return;
+    ToolbarNavigation::showButtonTip(m_rootItem, m_viewModel, m_tooltip, buttonId, anchorX, anchorW,
+                                     [] { return tr("Right-click for actions"); });
 }
 
 void QmlFloatingToolbar::hideTooltip()

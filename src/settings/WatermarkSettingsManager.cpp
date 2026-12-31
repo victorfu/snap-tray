@@ -9,110 +9,85 @@ WatermarkSettingsManager& WatermarkSettingsManager::instance()
     return instance;
 }
 
+// One store per read operation, shared by all fields in a bulk load.
+struct WatermarkSettingsManager::Reader
+{
+    QSettings stored = SnapTray::getSettings();
+
+    bool enabled() const { return stored.value(kKeyEnabled, kDefaultEnabled).toBool(); }
+    QString imagePath() const { return stored.value(kKeyImagePath, QString()).toString(); }
+    qreal opacity() const { return stored.value(kKeyOpacity, kDefaultOpacity).toDouble(); }
+    Position position() const { return Position(stored.value(kKeyPosition, int(kDefaultPosition)).toInt()); }
+    int imageScale() const { return stored.value(kKeyImageScale, kDefaultImageScale).toInt(); }
+    int margin() const { return stored.value(kKeyMargin, kDefaultMargin).toInt(); }
+    bool applyToRecording() const { return stored.value(kKeyApplyToRecording, kDefaultApplyToRecording).toBool(); }
+};
+
 WatermarkSettingsManager::Settings WatermarkSettingsManager::load() const
 {
-    Settings settings;
-    settings.enabled = loadEnabled();
-    settings.imagePath = loadImagePath();
-    settings.opacity = loadOpacity();
-    settings.position = loadPosition();
-    settings.imageScale = loadImageScale();
-    settings.margin = loadMargin();
-    settings.applyToRecording = loadApplyToRecording();
-    return settings;
+    const Reader reader;
+    Settings s;
+    s.enabled = reader.enabled();
+    s.imagePath = reader.imagePath();
+    s.opacity = reader.opacity();
+    s.position = reader.position();
+    s.imageScale = reader.imageScale();
+    s.margin = reader.margin();
+    s.applyToRecording = reader.applyToRecording();
+    return s;
 }
 
-void WatermarkSettingsManager::save(const Settings& settings)
+void WatermarkSettingsManager::save(const Settings& s)
 {
-    saveEnabled(settings.enabled);
-    saveImagePath(settings.imagePath);
-    saveOpacity(settings.opacity);
-    savePosition(settings.position);
-    saveImageScale(settings.imageScale);
-    saveMargin(settings.margin);
-    saveApplyToRecording(settings.applyToRecording);
+    auto stored = SnapTray::getSettings();
+    stored.setValue(kKeyEnabled, s.enabled);
+    stored.setValue(kKeyImagePath, s.imagePath);
+    stored.setValue(kKeyOpacity, s.opacity);
+    stored.setValue(kKeyPosition, int(s.position));
+    stored.setValue(kKeyImageScale, s.imageScale);
+    stored.setValue(kKeyMargin, s.margin);
+    stored.setValue(kKeyApplyToRecording, s.applyToRecording);
 }
 
-bool WatermarkSettingsManager::loadEnabled() const
+bool WatermarkSettingsManager::loadEnabled() const { return Reader{}.enabled(); }
+QString WatermarkSettingsManager::loadImagePath() const { return Reader{}.imagePath(); }
+qreal WatermarkSettingsManager::loadOpacity() const { return Reader{}.opacity(); }
+WatermarkSettingsManager::Position WatermarkSettingsManager::loadPosition() const { return Reader{}.position(); }
+int WatermarkSettingsManager::loadImageScale() const { return Reader{}.imageScale(); }
+int WatermarkSettingsManager::loadMargin() const { return Reader{}.margin(); }
+bool WatermarkSettingsManager::loadApplyToRecording() const { return Reader{}.applyToRecording(); }
+
+void WatermarkSettingsManager::saveEnabled(bool value)
 {
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyEnabled, kDefaultEnabled).toBool();
+    SnapTray::getSettings().setValue(kKeyEnabled, value);
 }
 
-void WatermarkSettingsManager::saveEnabled(bool enabled)
+void WatermarkSettingsManager::saveImagePath(const QString& value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyEnabled, enabled);
+    SnapTray::getSettings().setValue(kKeyImagePath, value);
 }
 
-QString WatermarkSettingsManager::loadImagePath() const
+void WatermarkSettingsManager::saveOpacity(qreal value)
 {
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyImagePath, QString()).toString();
+    SnapTray::getSettings().setValue(kKeyOpacity, value);
 }
 
-void WatermarkSettingsManager::saveImagePath(const QString& path)
+void WatermarkSettingsManager::savePosition(Position value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyImagePath, path);
+    SnapTray::getSettings().setValue(kKeyPosition, int(value));
 }
 
-qreal WatermarkSettingsManager::loadOpacity() const
+void WatermarkSettingsManager::saveImageScale(int value)
 {
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyOpacity, kDefaultOpacity).toDouble();
+    SnapTray::getSettings().setValue(kKeyImageScale, value);
 }
 
-void WatermarkSettingsManager::saveOpacity(qreal opacity)
+void WatermarkSettingsManager::saveMargin(int value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyOpacity, opacity);
+    SnapTray::getSettings().setValue(kKeyMargin, value);
 }
 
-WatermarkSettingsManager::Position WatermarkSettingsManager::loadPosition() const
+void WatermarkSettingsManager::saveApplyToRecording(bool value)
 {
-    auto settings = SnapTray::getSettings();
-    return static_cast<Position>(settings.value(kKeyPosition, static_cast<int>(kDefaultPosition)).toInt());
-}
-
-void WatermarkSettingsManager::savePosition(Position position)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyPosition, static_cast<int>(position));
-}
-
-int WatermarkSettingsManager::loadImageScale() const
-{
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyImageScale, kDefaultImageScale).toInt();
-}
-
-void WatermarkSettingsManager::saveImageScale(int scale)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyImageScale, scale);
-}
-
-int WatermarkSettingsManager::loadMargin() const
-{
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyMargin, kDefaultMargin).toInt();
-}
-
-void WatermarkSettingsManager::saveMargin(int margin)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyMargin, margin);
-}
-
-bool WatermarkSettingsManager::loadApplyToRecording() const
-{
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyApplyToRecording, kDefaultApplyToRecording).toBool();
-}
-
-void WatermarkSettingsManager::saveApplyToRecording(bool apply)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyApplyToRecording, apply);
+    SnapTray::getSettings().setValue(kKeyApplyToRecording, value);
 }

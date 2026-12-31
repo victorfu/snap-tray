@@ -51,10 +51,6 @@ private:
     mutable QPixmap m_renderedCache;
     mutable QRect m_cachedRect;
     mutable qreal m_cachedDpr = 0.0;
-
-    QImage applyPixelatedMosaic(qreal dpr) const;
-    QImage applyGaussianBlur(qreal dpr) const;
-    QRgb calculateBlockAverageColor(const QImage& image, int x, int y, int blockW, int blockH) const;
 };
 
 #endif // MOSAICRECTANNOTATION_H

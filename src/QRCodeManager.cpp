@@ -7,7 +7,6 @@
 #include <QtConcurrent>
 #include <QPointer>
 #include <algorithm>
-#include <memory>
 
 // ZXing-CPP headers
 #include "ReadBarcode.h"
@@ -20,31 +19,15 @@
 
 namespace {
 
-// Convert QImage to ZXing ImageView using shared pointer for lifetime management
-ZXing::ImageView createImageViewFromShared(const std::shared_ptr<QImage> &imagePtr)
+ZXing::Result readBarcode(QImage &image, const ZXing::ReaderOptions &options)
 {
-    if (imagePtr->format() != QImage::Format_Grayscale8 &&
-        imagePtr->format() != QImage::Format_RGB888) {
-        *imagePtr = OCRImageUtils::withContrast(*imagePtr)
-            .convertToFormat(QImage::Format_RGB888);
+    const bool grayscale = image.format() == QImage::Format_Grayscale8;
+    if (!grayscale && image.format() != QImage::Format_RGB888) {
+        image = OCRImageUtils::withContrast(image).convertToFormat(QImage::Format_RGB888);
     }
-    const QImage &image = *imagePtr;
-
-    ZXing::ImageFormat format;
-    if (image.format() == QImage::Format_Grayscale8) {
-        format = ZXing::ImageFormat::Lum;
-    } else {
-        // QImage::Format_RGB888 stores each pixel in R, G, B byte order.
-        format = ZXing::ImageFormat::RGB;
-    }
-
-    return ZXing::ImageView(
-        image.constBits(),
-        image.width(),
-        image.height(),
-        format,
-        image.bytesPerLine()
-    );
+    const auto format = grayscale ? ZXing::ImageFormat::Lum : ZXing::ImageFormat::RGB;
+    return ZXing::ReadBarcode(ZXing::ImageView(image.constBits(), image.width(), image.height(),
+                                               format, image.bytesPerLine()), options);
 }
 
 // Convert ZXing format to string
@@ -71,6 +54,27 @@ QString formatToString(ZXing::BarcodeFormat format)
         case ZXing::BarcodeFormat::Codabar: return "CODABAR";
         default: return "UNKNOWN";
     }
+}
+
+QRDecodeResult decodedResult(const ZXing::Result &zxResult)
+{
+    QRDecodeResult result;
+    result.success = true;
+    result.text = QString::fromStdString(zxResult.text());
+    result.format = formatToString(zxResult.format());
+
+    // Get bounding box
+    auto pos = zxResult.position();
+    int minX = std::min({pos.topLeft().x, pos.topRight().x,
+                        pos.bottomLeft().x, pos.bottomRight().x});
+    int minY = std::min({pos.topLeft().y, pos.topRight().y,
+                        pos.bottomLeft().y, pos.bottomRight().y});
+    int maxX = std::max({pos.topLeft().x, pos.topRight().x,
+                        pos.bottomLeft().x, pos.bottomRight().x});
+    int maxY = std::max({pos.topLeft().y, pos.topRight().y,
+                        pos.bottomLeft().y, pos.bottomRight().y});
+    result.boundingBox = QRect(minX, minY, maxX - minX, maxY - minY);
+    return result;
 }
 
 // Convert ECC level to ZXing integer (for v2.2.1)
@@ -144,43 +148,18 @@ void QRCodeManager::decode(const QPixmap &pixmap, const QRDecodeCallback &callba
     QPointer<QRCodeManager> weakThis = this;
 
     // Only detach from QPixmap here. Convert the full image on the worker.
-    auto imagePtr = std::make_shared<QImage>(pixmap.toImage());
-
-    ZXing::ReaderOptions options = d->options;
-
-    // Capture shared pointer by value to extend image lifetime
-    // Explicitly discard QFuture - we use callback for result delivery
-    (void)QtConcurrent::run([imagePtr, options, callback, weakThis]() {
+    (void)QtConcurrent::run([image = pixmap.toImage(), options = d->options, callback, weakThis]() mutable {
         QRDecodeResult result;
 
         qDebug() << "QRCodeManager: Thread started, creating ImageView...";
 
         try {
-            auto imageView = createImageViewFromShared(imagePtr);
-
-            qDebug() << "QRCodeManager: Calling ReadBarcode...";
-            auto zxResult = ZXing::ReadBarcode(imageView, options);
-
+            auto zxResult = readBarcode(image, options);
             qDebug() << "QRCodeManager: ReadBarcode completed, valid:"
                      << zxResult.isValid();
 
             if (zxResult.isValid()) {
-                result.success = true;
-                result.text = QString::fromStdString(zxResult.text());
-                result.format = formatToString(zxResult.format());
-
-                // Get bounding box
-                auto pos = zxResult.position();
-                int minX = std::min({pos.topLeft().x, pos.topRight().x,
-                                    pos.bottomLeft().x, pos.bottomRight().x});
-                int minY = std::min({pos.topLeft().y, pos.topRight().y,
-                                    pos.bottomLeft().y, pos.bottomRight().y});
-                int maxX = std::max({pos.topLeft().x, pos.topRight().x,
-                                    pos.bottomLeft().x, pos.bottomRight().x});
-                int maxY = std::max({pos.topLeft().y, pos.topRight().y,
-                                    pos.bottomLeft().y, pos.bottomRight().y});
-                result.boundingBox = QRect(minX, minY, maxX - minX, maxY - minY);
-
+                result = decodedResult(zxResult);
                 qDebug() << "QRCodeManager: Decoded" << result.format
                          << "content length:" << result.text.length()
                          << "bbox:" << result.boundingBox;
@@ -215,30 +194,12 @@ QRDecodeResult QRCodeManager::decodeSync(const QPixmap &pixmap)
     }
 
     try {
-        // Use shared pointer for consistency with async version
-        auto imagePtr = std::make_shared<QImage>(pixmap.toImage());
-        auto imageView = createImageViewFromShared(imagePtr);
-        auto zxResult = ZXing::ReadBarcode(imageView, d->options);
-
+        QImage image = pixmap.toImage();
+        auto zxResult = readBarcode(image, d->options);
         if (zxResult.isValid()) {
-            result.success = true;
-            result.text = QString::fromStdString(zxResult.text());
-            result.format = formatToString(zxResult.format());
-
-            // Get bounding box
-            auto pos = zxResult.position();
-            int minX = std::min({pos.topLeft().x, pos.topRight().x,
-                                pos.bottomLeft().x, pos.bottomRight().x});
-            int minY = std::min({pos.topLeft().y, pos.topRight().y,
-                                pos.bottomLeft().y, pos.bottomRight().y});
-            int maxX = std::max({pos.topLeft().x, pos.topRight().x,
-                                pos.bottomLeft().x, pos.bottomRight().x});
-            int maxY = std::max({pos.topLeft().y, pos.topRight().y,
-                                pos.bottomLeft().y, pos.bottomRight().y});
-            result.boundingBox = QRect(minX, minY, maxX - minX, maxY - minY);
-        } else {
-            result.error = tr("No barcode found");
+            return decodedResult(zxResult);
         }
+        result.error = tr("No barcode found");
     } catch (const std::exception &e) {
         result.error = QString::fromStdString(e.what());
     }
@@ -269,10 +230,13 @@ QImage QRCodeManager::encode(const QString &text, const QREncodeOptions &options
         QImage qrImage(width, height, QImage::Format_ARGB32);
         qrImage.fill(options.background);
 
-        for (int y = 0; y < height; ++y) {
-            for (int x = 0; x < width; ++x) {
-                if (matrix.get(x, y)) {
-                    qrImage.setPixelColor(x, y, options.foreground);
+        if (options.foreground.isValid()) {
+            const QRgb foreground = options.foreground.rgba();
+            for (int y = 0; y < qrImage.height(); ++y) {
+                auto *pixel = reinterpret_cast<QRgb *>(qrImage.scanLine(y));
+                for (bool dark : matrix.row(y)) {
+                    if (dark) *pixel = foreground;
+                    ++pixel;
                 }
             }
         }

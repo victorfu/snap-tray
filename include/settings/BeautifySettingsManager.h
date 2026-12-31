@@ -66,6 +66,7 @@ public:
     static constexpr int kMaxBorderWidth = 40;
 
 private:
+    struct Reader;
     BeautifySettingsManager() = default;
     BeautifySettingsManager(const BeautifySettingsManager&) = delete;
     BeautifySettingsManager& operator=(const BeautifySettingsManager&) = delete;

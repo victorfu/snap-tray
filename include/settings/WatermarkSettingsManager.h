@@ -72,6 +72,7 @@ public:
     static constexpr bool kDefaultApplyToRecording = false;
 
 private:
+    struct Reader;
     WatermarkSettingsManager() = default;
     WatermarkSettingsManager(const WatermarkSettingsManager&) = delete;
     WatermarkSettingsManager& operator=(const WatermarkSettingsManager&) = delete;

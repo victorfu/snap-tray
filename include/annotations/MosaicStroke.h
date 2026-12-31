@@ -89,13 +89,6 @@ private:
     mutable int m_cachedPointCount = 0;
     mutable QRect m_cachedBounds;
     mutable qreal m_cachedDpr = 0.0;
-
-    // Pixelated mosaic algorithm aligned to the source image grid
-    QImage applyPixelatedMosaic(const QRect &strokeBounds) const;
-    // Gaussian blur algorithm
-    QImage applyGaussianBlur(const QRect &strokeBounds) const;
-    QRgb calculateBlockAverageColor(const QImage &image, int x, int y,
-                                     int blockW, int blockH) const;
 };
 
 #endif // MOSAICSTROKE_H

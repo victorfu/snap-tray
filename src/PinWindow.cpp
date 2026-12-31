@@ -242,36 +242,15 @@ namespace {
         return QStringLiteral("%1: %2").arg(error.stage, error.message);
     }
 
-    // Optimized: Only copy 4 single-pixel regions instead of the entire image.
-    // On high-DPI displays (e.g., 4K at 200% scaling), the original toImage()
-    // would copy ~15MB of pixel data just to check 4 corner pixels.
     bool hasTransparentCornerPixels(const QPixmap& pixmap)
     {
-        if (pixmap.isNull()) {
-            return false;
-        }
-
-        int width = pixmap.width();
-        int height = pixmap.height();
-        if (width <= 0 || height <= 0) {
-            return false;
-        }
-
-        const QPoint corners[] = {
-            {0, 0},
-            {width - 1, 0},
-            {0, height - 1},
-            {width - 1, height - 1}
-        };
-
-        for (const QPoint& corner : corners) {
-            QImage cornerImg = pixmap.copy(corner.x(), corner.y(), 1, 1).toImage();
-            if (cornerImg.isNull()) {
-                continue;
-            }
-            if (qAlpha(cornerImg.pixel(0, 0)) < kPixelFullOpacity) {
-                return true;
-            }
+        if (!pixmap.hasAlphaChannel()) return false;
+        const QImage image = pixmap.toImage();
+        if (image.isNull()) return false;
+        const QRect bounds = image.rect();
+        for (const QPoint& corner : {bounds.topLeft(), bounds.topRight(),
+                                     bounds.bottomLeft(), bounds.bottomRight()}) {
+            if (qAlpha(image.pixel(corner)) < kPixelFullOpacity) return true;
         }
         return false;
     }
@@ -1278,10 +1257,9 @@ void PinWindow::updateSize(bool liveFrame)
 
 QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeResolution) const
 {
-    const QPixmap scaledPixmapSource =
+    QPixmap scaledPixmap =
         buildDisplayPixmap(nativeResolution || m_nativeResolutionExport
             ? transformedContentLogicalSize() : size(), Qt::SmoothTransformation);
-    QPixmap scaledPixmap = scaledPixmapSource;
 
     if (includeDisplayEffects) {
         // 3. If opacity is adjusted, paint with opacity
@@ -2790,14 +2768,23 @@ QPixmap PinWindow::buildDisplayPixmap(const QSize& logicalSize, Qt::Transformati
         return QPixmap();
     }
 
+    const QRectF sourceRect = displaySourceRectForTarget(
+        transformedSourceSampleRect(), m_transformedCache.size(), deviceSize);
+    // Reuse only images matching the untagged, transparent paint target.
+    if (deviceSize == m_transformedCache.size() && m_transformedCache.hasAlphaChannel()
+        && sourceRect == QRectF(m_transformedCache.rect())) {
+        const QImage image = m_transformedCache.toImage();
+        if (image.format() == QImage::Format_ARGB32_Premultiplied && !image.colorSpace().isValid()) {
+            return m_transformedCache;
+        }
+    }
+
     QPixmap result(deviceSize);
     result.setDevicePixelRatio(dpr);
     result.fill(Qt::transparent);
 
     QPainter painter(&result);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, mode == Qt::SmoothTransformation);
-    const QRectF sourceRect = displaySourceRectForTarget(
-        transformedSourceSampleRect(), m_transformedCache.size(), deviceSize);
     // A logical extent can end between native pixels at fractional DPR. Use
     // the allocated pixel extent so an unscaled capture remains a pixel copy,
     // rather than blending adjacent colors to fit a half-pixel smaller rect.
@@ -6364,7 +6351,7 @@ bool PinWindow::isAnnotationTool(ToolId toolId) const
 QPixmap PinWindow::getExportPixmapWithAnnotations() const
 {
     QPixmap result = getExportPixmap();
-    if (result.isNull()) {
+    if (result.isNull() || !m_annotationLayer || m_annotationLayer->isEmpty()) {
         return result;
     }
 

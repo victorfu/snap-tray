@@ -544,6 +544,12 @@ void TestToolbarOverflow::overflowClosesOnRelayout()
     toolbar.show();
     toolbar.onOverflowRequested(0, 0, 28, 24);
     QVERIFY(toolbar.m_overflow && toolbar.m_overflow->isVisible());
+    QSignalSpy display(toolbar.m_rootItem, SIGNAL(displayButtonsChanged()));
+    QSignalSpy overflow(toolbar.m_rootItem, SIGNAL(overflowButtonsChanged()));
+    QVERIFY(display.isValid() && overflow.isValid());
+    toolbar.applyOverflowLayout(QRect(0, 0, 300, 400));
+    QVERIFY(display.isEmpty() && overflow.isEmpty());
+    QVERIFY(toolbar.m_overflow->isVisible());
     toolbar.applyOverflowLayout(QRect(0, 0, 260, 400));
     QVERIFY(!toolbar.m_overflow->isVisible());
     toolbar.hide();

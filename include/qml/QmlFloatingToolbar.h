@@ -168,7 +168,7 @@ private slots:
     void onDragMoved(double deltaX, double deltaY);
     void onButtonHovered(int buttonId, double anchorX, double anchorY,
                          double anchorW, double anchorH);
-    void onButtonUnhovered();
+    void hideTooltip();
     void onOverflowRequested(double anchorX, double anchorY, double anchorW, double anchorH);
 
 private:
@@ -189,8 +189,6 @@ private:
     void scheduleParentCursorRestore();
     void attemptParentCursorRestore(quint64 token, int remainingAttempts);
 
-    void showTooltip(const QString& text, const QRect& anchorRect);
-    void hideTooltip();
 
     bool eventFilter(QObject* obj, QEvent* event) override;
 

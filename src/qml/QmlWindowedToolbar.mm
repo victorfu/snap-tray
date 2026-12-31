@@ -177,7 +177,7 @@ void QmlWindowedToolbar::setupConnections()
                   SLOT(onButtonHovered(int,double,double,double,double)),
                   "buttonHovered");
     connectOrWarn(SIGNAL(buttonUnhovered()),
-                  SLOT(onButtonUnhovered()),
+                  SLOT(hideTooltip()),
                   "buttonUnhovered");
 
     // Drag signals
@@ -442,24 +442,8 @@ void QmlWindowedToolbar::updateOverflowLayout(QScreen* screen)
 void QmlWindowedToolbar::applyOverflowLayout(const QRect& usableBounds)
 {
     if (!m_rootItem) return;
-    QVariantList available;
-    for (const auto& button : m_viewModel->buttons()) {
-        if (!button.toMap().value("isOCR").toBool() || m_viewModel->ocrAvailable())
-            available.append(button);
-    }
-    const ToolbarLayoutMetrics metrics{
-        m_rootItem->property("buttonWidth").toInt(), m_rootItem->property("buttonSpacing").toInt(),
-        m_rootItem->property("separatorWidth").toInt(), m_rootItem->property("margin").toInt(),
-        m_rootItem->property("dragHandleWidth").toInt(), m_rootItem->property("contentSpacing").toInt(),
-        m_rootItem->property("groupGap").toInt()};
-    const auto layout = computeToolbarOverflow(available, usableBounds.width(),
-        m_viewModel->activeTool(), metrics);
-    if (m_rootItem->property("overflowButtons").toList() != layout.overflowButtons)
-        hideOverflow();
-    ToolbarNavigation::setButtons(m_rootItem, layout.visibleButtons, layout.overflowButtons);
-    m_rootItem->setProperty("showDragHandle", layout.showDragHandle);
-    m_rootItem->setProperty("constrainedWidth", layout.width);
-    m_view->resize(layout.width, m_rootItem->property("barHeight").toInt());
+    m_view->resize(ToolbarNavigation::applyLayout(m_rootItem, *m_viewModel, m_overflow.get(),
+                                                 usableBounds.width()));
 }
 
 void QmlWindowedToolbar::refreshScreenGeometry()
@@ -490,14 +474,15 @@ void QmlWindowedToolbar::hideOverflow()
 
 void QmlWindowedToolbar::onOverflowRequested(double x, double y, double width, double height)
 {
-    if (!m_view || !m_rootItem || !m_overflow
-        || m_rootItem->property("overflowButtons").toList().isEmpty()) return;
+    if (!m_view || !m_rootItem || !m_overflow) return;
+    const auto buttons = m_rootItem->property("overflowButtons").toList();
+    if (buttons.isEmpty()) return;
     hideTooltip();
     QScreen* screen = m_layoutScreen ? m_layoutScreen.data() : QGuiApplication::primaryScreen();
     if (!screen) return;
     const QRect anchor(m_view->position() + QPoint(qRound(x), qRound(y)),
                        QSize(qRound(width), qRound(height)));
-    m_overflow->toggle(m_rootItem->property("overflowButtons").toList(), anchor,
+    m_overflow->toggle(buttons, anchor,
                        toolbarUsableBounds(screen->availableGeometry()));
 }
 
@@ -627,54 +612,13 @@ bool QmlWindowedToolbar::eventFilter(QObject* obj, QEvent* event)
 
 // ── Tooltip management ──
 
-void QmlWindowedToolbar::onButtonHovered(int buttonId, double anchorX, double anchorY,
-                                         double anchorW, double anchorH)
+void QmlWindowedToolbar::onButtonHovered(int buttonId, double anchorX, double, double anchorW, double)
 {
-    if (!m_view)
-        return;
-
+    if (!m_view || !m_viewModel) return;
     syncCursorSurface();
-
-    // Find the tooltip text from the ViewModel's button list
-    QString tip;
-    for (const auto& btn : m_viewModel->buttons()) {
-        QVariantMap map = btn.toMap();
-        if (map["id"].toInt() == buttonId) {
-            tip = map["tooltip"].toString();
-            if (m_viewModel->suggestedTools().contains(buttonId))
-                tip += QStringLiteral(" · ") + tr("Right-click for actions") + QStringLiteral(" (Shift+F10)");
-            break;
-        }
-    }
-
-    if (m_rootItem && buttonId == m_rootItem->property("moreKeyboardButton").toInt())
-        tip = m_rootItem->property("moreTooltipText").toString();
-    if (tip.isEmpty()) {
-        hideTooltip();
-        return;
-    }
-
-    QPoint globalPos(m_view->x() + qRound(anchorX),
-                     m_view->y() + qRound(anchorY));
-    QRect anchorRect(globalPos, QSize(qRound(anchorW), qRound(anchorH)));
-
-    showTooltip(tip, anchorRect);
-}
-
-void QmlWindowedToolbar::onButtonUnhovered()
-{
-    hideTooltip();
-}
-
-void QmlWindowedToolbar::showTooltip(const QString& text, const QRect& anchorRect)
-{
-    if (!m_view || m_isDragging || (m_overflow && m_overflow->isVisible()))
-        return;
-    const QRect barAnchor(anchorRect.x(), m_view->y(), anchorRect.width(), m_view->height());
-    if (ToolbarNavigation::active(m_rootItem))
-        m_tooltip.showFor(text, barAnchor, m_view, TooltipPlacement::Above);
-    else
-        m_tooltip.showOnHover(text, barAnchor, m_view, TooltipPlacement::Above);
+    if (m_isDragging || (m_overflow && m_overflow->isVisible())) return;
+    ToolbarNavigation::showButtonTip(m_rootItem, m_viewModel, m_tooltip, buttonId, anchorX, anchorW,
+                                     [] { return tr("Right-click for actions"); });
 }
 
 void QmlWindowedToolbar::hideTooltip()

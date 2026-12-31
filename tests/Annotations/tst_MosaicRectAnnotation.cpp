@@ -63,6 +63,23 @@ class TestMosaicRectAnnotation : public QObject
 {
     Q_OBJECT
 private slots:
+    void pixelationUsesWholeSourceBlocks()
+    {
+        QImage image(10, 8, QImage::Format_ARGB32);
+        image.fill(Qt::red);
+        QPainter painter(&image);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(4, 0, 4, 8, Qt::blue);
+        painter.fillRect(8, 0, 2, 8, QColor(0, 255, 0, 128));
+        painter.end();
+        auto source = std::make_shared<const QPixmap>(QPixmap::fromImage(image));
+        MosaicRectAnnotation item(QRect(5, 0, 7, 8), source, 8);
+        const QImage result = render(item, 1);
+        QCOMPARE(result.pixelColor(4, 0), QColor(Qt::transparent));
+        QCOMPARE(result.pixelColor(5, 0), QColor(127, 0, 127));
+        QCOMPARE(result.pixelColor(8, 0), image.pixelColor(8, 0));
+        QCOMPARE(result.pixelColor(10, 0), image.pixelColor(8, 0));
+    }
     void gaussianCoverage_data();
     void gaussianCoverage();
 };

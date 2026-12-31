@@ -136,15 +136,14 @@ QPixmap RegionExportManager::compose(const QRect& selectionRect, int cornerRadiu
             return {};
         }
     }
-    QPixmap selectedRegion = cutout ? cutout->foreground : m_backgroundPixmap.copy(clampedPhysicalRect);
+    // Full selections can share the snapshot until a painter detaches it.
+    QPixmap selectedRegion = cutout ? cutout->foreground : m_backgroundPixmap;
+    if (!cutout && clampedPhysicalRect != m_backgroundPixmap.rect()) {
+        selectedRegion = m_backgroundPixmap.copy(clampedPhysicalRect);
+    }
     if (selectedRegion.isNull()) return {};
-
-    // Set DPR BEFORE painting so Qt handles scaling automatically
-    // This ensures annotation sizes (radius, pen width, font) stay in logical units
-    // while positions are automatically converted to device pixels by Qt
     selectedRegion.setDevicePixelRatio(m_devicePixelRatio);
 
-    // Draw annotations onto the selected region
     if (m_annotationLayer && !m_annotationLayer->isEmpty()) {
         QPainter painter(&selectedRegion);
         painter.setRenderHint(QPainter::Antialiasing, true);
@@ -158,12 +157,7 @@ QPixmap RegionExportManager::compose(const QRect& selectionRect, int cornerRadiu
         m_annotationLayer->draw(painter);
     }
 
-    // Apply rounded corners mask if radius > 0
-    if (cornerRadius > 0) {
-        return applyRoundedCorners(selectedRegion, cornerRadius);
-    }
-
-    return selectedRegion;
+    return cornerRadius > 0 ? applyRoundedCorners(selectedRegion, cornerRadius) : selectedRegion;
 }
 
 RegionExportManager::PreparedExport RegionExportManager::prepareExport(

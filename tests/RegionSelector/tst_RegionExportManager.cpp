@@ -381,6 +381,10 @@ void tst_RegionExportManager::testBoundedSelectionMatchesExportAndAnnotationCoor
     QCOMPARE(prepared.image.size(), QSize(88, 56));
     QCOMPARE(prepared.image.pixelColor(0, 0), QColor(Qt::blue));
     QCOMPARE(prepared.image.pixelColor(20, 8), QColor(Qt::red));
+
+    const auto full = exporter.getSelectedRegion(QRect(0, 0, 64, 48));
+    QCOMPARE(full.toImage().pixelColor(60, 48), QColor(Qt::red));
+    QCOMPARE(source.toImage().pixelColor(60, 48), QColor(Qt::blue));
 }
 
 void tst_RegionExportManager::testAutoSaveCollisionUsesSnapshotAndReportsFinalPath()

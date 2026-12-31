@@ -14,6 +14,7 @@ private slots:
     void initTestCase();
     void renderRestoresOriginalPainterOpacity();
     void renderDoesNotDimSubsequentDrawing();
+    void singleEditPreservesSavedWatermark();
 
 private:
     QTemporaryDir m_tempDir;
@@ -75,6 +76,22 @@ void TestWatermarkRenderer::renderDoesNotDimSubsequentDrawing()
     QCOMPARE(watermarkPixel.red(), 255);
     QVERIFY(watermarkPixel.alpha() >= 63 && watermarkPixel.alpha() <= 64);
     QCOMPARE(canvas.pixelColor(17, 5), QColor(Qt::blue));
+}
+
+void TestWatermarkRenderer::singleEditPreservesSavedWatermark()
+{
+    auto& manager = WatermarkSettingsManager::instance();
+    WatermarkRenderer::Settings expected{true, m_watermarkPath, 0.75, WatermarkRenderer::TopLeft, 150, 2, true};
+    manager.save(expected);
+    QCOMPARE(manager.loadMargin(), expected.margin);
+    expected.margin = 5;
+    manager.saveMargin(expected.margin);
+    const auto loaded = manager.load();
+    QVERIFY(loaded.applyToRecording);
+    QPixmap source(32, 24);
+    source.fill(Qt::transparent);
+    QCOMPARE(WatermarkRenderer::applyToPixmap(source, loaded).toImage(),
+             WatermarkRenderer::applyToPixmap(source, expected).toImage());
 }
 
 QTEST_MAIN(TestWatermarkRenderer)

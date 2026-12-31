@@ -3,6 +3,9 @@
 #include "qml/QmlFloatingSubToolbar.h"
 #include "qml/RegionControlViewModel.h"
 #include "qml/ToolbarOverflowPopup.h"
+#include "qml/ToolbarOverflowLayout.h"
+#include "qml/ToolbarViewModelBase.h"
+#include "qml/ToolbarTooltipController.h"
 
 #include <QKeyEvent>
 #include <QQuickItem>
@@ -22,17 +25,63 @@ void clear(QQuickItem* item)
         item->setProperty("keyboardButton", item->property("noKeyboardButton"));
 }
 
-void setButtons(QQuickItem* item, const QVariantList& visible, const QVariantList& overflow)
+QSize applyLayout(QQuickItem* item, const ToolbarViewModelBase& vm, ToolbarOverflowPopup* popup,
+                  int width, int keepTool, bool boundsChanged)
 {
+    auto buttons = vm.buttons();
+    if (!vm.ocrAvailable())
+        buttons.removeIf([](const QVariant& button) { return button.toMap().value(QStringLiteral("isOCR")).toBool(); });
+    const ToolbarLayoutMetrics metrics{
+        item->property("buttonWidth").toInt(), item->property("buttonSpacing").toInt(),
+        item->property("separatorWidth").toInt(), item->property("margin").toInt(),
+        item->property("dragHandleWidth").toInt(), item->property("contentSpacing").toInt(),
+        item->property("groupGap").toInt()};
+    const auto layout = computeToolbarOverflow(buttons, width, vm.activeTool(), metrics, keepTool);
+    const bool overflowChanged = item->property("overflowButtons").toList() != layout.overflowButtons;
+    if (popup && (boundsChanged || overflowChanged)) popup->hide();
+
     const bool navigating = active(item);
-    item->setProperty("displayButtons", visible);
-    item->setProperty("overflowButtons", overflow);
+    // The first assignment replaces the QML binding to the unfiltered model.
+    if (item->property("constrainedWidth").toInt() < 0
+        || item->property("displayButtons").toList() != layout.visibleButtons)
+        item->setProperty("displayButtons", layout.visibleButtons);
+    if (overflowChanged) item->setProperty("overflowButtons", layout.overflowButtons);
     if (navigating && !active(item)) {
         // If the focused tool moved into More, or More itself disappeared,
         // stay in this group. Never silently return the next key to the host.
         clear(item);
         QMetaObject::invokeMethod(item, "moveKeyboardFocus", Q_ARG(QVariant, -1), Q_ARG(QVariant, false));
     }
+    item->setProperty("showDragHandle", layout.showDragHandle);
+    item->setProperty("constrainedWidth", layout.width);
+    return QSize(layout.width, item->property("barHeight").toInt());
+}
+
+void showButtonTip(QQuickItem* item, const QObject* vm, ToolbarTooltipController& tooltip,
+                   int id, double x, double width, QString (*actionHint)())
+{
+    if (!item || !item->window() || !vm) return;
+    QString tip;
+    if (id == item->property("moreKeyboardButton").toInt()) {
+        tip = item->property("moreTooltipText").toString();
+    } else {
+        const auto buttons = vm->property("buttons").toList();
+        for (const auto& button : buttons) {
+            const auto map = button.toMap();
+            if (map.value(QStringLiteral("id")).toInt() != id) continue;
+            tip = map.value(QStringLiteral("tooltip")).toString();
+            if (vm->property("suggestedTools").toList().contains(id))
+                tip += QStringLiteral(" · ") + actionHint() + QStringLiteral(" (Shift+F10)");
+            break;
+        }
+    }
+    if (tip.isEmpty()) return tooltip.hide();
+    auto* view = item->window();
+    const QRect anchor(view->x() + qRound(x), view->y(), qRound(width), view->height());
+    if (active(item))
+        tooltip.showFor(tip, anchor, view, TooltipPlacement::Above);
+    else
+        tooltip.showOnHover(tip, anchor, view, TooltipPlacement::Above);
 }
 
 bool route(QKeyEvent* event, QQuickItem* main, ToolbarOverflowPopup* overflow,

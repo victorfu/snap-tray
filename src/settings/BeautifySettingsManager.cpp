@@ -14,52 +14,102 @@ BeautifySettingsManager& BeautifySettingsManager::instance()
     return instance;
 }
 
+namespace {
+constexpr int kMaxAngle = 360;
+constexpr int kMinPadding = 16;
+constexpr int kMaxPadding = 200;
+constexpr int kMaxRadius = 40;
+constexpr int kMaxBlur = 100;
+constexpr int kMaxOffset = 50;
+}
+
+// One store per read operation, shared by all fields in a bulk load.
+struct BeautifySettingsManager::Reader
+{
+    QSettings stored = SnapTray::getSettings();
+    const BeautifySettings defaults;
+
+    BeautifyBackgroundType backgroundType() const
+    {
+        const int value = stored.value(kKeyBackgroundType, int(defaults.backgroundType)).toInt();
+        return value >= 0 && value <= int(BeautifyBackgroundType::Image)
+            ? BeautifyBackgroundType(value) : defaults.backgroundType;
+    }
+
+    QColor color(const char* key, const QColor& fallback) const
+    {
+        return stored.value(key, fallback).value<QColor>();
+    }
+
+    int bounded(const char* key, int fallback, int low, int high) const
+    {
+        return std::clamp(stored.value(key, fallback).toInt(), low, high);
+    }
+
+    QColor backgroundColor() const { return color(kKeyBackgroundColor, defaults.backgroundColor); }
+    QColor gradientStartColor() const { return color(kKeyGradientStart, defaults.gradientStartColor); }
+    QColor gradientEndColor() const { return color(kKeyGradientEnd, defaults.gradientEndColor); }
+    int gradientAngle() const { return bounded(kKeyGradientAngle, defaults.gradientAngle, 0, kMaxAngle); }
+    int padding() const { return bounded(kKeyPadding, defaults.padding, kMinPadding, kMaxPadding); }
+    int cornerRadius() const { return bounded(kKeyCornerRadius, defaults.cornerRadius, 0, kMaxRadius); }
+    bool shadowEnabled() const { return stored.value(kKeyShadowEnabled, defaults.shadowEnabled).toBool(); }
+    int shadowBlur() const { return bounded(kKeyShadowBlur, defaults.shadowBlur, 0, kMaxBlur); }
+    int shadowOffsetX() const { return bounded(kKeyShadowOffsetX, defaults.shadowOffsetX, -kMaxOffset, kMaxOffset); }
+    int shadowOffsetY() const { return bounded(kKeyShadowOffsetY, defaults.shadowOffsetY, -kMaxOffset, kMaxOffset); }
+    QColor shadowColor() const { return color(kKeyShadowColor, defaults.shadowColor); }
+
+    BeautifyAspectRatio aspectRatio() const
+    {
+        const int value = stored.value(kKeyAspectRatio, int(defaults.aspectRatio)).toInt();
+        return value >= 0 && value <= int(BeautifyAspectRatio::Twitter_2_1)
+            ? BeautifyAspectRatio(value) : defaults.aspectRatio;
+    }
+};
+
 BeautifySettings BeautifySettingsManager::loadSettings() const
 {
+    const Reader reader;
     BeautifySettings s;
-    s.backgroundType = loadBackgroundType();
-    s.backgroundColor = loadBackgroundColor();
-    s.gradientStartColor = loadGradientStartColor();
-    s.gradientEndColor = loadGradientEndColor();
-    s.gradientAngle = loadGradientAngle();
-    s.padding = loadPadding();
-    s.cornerRadius = loadCornerRadius();
-    s.shadowEnabled = loadShadowEnabled();
-    s.shadowBlur = loadShadowBlur();
-    s.shadowOffsetX = loadShadowOffsetX();
-    s.shadowOffsetY = loadShadowOffsetY();
-    s.shadowColor = loadShadowColor();
-    s.aspectRatio = loadAspectRatio();
-    {
-        auto stored = SnapTray::getSettings();
-        const BeautifySettings d;
-        s.backgroundImagePath = stored.value(kKeyImagePath).toString();
-        const int anchor = stored.value(kKeyAlignment, int(BeautifyAlignment::Center)).toInt();
-        if (anchor >= 0 && anchor <= int(BeautifyAlignment::BottomRight)) s.alignment = BeautifyAlignment(anchor);
-        s.borderEnabled = stored.value(kKeyBorderEnabled, d.borderEnabled).toBool();
-        s.borderWidth = std::clamp(stored.value(kKeyBorderWidth, d.borderWidth).toInt(), kMinBorderWidth, kMaxBorderWidth);
-        const QColor borderColor = stored.value(kKeyBorderColor, d.borderColor).value<QColor>();
-        s.borderColor = borderColor.isValid() ? borderColor : d.borderColor;
-    }
+    s.backgroundType = reader.backgroundType();
+    s.backgroundColor = reader.backgroundColor();
+    s.gradientStartColor = reader.gradientStartColor();
+    s.gradientEndColor = reader.gradientEndColor();
+    s.gradientAngle = reader.gradientAngle();
+    s.padding = reader.padding();
+    s.cornerRadius = reader.cornerRadius();
+    s.shadowEnabled = reader.shadowEnabled();
+    s.shadowBlur = reader.shadowBlur();
+    s.shadowOffsetX = reader.shadowOffsetX();
+    s.shadowOffsetY = reader.shadowOffsetY();
+    s.shadowColor = reader.shadowColor();
+    s.aspectRatio = reader.aspectRatio();
+    const auto& stored = reader.stored;
+    s.backgroundImagePath = stored.value(kKeyImagePath).toString();
+    const int anchor = stored.value(kKeyAlignment, int(s.alignment)).toInt();
+    if (anchor >= 0 && anchor <= int(BeautifyAlignment::BottomRight)) s.alignment = BeautifyAlignment(anchor);
+    s.borderEnabled = stored.value(kKeyBorderEnabled, s.borderEnabled).toBool();
+    s.borderWidth = reader.bounded(kKeyBorderWidth, s.borderWidth, kMinBorderWidth, kMaxBorderWidth);
+    const QColor border = reader.color(kKeyBorderColor, s.borderColor);
+    if (border.isValid()) s.borderColor = border;
     return s;
 }
 
 void BeautifySettingsManager::saveSettings(const BeautifySettings& s)
 {
-    saveBackgroundType(s.backgroundType);
-    saveBackgroundColor(s.backgroundColor);
-    saveGradientStartColor(s.gradientStartColor);
-    saveGradientEndColor(s.gradientEndColor);
-    saveGradientAngle(s.gradientAngle);
-    savePadding(s.padding);
-    saveCornerRadius(s.cornerRadius);
-    saveShadowEnabled(s.shadowEnabled);
-    saveShadowBlur(s.shadowBlur);
-    saveShadowOffsetX(s.shadowOffsetX);
-    saveShadowOffsetY(s.shadowOffsetY);
-    saveShadowColor(s.shadowColor);
-    saveAspectRatio(s.aspectRatio);
     auto stored = SnapTray::getSettings();
+    stored.setValue(kKeyBackgroundType, int(s.backgroundType));
+    stored.setValue(kKeyBackgroundColor, s.backgroundColor);
+    stored.setValue(kKeyGradientStart, s.gradientStartColor);
+    stored.setValue(kKeyGradientEnd, s.gradientEndColor);
+    stored.setValue(kKeyGradientAngle, s.gradientAngle);
+    stored.setValue(kKeyPadding, s.padding);
+    stored.setValue(kKeyCornerRadius, s.cornerRadius);
+    stored.setValue(kKeyShadowEnabled, s.shadowEnabled);
+    stored.setValue(kKeyShadowBlur, s.shadowBlur);
+    stored.setValue(kKeyShadowOffsetX, s.shadowOffsetX);
+    stored.setValue(kKeyShadowOffsetY, s.shadowOffsetY);
+    stored.setValue(kKeyShadowColor, s.shadowColor);
+    stored.setValue(kKeyAspectRatio, int(s.aspectRatio));
     stored.setValue(kKeyImagePath, s.backgroundImagePath);
     stored.setValue(kKeyAlignment, int(s.alignment));
     stored.setValue(kKeyBorderEnabled, s.borderEnabled);
@@ -67,170 +117,83 @@ void BeautifySettingsManager::saveSettings(const BeautifySettings& s)
     stored.setValue(kKeyBorderColor, s.borderColor);
 }
 
-BeautifyBackgroundType BeautifySettingsManager::loadBackgroundType() const
+BeautifyBackgroundType BeautifySettingsManager::loadBackgroundType() const { return Reader{}.backgroundType(); }
+QColor BeautifySettingsManager::loadBackgroundColor() const { return Reader{}.backgroundColor(); }
+QColor BeautifySettingsManager::loadGradientStartColor() const { return Reader{}.gradientStartColor(); }
+QColor BeautifySettingsManager::loadGradientEndColor() const { return Reader{}.gradientEndColor(); }
+int BeautifySettingsManager::loadGradientAngle() const { return Reader{}.gradientAngle(); }
+int BeautifySettingsManager::loadPadding() const { return Reader{}.padding(); }
+int BeautifySettingsManager::loadCornerRadius() const { return Reader{}.cornerRadius(); }
+bool BeautifySettingsManager::loadShadowEnabled() const { return Reader{}.shadowEnabled(); }
+int BeautifySettingsManager::loadShadowBlur() const { return Reader{}.shadowBlur(); }
+int BeautifySettingsManager::loadShadowOffsetX() const { return Reader{}.shadowOffsetX(); }
+int BeautifySettingsManager::loadShadowOffsetY() const { return Reader{}.shadowOffsetY(); }
+QColor BeautifySettingsManager::loadShadowColor() const { return Reader{}.shadowColor(); }
+BeautifyAspectRatio BeautifySettingsManager::loadAspectRatio() const { return Reader{}.aspectRatio(); }
+
+void BeautifySettingsManager::saveBackgroundType(BeautifyBackgroundType value)
 {
-    auto settings = SnapTray::getSettings();
-    int val = settings.value(kKeyBackgroundType, static_cast<int>(BeautifyBackgroundType::LinearGradient)).toInt();
-    if (val < 0 || val > int(BeautifyBackgroundType::Image)) val = static_cast<int>(BeautifyBackgroundType::LinearGradient);
-    return static_cast<BeautifyBackgroundType>(val);
+    SnapTray::getSettings().setValue(kKeyBackgroundType, int(value));
 }
 
-void BeautifySettingsManager::saveBackgroundType(BeautifyBackgroundType type)
+void BeautifySettingsManager::saveBackgroundColor(const QColor& value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyBackgroundType, static_cast<int>(type));
+    SnapTray::getSettings().setValue(kKeyBackgroundColor, value);
 }
 
-QColor BeautifySettingsManager::loadBackgroundColor() const
+void BeautifySettingsManager::saveGradientStartColor(const QColor& value)
 {
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyBackgroundColor, BeautifySettings{}.backgroundColor).value<QColor>();
+    SnapTray::getSettings().setValue(kKeyGradientStart, value);
 }
 
-void BeautifySettingsManager::saveBackgroundColor(const QColor& color)
+void BeautifySettingsManager::saveGradientEndColor(const QColor& value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyBackgroundColor, color);
+    SnapTray::getSettings().setValue(kKeyGradientEnd, value);
 }
 
-QColor BeautifySettingsManager::loadGradientStartColor() const
+void BeautifySettingsManager::saveGradientAngle(int value)
 {
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyGradientStart, BeautifySettings{}.gradientStartColor).value<QColor>();
+    SnapTray::getSettings().setValue(kKeyGradientAngle, value);
 }
 
-void BeautifySettingsManager::saveGradientStartColor(const QColor& color)
+void BeautifySettingsManager::savePadding(int value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyGradientStart, color);
+    SnapTray::getSettings().setValue(kKeyPadding, value);
 }
 
-QColor BeautifySettingsManager::loadGradientEndColor() const
+void BeautifySettingsManager::saveCornerRadius(int value)
 {
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyGradientEnd, BeautifySettings{}.gradientEndColor).value<QColor>();
+    SnapTray::getSettings().setValue(kKeyCornerRadius, value);
 }
 
-void BeautifySettingsManager::saveGradientEndColor(const QColor& color)
+void BeautifySettingsManager::saveShadowEnabled(bool value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyGradientEnd, color);
+    SnapTray::getSettings().setValue(kKeyShadowEnabled, value);
 }
 
-int BeautifySettingsManager::loadGradientAngle() const
+void BeautifySettingsManager::saveShadowBlur(int value)
 {
-    auto settings = SnapTray::getSettings();
-    int angle = settings.value(kKeyGradientAngle, 135).toInt();
-    return std::clamp(angle, 0, 360);
+    SnapTray::getSettings().setValue(kKeyShadowBlur, value);
 }
 
-void BeautifySettingsManager::saveGradientAngle(int angle)
+void BeautifySettingsManager::saveShadowOffsetX(int value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyGradientAngle, angle);
+    SnapTray::getSettings().setValue(kKeyShadowOffsetX, value);
 }
 
-int BeautifySettingsManager::loadPadding() const
+void BeautifySettingsManager::saveShadowOffsetY(int value)
 {
-    auto settings = SnapTray::getSettings();
-    int padding = settings.value(kKeyPadding, 64).toInt();
-    return std::clamp(padding, 16, 200);
+    SnapTray::getSettings().setValue(kKeyShadowOffsetY, value);
 }
 
-void BeautifySettingsManager::savePadding(int padding)
+void BeautifySettingsManager::saveShadowColor(const QColor& value)
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyPadding, padding);
+    SnapTray::getSettings().setValue(kKeyShadowColor, value);
 }
 
-int BeautifySettingsManager::loadCornerRadius() const
+void BeautifySettingsManager::saveAspectRatio(BeautifyAspectRatio value)
 {
-    auto settings = SnapTray::getSettings();
-    int radius = settings.value(kKeyCornerRadius, 12).toInt();
-    return std::clamp(radius, 0, 40);
-}
-
-void BeautifySettingsManager::saveCornerRadius(int radius)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyCornerRadius, radius);
-}
-
-bool BeautifySettingsManager::loadShadowEnabled() const
-{
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyShadowEnabled, true).toBool();
-}
-
-void BeautifySettingsManager::saveShadowEnabled(bool enabled)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyShadowEnabled, enabled);
-}
-
-int BeautifySettingsManager::loadShadowBlur() const
-{
-    auto settings = SnapTray::getSettings();
-    int blur = settings.value(kKeyShadowBlur, 40).toInt();
-    return std::clamp(blur, 0, 100);
-}
-
-void BeautifySettingsManager::saveShadowBlur(int blur)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyShadowBlur, blur);
-}
-
-QColor BeautifySettingsManager::loadShadowColor() const
-{
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyShadowColor, BeautifySettings{}.shadowColor).value<QColor>();
-}
-
-void BeautifySettingsManager::saveShadowColor(const QColor& color)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyShadowColor, color);
-}
-
-int BeautifySettingsManager::loadShadowOffsetX() const
-{
-    auto settings = SnapTray::getSettings();
-    int offset = settings.value(kKeyShadowOffsetX, 0).toInt();
-    return std::clamp(offset, -50, 50);
-}
-
-void BeautifySettingsManager::saveShadowOffsetX(int offset)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyShadowOffsetX, offset);
-}
-
-int BeautifySettingsManager::loadShadowOffsetY() const
-{
-    auto settings = SnapTray::getSettings();
-    int offset = settings.value(kKeyShadowOffsetY, 8).toInt();
-    return std::clamp(offset, -50, 50);
-}
-
-void BeautifySettingsManager::saveShadowOffsetY(int offset)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyShadowOffsetY, offset);
-}
-
-BeautifyAspectRatio BeautifySettingsManager::loadAspectRatio() const
-{
-    auto settings = SnapTray::getSettings();
-    int val = settings.value(kKeyAspectRatio, static_cast<int>(BeautifyAspectRatio::Auto)).toInt();
-    if (val < 0 || val > 5) val = 0;
-    return static_cast<BeautifyAspectRatio>(val);
-}
-
-void BeautifySettingsManager::saveAspectRatio(BeautifyAspectRatio ratio)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyAspectRatio, static_cast<int>(ratio));
+    SnapTray::getSettings().setValue(kKeyAspectRatio, int(value));
 }
 
 namespace {

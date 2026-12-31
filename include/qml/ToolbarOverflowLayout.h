@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QRect>
-#include <QSet>
+#include <utility>
 #include <QVariantList>
 
 #include <algorithm>
@@ -48,8 +48,8 @@ inline int toolbarContentWidth(const QVariantList& buttons, bool drag, bool more
     for (const QVariant& button : buttons) {
         const QVariantMap map = button.toMap();
         width += m.buttonWidth;
-        if (map.value("separatorBefore").toBool()) width += m.separatorWidth;
-        if (map.value("groupStart").toBool()) width += m.groupGap;
+        if (map.value(QStringLiteral("separatorBefore")).toBool()) width += m.separatorWidth;
+        if (map.value(QStringLiteral("groupStart")).toBool()) width += m.groupGap;
     }
     const int count = int(buttons.size()) + (more ? 1 : 0);
     if (more) width += m.buttonWidth;
@@ -62,11 +62,14 @@ inline QVariantList restampGroupStarts(QVariantList list)
     int previous = -1;
     for (auto& v : list) {
         QVariantMap m = v.toMap();
-        const int g = m.value("group").toInt();
+        const int g = m.value(QStringLiteral("group")).toInt();
         const bool start = previous != -1 && g != previous;
-        m["groupStart"] = start;
-        if (start) m["separatorBefore"] = true;
-        v = m;
+        if (m.value(QStringLiteral("groupStart")) != start
+            || (start && !m.value(QStringLiteral("separatorBefore")).toBool())) {
+            m[QStringLiteral("groupStart")] = start;
+            if (start) m[QStringLiteral("separatorBefore")] = true;
+            v = m;
+        }
         previous = g;
     }
     return list;
@@ -85,28 +88,33 @@ inline ToolbarOverflowLayout computeToolbarOverflow(const QVariantList& buttons,
     result.width = toolbarContentWidth(buttons, true, false, metrics);
     if (result.width <= maximumWidth) return result;
 
-    QList<int> order;
+    struct Button { int group; bool separator; bool hidden = false; };
+    QList<Button> row;
+    QList<std::pair<int, int>> order;
     for (int i = 0; i < buttons.size(); ++i) {
-        const QVariantMap b = buttons[i].toMap();
-        if (b.value("collapsePriority").toInt() == kNeverCollapse) continue;
-        const int id = b.value("id").toInt();
-        if (id == activeToolId || (keepToolId >= 0 && id == keepToolId)) continue;
-        order.append(i);
+        const auto b = buttons[i].toMap();
+        row.append(Button{b.value(QStringLiteral("group")).toInt(),
+                          b.value(QStringLiteral("separatorBefore")).toBool()});
+        const int priority = b.value(QStringLiteral("collapsePriority")).toInt();
+        const int id = b.value(QStringLiteral("id")).toInt();
+        if (priority != kNeverCollapse && id != activeToolId && (keepToolId < 0 || id != keepToolId))
+            order.append(std::make_pair(priority, -i));
     }
-    std::stable_sort(order.begin(), order.end(), [&buttons](int a, int b) {
-        const int pa = buttons[a].toMap().value("collapsePriority").toInt();
-        const int pb = buttons[b].toMap().value("collapsePriority").toInt();
-        return pa != pb ? pa < pb : a > b;
-    });
+    std::sort(order.begin(), order.end());
 
-    QSet<int> removed;
-    for (int index : order) {
-        removed.insert(index);
-        QVariantList visible;
-        for (int i = 0; i < buttons.size(); ++i)
-            if (!removed.contains(i)) visible.append(buttons[i]);
-        result.visibleButtons = restampGroupStarts(visible);
-        result.width = toolbarContentWidth(result.visibleButtons, true, true, metrics);
+    // Measure candidates without rebuilding the QVariant maps on every collapse.
+    for (const auto& candidate : std::as_const(order)) {
+        row[-candidate.second].hidden = true;
+        result.width = toolbarContentWidth({}, true, true, metrics);
+        int previous = -1;
+        for (const auto& button : std::as_const(row)) {
+            if (button.hidden) continue;
+            const bool start = previous != -1 && button.group != previous;
+            result.width += metrics.buttonWidth + metrics.buttonSpacing;
+            if (start || button.separator) result.width += metrics.separatorWidth;
+            if (start) result.width += metrics.groupGap;
+            previous = button.group;
+        }
         if (result.width <= maximumWidth) break;
     }
     if (result.width > maximumWidth) {
@@ -116,8 +124,10 @@ inline ToolbarOverflowLayout computeToolbarOverflow(const QVariantList& buttons,
         result.width = qMax(1, qMin(maximumWidth, toolbarContentWidth({}, false, true, metrics)));
         return result;
     }
+    result.visibleButtons.clear();
     for (int i = 0; i < buttons.size(); ++i)
-        if (removed.contains(i)) result.overflowButtons.append(buttons[i]);
+        (row.at(i).hidden ? result.overflowButtons : result.visibleButtons).append(buttons[i]);
+    result.visibleButtons = restampGroupStarts(std::move(result.visibleButtons));
     return result;
 }
 }
