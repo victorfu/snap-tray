@@ -67,6 +67,19 @@ Item {
     signal dragMoved(real deltaX, real deltaY)
     signal contentWidthChanged()
 
+    // Qt enters the next button before it leaves the previous one, so only the
+    // button that owns the tooltip may close it.
+    property int hoveredButtonId: -1
+    function enterButton(buttonId, x, y, w, h) {
+        hoveredButtonId = buttonId
+        buttonHovered(buttonId, x, y, w, h)
+    }
+    function leaveButton(buttonId) {
+        if (hoveredButtonId !== buttonId) return
+        hoveredButtonId = -1
+        buttonUnhovered()
+    }
+
     // ── Layout constants from ComponentTokens ──
     readonly property int barHeight: ComponentTokens.recordingControlBarHeight
     readonly property int buttonSize: ComponentTokens.recordingControlBarButtonSize
@@ -305,9 +318,9 @@ Item {
                 function updateTooltip() {
                     if (hovered) {
                         const p = durationLabel.mapToItem(root, 0, 0)
-                        root.buttonHovered(root.preparingLabelId, p.x, p.y, durationLabel.width, durationLabel.height)
+                        root.enterButton(root.preparingLabelId, p.x, p.y, durationLabel.width, durationLabel.height)
                     } else {
-                        root.buttonUnhovered()
+                        root.leaveButton(root.preparingLabelId)
                     }
                 }
             }
@@ -378,10 +391,10 @@ Item {
         function updateTooltip() {
             if (controlMouseArea.containsMouse) {
                 const mapped = control.mapToItem(root, 0, 0)
-                root.buttonHovered(control.buttonId, mapped.x, mapped.y,
-                                   control.width, control.height)
+                root.enterButton(control.buttonId, mapped.x, mapped.y,
+                                 control.width, control.height)
             } else {
-                root.buttonUnhovered()
+                root.leaveButton(control.buttonId)
             }
         }
     }

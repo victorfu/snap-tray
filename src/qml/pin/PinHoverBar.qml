@@ -38,6 +38,19 @@ GlassSurface {
     signal iconHovered(string text, real x, real y, real w, real h)
     signal iconUnhovered()
 
+    // Qt enters the next button before it leaves the previous one, so only the
+    // button that owns the tooltip may close it.
+    property Item hoveredIcon: null
+    function enterIcon(icon, text, x, y, w, h) {
+        hoveredIcon = icon
+        iconHovered(text, x, y, w, h)
+    }
+    function leaveIcon(icon) {
+        if (hoveredIcon !== icon) return
+        hoveredIcon = null
+        iconUnhovered()
+    }
+
     function buttonRect(name) {
         const item = buttonFor(name)
         if (!item || !item.visible) return Qt.rect(0, 0, 0, 0)
@@ -94,9 +107,9 @@ GlassSurface {
             onClicked: button.activated()
             onEntered: if (button.iconOnly) {
                 const p = button.mapToItem(root, 0, 0)
-                root.iconHovered(button.label, p.x, p.y, button.width, button.height)
+                root.enterIcon(button, button.label, p.x, p.y, button.width, button.height)
             }
-            onExited: if (button.iconOnly) root.iconUnhovered()
+            onExited: if (button.iconOnly) root.leaveIcon(button)
         }
     }
 
@@ -211,8 +224,8 @@ GlassSurface {
             Keys.onReturnPressed: root.viewModel.requestAnnotate()
             Keys.onSpacePressed: root.viewModel.requestAnnotate()
             onClicked: root.viewModel.requestAnnotate()
-            onHovered: function(id, x, y, w, h) { root.iconHovered(tooltipText, x, y, w, h) }
-            onUnhovered: root.iconUnhovered()
+            onHovered: function(id, x, y, w, h) { root.enterIcon(annotateButton, tooltipText, x, y, w, h) }
+            onUnhovered: root.leaveIcon(annotateButton)
         }
         ToolbarButton {
             id: moreButton
@@ -226,8 +239,8 @@ GlassSurface {
             Keys.onReturnPressed: root.viewModel.requestMore()
             Keys.onSpacePressed: root.viewModel.requestMore()
             onClicked: root.viewModel.requestMore()
-            onHovered: function(id, x, y, w, h) { root.iconHovered(tooltipText, x, y, w, h) }
-            onUnhovered: root.iconUnhovered()
+            onHovered: function(id, x, y, w, h) { root.enterIcon(moreButton, tooltipText, x, y, w, h) }
+            onUnhovered: root.leaveIcon(moreButton)
         }
     }
 }

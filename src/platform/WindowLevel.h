@@ -17,6 +17,11 @@ void raiseWindowAboveMenuBar(QWindow *window);
 // appear on hover, so they do not take the keyboard from another app.
 void raiseWithoutActivating(QWindow *window);
 
+// Lets a window react to the pointer while another app is in front. Qt drops
+// enter, move and leave events of an inactive app on macOS. Call it after the
+// native window exists; repeated calls are harmless. No-op elsewhere.
+void enableHoverWhileInactive(QWindow *window);
+
 // Sets click-through mode for a window (mouse events pass through to windows underneath)
 void setWindowClickThrough(QWidget *widget, bool enabled);
 
