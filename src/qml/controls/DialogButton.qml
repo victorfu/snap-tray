@@ -5,7 +5,7 @@ Rectangle {
     id: root
 
     property string text: ""
-    property string style: "secondary"  // "primary", "secondary", "ghost"
+    property string style: "secondary"  // "primary", "danger", "secondary", "ghost"
     property string feedbackText: ""
     property bool feedbackActive: false
 
@@ -48,10 +48,11 @@ Rectangle {
     color: enabled && feedbackActive ? SemanticTokens.statusSuccess : baseColor
     property color baseColor: !enabled ? ComponentTokens.buttonDisabledBackground
         : style === "primary" ? ComponentTokens.buttonPrimaryBackground
+        : style === "danger" ? ComponentTokens.buttonDangerBackground
         : style === "ghost" ? ComponentTokens.buttonGhostBackground
         : ComponentTokens.buttonSecondaryBackground
 
-    border.width: root.style === "primary" || root.style === "ghost" ? 0 : 1
+    border.width: ["primary", "danger", "ghost"].includes(root.style) ? 0 : 1
     border.color: !root.enabled ? ComponentTokens.buttonDisabledBorder
         : feedbackActive ? SemanticTokens.statusSuccess
         : ComponentTokens.buttonSecondaryBorder
@@ -64,6 +65,7 @@ Rectangle {
             when: root.enabled && mouseArea.pressed
             PropertyChanges {
                 root.baseColor: root.style === "primary" ? ComponentTokens.buttonPrimaryBackgroundPressed
+                    : root.style === "danger" ? ComponentTokens.buttonDangerBackgroundPressed
                     : root.style === "ghost" ? ComponentTokens.buttonGhostBackgroundPressed
                     : ComponentTokens.buttonSecondaryBackgroundPressed
             }
@@ -73,6 +75,7 @@ Rectangle {
             when: root.enabled && mouseArea.containsMouse
             PropertyChanges {
                 root.baseColor: root.style === "primary" ? ComponentTokens.buttonPrimaryBackgroundHover
+                    : root.style === "danger" ? ComponentTokens.buttonDangerBackgroundHover
                     : root.style === "ghost" ? ComponentTokens.buttonGhostBackgroundHover
                     : ComponentTokens.buttonSecondaryBackgroundHover
             }
@@ -94,6 +97,7 @@ Rectangle {
             if (!root.enabled) return ComponentTokens.buttonDisabledText
             if (root.feedbackActive) return SemanticTokens.textOnSuccess
             if (root.style === "primary") return ComponentTokens.buttonPrimaryText
+            if (root.style === "danger") return ComponentTokens.buttonDangerText
             if (root.style === "ghost") return ComponentTokens.buttonGhostText
             return ComponentTokens.buttonSecondaryText
         }
