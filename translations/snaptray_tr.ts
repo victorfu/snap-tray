@@ -5992,42 +5992,6 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <source>Scrolling Capture (Beta)</source>
         <translation>Kaydırarak yakalama (Beta)</translation>
     </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Bölge Yakalama</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Ekran Tuvali</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Yapıştır</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Kitaplık</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Ekranı kaydet</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Görselden Sabitle</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Hızlı Metin Tanıma</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Hızlı Sabitleme</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Tüm Pinleri Gizle/Göster</translation>
-    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
