@@ -4296,7 +4296,7 @@ PinWindow::EditSnapshot PinWindow::editSnapshot() const
     state.rotation = (m_rotationAngle + (m_flipVertical ? 180 : 0)) % 360;
     state.flipHorizontal = m_flipHorizontal != m_flipVertical;
     if (m_annotationLayer && !m_annotationLayer->isEmpty()) {
-        state.annotations = SnapTray::serializeAnnotationLayer(*m_annotationLayer);
+        state.annotations = SnapTray::annotationEditSnapshot(*m_annotationLayer, m_mosaicScale);
     }
     return state;
 }

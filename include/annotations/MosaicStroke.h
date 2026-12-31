@@ -51,6 +51,7 @@ public:
 
     void addPoint(const QPoint &point);
     QVector<QPoint> points() const { return m_points; }
+    QPointF exactOrigin() const;
     int width() const { return m_width; }
     int blockSize() const { return m_blockSize; }
     BlurType blurType() const { return m_blurType; }

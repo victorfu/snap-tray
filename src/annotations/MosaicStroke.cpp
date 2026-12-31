@@ -423,6 +423,15 @@ void MosaicStroke::translate(const QPointF& delta)
     }
 }
 
+QPointF MosaicStroke::exactOrigin() const
+{
+    if (m_zoomOrigin.isEmpty())
+        return QPointF(m_points.value(0)) + m_zoomTranslation;
+
+    const QPoint first = m_zoomOrigin.first();
+    return QPointF(first.x() * m_zoomScale.width(), first.y() * m_zoomScale.height()) + m_zoomTranslation;
+}
+
 void MosaicStroke::projectStroke()
 {
     m_pointBounds = {};

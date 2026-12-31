@@ -37,6 +37,7 @@ public:
     void setSourcePixmap(SharedPixmap pixmap, QSizeF scale = QSizeF(1, 1));
 
     QRect rect() const { return m_rect; }
+    QPointF exactOrigin() const { return m_exactRect.topLeft(); }
     int blockSize() const { return m_blockSize; }
     BlurType blurType() const { return m_blurType; }
 
