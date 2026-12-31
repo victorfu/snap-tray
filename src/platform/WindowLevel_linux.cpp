@@ -22,6 +22,11 @@ void raiseWindowAboveMenuBar(QWindow* window)
     Q_UNUSED(window);
 }
 
+void raiseWithoutActivating(QWindow* window)
+{
+    if (window) window->raise();
+}
+
 bool SnapTray::windowAcceptsPointerInput(QWindow* window)
 {
     if (!window || window->flags().testFlag(Qt::WindowTransparentForInput)) return false;
