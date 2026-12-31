@@ -2,6 +2,7 @@
 #include "FFmpegMedia.h"
 #include "VideoTranscoderFaultInjection.h"
 #include <QDebug>
+#include <QDeadlineTimer>
 #include "encoding/FFmpegEncoder.h"
 #include "encoding/VideoBitrate.h"
 #include <QFile>
@@ -15,6 +16,8 @@
 namespace {
 using namespace SnapTray::FFmpeg;
 constexpr int kMuxTimeoutMs = 60000;
+constexpr int kMuxPollMs = 100;
+constexpr int kMuxProgress = 90;
 bool sameFile(const QString& a, const QString& b) {
     if (QFileInfo(a).absoluteFilePath() == QFileInfo(b).absoluteFilePath()) return true;
     struct stat first{}, second{};
@@ -160,7 +163,7 @@ public:
         if (!encoder.lastError().isEmpty()) return fail(encoder.lastError());
         const QString muxed = temporary.filePath("output.mp4");
         const bool copyAudio = source.hasAudio && source.audioEndMs > start && source.audioStartMs < end;
-        QStringList args{"-nostdin", "-v", "error", "-i", video};
+        QStringList args{"-nostdin", "-xerror", "-v", "error", "-i", video};
         if (copyAudio) {
             if (fault == VideoTranscodeFault::AudioInputUnsupported)
                 return fail(QStringLiteral("Cannot configure audio passthrough."));
@@ -169,13 +172,23 @@ public:
                  << "-i" << QFileInfo(request.inputPath).absoluteFilePath();
         }
         args << "-map" << "0:v:0";
-        if (copyAudio) args << "-map" << "1:a:0";
+        if (copyAudio) {
+            args << "-map" << "1:a:0";
+            // Input seeking can return packets from the preceding video keyframe.
+            // Drop negative, rebased AAC timestamps instead of hiding them in an edit list.
+            if (start > 0) args << "-ss" << "0" << "-copypriorss:a" << "0";
+        }
         args << "-c" << "copy" << muxed;
         Process mux;
         if (!mux.launch(args)) return fail(mux.failure());
         if (copyAudio && fault == VideoTranscodeFault::AudioRetimeFailure)
             return fail(QStringLiteral("Cannot retime audio packet."));
-        if (!mux.complete(kMuxTimeoutMs)) return fail(mux.failure());
+        QDeadlineTimer deadline(kMuxTimeoutMs);
+        while (!mux.complete(int(qMin<qint64>(kMuxPollMs, deadline.remainingTime())))) {
+            if (mux.state() == QProcess::NotRunning || mux.error() != QProcess::Timedout || deadline.hasExpired())
+                return fail(mux.failure());
+            if (progress && !progress(kMuxProgress)) return fail(QStringLiteral("Export cancelled."));
+        }
         if (copyAudio && fault == VideoTranscodeFault::AudioAppendFailure)
             return fail(QStringLiteral("Cannot append audio packet."));
         const auto verified = probe(muxed);

@@ -86,7 +86,7 @@ qsizetype receive(Process& process, char* bytes, qsizetype count, QString& error
 
 QStringList audioArgs(const QString& path, qint64 start)
 {
-    QStringList args{"-nostdin", "-v", "error"};
+    QStringList args{"-nostdin", "-xerror", "-v", "error"};
     if (start > 0) args << "-ss" << QString::number(double(start) / kAudioRate, 'f', 6);
     args << "-i" << QFileInfo(path).absoluteFilePath() << "-map" << "0:a:0"
          << "-af" << "aresample=48000:async=1:first_pts=0" << "-ac" << "2" << "-f" << "s16le" << "pipe:1";
@@ -163,7 +163,7 @@ QImage FrameReader::frameAt(qint64 ms)
                 if (ok) timestamps.enqueue(pts);
             }
         };
-        QStringList args{"-nostdin", "-hide_banner", "-nostats", "-copyts", "-noautorotate", "-threads", "4"};
+        QStringList args{"-nostdin", "-xerror", "-hide_banner", "-nostats", "-copyts", "-noautorotate", "-threads", "4"};
         if (ms > kSeekThresholdMs) {
             // A still frame can span the entire seek window. Keep the keyframe
             // preroll so the loop below can select the last frame at or before ms.

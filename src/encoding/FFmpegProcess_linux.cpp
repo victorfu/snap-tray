@@ -62,7 +62,7 @@ bool Process::complete(int timeoutMs)
 
 QString Process::failure() const
 {
-    if (error() == QProcess::Timedout)
+    if (state() != NotRunning && error() == QProcess::Timedout)
         return QCoreApplication::translate("FFmpeg", "FFmpeg stopped responding.");
     const auto detail = QString::fromUtf8(diagnostics).trimmed();
     if (!detail.isEmpty()) return detail;
