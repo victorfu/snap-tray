@@ -9,6 +9,7 @@
 
 #include <memory>
 
+#include "PinWindow.h"
 #include "RecordingManager.h"
 #include "capture/PostCaptureCard.h"
 #include "pinwindow/PinHoverBar.h"
@@ -107,6 +108,7 @@ private slots:
     void recordingControlBarAndTooltip();
     void clickingRecordingControlsKeepsFocus();
     void recordingControlsHoverWhileInactive();
+    void inactivePinShowsHoverBar();
     void pinHoverBarHoverWhileInactive();
     void postCaptureCardHoverWhileInactive();
     void countdownReturnsFocus_data();
@@ -297,6 +299,47 @@ void tst_PassiveWindowFocus::recordingControlsHoverWhileInactive()
     postMouse(kCGEventMouseMoved, view->geometry().topLeft() - QPoint(40, 40));
     QTRY_VERIFY(!isHovered(stop));
     QTRY_VERIFY(!tooltip->isVisible());
+    QVERIFY(!NSApp.isActive);
+}
+
+void tst_PassiveWindowFocus::inactivePinShowsHoverBar()
+{
+    // Moving a real pin under the pointer also triggers AppKit's tracking area
+    // on machines without permission to post mouse events.
+    const bool canPost = CGPreflightPostEventAccess();
+    const PointerRestorer restorePointer;
+    QScreen* screen = QGuiApplication::screenAt(restorePointer.position);
+    if (!screen || !screen->availableGeometry().contains(restorePointer.position))
+        QSKIP("Needs a pointer over the desktop");
+    const QRect area = screen->availableGeometry();
+    m_pin->hide();
+    QPixmap pixmap(480, 320);
+    pixmap.fill(Qt::darkCyan);
+    const QPoint outside = restorePointer.position.x() > area.center().x() ? area.topLeft()
+        : area.topRight() - pixmap.rect().topRight();
+    PinWindow pin(pixmap, outside, nullptr, false, false);
+    pin.setAttribute(Qt::WA_ShowWithoutActivating);
+    pin.showPreparedWindow();
+    QTRY_VERIFY(depth(pin.winId()) >= 0);
+    QVERIFY(!NSApp.isActive);
+    if (pin.geometry().contains(restorePointer.position) || pin.geometry().contains(QCursor::pos()))
+        QSKIP("Needs the pointer outside the initial pin");
+    const auto hoverBar = [&pin] { return pin.findChild<PinHoverBar*>(); };
+    QVERIFY(!hoverBar() || !hoverBar()->isBarVisible());
+
+    if (canPost)
+        postMouse(kCGEventMouseMoved, pin.geometry().center());
+    else
+        pin.move(QCursor::pos() - pin.rect().center());
+    QTRY_VERIFY_WITH_TIMEOUT(hoverBar() && hoverBar()->isBarVisible(), 5 * PinHoverBar::kShowDelayMs);
+    auto* bar = hoverBar();
+    QTRY_VERIFY(depth(bar->barWindow()->winId()) >= 0);
+    QVERIFY(!NSApp.isActive);
+    if (canPost)
+        postMouse(kCGEventMouseMoved, restorePointer.position);
+    else
+        pin.move(outside);
+    QTRY_VERIFY(!bar->isBarVisible());
     QVERIFY(!NSApp.isActive);
 }
 

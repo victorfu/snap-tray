@@ -3170,10 +3170,16 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
-    // A failed or cancelled job may finish during Hide All Pins. Wait for
-    // the pin to finish mapping before restoring its independent panel.
-    if (event->type() == QEvent::Show && m_cutoutBeautifyDraft && !m_backgroundRemovalInProgress)
-        QTimer::singleShot(0, this, &PinWindow::restoreCutoutDraft);
+    if (event->type() == QEvent::Show) {
+        // The pin receives the first enter before its hover bar exists.
+        // Showing again may also recreate the native view.
+        enableHoverWhileInactive(windowHandle());
+
+        // A failed or cancelled job may finish during Hide All Pins. Wait for
+        // the pin to finish mapping before restoring its independent panel.
+        if (m_cutoutBeautifyDraft && !m_backgroundRemovalInProgress)
+            QTimer::singleShot(0, this, &PinWindow::restoreCutoutDraft);
+    }
     if (event->type() == QEvent::KeyPress &&
         static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && cancelBackgroundRemoval()) {
         event->accept();
