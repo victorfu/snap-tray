@@ -342,7 +342,7 @@ QColor DesignSystem::toolbarBackground() const
 
 QColor DesignSystem::toolbarIcon() const       { return m_isDark ? gray300() : gray700(); }
 QColor DesignSystem::toolbarIconActive() const  { return white(); }
-QColor DesignSystem::toolbarSeparator() const  { return m_isDark ? gray800() : gray300(); }
+QColor DesignSystem::toolbarSeparator() const  { return m_isDark ? gray400() : gray600(); }
 
 // ============================================================================
 // Semantic: Shadows (theme-dependent)
