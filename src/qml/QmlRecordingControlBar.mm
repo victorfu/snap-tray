@@ -214,11 +214,16 @@ void QmlRecordingControlBar::applyPlatformWindowFlags()
     // Keep visible when app deactivates (LSUIElement apps hide windows)
     [window setHidesOnDeactivate:NO];
 
-    // Equivalent of WA_ShowWithoutActivating: prevent the panel from
-    // becoming key window (and thus activating the app) unless a view
-    // explicitly needs keyboard focus. Our control bar only uses
-    // MouseAreas and the ESC shortcut is Qt::ApplicationShortcut, so
-    // this is safe.
+    // A click must leave the keyboard with the app being recorded. Qt creates
+    // the panel without NSWindowStyleMaskNonactivatingPanel, and AppKit ignores
+    // that style for activation when it is added later, so set it directly.
+    const SEL preventActivation = NSSelectorFromString(@"_setPreventsActivation:");
+    if ([window respondsToSelector:preventActivation]) {
+        using Setter = void (*)(id, SEL, BOOL);
+        reinterpret_cast<Setter>([window methodForSelector:preventActivation])(window, preventActivation, YES);
+    } else {
+        qWarning() << "RecordingControlBar: clicks will activate SnapTray on this macOS version";
+    }
     if ([window isKindOfClass:[NSPanel class]]) {
         [(NSPanel*)window setBecomesKeyOnlyIfNeeded:YES];
     }

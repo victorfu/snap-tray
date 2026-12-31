@@ -22,7 +22,6 @@
 #include <psapi.h>
 #endif
 #include "settings/FileSettingsManager.h"
-#include "settings/RecordingSettingsManager.h"
 #include "qml/QmlOverlayManager.h"
 #include <QtQml/qqmlextensionplugin.h>
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -63,6 +62,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "PinWindowManager.h"
 #include "PinWindow.h"
 #include "pinwindow/PinWindowPlacement.h"
+#include "settings/RecordingSettingsManager.h"
 #include "settings/RegionCaptureSettingsManager.h"
 #include "settings/Settings.h"
 #include "update/IUpdateService.h"
