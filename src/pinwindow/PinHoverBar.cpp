@@ -251,6 +251,7 @@ void PinHoverBar::showNow()
     // The pin stays when the app deactivates; so does its bar (PR #241 review).
     QmlOverlayManager::preventWindowHideOnDeactivate(m_barView);
     raiseWithoutActivating(m_barView);
+    enableHoverWhileInactive(m_barView);
     emit barShown();
 }
 

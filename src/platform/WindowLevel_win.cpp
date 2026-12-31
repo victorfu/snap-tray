@@ -330,6 +330,10 @@ void raiseWithoutActivating(QWindow *window)
     if (window) window->raise();
 }
 
+void enableHoverWhileInactive(QWindow*)
+{
+}
+
 bool SnapTray::windowAcceptsPointerInput(QWindow* window)
 {
     if (!window || window->flags().testFlag(Qt::WindowTransparentForInput)) return false;

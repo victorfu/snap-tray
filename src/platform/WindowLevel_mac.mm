@@ -8,15 +8,71 @@
 
 #include <QGuiApplication>
 #include <QCursor>
+#include <QEnterEvent>
+#include <QMouseEvent>
+#include <QPointer>
 #include <QSet>
 
 #include "cursor/CursorSurfaceSupport.h"
 
 #import <Cocoa/Cocoa.h>
+#import <objc/runtime.h>
 
 #if !__has_feature(objc_arc)
 #error "WindowLevel_mac.mm requires Objective-C ARC"
 #endif
+
+// Sends a window the pointer events that Qt drops while the app is inactive.
+@interface SnapTrayInactiveHover : NSObject
+- (instancetype)initWithWindow:(QWindow*)window;
+@end
+
+@implementation SnapTrayInactiveHover {
+    QPointer<QWindow> _window;
+}
+
+- (instancetype)initWithWindow:(QWindow*)window
+{
+    if ((self = [super init])) {
+        _window = window;
+    }
+    return self;
+}
+
+- (BOOL)shouldForward
+{
+    return _window && !NSApp.isActive;
+}
+
+- (void)mouseEntered:(NSEvent*)event
+{
+    Q_UNUSED(event);
+    if (![self shouldForward]) return;
+    const QPointF global = QCursor::pos();
+    const QPointF local = _window->mapFromGlobal(global);
+    QEnterEvent enter(local, local, global);
+    QCoreApplication::sendEvent(_window, &enter);
+}
+
+- (void)mouseMoved:(NSEvent*)event
+{
+    Q_UNUSED(event);
+    if (![self shouldForward]) return;
+    const QPointF global = QCursor::pos();
+    const QPointF local = _window->mapFromGlobal(global);
+    QMouseEvent move(QEvent::MouseMove, local, local, global, Qt::NoButton, Qt::NoButton,
+                     QGuiApplication::queryKeyboardModifiers());
+    QCoreApplication::sendEvent(_window, &move);
+}
+
+- (void)mouseExited:(NSEvent*)event
+{
+    Q_UNUSED(event);
+    if (![self shouldForward]) return;
+    QEvent leave(QEvent::Leave);
+    QCoreApplication::sendEvent(_window, &leave);
+}
+@end
 
 static void ensureCursorResourcesLoaded()
 {
@@ -196,6 +252,24 @@ void raiseWithoutActivating(QWindow *window)
     } else if (window) {
         window->raise();
     }
+}
+
+void enableHoverWhileInactive(QWindow *window)
+{
+    static const char kHoverKey = 0;
+    NSView *view = nsViewForWindow(window);
+    if (!view || objc_getAssociatedObject(view, &kHoverKey)) {
+        return;
+    }
+    // The tracking area does not retain its owner.
+    SnapTrayInactiveHover *hover = [[SnapTrayInactiveHover alloc] initWithWindow:window];
+    objc_setAssociatedObject(view, &kHoverKey, hover, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [view addTrackingArea:[[NSTrackingArea alloc]
+        initWithRect:NSZeroRect
+             options:NSTrackingMouseEnteredAndExited | NSTrackingMouseMoved | NSTrackingActiveAlways
+                     | NSTrackingInVisibleRect
+               owner:hover
+            userInfo:nil]];
 }
 
 bool SnapTray::windowAcceptsPointerInput(QWindow* window)

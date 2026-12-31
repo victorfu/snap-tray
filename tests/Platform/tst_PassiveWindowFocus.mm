@@ -58,15 +58,35 @@ struct PointerRestorer
     ~PointerRestorer() { QCursor::setPos(position); }
 };
 
+void postMouse(CGEventType type, const QPoint& position)
+{
+    CGEventRef event = CGEventCreateMouseEvent(nullptr, type, CGPointMake(position.x(), position.y()),
+                                               kCGMouseButtonLeft);
+    CGEventPost(kCGHIDEventTap, event);
+    CFRelease(event);
+    QTest::qWait(kClickStepMs);
+}
+
 void clickScreen(const QPoint& position)
 {
     for (const CGEventType type : {kCGEventMouseMoved, kCGEventLeftMouseDown, kCGEventLeftMouseUp}) {
-        CGEventRef event = CGEventCreateMouseEvent(nullptr, type, CGPointMake(position.x(), position.y()),
-                                                   kCGMouseButtonLeft);
-        CGEventPost(kCGHIDEventTap, event);
-        CFRelease(event);
-        QTest::qWait(kClickStepMs);
+        postMouse(type, position);
     }
+}
+
+QPoint screenCenter(QQuickItem* item)
+{
+    return item->mapToGlobal(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+}
+
+bool isHovered(QQuickItem* button)
+{
+    for (QQuickItem* child : button->childItems()) {
+        if (child->property("containsMouse").toBool()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace
@@ -86,6 +106,9 @@ private slots:
     void postCaptureCard();
     void recordingControlBarAndTooltip();
     void clickingRecordingControlsKeepsFocus();
+    void recordingControlsHoverWhileInactive();
+    void pinHoverBarHoverWhileInactive();
+    void postCaptureCardHoverWhileInactive();
     void countdownReturnsFocus_data();
     void countdownReturnsFocus();
 
@@ -224,21 +247,109 @@ void tst_PassiveWindowFocus::clickingRecordingControlsKeepsFocus()
     QVERIFY(view);
     QQuickItem* button = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pauseResumeButton"));
     QVERIFY(button);
-    const QPointF center = button->mapToGlobal(QPointF(button->width() / 2, button->height() / 2));
+    const QPoint center = screenCenter(button);
     NSWindow* window = [reinterpret_cast<NSView*>(bar.winId()) window];
 
     const PointerRestorer restorePointer;
-    clickScreen(center.toPoint());
+    clickScreen(center);
     QTRY_COMPARE(paused.count(), 1);
     QTest::qWait(kActivationSettleMs);
     QVERIFY(!NSApp.isActive);
     QVERIFY(!window.isKeyWindow);
 
-    clickScreen(center.toPoint());
+    clickScreen(center);
     QTRY_COMPARE(resumed.count(), 1);
     QTest::qWait(kActivationSettleMs);
     QVERIFY(!NSApp.isActive);
     QVERIFY(!window.isKeyWindow);
+}
+
+// Qt drops pointer moves while the app is inactive, and these windows no longer
+// activate it.
+void tst_PassiveWindowFocus::recordingControlsHoverWhileInactive()
+{
+    if (!CGPreflightPostEventAccess()) {
+        QSKIP("Needs permission to post mouse events");
+    }
+    auto before = QGuiApplication::topLevelWindows();
+    SnapTray::QmlRecordingControlBar bar;
+    bar.show();
+    bar.setPreparing(false);
+    QTRY_VERIFY(depth(bar.winId()) >= 0);
+    auto* view = qobject_cast<QQuickView*>(windowShownSince(before));
+    QVERIFY(view);
+    auto* pause = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pauseResumeButton"));
+    auto* stop = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("stopButton"));
+    QVERIFY(pause && stop);
+
+    const PointerRestorer restorePointer;
+    before = QGuiApplication::topLevelWindows();
+    postMouse(kCGEventMouseMoved, screenCenter(pause));
+    QTRY_VERIFY(isHovered(pause));
+    QTRY_VERIFY(windowShownSince(before));
+    QWindow* tooltip = windowShownSince(before);
+    const QRect pauseTooltip = tooltip->geometry();
+
+    postMouse(kCGEventMouseMoved, screenCenter(stop));
+    QTRY_VERIFY(isHovered(stop) && !isHovered(pause));
+    QTRY_VERIFY(tooltip->isVisible() && tooltip->geometry() != pauseTooltip);
+
+    postMouse(kCGEventMouseMoved, view->geometry().topLeft() - QPoint(40, 40));
+    QTRY_VERIFY(!isHovered(stop));
+    QTRY_VERIFY(!tooltip->isVisible());
+    QVERIFY(!NSApp.isActive);
+}
+
+void tst_PassiveWindowFocus::pinHoverBarHoverWhileInactive()
+{
+    if (!CGPreflightPostEventAccess()) {
+        QSKIP("Needs permission to post mouse events");
+    }
+    PinHoverBarViewModel viewModel;
+    PinHoverBar bar(&viewModel, m_pin->windowHandle());
+    bar.setPinGeometry(m_pin->geometry());
+    bar.setPinVisible(true);
+    bar.showNow();
+    QTRY_VERIFY(bar.isBarVisible() && depth(bar.barWindow()->winId()) >= 0);
+    auto* view = qobject_cast<QQuickView*>(bar.barWindow());
+    QVERIFY(view);
+    auto* zoom = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pinHoverZoom"));
+    auto* annotate = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pinHoverAnnotate"));
+    auto* more = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pinHoverMore"));
+    QVERIFY(zoom && annotate && annotate->isVisible() && more);
+
+    const PointerRestorer restorePointer;
+    postMouse(kCGEventMouseMoved, screenCenter(zoom));
+    QTRY_VERIFY(isHovered(zoom));
+    postMouse(kCGEventMouseMoved, screenCenter(annotate));
+    QTRY_VERIFY(bar.tooltipWindow() && bar.tooltipWindow()->isVisible());
+    const QRect annotateTooltip = bar.tooltipWindow()->geometry();
+    postMouse(kCGEventMouseMoved, screenCenter(more));
+    QTRY_VERIFY(bar.tooltipWindow()->isVisible() && bar.tooltipWindow()->geometry() != annotateTooltip);
+    postMouse(kCGEventMouseMoved, m_pin->geometry().center());
+    QTRY_VERIFY(!bar.tooltipWindow()->isVisible());
+    QTRY_VERIFY(!isHovered(zoom));
+    QVERIFY(!NSApp.isActive);
+}
+
+// The card stays open while the pointer is on it.
+void tst_PassiveWindowFocus::postCaptureCardHoverWhileInactive()
+{
+    if (!CGPreflightPostEventAccess()) {
+        QSKIP("Needs permission to post mouse events");
+    }
+    QPixmap pixmap(200, 100);
+    pixmap.fill(Qt::darkCyan);
+    PostCaptureCard card(pixmap, QGuiApplication::primaryScreen());
+    QTRY_VERIFY(depth(card.winId()) >= 0);
+
+    const PointerRestorer restorePointer;
+    postMouse(kCGEventMouseMoved, card.geometry().center());
+    // Fail before the card closes and deletes itself.
+    QTRY_VERIFY_WITH_TIMEOUT(card.underMouse(), 1000);
+    postMouse(kCGEventMouseMoved, card.geometry().topLeft() - QPoint(40, 40));
+    QTRY_VERIFY(!card.underMouse());
+    QVERIFY(!NSApp.isActive);
 }
 
 void tst_PassiveWindowFocus::countdownReturnsFocus_data()

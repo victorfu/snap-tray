@@ -268,6 +268,7 @@ void QmlRecordingControlBar::show()
     m_view->show();
     applyPlatformWindowFlags();
     raiseWithoutActivating(m_view);
+    enableHoverWhileInactive(m_view);
     syncCursorSurface();
 }
 
