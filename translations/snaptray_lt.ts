@@ -3046,6 +3046,10 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
         <translation>Mikrofonas nepasiekiamas. Įrašomas tik sistemos garsas. Patikrinkite mikrofono leidimą ir pasirinktą įvesties įrenginį.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Garsas atjungtas. Nuo šiol įrašymas tęsiamas be garso.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Garsas nepasiekiamas. Šis įrašas bus be garso. Patikrinkite sistemos leidimus ir pasirinktą garso įrenginį.</translation>
     </message>

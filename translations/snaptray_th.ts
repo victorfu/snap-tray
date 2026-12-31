@@ -2857,6 +2857,10 @@ English is always included and cannot be removed.</source>
         <translation>ไม่สามารถใช้ไมโครโฟนได้ จะบันทึกเฉพาะเสียงระบบ โปรดตรวจสอบสิทธิ์ไมโครโฟนและอุปกรณ์อินพุตที่เลือก</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>การเชื่อมต่อเสียงขาดหาย จากนี้จะบันทึกต่อโดยไม่มีเสียง</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>ไม่สามารถใช้เสียงได้ การบันทึกนี้จะไม่มีเสียง โปรดตรวจสอบสิทธิ์ของระบบและอุปกรณ์เสียงที่เลือก</translation>
     </message>

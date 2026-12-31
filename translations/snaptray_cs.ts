@@ -3022,6 +3022,10 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
         <translation>Mikrofon není k dispozici. Nahrává se pouze systémový zvuk. Zkontrolujte oprávnění k mikrofonu a vybrané vstupní zařízení.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Zvuk byl odpojen. Záznam od této chvíle pokračuje bez zvuku.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Zvuk není k dispozici. Tato nahrávka bude bez zvuku. Zkontrolujte systémová oprávnění a vybrané zvukové zařízení.</translation>
     </message>

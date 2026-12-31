@@ -192,6 +192,8 @@ private:
     void configureAudioCapture();
     void finishAudioStart(bool success);
     void applyStartedAudioSources();
+    void notifyMicrophoneStarted();
+    void discardStartupAudioTracks();
     void beginAsyncInitialization();
     void initializeWithFreeSpace(const QString& outputPath, qint64 freeBytes);   // Start async initialization
     void onInitializationComplete(const QSharedPointer<RecordingInitTask> &task,
@@ -358,6 +360,7 @@ private:
     bool m_audioEnabled;
     QTimer m_audioStartTimer;
     bool m_audioStartPending = false;
+    bool m_audioStarted = false;
     SnapTray::RecordingAudioStatus m_audioStatus;
     int m_audioSource;  // 0=Microphone, 1=SystemAudio, 2=Both
     QString m_audioDevice;

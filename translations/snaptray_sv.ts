@@ -3045,6 +3045,10 @@ Engelska ingår alltid och kan inte tas bort.</translation>
         <translation>Mikrofonen är inte tillgänglig. Endast systemljudet spelas in. Kontrollera mikrofonbehörigheten och den valda inmatningsenheten.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ljudanslutningen bröts. Inspelningen fortsätter nu utan ljud.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Ljud är inte tillgängligt. Den här inspelningen blir utan ljud. Kontrollera systembehörigheterna och den valda ljudenheten.</translation>
     </message>

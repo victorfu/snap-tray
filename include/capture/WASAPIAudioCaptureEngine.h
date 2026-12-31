@@ -51,6 +51,7 @@ public:
     void disposeAsync() override;
     void pause() override;
     void resume() override;
+    void setEndTimestampNs(qint64 endNs) override { m_endTimestampNs = endNs; }
     bool isRunning() const override { return m_running; }
     bool isPaused() const override { return m_paused; }
 
@@ -144,6 +145,7 @@ private:
 
     // State
     std::atomic<bool> m_running{false};
+    std::atomic<qint64> m_endTimestampNs{-1};
     std::atomic<bool> m_paused{false};
     std::atomic<bool> m_stopRequested{false};
     std::atomic<bool> m_initDone{false};      // Thread initialization complete flag

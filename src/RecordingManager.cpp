@@ -714,6 +714,7 @@ void RecordingManager::initializeStartState()
     m_startupAudioWarnings.clear();
     m_reportedStartupAudioWarnings.clear();
     m_collectStartupAudioWarnings = true;
+    m_audioStarted = false;
     m_elapsedTimer.invalidate();
     m_sessionClock.reset();
     m_stopReason.reset();
@@ -809,7 +810,7 @@ void RecordingManager::finishAudioPermission(quint64 generation, bool granted)
         if (m_audioSource == kBothAudioSources) {
             m_audioSource = kSystemAudioSource;
             m_audioDevice.clear();
-            addStartupAudioWarning(tr("Microphone permission is unavailable. Recording system audio only."));
+            // Wait for the system stream before promising it is being recorded.
         } else {
             m_audioEnabled = false;
             addStartupAudioWarning(tr("Microphone permission is unavailable. This recording will be silent."));
@@ -1314,6 +1315,11 @@ void RecordingManager::configureAudioCapture()
                 [health](const SnapTray::AudioCaptureDiagnostics& diagnostics) {
                     if (health) health->setAudioSourceDiagnostics(diagnostics);
                 }, Qt::DirectConnection);
+            connect(m_audioEngine.get(), &IAudioCaptureEngine::microphoneStarted, this,
+                [this, configuredEngine] {
+                    if (configuredEngine && m_audioEngine.get() == configuredEngine.data())
+                        notifyMicrophoneStarted();
+                });
             connect(m_audioEngine.get(), &IAudioCaptureEngine::startCompleted, this,
                 [this, configuredEngine](bool success) {
                     if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()) return;
@@ -1386,9 +1392,10 @@ void RecordingManager::configureAudioCapture()
                     if (m_controlBar) {
                         m_controlBar->setAudioEnabled(false);
                     }
-                    reportAudioWarning(tr(
-                        "Audio is unavailable. This recording will be silent. "
-                        "Check system permissions and the selected audio device."));
+                    reportAudioWarning(m_audioStarted
+                        ? tr("Audio disconnected. Recording continues without sound from this point.")
+                        : tr("Audio is unavailable. This recording will be silent. "
+                             "Check system permissions and the selected audio device."));
                     break;
                 case IAudioCaptureEngine::AudioSource::Both:
                     break;
@@ -1558,6 +1565,7 @@ void RecordingManager::startRecordingAfterCountdown()
                 applyStartedAudioSources();
         } else {
             qWarning() << "RecordingManager: Failed to start audio capture";
+            discardStartupAudioTracks();
             transitionAudioSources(SnapTray::AudioSourceState::Starting,
                                    SnapTray::AudioSourceState::Unavailable);
             reportAudioWarning(tr(
@@ -2454,20 +2462,36 @@ void RecordingManager::applyStartedAudioSources()
 {
     using AudioState = SnapTray::AudioSourceState;
     transitionAudioSources(AudioState::Starting, AudioState::Active);
+    m_audioStarted = m_audioStatus.microphone == AudioState::Active
+        || m_audioStatus.systemAudio == AudioState::Active;
     // Writers are attached before start() so they cannot miss the first
     // packet. Only a startup fallback invalidates the pair. Losing a source
     // later must preserve both tracks recorded up to that point.
-    if (!m_audioTracksVideo.isEmpty()
-        && (m_audioStatus.microphone != AudioState::Active || m_audioStatus.systemAudio != AudioState::Active)) {
-        closeAudioTracks();
-        SnapTray::AudioTracks::remove(m_audioTracksVideo);
-        m_audioTracksVideo.clear();
+    if (m_audioStatus.microphone != AudioState::Active || m_audioStatus.systemAudio != AudioState::Active)
+        discardStartupAudioTracks();
+    if (m_audioStatus.microphone == AudioState::Active) notifyMicrophoneStarted();
+    if (m_audioStatus.microphone == AudioState::PermissionDenied
+        && m_audioStatus.systemAudio == AudioState::Active) {
+        reportAudioWarning(tr("Microphone permission is unavailable. Recording system audio only."));
     }
-    if (m_audioStatus.microphone == AudioState::Active
-        && !m_startSettings.audioDevice.isEmpty() && m_audioDevice.isEmpty()) {
-        reportAudioWarning(tr(
-            "The selected microphone was not found. Recording from the default microphone."));
-    }
+}
+
+void RecordingManager::notifyMicrophoneStarted()
+{
+    if (m_startSettings.audioDevice.isEmpty() || !m_audioDevice.isEmpty()) return;
+    // A microphone may start before the other source. The startup queue
+    // deduplicates its early notice and the eventual combined completion.
+    addStartupAudioWarning(tr(
+        "The selected microphone was not found. Recording from the default microphone."));
+    if (!m_collectStartupAudioWarnings) flushStartupAudioWarnings();
+}
+
+void RecordingManager::discardStartupAudioTracks()
+{
+    if (m_audioTracksVideo.isEmpty()) return;
+    closeAudioTracks();
+    SnapTray::AudioTracks::remove(m_audioTracksVideo);
+    m_audioTracksVideo.clear();
 }
 
 void RecordingManager::finishAudioStart(bool success)
@@ -2480,6 +2504,7 @@ void RecordingManager::finishAudioStart(bool success)
         return;
     }
     qWarning() << "RecordingManager: asynchronous audio startup failed";
+    discardStartupAudioTracks();
     transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
     reportAudioWarning(tr("Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device."));
     m_audioEnabled = false;
@@ -2491,6 +2516,7 @@ void RecordingManager::finishAudioStart(bool success)
 
 void RecordingManager::cleanupAudio()
 {
+    if (m_audioStartPending) discardStartupAudioTracks();
     m_audioStartTimer.stop();
     m_audioStartPending = false;
     // The custom deleter drains callbacks and retains blocked driver threads.

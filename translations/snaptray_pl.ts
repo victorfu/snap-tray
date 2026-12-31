@@ -3046,6 +3046,10 @@ Język angielski jest zawsze dołączony i nie można go usunąć.</translation>
         <translation>Mikrofon jest niedostępny. Nagrywany będzie tylko dźwięk systemowy. Sprawdź uprawnienie mikrofonu i wybrane urządzenie wejściowe.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Odłączono dźwięk. Od teraz nagrywanie jest kontynuowane bez dźwięku.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Dźwięk jest niedostępny. To nagranie będzie bez dźwięku. Sprawdź uprawnienia systemowe i wybrane urządzenie audio.</translation>
     </message>

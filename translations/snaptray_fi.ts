@@ -3021,6 +3021,10 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
         <translation>Mikrofoni ei ole käytettävissä. Vain järjestelmän ääni tallennetaan. Tarkista mikrofonin käyttöoikeus ja valittu syöttölaite.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ääniyhteys katkesi. Tallennus jatkuu tästä eteenpäin ilman ääntä.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Ääntä ei ole käytettävissä. Tähän tallenteeseen ei tule ääntä. Tarkista järjestelmän käyttöoikeudet ja valittu äänilaite.</translation>
     </message>

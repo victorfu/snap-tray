@@ -3046,6 +3046,10 @@ English is always included and cannot be removed.</source>
         <translation>Микрофон није доступан. Снимаће се само системски звук. Проверите дозволу за микрофон и изабрани улазни уређај.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Звук је прекинут. Снимање се од сада наставља без звука.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Звук није доступан. Овај снимак ће бити без звука. Проверите системске дозволе и изабрани аудио-уређај.</translation>
     </message>

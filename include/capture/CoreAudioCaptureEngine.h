@@ -42,6 +42,7 @@ public:
     void disposeAsync() override;
     void pause() override;
     void resume() override;
+    void setEndTimestampNs(qint64 endNs) override { m_endTimestampNs = endNs; }
     bool isRunning() const override { return m_running; }
     bool isPaused() const override { return m_paused; }
 
@@ -87,6 +88,7 @@ private:
     bool m_microphoneFailed = false;
 
     std::atomic<bool> m_running{false};
+    std::atomic<qint64> m_endTimestampNs{-1};
     std::atomic<bool> m_paused{false};
 
     // Timing

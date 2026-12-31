@@ -203,6 +203,9 @@ public:
 
 signals:
     void startCompleted(bool success);
+
+    // The microphone can start before an asynchronous system stream is ready.
+    void microphoneStarted();
     void diagnosticsReady(const SnapTray::AudioCaptureDiagnostics& diagnostics);
     /**
      * @brief Emitted when audio data is available

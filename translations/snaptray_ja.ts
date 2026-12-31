@@ -3044,6 +3044,10 @@ English is always included and cannot be removed.</source>
         <translation>マイクを利用できません。システム音声のみを録音します。マイクの許可と選択した入力デバイスを確認してください。</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>音声の接続が切れました。ここからは無音で録画を続けます。</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>音声を利用できません。この録画は無音になります。システムの許可と選択したオーディオデバイスを確認してください。</translation>
     </message>

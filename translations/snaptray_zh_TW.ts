@@ -3084,6 +3084,10 @@ English is always included and cannot be removed.</source>
         <translation>麥克風無法使用，將只錄製系統音訊。請檢查麥克風權限及所選輸入裝置。</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>音訊已中斷。接下來會繼續錄影，但不會錄音。</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>音訊無法使用，此錄製將沒有聲音。請檢查系統權限及所選音訊裝置。</translation>
     </message>

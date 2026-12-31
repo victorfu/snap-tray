@@ -301,9 +301,22 @@ void TestWASAPIAudioCaptureEngineThreadSafetyWin::mixerDeliveryPreservesFrameTim
     QCOMPARE(sources.first()[0].toByteArray(), chunk.microphonePcm);
     QCOMPARE(sources.first()[1].toByteArray(), chunk.systemAudioPcm);
     QCOMPARE(sources.first()[2].toLongLong(), chunk.startFrame);
+    // 11 ms at 48 kHz ends at frame 528, halfway through this packet.
+    engine.setEndTimestampNs(11'000'000);
+    engine.deliverMixerOutput(result);
+    QCOMPARE(audioSpy.count(), 2);
+    QCOMPARE(sources.count(), 2);
+    QCOMPARE(audioSpy.last()[0].toByteArray(), chunk.pcm.left(64));
+    QCOMPARE(sources.last()[0].toByteArray(), chunk.microphonePcm.left(64));
+    QCOMPARE(sources.last()[1].toByteArray(), chunk.systemAudioPcm.left(64));
+    result.output.front().startFrame = 528;
+    engine.deliverMixerOutput(result);
+    QCOMPARE(audioSpy.count(), 2);
+    QCOMPARE(sources.count(), 2);
+    result.output.front() = chunk;
     engine.stop();
     engine.deliverMixerOutput(result);
-    QCOMPARE(sources.count(), 1); // stop drains and closes both deliveries
+    QCOMPARE(sources.count(), 2); // stop drains and closes both deliveries
 }
 
 void TestWASAPIAudioCaptureEngineThreadSafetyWin::farFuturePacketIsRejectedBeforeMixerDrain()

@@ -3045,6 +3045,10 @@ L'inglese è sempre incluso e non può essere rimosso.</translation>
         <translation>Il microfono non è disponibile. Verrà registrato solo l’audio di sistema. Controlla l’autorizzazione del microfono e il dispositivo di ingresso selezionato.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Audio disconnesso. Da questo momento la registrazione continua senza audio.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>L’audio non è disponibile. Questa registrazione sarà senza audio. Controlla le autorizzazioni di sistema e il dispositivo audio selezionato.</translation>
     </message>

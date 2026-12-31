@@ -3044,6 +3044,10 @@ English is always included and cannot be removed.</source>
         <translation>Mikrofon kullanılamıyor. Yalnızca sistem sesi kaydedilecek. Mikrofon iznini ve seçili giriş aygıtını kontrol edin.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ses bağlantısı kesildi. Kayıt bundan sonra sessiz devam edecek.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Ses kullanılamıyor. Bu kayıt sessiz olacaktır. Sistem izinlerini ve seçili ses aygıtını kontrol edin.</translation>
     </message>

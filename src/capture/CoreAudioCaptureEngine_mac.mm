@@ -839,6 +839,7 @@ bool CoreAudioCaptureEngine::start()
                                 nullptr);
     // Capture callbacks may begin as soon as startRunning/startCapture returns.
     // Open the processing gate before either native source is started.
+    m_endTimestampNs = -1;
     m_running = true;
     m_paused = false;
 
@@ -938,6 +939,7 @@ bool CoreAudioCaptureEngine::start()
 #if HAS_SCREENCAPTUREKIT
     if (@available(macOS 13.0, *)) {
         if (startsAsynchronously()) {
+            if (m_microphoneActive) emit microphoneStarted();
             // RecordingManager's audio-start deadline covers both SCK stages.
             // Only the main queue may consult the owner or adopt a stream.
             const QPointer<CoreAudioCaptureEngine> owner(this);
@@ -1243,7 +1245,9 @@ void CoreAudioCaptureEngine::handleSystemAudioCaptureFailure(
 void CoreAudioCaptureEngine::deliverMixerOutput(
     const SnapTray::Audio::TimestampedPcmMixer::ProcessResult& result)
 {
-    for (const auto& output : result.output) {
+    for (auto output : result.output) {
+        const qint64 endNs = m_endTimestampNs.load();
+        if (endNs >= 0) output.truncateAtNs(endNs);
         if (!output.pcm.isEmpty()) {
             emit audioDataReady(output.pcm, output.startFrame);
             if (m_separateTracks) {

@@ -3021,6 +3021,10 @@ Englisch ist immer enthalten und kann nicht entfernt werden.</translation>
         <translation>Das Mikrofon ist nicht verfügbar. Nur das Systemaudio wird aufgenommen. Überprüfen Sie die Mikrofonberechtigung und das ausgewählte Eingabegerät.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Audioverbindung getrennt. Die Aufnahme wird ab jetzt ohne Ton fortgesetzt.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Audio ist nicht verfügbar. Diese Aufnahme wird keinen Ton enthalten. Überprüfen Sie die Systemberechtigungen und das ausgewählte Audiogerät.</translation>
     </message>

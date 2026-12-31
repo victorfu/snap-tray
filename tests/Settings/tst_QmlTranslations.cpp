@@ -579,6 +579,7 @@ void tst_QmlTranslations::testRecordingAudioWarningsTranslatedForAllLocales()
     const Messages messages = {
         {"RecordingManager",
             "Audio capture encountered a problem. This recording may contain missing audio."},
+        {"RecordingManager", "Audio disconnected. Recording continues without sound from this point."},
         {"RecordingManager",
             "System audio is unavailable. Recording microphone only. "
             "Check Screen Recording permission in System Settings."},

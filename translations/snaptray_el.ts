@@ -3021,6 +3021,10 @@ English is always included and cannot be removed.</source>
         <translation>Το μικρόφωνο δεν είναι διαθέσιμο. Γίνεται εγγραφή μόνο του ήχου συστήματος. Ελέγξτε την άδεια μικροφώνου και την επιλεγμένη συσκευή εισόδου.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ο ήχος αποσυνδέθηκε. Η εγγραφή συνεχίζεται χωρίς ήχο από εδώ και πέρα.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Ο ήχος δεν είναι διαθέσιμος. Αυτή η εγγραφή θα είναι χωρίς ήχο. Ελέγξτε τις άδειες συστήματος και την επιλεγμένη συσκευή ήχου.</translation>
     </message>

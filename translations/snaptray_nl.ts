@@ -3045,6 +3045,10 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
         <translation>De microfoon is niet beschikbaar. Alleen systeemaudio wordt opgenomen. Controleer de microfoontoestemming en het geselecteerde invoerapparaat.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>De audioverbinding is verbroken. De opname gaat vanaf nu zonder geluid verder.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Audio is niet beschikbaar. Deze opname zal stil zijn. Controleer de systeemtoestemmingen en het geselecteerde audioapparaat.</translation>
     </message>

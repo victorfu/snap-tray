@@ -3021,6 +3021,10 @@ El inglés siempre está incluido y no se puede quitar.</translation>
         <translation>El micrófono no está disponible. Solo se grabará el audio del sistema. Verifica el permiso del micrófono y el dispositivo de entrada seleccionado.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Se desconectó el audio. A partir de ahora, la grabación continúa sin sonido.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>El audio no está disponible. Esta grabación no tendrá sonido. Verifica los permisos del sistema y el dispositivo de audio seleccionado.</translation>
     </message>

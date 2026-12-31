@@ -3044,6 +3044,10 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
         <translation>Không thể sử dụng micrô. Chỉ thu âm thanh hệ thống. Hãy kiểm tra quyền truy cập micrô và thiết bị đầu vào đã chọn.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Đã ngắt kết nối âm thanh. Từ giờ, quá trình ghi sẽ tiếp tục mà không có âm thanh.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Không thể sử dụng âm thanh. Bản ghi này sẽ không có tiếng. Hãy kiểm tra quyền hệ thống và thiết bị âm thanh đã chọn.</translation>
     </message>

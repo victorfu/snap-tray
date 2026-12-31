@@ -3025,6 +3025,10 @@ English is always included and cannot be removed.</source>
         <translation>الميكروفون غير متاح. سيُسجَّل صوت النظام فقط. تحقّق من إذن الميكروفون وجهاز الإدخال المحدد.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>انقطع الصوت. سيستمر التسجيل دون صوت من الآن.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>الصوت غير متاح. سيكون هذا التسجيل صامتًا. تحقّق من أذونات النظام وجهاز الصوت المحدد.</translation>
     </message>

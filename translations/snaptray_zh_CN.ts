@@ -3080,6 +3080,10 @@ English is always included and cannot be removed.</source>
         <translation>麦克风不可用，将仅录制系统音频。请检查麦克风权限和所选输入设备。</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>音频已断开。接下来将继续无声录制。</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>音频不可用，此录制将没有声音。请检查系统权限和所选音频设备。</translation>
     </message>

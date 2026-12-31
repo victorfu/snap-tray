@@ -3044,6 +3044,10 @@ English is always included and cannot be removed.</source>
         <translation>마이크를 사용할 수 없습니다. 시스템 오디오만 녹음합니다. 마이크 권한과 선택한 입력 장치를 확인하세요.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>오디오 연결이 끊어졌습니다. 지금부터 소리 없이 녹화를 계속합니다.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>오디오를 사용할 수 없습니다. 이 녹화는 무음으로 저장됩니다. 시스템 권한과 선택한 오디오 장치를 확인하세요.</translation>
     </message>

@@ -3046,6 +3046,10 @@ English is always included and cannot be removed.</source>
         <translation>Микрофон недоступен. Будет записываться только системный звук. Проверьте разрешение на доступ к микрофону и выбранное устройство ввода.</translation>
     </message>
     <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Звук отключён. С этого момента запись продолжается без звука.</translation>
+    </message>
+    <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
         <translation>Звук недоступен. Эта запись будет без звука. Проверьте системные разрешения и выбранное аудиоустройство.</translation>
     </message>
