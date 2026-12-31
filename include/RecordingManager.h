@@ -105,6 +105,10 @@ public:
     State state() const { return m_state; }
     bool previewIsNewRecording() const { return m_previewIsNewRecording; }
     void setTrayMenuOpen(bool open);
+    // Call before the recording setup takes the keyboard. Focus goes back once
+    // recording starts or the start is abandoned.
+    void rememberPreviousApp() { m_previousAppFocus.remember(); }
+    void returnToPreviousApp();
     void setTrayIconGeometryProvider(std::function<QRect()> provider) { m_trayIconGeometry = std::move(provider); }
 
 public slots:

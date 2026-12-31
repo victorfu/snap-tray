@@ -2196,6 +2196,7 @@ void MainApplication::attachScreenPicker(SnapTray::QmlDialog* dialog,
     if (!dialog || !viewModel) {
         return;
     }
+    if (m_recordingManager) m_recordingManager->rememberPreviousApp();
 
     connect(viewModel, &SnapTray::ScreenPickerViewModel::editingScriptChanged, this, [](bool editing) {
         if (editing) SnapTray::HotkeyManager::instance().suspendRegistration();
@@ -2249,6 +2250,7 @@ void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> prompt
             m_recordingManager->startScreenRecording(target.data(), area, promptDisplay, script, fontSize);
         });
     connect(selector, &SnapTray::QmlRecordingAreaSelector::cancelled, this, [this]() { closeAreaSelector(); });
+    m_recordingManager->rememberPreviousApp();
     selector->start(screen);
     updateRecordingActionText();
 }
@@ -2256,6 +2258,15 @@ void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> prompt
 bool MainApplication::recordingSetupActive() const
 {
     return m_screenPickerDialog || m_areaSelector;
+}
+
+void MainApplication::returnFocusAfterRecordingSetup()
+{
+    // The area selector or a recording may follow. A recording that is starting
+    // keeps focus until it is ready.
+    QTimer::singleShot(0, this, [this] {
+        if (m_recordingManager && !recordingSetupActive()) m_recordingManager->returnToPreviousApp();
+    });
 }
 
 void MainApplication::closeAreaSelector()
@@ -2266,6 +2277,7 @@ void MainApplication::closeAreaSelector()
     selector->close();
     selector->deleteLater();
     updateRecordingActionText();
+    returnFocusAfterRecordingSetup();
 }
 
 void MainApplication::onScreenPickerCancelled()
@@ -2285,6 +2297,7 @@ void MainApplication::onScreenPickerClosed(SnapTray::QmlDialog* dialog)
     }
 
     updateRecordingActionText();
+    returnFocusAfterRecordingSetup();
 }
 
 void MainApplication::closeScreenPicker()

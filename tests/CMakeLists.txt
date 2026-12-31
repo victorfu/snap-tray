@@ -818,6 +818,11 @@ endif()
 add_dependencies(App_MainApplicationTrayMenu SnapTray_lrelease)
 add_test(NAME App_MainApplicationTrayMenu COMMAND App_MainApplicationTrayMenu)
 set_tests_properties(App_MainApplicationTrayMenu PROPERTIES TIMEOUT 90 LABELS "unit")
+if(APPLE)
+    # On its own: earlier cases can leave the test app in front.
+    add_test(NAME App_RecordingSetupFocus COMMAND App_MainApplicationTrayMenu recordingSetupReturnsFocus)
+    set_tests_properties(App_RecordingSetupFocus PROPERTIES TIMEOUT 60 LABELS "integration")
+endif()
 if((APPLE OR WIN32) AND (CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_CONFIGURATION_TYPES OR SNAPTRAY_WINDOWS_LONGSHOT_BETA))
     # Frame-fed controller tests include real settling and retry intervals.
     set_tests_properties(App_MainApplicationTrayMenu PROPERTIES TIMEOUT 180)

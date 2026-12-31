@@ -333,6 +333,7 @@ void RecordingManager::setState(State newState)
         if (m_state == State::Idle) {
             setAudioStatus({});
         }
+        if (m_state == State::Recording || m_state == State::Idle) returnToPreviousApp();
         emit stateChanged(m_state);
     }
 }
@@ -1536,6 +1537,7 @@ void RecordingManager::startCountdown()
     connect(m_countdownOverlay, &QmlCountdownOverlay::countdownCancelled,
             this, &RecordingManager::onCountdownCancelled);
 
+    // The countdown takes the keyboard for Esc.
     m_previousAppFocus.remember();
     m_countdownOverlay->start();
 }
@@ -1546,9 +1548,13 @@ void RecordingManager::closeCountdown()
     m_countdownOverlay->close();
     m_countdownOverlay->deleteLater();
     m_countdownOverlay = nullptr;
-    // The countdown took the keyboard for Esc. Wait for its window to go away.
+}
+
+void RecordingManager::returnToPreviousApp()
+{
+    // Wait for the setup or countdown window to go away.
     QTimer::singleShot(0, this, [this] {
-        if (!m_countdownOverlay) m_previousAppFocus.giveBack();
+        if (m_state != State::Preparing && m_state != State::Countdown) m_previousAppFocus.giveBack();
     });
 }
 
