@@ -118,13 +118,13 @@ bool PulseAudioCaptureEngine::start() {
     stop();
     if (m_source == AudioSource::None) return false;
     d = std::make_unique<State>(); d->running = true;
-    std::promise<bool> ready; auto result = ready.get_future();
+    std::promise<AudioSource> ready; auto result = ready.get_future();
     // RecordingManager starts its clock immediately before start(). Include
     // audio-server setup in this same timeline rather than shifting audio early.
     QElapsedTimer captureClock; captureClock.start();
     d->worker = std::thread([this, ready = std::move(ready), clock = captureClock]() mutable {
         Connection connection;
-        if (!connection.connect()) { d->running = false; ready.set_value(false); return; }
+        if (!connection.connect()) { d->running = false; ready.set_value(AudioSource::None); return; }
         const auto devices = enumerate(connection);
         const QString names[] = {devices.microphone(m_deviceId), devices.monitor};
         bool degraded = false;
@@ -241,9 +241,10 @@ bool PulseAudioCaptureEngine::start() {
             if (allReady || !initialized) break;
             if (!connection.tick()) initialized = false;
         }
-        if (initialized && d->running && degraded)
-            emit activeSourceChanged(inputs[0].stream ? AudioSource::Microphone : AudioSource::SystemAudio);
-        ready.set_value(initialized && d->running);
+        const auto active = degraded
+            ? (inputs[0].stream ? AudioSource::Microphone : AudioSource::SystemAudio)
+            : m_source;
+        ready.set_value(initialized && d->running ? active : AudioSource::None);
         while (initialized && d->running) {
             const bool desiredPause = d->paused;
             if (desiredPause != paused) {
@@ -288,7 +289,13 @@ bool PulseAudioCaptureEngine::start() {
         if (!initialized && d->running) { emit warning(QStringLiteral("The audio server or capture device disconnected.")); emit activeSourceChanged(AudioSource::None); }
         d->running = false;
     });
-    const bool success = result.get();
-    if (!success) stop();
-    return success;
+    const auto active = result.get();
+    if (active == AudioSource::None) {
+        stop();
+        return false;
+    }
+    // Publish startup degradation on the caller thread before RecordingManager
+    // marks the remaining sources active and emits recordingStarted.
+    if (active != m_source) emit activeSourceChanged(active);
+    return true;
 }

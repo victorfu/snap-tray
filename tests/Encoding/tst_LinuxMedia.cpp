@@ -158,6 +158,9 @@ private slots:
         QVERIFY(!engine.start());
         QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::Both));
         QSignalSpy changed(&engine, &IAudioCaptureEngine::activeSourceChanged);
+        auto active = IAudioCaptureEngine::AudioSource::Both;
+        connect(&engine, &IAudioCaptureEngine::activeSourceChanged, &engine,
+                [&](IAudioCaptureEngine::AudioSource source) { active = source; });
         std::atomic<bool> received{false};
         engine.setSeparateTracks(true);
         connect(&engine, &IAudioCaptureEngine::sourceAudioReady, &engine,
@@ -167,9 +170,9 @@ private slots:
                 }, Qt::DirectConnection);
         const auto stop = qScopeGuard([&] { engine.stop(); });
         QVERIFY(engine.start());
-        QTRY_COMPARE(changed.size(), 1);
-        QCOMPARE(changed.first().first().value<IAudioCaptureEngine::AudioSource>(),
-                 IAudioCaptureEngine::AudioSource::Microphone);
+        // RecordingManager publishes recordingStarted before processing queued signals.
+        QCOMPARE(active, IAudioCaptureEngine::AudioSource::Microphone);
+        QCOMPARE(changed.size(), 1);
         QTRY_VERIFY_WITH_TIMEOUT(received.load(), 6000);
     }
 
