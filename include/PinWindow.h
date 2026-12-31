@@ -406,6 +406,7 @@ private:
     bool hasOwnedAnnotations() const;
     QString stretchedMosaicBlocker() const;
     bool rejectStretchedMosaics();
+    bool mosaicExportFailed() const;
     // Grid for the crop draft's corner; see CropDraftModel::setPositionStep().
     QSize cropPositionStep() const;
     bool commitCropGeometry(const QRectF& exactPhysicalCropRect,

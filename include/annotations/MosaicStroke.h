@@ -26,6 +26,7 @@ public:
                  int width = 24, int blockSize = 12, BlurType blurType = BlurType::Pixelate);
 
     void draw(QPainter &painter) const override;
+    bool renderFailed() const { return m_renderFailed; }
     QRect boundingRect() const override;
     std::unique_ptr<AnnotationItem> clone() const override;
     void translate(const QPointF& delta) override;
@@ -52,6 +53,7 @@ public:
 
     void addPoint(const QPoint &point);
     QVector<QPoint> points() const { return m_points; }
+    QPointF exactCenter() const;
     QPointF exactOrigin() const;
     int width() const { return m_width; }
     int blockSize() const { return m_blockSize; }
@@ -59,6 +61,7 @@ public:
 
     // Collision detection for eraser (path-based intersection)
     bool intersectsCircle(const QPoint &center, int radius) const;
+    bool intersectsEraser(const QPainterPath& path) const;
     QPainterPath strokePath() const;
 
 private:
@@ -91,7 +94,8 @@ private:
     mutable bool m_tileBudgetExceeded = false;
     mutable bool m_requiresFullPreview = true;
     mutable RenderWork m_renderWork;
-    bool updatePixelateTiles() const;
+    mutable bool m_renderFailed = false;
+    bool updatePixelateTiles(const QRect& bounds) const;
     bool stampPixelate(const QRect& stamp) const;
     QRgb pixelateBlockColor(int x, int y, int blockSize) const;
     void drawPixelateTiles(QPainter& painter, const QRect& bounds) const;

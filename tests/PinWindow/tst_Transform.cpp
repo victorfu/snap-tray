@@ -61,6 +61,87 @@ private:
     }
 
 private slots:
+    void stretchedMosaicEraseGesture()
+    {
+        const auto source = createTestPixmap(320, 240);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{60, 100}, {150, 100}}, window.m_sharedSourcePixmap, 18));
+        window.setFixedSize(640, 240);
+        window.m_pendingHighQualityUpdate = true;
+        window.onResizeFinished();
+        layer->beginEraseTransaction();
+        QVERIFY(layer->removeItemsIntersecting({140, 135}, 20).empty());
+        auto removed = layer->removeItemsIntersecting({140, 135}, {140, 125}, 20);
+        QCOMPARE(removed.size(), size_t(1));
+        QVERIFY(layer->cancelEraseTransaction(std::move(removed)));
+        QCOMPARE(layer->itemCount(), size_t(1));
+    }
+
+    void mosaicFailureBlocksExport_data()
+    {
+        QTest::addColumn<bool>("oversized");
+        QTest::newRow("missing-source") << false;
+        QTest::newRow("over-budget") << true;
+    }
+
+    void mosaicFailureBlocksExport()
+    {
+        QFETCH(bool, oversized);
+        PinWindow window(createTestPixmap(320, 240), QPoint(), nullptr, false, false);
+        window.initializeAnnotationComponents();
+        auto stroke = std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{1, 1}, {2, 2}}, window.m_sharedSourcePixmap, 30, 6, MosaicBlurType::Gaussian);
+        auto* mask = stroke.get();
+        window.m_annotationLayer->addItem(std::move(stroke));
+        if (oversized) {
+            // One column over the 16 Mi pixel scratch limit. The projected
+            // brush covers the source without allocating a full mask.
+            auto large = std::make_shared<QPixmap>(4097, 4096);
+            QVERIFY(!large->isNull());
+            large->fill(Qt::white);
+            mask->projectOntoSource(large, {400, 400});
+        } else {
+            mask->setSourcePixmap(nullptr);
+        }
+        QVERIFY(window.getExportPixmapWithAnnotations().isNull());
+        QVERIFY(window.exportPixmapForMerge().isNull());
+        mask->projectOntoSource(window.m_sharedSourcePixmap,
+                                oversized ? QSizeF(1.0 / 400, 1.0 / 400) : QSizeF(1, 1));
+        window.m_annotationLayer->invalidateCache();
+        QVERIFY(!window.exportPixmapForMerge().isNull());
+    }
+
+    void eraseMosaicAcrossZoom()
+    {
+        auto source = createTestPixmap(320, 240);
+        QPainter painter(&source);
+        painter.fillRect(200, 0, 1, 240, Qt::black);
+        painter.end();
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Eraser));
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{200, 60}, {200, 100}}, window.m_sharedSourcePixmap, 8));
+        const auto before = window.exportPixmapForMerge().toImage();
+        QVERIFY(before.pixel(200, 80) != qRgb(0, 0, 0));
+        window.m_toolManager->handleMousePress(QPoint(200, 80));
+        QVERIFY(layer->isEmpty());
+        window.setZoomLevel(1.1);
+        window.m_toolManager->handleMouseRelease(QPoint(200, 80));
+        window.resetZoom();
+        window.handleToolbarUndo();
+        const auto* stroke = dynamic_cast<const MosaicStroke*>(layer->itemAt(0));
+        QVERIFY(stroke);
+        QCOMPARE(stroke->exactOrigin(), QPointF(200, 60));
+        QCOMPARE(window.exportPixmapForMerge().toImage(), before);
+    }
+
     void disconnectedSourceDoesNotFollowWindow()
     {
         PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);

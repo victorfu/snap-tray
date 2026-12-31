@@ -488,6 +488,19 @@ namespace {
         return dynamic_cast<const MosaicStroke*>(&item) || dynamic_cast<const MosaicRectAnnotation*>(&item);
     }
 
+    QPointF mosaicModelCenter(const AnnotationItem& item, QSizeF scale)
+    {
+        const auto* stroke = dynamic_cast<const MosaicStroke*>(&item);
+        const QPointF center = stroke ? stroke->exactCenter()
+                                      : static_cast<const MosaicRectAnnotation&>(item).exactCenter();
+        // Round trips can put an exact boundary a few ulps into the gap.
+        const auto snap = [](qreal value) {
+            const qreal nearest = qRound(value);
+            return qFuzzyCompare(value, nearest) ? nearest : value;
+        };
+        return {snap(center.x() / scale.width()), snap(center.y() / scale.height())};
+    }
+
     // History stores mosaic shifts in source units and other tools in display units.
     QPointF displayShift(const AnnotationItem& item, QPointF shift, QSizeF mosaicScale)
     {
@@ -753,6 +766,8 @@ bool PinWindow::rejectStretchedMosaics()
 
 void PinWindow::setZoomLevel(qreal zoom)
 {
+    // Erased items belong to the tool until it commits or cancels the gesture.
+    if (m_annotationLayer && m_annotationLayer->isHistoryLocked()) return;
     // An unfinished stroke still belongs to the tool, outside the layer's history.
     if (m_toolManager && m_toolManager->currentTool() == ToolId::Mosaic && m_toolManager->isDrawing())
         return;
@@ -6263,10 +6278,11 @@ void PinWindow::redoCrop()
                     // regions. Replay the original owner's shift when available.
                     if (mosaic && entry.layoutAnnotationOffsets.contains(key))
                         return displayShift(item, entry.layoutAnnotationOffsets.value(key), m_mosaicScale);
-                    const qreal zoom = mosaic ? m_zoomLevel : entry.layoutViewScale;
-                    QPointF delta = RegionLayoutManager::annotationTranslationBetween(
-                        item, entry.storedRegions, entry.croppedStoredRegions, zoom);
-                    if (mosaic) delta /= zoom;
+                    const QPointF delta = mosaic
+                        ? RegionLayoutManager::modelTranslationBetween(
+                            mosaicModelCenter(item, m_mosaicScale), entry.storedRegions, entry.croppedStoredRegions)
+                        : RegionLayoutManager::annotationTranslationBetween(
+                            item, entry.storedRegions, entry.croppedStoredRegions, entry.layoutViewScale);
                     entry.layoutAnnotationOffsets.insert(key, delta);
                     return displayShift(item, delta, m_mosaicScale);
                 });
@@ -6404,6 +6420,20 @@ bool PinWindow::isAnnotationTool(ToolId toolId) const
     return ToolTraits::isAnnotationTool(toolId);
 }
 
+bool PinWindow::mosaicExportFailed() const
+{
+    if (!m_annotationLayer) return false;
+    for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
+        const auto* stroke = dynamic_cast<const MosaicStroke*>(m_annotationLayer->itemAt(int(i)));
+        if (stroke && stroke->isVisible() && stroke->renderFailed()) {
+            m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                               tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
+            return true;
+        }
+    }
+    return false;
+}
+
 QPixmap PinWindow::getExportPixmapWithAnnotations() const
 {
     QPixmap result = getExportPixmap();
@@ -6417,7 +6447,7 @@ QPixmap PinWindow::getExportPixmapWithAnnotations() const
     drawAnnotationsForExport(painter, logicalSizeFromPixmap(result));
     painter.end();
 
-    return result;
+    return mosaicExportFailed() ? QPixmap() : result;
 }
 
 PinLayoutGeometry::Source PinWindow::mergeSourceGeometry() const
@@ -6473,7 +6503,7 @@ QPixmap PinWindow::exportPixmapForMerge() const
     }
     painter.end();
 
-    return result;
+    return mosaicExportFailed() ? QPixmap() : result;
 }
 
 QSize PinWindow::regionLayoutContentViewSize(const QSize& layoutSize) const
@@ -6670,9 +6700,15 @@ void PinWindow::drawRegionLayoutAnnotations(
             continue;
         }
         painter.save();
-        painter.translate(
-            m_regionLayoutManager->annotationTranslation(
+        if (isMosaic(*item)) {
+            const QPointF shift = m_regionLayoutManager->modelTranslation(
+                mosaicModelCenter(*item, m_mosaicScale), normalizeToRecomposedOrigin);
+            painter.translate(shift * m_zoomLevel);
+            painter.scale(m_zoomLevel / m_mosaicScale.width(), m_zoomLevel / m_mosaicScale.height());
+        } else {
+            painter.translate(m_regionLayoutManager->annotationTranslation(
                 *item, m_zoomLevel, normalizeToRecomposedOrigin));
+        }
         item->draw(painter);
         painter.restore();
     }
@@ -8128,8 +8164,9 @@ void PinWindow::exitRegionLayoutMode(bool apply)
             entry.layoutHistoryCeiling = m_annotationLayer->latestHistoryGeneration();
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& annotation) {
-                    QPointF delta = m_regionLayoutManager->annotationTranslation(annotation, m_zoomLevel);
-                    if (isMosaic(annotation)) delta /= m_zoomLevel;
+                    const QPointF delta = isMosaic(annotation)
+                        ? m_regionLayoutManager->modelTranslation(mosaicModelCenter(annotation, m_mosaicScale))
+                        : m_regionLayoutManager->annotationTranslation(annotation, m_zoomLevel);
                     entry.layoutAnnotationOffsets.insert(key, delta);
                     return displayShift(annotation, delta, m_mosaicScale);
                 });

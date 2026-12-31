@@ -6,6 +6,18 @@
 #include <QPainterPathStroker>
 #include <QtMath>
 #include <algorithm>
+#include <new>
+
+namespace {
+// Bound projected scratch images to 64 MiB of ARGB pixels per surface.
+// Blur also allocates a mask and intermediate rows for the same region.
+constexpr qint64 kMaxProjectedPixels = 16 * 1024 * 1024;
+
+bool exceedsRenderBudget(QSize size)
+{
+    return qint64(size.width()) * size.height() > kMaxProjectedPixels;
+}
+}
 
 // ============================================================================
 // MosaicStroke Implementation (classic pixelation)
@@ -110,15 +122,17 @@ QImage MosaicStroke::applyPixelatedMosaic(const QRect &strokeBounds) const
     QRect sourceBounds(0, 0, m_sourcePixmap->width(), m_sourcePixmap->height());
     QRect fetchRect = blockAlignedRect.intersected(sourceBounds);
 
-    if (fetchRect.isEmpty()) {
+    if (fetchRect.isEmpty() || (!m_zoomOrigin.isEmpty() && exceedsRenderBudget(fetchRect.size()))) {
         return QImage();
     }
 
     // Fetch ONLY the required patch
     QImage sourcePatch = m_sourcePixmap->copy(fetchRect).toImage().convertToFormat(QImage::Format_ARGB32);
 
+    if (sourcePatch.isNull()) return {};
     // Create result image for the stroke bounds region
     QImage resultImage(deviceStrokeBounds.size(), QImage::Format_ARGB32);
+    if (resultImage.isNull()) return {};
     resultImage.fill(Qt::transparent);
 
     // Process blocks aligned to the full image grid for stable pixelation
@@ -193,6 +207,7 @@ QImage MosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
     // The patch and result canvas use physical pixels. Copied pixmaps retain
     // their DPR, which would shrink the patch during drawImage below. Restore
     // the source DPR only on the final rendered cache in draw().
+    if (rgb.isNull()) return {};
     rgb.setDevicePixelRatio(1.0);
 
     // Calculate sigma based on physical block size (larger block = more blur)
@@ -209,6 +224,7 @@ QImage MosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
     QImage resultImage(deviceStrokeBounds.size(), QImage::Format_ARGB32);
     resultImage.fill(Qt::transparent);
 
+    if (resultImage.isNull()) return {};
     // Paint blurred region into result at correct offset
     int offsetX = clampedBounds.x() - deviceStrokeBounds.x();
     int offsetY = clampedBounds.y() - deviceStrokeBounds.y();
@@ -269,13 +285,34 @@ bool MosaicStroke::visitStamps(int first, const QRect& bounds, Paint paint) cons
 
 void MosaicStroke::draw(QPainter &painter) const
 {
+    m_renderFailed = false;
     if (m_points.size() < 2) return;
 
     QRect bounds = boundingRect();
+    if (!m_zoomOrigin.isEmpty() && m_sourcePixmap && !m_sourcePixmap->isNull()) {
+        // The projected stamps are independent of the scratch image origin.
+        bounds &= QRectF(QPointF(), m_sourcePixmap->deviceIndependentSize()).toAlignedRect();
+    }
     if (bounds.isEmpty()) return;
-
-    if (m_blurType == BlurType::Pixelate && updatePixelateTiles()) {
+    const auto fail = [&] {
+        m_renderFailed = true;
+        m_renderedCache = {};
+        painter.fillRect(bounds, Qt::black);
+    };
+    if (!m_sourcePixmap || m_sourcePixmap->isNull()) {
+        // A detached stroke has no pixels to paint. Pin exports still need
+        // to distinguish this from a successfully rendered mask.
+        m_renderFailed = true;
+        return;
+    }
+    if (m_blurType == BlurType::Pixelate && updatePixelateTiles(bounds)) {
         drawPixelateTiles(painter, bounds);
+        if (m_renderFailed) fail();
+        return;
+    }
+    if (m_renderFailed || (!m_zoomOrigin.isEmpty() && exceedsRenderBudget(
+            CoordinateHelper::toPhysical(bounds, m_devicePixelRatio).size()))) {
+        fail();
         return;
     }
 
@@ -297,7 +334,12 @@ void MosaicStroke::draw(QPainter &painter) const
         QImage mosaicImage;
         switch (m_blurType) {
         case BlurType::Gaussian:
-            mosaicImage = applyGaussianBlur(bounds);
+            try {
+                mosaicImage = applyGaussianBlur(bounds);
+            } catch (const std::bad_alloc&) {
+                fail();
+                return;
+            }
             break;
         case BlurType::Pixelate:
         default:
@@ -305,12 +347,16 @@ void MosaicStroke::draw(QPainter &painter) const
             break;
         }
         if (mosaicImage.isNull()) {
-            m_renderedCache = QPixmap();
+            if (CoordinateHelper::toPhysical(bounds, dpr).intersects(m_sourcePixmap->rect())) fail();
             return;
         }
 
         // === Step 2: Create mask from stroke path (square brush) ===
         QImage maskImage(mosaicImage.size(), QImage::Format_Grayscale8);
+        if (maskImage.isNull()) {
+            fail();
+            return;
+        }
         maskImage.fill(0);  // Start fully transparent
 
         QPainter maskPainter(&maskImage);
@@ -349,6 +395,10 @@ void MosaicStroke::draw(QPainter &painter) const
         }
 
         m_renderedCache = QPixmap::fromImage(mosaicImage);
+        if (m_renderedCache.isNull()) {
+            fail();
+            return;
+        }
         m_renderedCache.setDevicePixelRatio(dpr);
 
         m_cachedPointCount = m_points.size();
@@ -430,6 +480,19 @@ QPointF MosaicStroke::exactOrigin() const
 
     const QPoint first = m_zoomOrigin.first();
     return QPointF(first.x() * m_zoomScale.width(), first.y() * m_zoomScale.height()) + m_zoomTranslation;
+}
+
+QPointF MosaicStroke::exactCenter() const
+{
+    if (m_zoomOrigin.isEmpty())
+        return QRectF(boundingRect()).center() + m_zoomTranslation;
+
+    QRect bounds;
+    for (const auto& point : m_zoomOrigin)
+        bounds |= QRect(point, QSize(1, 1));
+    const QPointF center = (QPointF(bounds.topLeft()) + bounds.bottomRight()) / 2;
+    return QPointF(center.x() * m_zoomScale.width(), center.y() * m_zoomScale.height())
+        + m_zoomTranslation;
 }
 
 void MosaicStroke::projectStroke()
@@ -521,7 +584,20 @@ bool MosaicStroke::intersectsCircle(const QPoint &center, int radius) const
 
     QPainterPath eraserPath;
     eraserPath.addEllipse(center, radius, radius);
-    return strokePath().intersects(eraserPath);
+    return intersectsEraser(eraserPath);
+}
+
+bool MosaicStroke::intersectsEraser(const QPainterPath& path) const
+{
+    if (m_points.size() < 2) return false;
+    if (m_zoomOrigin.isEmpty()) return strokePath().intersects(path);
+    // A projected stamp can be rectangular. Stop at the first painted hit.
+    const QRect bounds = boundingRect();
+    return !visitStamps(0, bounds, [&](const QRect& stamp) {
+        const QRectF brush(QPointF(bounds.topLeft()) + QPointF(stamp.topLeft()) / m_devicePixelRatio,
+                           QSizeF(stamp.size()) / m_devicePixelRatio);
+        return !path.intersects(brush);
+    });
 }
 
 namespace {
@@ -592,7 +668,15 @@ QRgb MosaicStroke::pixelateBlockColor(int x, int y, int blockSize) const
     QRgb color = qRgb(0, 0, 0);
     const QRect sample = QRect(x, y, blockSize, blockSize).intersected(m_sourcePixmap->rect());
     if (!sample.isEmpty()) {
+        if (!m_zoomOrigin.isEmpty() && exceedsRenderBudget(sample.size())) {
+            m_renderFailed = true;
+            return color;
+        }
         const QImage patch = m_sourcePixmap->copy(sample).toImage().convertToFormat(QImage::Format_ARGB32);
+        if (patch.isNull()) {
+            m_renderFailed = true;
+            return color;
+        }
         color = calculateBlockAverageColor(patch, 0, 0, patch.width(), patch.height());
         // Legacy composition replaces alpha with the binary square mask,
         // including transparent source pixels and blocks outside the source.
@@ -616,6 +700,7 @@ bool MosaicStroke::stampPixelate(const QRect& stamp) const
             if (it == m_tiles.end()) {
                 if (m_tiles.size() >= kTileBudgetBytes / kTileCost) return false;
                 QImage tile(kTileSize, kTileSize, QImage::Format_ARGB32_Premultiplied);
+                if (tile.isNull()) return false;
                 tile.fill(Qt::transparent);
                 it = m_tiles.insert(key, tile);
             }
@@ -623,6 +708,7 @@ bool MosaicStroke::stampPixelate(const QRect& stamp) const
             for (int by = floorToGrid(area.top(), blockSize); by <= area.bottom(); by += blockSize) {
                 for (int bx = floorToGrid(area.left(), blockSize); bx <= area.right(); bx += blockSize) {
                     const QRgb color = pixelateBlockColor(bx, by, blockSize);
+                    if (m_renderFailed) return false;
                     const QRect fill = area.intersected(QRect(bx, by, blockSize, blockSize));
                     for (int y = fill.top(); y <= fill.bottom(); ++y) {
                         auto* row = reinterpret_cast<QRgb*>(it.value().scanLine(y - ty));
@@ -636,10 +722,9 @@ bool MosaicStroke::stampPixelate(const QRect& stamp) const
     return true;
 }
 
-bool MosaicStroke::updatePixelateTiles() const
+bool MosaicStroke::updatePixelateTiles(const QRect& bounds) const
 {
     if (m_tileBudgetExceeded) return false;
-    const QRect bounds = boundingRect();
     // A size change affects the final resampling phase (and dirty bounds),
     // but only an origin change can move already-stamped mask pixels.
     const bool fractionalOriginChanged = m_devicePixelRatio != qFloor(m_devicePixelRatio)
@@ -699,7 +784,15 @@ void MosaicStroke::drawPixelateTiles(QPainter& painter, const QRect& bounds) con
     // Preserve the exact single-image resampling phase and filtering across
     // tile boundaries for mixed DPR, fractional bounds, zoom and rotation.
     // This temporary assembly does not resample source blocks or replay masks.
+    if (!m_zoomOrigin.isEmpty() && exceedsRenderBudget(physical.size())) {
+        m_renderFailed = true;
+        return;
+    }
     QImage image(physical.size(), QImage::Format_ARGB32_Premultiplied);
+    if (image.isNull()) {
+        m_renderFailed = true;
+        return;
+    }
     image.fill(Qt::transparent);
     {
         QPainter assembly(&image);
@@ -708,6 +801,10 @@ void MosaicStroke::drawPixelateTiles(QPainter& painter, const QRect& bounds) con
         }
     }
     QPixmap pixmap = QPixmap::fromImage(image);
+    if (pixmap.isNull()) {
+        m_renderFailed = true;
+        return;
+    }
     pixmap.setDevicePixelRatio(m_devicePixelRatio);
     painter.drawPixmap(bounds, pixmap);
 }

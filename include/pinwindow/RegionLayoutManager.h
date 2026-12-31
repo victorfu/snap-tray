@@ -291,6 +291,10 @@ public:
     QPointF annotationTranslation(const AnnotationItem& annotation,
                                   qreal viewScale = 1.0,
                                   bool normalizeToRecomposedOrigin = true) const;
+    QPointF modelTranslation(QPointF center, bool normalizeToRecomposedOrigin = true) const;
+    static QPointF modelTranslationBetween(
+        QPointF center, const QVector<LayoutRegion>& before,
+        const QVector<LayoutRegion>& after, bool normalizeToRecomposedOrigin = true);
     static QPointF annotationTranslationBetween(
         const AnnotationItem& annotation, const QVector<LayoutRegion>& before,
         const QVector<LayoutRegion>& after, qreal viewScale,

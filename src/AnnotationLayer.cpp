@@ -1048,7 +1048,7 @@ std::vector<AnnotationLayer::RemovedItem> AnnotationLayer::removeItemsIntersecti
                 && marker->strokePath().intersects(eraserPath);
         } else if (auto* mosaic = dynamic_cast<MosaicStroke*>(it->get())) {
             shouldRemove = eraserBounds.intersects(mosaic->boundingRect())
-                && mosaic->strokePath().intersects(eraserPath);
+                && mosaic->intersectsEraser(eraserPath);
         } else {
             // Fallback: expanded bounding rect for shapes/text/badges/etc.
             QRect itemRect = (*it)->boundingRect();
