@@ -566,6 +566,9 @@ private slots:
     void pointerMatchesAcrossPreviewAndOutputs();
     void pointerEffectsOnlyReencodeWhenDrawn();
     void advancedPointerEffectsMatchAcrossPreviewAndOutputs_data();
+#ifdef Q_OS_LINUX
+    void stalledCodecProbe();
+#endif
     void mp4OptionsReachTheOutput();
     void exportSizeIsTheSavedSize();
     void projectThumbnailShowsTheMiddle();
@@ -2255,6 +2258,49 @@ void tst_RecordingPreviewExport::projectThumbnailFailureAndLegacyRefresh()
 
 // #190: a smaller size, a lower frame rate and HEVC reach the MP4, with the
 // pointer and a mask drawn where they belong in the smaller picture.
+#ifdef Q_OS_LINUX
+void tst_RecordingPreviewExport::stalledCodecProbe()
+{
+    QTemporaryDir dir;
+    const auto input = createRecordingIn(dir);
+    QVERIFY(!input.isEmpty());
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write(R"(#!/bin/sh
+PATH=${PATH#*:}
+case " $* " in
+    *" -encoders "*)
+        if [ ! -e "$0.started" ]; then
+            touch "$0.started"
+            exec sleep 10
+        fi
+        echo ' V..... libx265 HEVC'
+        exit 0 ;;
+esac
+exec ffmpeg "$@"
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + path);
+    QElapsedTimer elapsed;
+    elapsed.start();
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions,
+                                      &RecordingSettingsManager::setMp4ExportOptions);
+    RecordingPreviewBackend backend(input);
+    backend.setMp4Codec(int(SnapTray::Mp4ExportOptions::Codec::Hevc));
+    backend.show();
+    QVERIFY(backend.m_view && backend.m_view->rootObject());
+    QTRY_VERIFY(QFile::exists(script.fileName() + ".started"));
+    QCOMPARE_LT(elapsed.elapsed(), 2500);
+    QCOMPARE(backend.effectiveMp4Options().codec, SnapTray::Mp4ExportOptions::Codec::Hevc);
+    QTRY_VERIFY_WITH_TIMEOUT(backend.mp4HevcAvailable(), 7000);
+    auto* button = backend.m_view->rootObject()->findChild<QObject*>("previewMp4Hevc");
+    QVERIFY(button && button->property("selected").toBool());
+}
+#endif
+
 void tst_RecordingPreviewExport::mp4OptionsReachTheOutput()
 {
     const QSize sourceSize(160, 120);

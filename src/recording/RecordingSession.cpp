@@ -332,7 +332,10 @@ QList<Recoverable> scan(const QString& directory, const Probe& probe, const IsAc
         item.durationMs = item.decodable ? qMax<qint64>(0, durationMs) : 0;
         item.audioMissing = item.decodable && info->audioRequired && !result.hasAudio;
         item.probeTimedOut = result.probeTimedOut;
-        if (item.probeTimedOut) {
+        item.probeUnavailable = result.probeUnavailable;
+        if (item.probeUnavailable) {
+            item.problem = QStringLiteral("probe unavailable");
+        } else if (item.probeTimedOut) {
             item.problem = QStringLiteral("probe timed out");
         } else if (!item.decodable) {
             item.problem = info->fragmented

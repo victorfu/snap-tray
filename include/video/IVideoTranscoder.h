@@ -85,6 +85,7 @@ struct VideoFileProbe {
     double frameRate = 0.0;   // nominal fps of the first video track; 0 when unknown
     QString videoCodec;       // "h264", "hevc", or empty when unknown
 
+    bool probeUnavailable = false; // Metadata tool could not start.
     bool probeTimedOut = false; // No verdict on playability. A later probe can succeed.
 
     bool exportsAudio(const std::vector<SnapTray::TimelineSegment>& kept, bool mixed) const

@@ -240,7 +240,7 @@ class RecordingPreviewBackend : public QObject
     Q_PROPERTY(int mp4Codec READ mp4Codec WRITE setMp4Codec NOTIFY mp4OptionsChanged)
     // What this system's MP4 export can change: size and frame rate, HEVC.
     Q_PROPERTY(bool mp4OutputOptionsAvailable READ mp4OutputOptionsAvailable NOTIFY mp4OptionsChanged)
-    Q_PROPERTY(bool mp4HevcAvailable READ mp4HevcAvailable NOTIFY mp4OptionsChanged)
+    Q_PROPERTY(bool mp4HevcAvailable READ mp4HevcAvailable NOTIFY mp4CapabilitiesChanged)
     Q_PROPERTY(bool mp4OptionsActive READ mp4OptionsActive NOTIFY mp4EstimateChanged)
     Q_PROPERTY(QSize mp4OutputSize READ mp4OutputSize NOTIFY mp4EstimateChanged)
     // The saved picture for the chosen format: crop, frame padding and, for
@@ -736,6 +736,7 @@ signals:
     void cursorEffectsChanged();
     void selectedPointerHideChanged();
     void mp4OptionsChanged();
+    void mp4CapabilitiesChanged();
     void animatedOptionsChanged();
     void appearanceChanged();
     void frameStylesChanged();
@@ -841,7 +842,7 @@ private:
     struct Mp4Capabilities {
         bool frameFilter = false;
         bool outputOptions = false;
-        bool hevc = false;
+        std::optional<bool> hevc = false; // Unknown while probing or on tool failure.
         bool segments = false;
         bool audioMix = false;
     };

@@ -168,7 +168,12 @@ public:
             else if (pendingSteps) advanceStep();
         });
     }
-    ~FFmpegPlayer() override { timer.stop(); watcher.waitForFinished(); }
+    ~FFmpegPlayer() override {
+        timer.stop();
+        if (video) video->cancel();
+        if (audio) audio->cancel();
+        watcher.waitForFinished();
+    }
     bool load(const QString& path) override {
         beginLoad();
         watcher.waitForFinished();
@@ -224,7 +229,8 @@ private:
         requestedPosition = positionBase = audioCursor = 0;
         // Audio failure leaves video usable. The preview has a dedicated
         // silent-playback notice, whereas error() reports a failed video load.
-        if (media.hasAudio && audio->load(path, &media)) openAudio();
+        // A mixed source can already have opened the stream during prepare().
+        if (media.hasAudio && audio->load(path, &media) && !audioOpening && !audioReady) openAudio();
         decodedPosition = 0;
         nextFramePosition = video->nextTimestampMs();
         emit frameReady(prepared.first); emit durationChanged(duration()); emit mediaLoaded(); return true;
@@ -234,6 +240,7 @@ public:
         if (loading) { playWhenReady = true; return; }
         if (!hasVideo() || m_state == State::Playing) return;
         pendingSteps = 0;
+        seekPending = true; // Retry a failed reader even when Play follows a stalled seek.
         if (positionBase >= duration()) seek(0);
         m_state = State::Playing; clock.restart();
         audioCursor = positionBase*48; output.reset(true, rate); ++generation;

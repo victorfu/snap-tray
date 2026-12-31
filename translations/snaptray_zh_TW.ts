@@ -1067,6 +1067,10 @@ File size: %3</source>
 <context>
     <name>MainApplication</name>
     <message>
+        <source>Choose Recover Recordings in the tray menu to set up FFmpeg and check unsaved recordings.</source>
+        <translation>請從系統匣選單選擇「復原錄製」，設定 FFmpeg 並檢查未儲存的錄影。</translation>
+    </message>
+    <message>
         <source>Checking unsaved recordings timed out. Choose Recover Recordings in the tray menu to try again.</source>
         <translation>檢查未儲存的錄影逾時。請從系統匣選單選擇「復原錄製」再試一次。</translation>
     </message>
@@ -2919,6 +2923,10 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingManager</name>
+    <message>
+        <source>The recording was kept. Choose Recover Recordings in the tray menu to set up FFmpeg and check the file.</source>
+        <translation>已保留錄影。請從系統匣選單選擇「復原錄製」，設定 FFmpeg 並檢查檔案。</translation>
+    </message>
     <message>
         <source>The recording was kept, but checking it timed out. Retry from Recover Recordings in the tray menu.</source>
         <translation>已保留錄影，但檢查逾時。請從系統匣選單的「復原錄製」重試。</translation>
@@ -6296,6 +6304,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>FFmpeg could not check this recording. Try again.</source>
+        <translation>FFmpeg 無法檢查這段錄影。請再試一次。</translation>
+    </message>
     <message>
         <source>Install FFmpeg to check this recording.</source>
         <translation>請安裝 FFmpeg 以檢查這段錄影。</translation>

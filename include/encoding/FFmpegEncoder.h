@@ -2,6 +2,7 @@
 
 #include "IVideoEncoder.h"
 #include <memory>
+#include <optional>
 
 // Linux H.264/AAC encoding through the system FFmpeg CLI.
 // Calls must be serialized on the owning encoding thread, like EncodingWorker.
@@ -31,7 +32,8 @@ public:
     // H.264 (default) or HEVC (#190); set before start().
     void setHevc(bool hevc) { m_hevc = hevc; }
     // True when this FFmpeg can encode HEVC in software (hardware may add more).
-    static bool isHevcAvailable();
+    static std::optional<bool> probeHevc();
+    static bool isHevcAvailable() { return probeHevc().value_or(false); }
     void setAudioFormat(int sampleRate, int channels, int bitsPerSample) override;
     bool isAudioSupported() const override;
     bool isAudioEnabled() const override;

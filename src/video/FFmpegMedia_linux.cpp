@@ -22,9 +22,10 @@ VideoFileProbe inspect(const QString& path, bool* transformed = nullptr, QString
 {
     VideoFileProbe media;
     Process probe;
-    if (!probe.launch({"-v", "error", "-show_streams", "-show_entries", "format=duration",
-                       "-of", "json", "-i", QFileInfo(path).absoluteFilePath()}, "ffprobe")
-        || !probe.complete(kReadTimeoutMs)) {
+    const bool started = probe.launch({"-v", "error", "-show_streams", "-show_entries", "format=duration",
+                       "-of", "json", "-i", QFileInfo(path).absoluteFilePath()}, "ffprobe");
+    if (!started || !probe.complete(kReadTimeoutMs)) {
+        media.probeUnavailable = !started;
         media.probeTimedOut = probe.error() == QProcess::Timedout;
         qWarning().noquote() << "FFmpeg metadata probe:" << probe.failure();
         if (error) {
@@ -80,11 +81,18 @@ QString decoderFailure(const Process& process)
     return QCoreApplication::translate("FFmpeg", "Cannot decode the recording.");
 }
 
-qsizetype receive(Process& process, char* bytes, qsizetype count, QString& error)
+qsizetype receive(Process& process, char* bytes, qsizetype count, QString& error,
+                  const std::atomic_bool* cancelled = nullptr)
 {
+    constexpr int kCancelPollMs = 50;
     QDeadlineTimer deadline(kReadTimeoutMs);
     qsizetype total = 0;
     while (total < count) {
+        if (cancelled && *cancelled) {
+            process.kill();
+            error = QStringLiteral("Playback cancelled.");
+            break;
+        }
         if (process.bytesAvailable()) {
             const auto n = process.read(bytes + total, count - total);
             if (n <= 0) { error = decoderFailure(process); break; }
@@ -96,7 +104,8 @@ qsizetype receive(Process& process, char* bytes, qsizetype count, QString& error
             error = QCoreApplication::translate("FFmpeg", "FFmpeg decoder timed out.");
             break;
         } else {
-            process.waitForReadyRead(deadline.remainingTime());
+            process.waitForReadyRead(cancelled ? qMin<qint64>(kCancelPollMs, deadline.remainingTime())
+                                               : deadline.remainingTime());
         }
     }
     return total;
@@ -147,7 +156,7 @@ bool FrameReader::advance()
     nextMs = -1;
     QImage image(media.videoSize, QImage::Format_RGB32);
     if (image.isNull()) { error = QStringLiteral("Cannot allocate decoded frame."); return false; }
-    const auto n = receive(*decoder, reinterpret_cast<char*>(image.bits()), image.sizeInBytes(), error);
+    const auto n = receive(*decoder, reinterpret_cast<char*>(image.bits()), image.sizeInBytes(), error, allowSeeking ? &cancelled : nullptr);
     if (!error.isEmpty()) return false;
     if (!n) {
         if (current.isNull()) error = QStringLiteral("No video frames were decoded.");
@@ -242,7 +251,7 @@ QByteArray AudioReader::read(qint64 start, int count)
     }
     nextFrame = start + count;
     QByteArray pcm(count * kStereoBytes, '\0');
-    receive(*decoder, pcm.data(), pcm.size(), message);
+    receive(*decoder, pcm.data(), pcm.size(), message, &cancelled);
     return message.isEmpty() ? pcm : QByteArray{};
 }
 }

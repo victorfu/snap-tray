@@ -1,5 +1,6 @@
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
 #include "qml/FFmpegSetup.h"
+#include "encoding/FFmpegEncoder.h"
 #endif
 #include "qml/RecordingPreviewBackend.h"
 #include "recording/RecordingFrameFilter.h"
@@ -499,7 +500,28 @@ const RecordingPreviewBackend::Mp4Capabilities& RecordingPreviewBackend::mp4Capa
         if (transcoder) {
             capabilities.frameFilter = transcoder->supportsFrameFilter();
             capabilities.outputOptions = transcoder->supportsOutputOptions();
-            capabilities.hevc = transcoder->supportsVideoCodec(QString::fromLatin1(kVideoCodecHevc));
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+            if (!transcoderFactoryOverride()) {
+                capabilities.hevc.reset();
+                auto* owner = const_cast<RecordingPreviewBackend*>(this);
+                auto* job = new QFutureWatcher<std::optional<bool>>(owner);
+                connect(job, &QFutureWatcherBase::finished, owner, [owner, job] {
+                    job->deleteLater();
+                    owner->m_mp4Capabilities->hevc = job->result();
+                    emit owner->mp4CapabilitiesChanged();
+                    emit owner->mp4EstimateChanged();
+                });
+                job->setFuture(QtConcurrent::run([] {
+                    // Retry a transient failure once. If still unknown, the
+                    // export worker validates the requested codec itself.
+                    auto result = FFmpegEncoder::probeHevc();
+                    return result.has_value() ? result : FFmpegEncoder::probeHevc();
+                }));
+            } else
+#endif
+            {
+                capabilities.hevc = transcoder->supportsVideoCodec(QString::fromLatin1(kVideoCodecHevc));
+            }
             capabilities.segments = transcoder->supportsSegments();
             capabilities.audioMix = transcoder->supportsAudioMix();
         }
@@ -555,7 +577,7 @@ bool RecordingPreviewBackend::mp4OutputOptionsAvailable() const
 
 bool RecordingPreviewBackend::mp4HevcAvailable() const
 {
-    return mp4Capabilities().hevc;
+    return mp4Capabilities().hevc.value_or(false);
 }
 
 SnapTray::Mp4ExportOptions RecordingPreviewBackend::effectiveMp4Options() const
@@ -565,7 +587,7 @@ SnapTray::Mp4ExportOptions RecordingPreviewBackend::effectiveMp4Options() const
         options.resolution = SnapTray::Mp4ExportOptions::Resolution::Original;
         options.frameRate = 0;
     }
-    if (options.codec == SnapTray::Mp4ExportOptions::Codec::Hevc && !mp4HevcAvailable()) {
+    if (options.codec == SnapTray::Mp4ExportOptions::Codec::Hevc && mp4Capabilities().hevc == false) {
         options.codec = SnapTray::Mp4ExportOptions::Codec::H264;
     }
     return options;

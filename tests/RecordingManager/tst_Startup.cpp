@@ -139,6 +139,9 @@ private slots:
     void concurrentStopsEndOnce();
     void interruptionBeforeRecordingCancels();
     void userStopIsNotAnInterruption();
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    void missingProbeAfterEncodingError();
+#endif
     void failedFinishSaysWhatWasKept_data();
     void failedFinishSaysWhatWasKept();
     void microphoneLossIsReported();
@@ -1729,6 +1732,26 @@ void TestRecordingStartup::userStopIsNotAnInterruption()
     QCOMPARE(warnings.count(), 0);
     manager.cancelRecording();
 }
+
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+void TestRecordingStartup::missingProbeAfterEncodingError()
+{
+    QTemporaryDir dir;
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8());
+    RecordingManager manager;
+    const auto file = dir.filePath("SnapTray_Recording_missing.mp4");
+    QVERIFY(writeFile(file, "partial"));
+    QSignalSpy errors(&manager, &RecordingManager::recordingError);
+    QSignalSpy scans(&manager, &RecordingManager::recoveriesFound);
+    manager.reportEncodingFailure(file, true, "encoding failed");
+    QTRY_COMPARE(errors.count(), 1);
+    QVERIFY(errors.first().first().toString().contains("FFmpeg"));
+    QTRY_COMPARE(scans.count(), 1);
+    QVERIFY(QFileInfo::exists(file));
+}
+#endif
 
 void TestRecordingStartup::failedFinishSaysWhatWasKept_data()
 {

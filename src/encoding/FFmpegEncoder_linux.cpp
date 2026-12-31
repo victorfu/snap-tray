@@ -113,12 +113,33 @@ QByteArray block(bool audio, qint64 pts, int bytes)
 // With our fragmented MP4 flags FFmpeg ends the random-access index with
 // a fixed-size mfro box. Older builds can silently lose a buffered final
 // write, so check the actual reserved inode before publishing the recording.
-bool hasFragmentTrailer(const QFileDevice& output)
+bool hasTrailer(const QFileDevice& output, bool fragmented)
 {
     constexpr int kOffsetBoxBytes = 16;
     QFile file(QStringLiteral("/proc/self/fd/%1").arg(output.handle()));
-    if (!file.open(QIODevice::ReadOnly) || file.size() < kOffsetBoxBytes
-        || !file.seek(file.size() - kOffsetBoxBytes)) return false;
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    if (!fragmented) {
+        // Regular MP4 ends with moov. Skip mdat by its declared size
+        // (possibly 64-bit), without reading the encoded frames.
+        constexpr int kHeaderBytes = 8;
+        const qint64 end = file.size();
+        while (file.pos() < end) {
+            const auto offset = file.pos();
+            const auto header = file.read(kHeaderBytes);
+            if (header.size() != kHeaderBytes) return false;
+            quint64 size = qFromBigEndian<quint32>(header.constData());
+            if (size == 1) {
+                const auto extended = file.read(sizeof(quint64));
+                if (extended.size() != sizeof(quint64)) return false;
+                size = qFromBigEndian<quint64>(extended.constData());
+            }
+            if (size < quint64(file.pos() - offset) || size > quint64(end - offset)) return false;
+            if (header.endsWith("moov")) return size == quint64(end - offset);
+            if (!file.seek(offset + qint64(size))) return false;
+        }
+        return false;
+    }
+    if (file.size() < kOffsetBoxBytes || !file.seek(file.size() - kOffsetBoxBytes)) return false;
     const auto box = file.read(kOffsetBoxBytes);
     return box.size() == kOffsetBoxBytes && box.startsWith(QByteArray::fromHex("000000106d66726f"));
 }
@@ -168,9 +189,11 @@ struct FFmpegEncoder::State
 FFmpegEncoder::FFmpegEncoder(QObject* parent) : IVideoEncoder(parent) {}
 FFmpegEncoder::~FFmpegEncoder() { release(); }
 bool FFmpegEncoder::isAvailable() const { return !executable().isEmpty(); }
-bool FFmpegEncoder::isHevcAvailable()
+std::optional<bool> FFmpegEncoder::probeHevc()
 {
-    return query("ffmpeg", {"-hide_banner", "-encoders"}).contains(" libx265 ");
+    const auto encoders = query("ffmpeg", {"-hide_banner", "-encoders"});
+    if (encoders.isEmpty()) return std::nullopt;
+    return encoders.contains(" libx265 ");
 }
 QString FFmpegEncoder::encoderName() const { return m_encoderName.isEmpty() ? "System FFmpeg" : m_encoderName; }
 bool FFmpegEncoder::isRunning() const { return m_state != nullptr; }
@@ -259,7 +282,9 @@ bool FFmpegEncoder::start(const QString& path, const QSize& size, int frameRate)
         }
     }
     m_encoderName = QStringLiteral("System FFmpeg (%1)").arg(codec);
-    args << "-f" << "matroska" << "-analyzeduration" << "1" << "-probesize" << "32"
+    // The first video packet can precede PCM at time zero. Keep both on
+    // the session clock used by cursor and window events.
+    args << "-copyts" << "-f" << "matroska" << "-analyzeduration" << "1" << "-probesize" << "32"
          << "-i" << "pipe:0" << codecOptions(size, m_hevc, codec);
     if (m_keyframeSeconds > 0) args << "-g" << QString::number(frameRate * m_keyframeSeconds);
     const int bitrate = m_bitrate > 0 ? m_bitrate : SnapTray::VideoBitrate::forQuality(size, frameRate, m_quality);
@@ -330,7 +355,7 @@ void FFmpegEncoder::finish()
         auto& s = *m_state;
         if (!m_framesWritten) fail(QCoreApplication::translate("FFmpeg", "No video frames were recorded."));
         else if (!s.process.complete() || !s.output->size()) fail(s.process.failure());
-        else if (m_fragmented && !hasFragmentTrailer(*s.output))
+        else if (!hasTrailer(*s.output, m_fragmented))
             fail(QCoreApplication::translate("FFmpeg", "The MP4 recording is incomplete."));
         else {
             m_writtenBytes->store(s.output->size());

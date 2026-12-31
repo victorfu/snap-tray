@@ -587,13 +587,18 @@ void MainApplication::initialize()
             m_recoverablePaths.clear();
             int recoverable = 0;
             bool timedOut = false;
+            bool unavailable = false;
             for (const auto& item : found) {
                 m_recoverablePaths.append(item.info.videoPath);
                 if (item.decodable) ++recoverable;
                 timedOut |= item.probeTimedOut;
+                unavailable |= item.probeUnavailable;
             }
             updateRecoveryAction();
-            if (timedOut && !recoverable && !m_recoveryDialog) {
+            if (unavailable && !recoverable && !m_recoveryDialog) {
+                showRecordingWarning(tr("Choose Recover Recordings in the tray menu to set up FFmpeg "
+                                        "and check unsaved recordings."));
+            } else if (timedOut && !recoverable && !m_recoveryDialog) {
                 showRecordingWarning(tr("Checking unsaved recordings timed out. "
                                         "Choose Recover Recordings in the tray menu to try again."));
             } else if (recoverable > 0) {

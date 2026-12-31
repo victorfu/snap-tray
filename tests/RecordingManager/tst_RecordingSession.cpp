@@ -150,6 +150,8 @@ void TestRecordingSession::scanTrustsTheFileNotTheManifest()
     const QString silent = touch(dir.filePath(QStringLiteral("SnapTray_Recording_c.mp4")));
     const QString slow = touch(dir.filePath(QStringLiteral("SnapTray_Recording_slow.mp4")));
     QVERIFY(Session::write(sessionFor(slow)));
+    const QString unavailable = touch(dir.filePath(QStringLiteral("SnapTray_Recording_unchecked.mp4")));
+    QVERIFY(Session::write(sessionFor(unavailable)));
     auto a = sessionFor(playable);
     a.state = RecordingSessionInfo::State::Finished;
     QVERIFY(Session::write(a));
@@ -163,16 +165,22 @@ void TestRecordingSession::scanTrustsTheFileNotTheManifest()
         if (path == playable) result = {true, 120000, true};
         if (path == silent) result = {true, 45000, false};
         if (path == slow) result.probeTimedOut = true;
+        if (path == unavailable) result.probeUnavailable = true;
         return result;  // truncated: not decodable
     };
     const auto found = Session::scan(dir.path(), probe, {});
-    QCOMPARE(found.size(), 4);
+    QCOMPARE(found.size(), 5);
     for (const auto& item : found) {
         if (item.info.videoPath == playable) {
             QVERIFY(item.decodable);
             QVERIFY(item.complete);
             QCOMPARE(item.durationMs, qint64(120000));
             QVERIFY(!item.audioMissing);
+        } else if (item.info.videoPath == unavailable) {
+            QVERIFY(item.probeUnavailable);
+            QVERIFY(!item.decodable);
+            QVERIFY(QFileInfo::exists(unavailable));
+            QVERIFY(QFileInfo::exists(Session::manifestPathFor(unavailable)));
         } else if (item.info.videoPath == slow) {
             QVERIFY(!item.decodable);
             QVERIFY(item.probeTimedOut);

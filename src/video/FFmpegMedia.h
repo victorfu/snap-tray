@@ -3,6 +3,7 @@
 #include "video/IVideoFrameReader.h"
 #include "video/IVideoTranscoder.h"
 #include <QQueue>
+#include <atomic>
 
 namespace SnapTray::FFmpeg {
 VideoFileProbe probeFile(const QString& path);
@@ -13,6 +14,7 @@ class FrameReader final : public IVideoFrameReader {
 public:
     explicit FrameReader(bool allowSeeking = false) : allowSeeking(allowSeeking) {}
     ~FrameReader() override;
+    void cancel() { cancelled = true; }
     void resetAfterError();
     bool load(const QString& path) override;
     QImage frameAt(qint64 ms) override;
@@ -28,6 +30,7 @@ private:
     bool advance();
     VideoFileProbe media;
     QString input, error;
+    std::atomic_bool cancelled{false};
     std::unique_ptr<Process> decoder;
     QQueue<qint64> timestamps;
     QByteArray partial;
@@ -41,11 +44,13 @@ private:
 class AudioReader {
 public:
     ~AudioReader();
+    void cancel() { cancelled = true; }
     void resetAfterError();
     bool load(const QString& path, const VideoFileProbe* knownMedia = nullptr);
     QByteArray read(qint64 startFrame, int frames);
     QString error() const { return message; }
 private:
+    std::atomic_bool cancelled{false};
     std::unique_ptr<Process> decoder;
     QString input, message;
     qint64 nextFrame = -1;

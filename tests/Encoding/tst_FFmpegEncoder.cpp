@@ -1,5 +1,6 @@
 #include "encoding/FFmpegEncoder.h"
 #include "encoding/EncoderFactory.h"
+#include "recording/SessionClock.h"
 #include "video/IVideoFrameReader.h"
 #include "video/IVideoTranscoder.h"
 #include <QFileInfo>
@@ -28,6 +29,8 @@ private slots:
     void missingAacFallsBackToVideo();
     void modernFrameTiming();
     void timingProbeRetriesAfterTimeout();
+    void delayedVideo_data();
+    void delayedVideo();
     void trailerFailure_data();
     void trailerFailure();
     void slowMetadataProbe();
@@ -131,20 +134,79 @@ echo "ffmpeg version"
     QCOMPARE(passthroughTiming(), QStringList({"-fps_mode", "passthrough"}));
 }
 
+void TestFFmpegEncoder::delayedVideo_data()
+{
+    QTest::addColumn<bool>("missing");
+    QTest::newRow("late PCM") << false;
+    QTest::newRow("silent fallback") << true;
+}
+
+void TestFFmpegEncoder::delayedVideo()
+{
+    QFETCH(bool, missing);
+    QTemporaryDir dir;
+    const auto path = dir.filePath("late.mp4");
+    FFmpegEncoder encoder;
+    encoder.setAudioFormat(48000, 2, 16);
+    QVERIFY(encoder.setFragmentedOutput(true));
+    QImage frame(128, 96, QImage::Format_RGB32);
+    frame.fill(Qt::red);
+    QVERIFY(encoder.start(path, frame.size(), 30));
+    constexpr int firstMs = 500;
+    constexpr qint64 nsPerMs = 1000000;
+    constexpr int pauseMs = 3000;
+    constexpr int resumedFrame = 30;
+    SnapTray::SessionClock clock;
+    clock.start(0);
+    for (int i = 0; i < 60; ++i) {
+        const auto captureMs = firstMs + i * 1000 / 30 + (i >= resumedFrame ? pauseMs : 0);
+        if (i == resumedFrame) {
+            clock.pause((captureMs - pauseMs) * nsPerMs);
+            clock.resume(captureMs * nsPerMs);
+        }
+        qint64 timeNs = -1;
+        QCOMPARE(clock.admit(captureMs * nsPerMs, &timeNs), SnapTray::SessionClock::Admission::Accepted);
+        encoder.writeFrame(frame, clock.toEncoderMs(timeNs));
+        if (!missing) encoder.writeAudioSamples(QByteArray(1600 * 4, '\0'), i * 1600);
+    }
+    encoder.finish();
+    QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+    const auto streams = probe(path)["streams"].toArray();
+    QCOMPARE(streams.size(), 2);
+    const auto start = [&](int index) {
+        return qRound(streams[index].toObject()["start_time"].toString().toDouble() * 1000);
+    };
+    // AAC priming can shift the origin by one packet.
+    constexpr int primingMs = 22;
+    QCOMPARE_LE(qAbs(start(1)), primingMs);
+    QCOMPARE_LE(qAbs(start(0) - firstMs), primingMs);
+    const auto packets = query("ffprobe", {"-v", "error", "-select_streams", "v", "-show_entries",
+                                           "packet=pts_time", "-of", "csv=p=0", path}).trimmed().split('\n');
+    QList<int> times;
+    for (const auto& packet : packets) times.append(qRound(packet.toDouble() * 1000));
+    std::sort(times.begin(), times.end());
+    QCOMPARE(times.size(), 60);
+    const auto eventMs = clock.toEncoderMs(clock.recordingTimeAt((firstMs + 1000 + pauseMs) * nsPerMs));
+    QCOMPARE_LE(qAbs(times.at(resumedFrame) - eventMs), primingMs);
+}
+
 void TestFFmpegEncoder::trailerFailure_data()
 {
     QTest::addColumn<bool>("existing");
     QTest::addColumn<bool>("silent");
-    QTest::newRow("keep fragmented prefix") << false << false;
-    QTest::newRow("preserve destination") << true << false;
-    QTest::newRow("silent short trailer") << false << true;
-    QTest::newRow("silent short replacement") << true << true;
+    QTest::addColumn<bool>("fragmented");
+    QTest::newRow("short regular MP4") << true << true << false;
+    QTest::newRow("keep fragmented prefix") << false << false << true;
+    QTest::newRow("preserve destination") << true << false << true;
+    QTest::newRow("silent short trailer") << false << true << true;
+    QTest::newRow("silent short replacement") << true << true << true;
 }
 
 void TestFFmpegEncoder::trailerFailure()
 {
     QFETCH(bool, existing);
     QFETCH(bool, silent);
+    QFETCH(bool, fragmented);
     QTemporaryDir dir;
     if (silent) {
         QFile marker(dir.filePath("ffmpeg.short"));
@@ -181,7 +243,7 @@ exit 0
     }
     FFmpegEncoder encoder;
     QSignalSpy finished(&encoder, &IVideoEncoder::finished);
-    QVERIFY(encoder.setFragmentedOutput(true));
+    QVERIFY(encoder.setFragmentedOutput(fragmented));
     QImage frame(128, 96, QImage::Format_RGB32);
     frame.fill(Qt::red);
     QVERIFY(encoder.start(destination.fileName(), frame.size(), 30));

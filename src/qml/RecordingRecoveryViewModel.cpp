@@ -42,6 +42,9 @@ QString RecordingRecoveryViewModel::statusText(const RecordingSession::Recoverab
     if (item.info.cleanupPending) {
         return tr("Discard is incomplete. Choose Discard to retry cleanup.");
     }
+    if (item.probeUnavailable) {
+        return tr("FFmpeg could not check this recording. Try again.");
+    }
     if (item.probeTimedOut) {
         return tr("Checking this recording timed out. The file is still saved.");
     }
@@ -85,7 +88,7 @@ void RecordingRecoveryViewModel::rebuildRows()
         row[QStringLiteral("status")] = busy
             ? tr("Open in another SnapTray window. Close it there, then try again.")
             : m_discardErrors.value(item.info.videoPath, status);
-        const bool canRetry = !setup && item.probeTimedOut && !item.info.cleanupPending;
+        const bool canRetry = !setup && (item.probeTimedOut || item.probeUnavailable) && !item.info.cleanupPending;
         row[QStringLiteral("canRetry")] = canRetry;
         row[QStringLiteral("retrying")] = m_retrying;
         if (canRetry && m_retrying) row[QStringLiteral("status")] = tr("Checking recording…");
@@ -103,7 +106,7 @@ void RecordingRecoveryViewModel::recover(int index)
     if (item.info.cleanupPending) return;
     if (needsSetup(item)) {
         emit setupRequested();
-    } else if (item.probeTimedOut) {
+    } else if (item.probeTimedOut || item.probeUnavailable) {
         m_retrying = true;
         rebuildRows();
         emit retryRequested();

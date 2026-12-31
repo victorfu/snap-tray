@@ -278,6 +278,7 @@ RecordingManager::RecordingManager(QObject *parent)
         if (!transcoder) return result;
         const auto info = transcoder->probe(path);
         result.probeTimedOut = info.probeTimedOut;
+        result.probeUnavailable = info.probeUnavailable;
         result.decodable = info.valid;
         result.durationMs = info.durationMs;
         result.hasAudio = info.hasAudio;
@@ -2684,13 +2685,16 @@ void RecordingManager::reportEncodingFailure(const QString& outputPath, bool cra
     // thread, before promising recovery (#173 review).
     const QString partKept = tr("The recording could not be finished. The part recorded so far was kept; "
                                 "recover it from the tray menu.");
+    const QString unavailable = tr("The recording was kept. Choose Recover Recordings in the tray menu "
+                                   "to set up FFmpeg and check the file.");
     const QString unchecked = tr("The recording was kept, but checking it timed out. "
                                  "Retry from Recover Recordings in the tray menu.");
     const QPointer<RecordingManager> guard(this);
-    (void)QtConcurrent::run([guard, outputPath, probe = m_probeRecording, partKept, unchecked, nothingKept]() {
+    (void)QtConcurrent::run([guard, outputPath, probe = m_probeRecording, partKept, unchecked, unavailable, nothingKept]() {
         const auto result = probe(outputPath);
-        const bool rescan = result.decodable || result.probeTimedOut;
-        const auto message = result.probeTimedOut ? unchecked : result.decodable ? partKept : nothingKept;
+        const bool rescan = result.decodable || result.probeTimedOut || result.probeUnavailable;
+        const auto message = result.probeUnavailable ? unavailable
+            : result.probeTimedOut ? unchecked : result.decodable ? partKept : nothingKept;
         QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, message, rescan]() {
             if (!guard) return;
             emit guard->recordingError(message);

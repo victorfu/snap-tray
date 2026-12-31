@@ -6370,6 +6370,12 @@ void tst_MainApplicationTrayMenu::timedOutRecoveryNotice()
     QCOMPARE(shown.size(), 1);
     QVERIFY(shown.first().contains("timed out"));
     QVERIFY(application.m_recoverRecordingsAction->isVisible());
+    pending.probeTimedOut = false;
+    pending.probeUnavailable = true;
+    emit application.m_recordingManager->recoveriesFound({pending});
+    QCOMPARE(shown.size(), 2);
+    QVERIFY(shown.last().contains("FFmpeg"));
+    QVERIFY(application.m_recoverRecordingsAction->isVisible());
 }
 
 void tst_MainApplicationTrayMenu::recoveryWithoutMediaTools()
