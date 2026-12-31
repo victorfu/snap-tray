@@ -450,6 +450,7 @@ private:
     bool arrowKeySourceStep(const QKeyEvent* event, QPoint* sourceStep) const;
     void undoCrop();
     void redoCrop();
+    void recordImageEdit(CropUndoEntry&& entry);
     bool canUndoCrop();
     bool canRedoCrop();
     std::optional<quint64> cropRedoCeiling() const;
@@ -752,6 +753,9 @@ private:
     QVector<CropUndoEntry> m_cropUndoStack;
     QVector<CropUndoEntry> m_cropRedoStack;
     static constexpr int kMaxCropUndoSize = 10;
+    // Per pin, including the current image. Always keep the latest edit reversible.
+    static constexpr qint64 kImageHistoryBudget = 512LL * 1024 * 1024;
+    qint64 m_imageHistoryBudget = kImageHistoryBudget;
     // Arrow keys move the crop draft by this many source pixels (#358).
     static constexpr int kCropNudgeStep = 1;
     static constexpr int kCropNudgeLargeStep = 10;   // with Shift

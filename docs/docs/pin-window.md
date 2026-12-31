@@ -149,6 +149,8 @@ The size shown next to the draft and in the options strip is in pixels of the im
 
 Applying adds one undo step, like before. Adjusting the draft adds none. Switching to another tool, hiding the toolbar or undoing to another image discards the draft. Crop needs a still image: pause Live Update first.
 
+Crop, Cut Out, Remove Background and layout changes share up to ten Undo and Redo steps per pin. Large images can leave fewer steps available. SnapTray drops the oldest steps first when the stored images and current canvas exceed 512 MiB. You can still undo the latest image edit even if it alone exceeds that budget.
+
 ### Cut out a strip or insert space
 
 **Cut Out** on the annotation toolbar works on a band that runs across the whole image. Unlike Crop, which keeps one rectangle, it joins what lies on both sides: use it to drop an irrelevant middle part of a long screenshot, or to open a transparent gap for a note.

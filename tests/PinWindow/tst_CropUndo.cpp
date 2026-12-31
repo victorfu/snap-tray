@@ -3,6 +3,10 @@
 #include <QImage>
 #include <QPainter>
 #include <QScreen>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <psapi.h>
+#endif
 
 #include "annotations/MosaicBlurType.h"
 #include "PinWindow.h"
@@ -191,6 +195,11 @@ private:
 
 private slots:
     void initTestCase();
+    void benchmarkImageHistory_data();
+    void benchmarkImageHistory();
+    void imageHistoryBudget_data();
+    void imageHistoryBudget();
+    void imageHistoryCountsSharedRegions();
     void testApplyCrop_RotatedState_CropsExpectedOriginalRegion();
     void testApplyCrop_ZoomedState_CropsExpectedSourceRegion();
     void testApplyCrop_ClearsMultiRegionMetadataAndUndoRestoresIt();
@@ -282,6 +291,149 @@ void TestPinWindowCropUndo::initTestCase()
     if (QGuiApplication::screens().isEmpty()) {
         QSKIP("No screens available for PinWindow tests in this environment.");
     }
+}
+
+void TestPinWindowCropUndo::benchmarkImageHistory_data()
+{
+    QTest::addColumn<QSize>("size");
+    QTest::newRow("4k") << QSize(3840, 2160);
+    QTest::newRow("long") << QSize(1440, 30000);
+}
+
+void TestPinWindowCropUndo::benchmarkImageHistory()
+{
+    if (!qEnvironmentVariableIsSet("SNAPTRAY_HISTORY_BENCHMARK"))
+        QSKIP("Set SNAPTRAY_HISTORY_BENCHMARK=1 and run one size per process");
+    QFETCH(QSize, size);
+    constexpr int edits = 10;
+    constexpr int rowsPerEdit = 8;
+    QPixmap source(size);
+    QVERIFY(!source.isNull());
+    {
+        QPainter painter(&source);
+        QLinearGradient gradient(source.rect().topLeft(), source.rect().bottomRight());
+        gradient.setColorAt(0, Qt::darkBlue);
+        gradient.setColorAt(1, Qt::yellow);
+        painter.fillRect(source.rect(), gradient);
+    }
+    PinWindow window(source, QPoint(), nullptr, false, false);
+    source = {};
+    const auto sample = [&](const char* phase) {
+        qint64 privateBytes = -1, workingSet = -1, peak = -1;
+#ifdef Q_OS_WIN
+        PROCESS_MEMORY_COUNTERS_EX usage{};
+        QVERIFY(K32GetProcessMemoryInfo(GetCurrentProcess(),
+            reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&usage), sizeof(usage)));
+        privateBytes = usage.PrivateUsage;
+        workingSet = usage.WorkingSetSize;
+        peak = usage.PeakWorkingSetSize;
+#endif
+        qInfo() << "IMAGE_HISTORY" << phase << window.m_cropUndoStack.size()
+                << window.m_cropRedoStack.size() << privateBytes << workingSet << peak;
+    };
+    sample("start");
+    for (int i = 1; i <= edits; ++i) {
+        const QRect crop(0, 0, size.width(), size.height() - i * rowsPerEdit);
+        QVERIFY(window.applyCropSourcePixels(crop));
+        QCOMPARE(window.m_originalPixmap.size(), crop.size());
+        sample("crop");
+    }
+    const int retained = int(window.m_cropUndoStack.size());
+    QVERIFY(retained > 0);
+    for (int i = 0; i < retained; ++i) {
+        window.undoCrop();
+        sample("undo");
+    }
+    QCOMPARE(window.m_cropRedoStack.size(), retained);
+    for (int i = 0; i < retained; ++i) {
+        window.redoCrop();
+        sample("redo");
+    }
+    QCOMPARE(window.m_cropUndoStack.size(), retained);
+    window.clearCropUndoHistory();
+    sample("clear");
+}
+
+void TestPinWindowCropUndo::imageHistoryBudget_data()
+{
+    QTest::addColumn<qint64>("budget");
+    QTest::addColumn<int>("retained");
+    // At step 12 the canvas is 128 x 104. The two prior heights are 106 and 108.
+    constexpr qint64 threeStates = 128LL * (104 + 106 + 108) * 4;
+    QTest::newRow("exact-shared-boundary") << threeStates << 2;
+    QTest::newRow("one-byte-short") << (threeStates - 1) << 1;
+    QTest::newRow("oversized-latest") << qint64(1) << 1;
+    QTest::newRow("step-cap") << PinWindow::kImageHistoryBudget << 10;
+}
+
+void TestPinWindowCropUndo::imageHistoryBudget()
+{
+    QFETCH(qint64, budget);
+    QFETCH(int, retained);
+    constexpr int edits = 12;
+    constexpr int rows = 2;
+    const QPixmap original = createPatternPixmap(128, 128, 2.0);
+    PinWindow window(original, {}, nullptr, false, false);
+    window.m_imageHistoryBudget = budget;
+    for (int i = 0; i < edits; ++i) {
+        const QRect crop(0, rows, original.width(), original.height() - (i + 1) * rows);
+        QVERIFY(window.applyCropSourcePixels(crop));
+    }
+    QCOMPARE(window.m_cropUndoStack.size(), retained);
+    const auto checkState = [&](int step) {
+        const int top = step * rows;
+        const auto expected = original.copy(0, top, original.width(), original.height() - top);
+        QVERIFY(pixmapsEqual(window.m_originalPixmap, expected));
+        QCOMPARE(window.m_cropUndoStack.size() + window.m_cropRedoStack.size(), retained);
+    };
+    checkState(edits);
+    for (int i = 1; i <= retained; ++i) {
+        window.handleToolbarUndo();
+        checkState(edits - i);
+    }
+    QVERIFY(!window.canUndoCrop());
+    for (int i = retained; i > 0; --i) {
+        window.handleToolbarRedo();
+        checkState(edits - i + 1);
+    }
+    QVERIFY(!window.canRedoCrop());
+    window.handleToolbarUndo();
+    QVERIFY(window.canRedoCrop());
+    const auto branch = window.m_originalPixmap;
+    QVERIFY(window.applyCropSourcePixels(QRect(0, 0, branch.width() - rows, branch.height())));
+    QVERIFY(!window.canRedoCrop());
+    window.handleToolbarUndo();
+    QVERIFY(pixmapsEqual(window.m_originalPixmap, branch));
+    window.clearCropUndoHistory();
+    QVERIFY(!window.canUndoCrop());
+    QVERIFY(!window.canRedoCrop());
+    QVERIFY(pixmapsEqual(window.m_originalPixmap, branch));
+}
+
+void TestPinWindowCropUndo::imageHistoryCountsSharedRegions()
+{
+    const QPixmap source = createPatternPixmap(128, 128);
+    PinWindow window(source, {}, nullptr, false, false);
+    LayoutRegion left;
+    left.rect = left.originalRect = QRect(0, 0, 64, 128);
+    left.image = QImage(left.rect.size(), QImage::Format_RGB32);
+    left.image.fill(Qt::red);
+    LayoutRegion right = left;
+    right.rect = right.originalRect = left.rect.translated(64, 0);
+    right.index = 2;
+    window.setMultiRegionData({left, right});
+    // Both copies of the same region fit once alongside three distinct canvases.
+    window.m_imageHistoryBudget = 128LL * (128 + 120 + 112) * 4 + left.image.sizeInBytes();
+    QVERIFY(window.applyCropSourcePixels(QRect(0, 0, 128, 120)));
+    QVERIFY(window.applyCropSourcePixels(QRect(0, 0, 128, 112)));
+    QCOMPARE(window.m_cropUndoStack.size(), 2);
+    window.undoCrop();
+    // A larger replacement crop fits the pixmaps alone, but not the region.
+    QVERIFY(window.applyCropSourcePixels(QRect(0, 0, 128, 116)));
+    QCOMPARE(window.m_cropUndoStack.size(), 1);
+    window.undoCrop();
+    QCOMPARE(window.m_originalPixmap.size(), QSize(128, 120));
+    QVERIFY(!window.canUndoCrop());
 }
 
 void TestPinWindowCropUndo::testApplyCrop_RotatedState_CropsExpectedOriginalRegion()
