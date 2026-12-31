@@ -16,6 +16,7 @@
 #include "qml/RecordingRecoveryViewModel.h"
 #include "recording/RecordingProject.h"
 #include "recording/RecordingSession.h"
+#include "recording/AudioTracks.h"
 #include "settings/RecordingSettingsManager.h"
 #include "RecordingInitTask.h"
 #include "qml/QmlRecordingControlBar.h"
@@ -35,7 +36,13 @@
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
 namespace {
-struct AudioCaptureTestState { int created = 0; int destroyed = 0; bool asynchronous = false; };
+struct AudioCaptureTestState {
+    int created = 0;
+    int destroyed = 0;
+    bool asynchronous = false;
+    bool split = false;
+    IAudioCaptureEngine::AudioSource initial = IAudioCaptureEngine::AudioSource::Both;
+};
 class FakeStartupAudio final : public IAudioCaptureEngine
 {
 public:
@@ -47,7 +54,12 @@ public:
     AudioFormat audioFormat() const override { return {}; }
     QList<AudioDevice> availableInputDevices() const override { return {{"saved-device", "Test microphone", true}}; }
     QString defaultInputDevice() const override { return "saved-device"; }
-    bool start() override { m_running = true; return true; }
+    bool supportsSeparateTracks() const override { return m_state->split; }
+    bool start() override {
+        m_running = true;
+        if (m_state->initial != AudioSource::Both) emit activeSourceChanged(m_state->initial);
+        return true;
+    }
     bool startsAsynchronously() const override { return m_state->asynchronous; }
     bool continueAfterStartTimeout() override {
         if (!m_running || m_source != AudioSource::Both) return false;
@@ -147,6 +159,8 @@ private slots:
     void permissionWaitIsOutsideTimelineAndOldTimerIsIgnored();
     void encoderCapabilityControlsAudioPipeline_data();
     void encoderCapabilityControlsAudioPipeline();
+    void initialAudioFallback_data();
+    void initialAudioFallback();
     void lostSystemAudioDeviceKeepsTheMicrophone_data();
     void lostSystemAudioDeviceKeepsTheMicrophone();
     void captureExclusionWarning_data();
@@ -352,6 +366,49 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QTRY_COMPARE(encoderState->destroyed.load(), 1);
     QCOMPARE(audioState->destroyed, audioState->created);
+}
+
+void TestRecordingStartup::initialAudioFallback_data()
+{
+    using Source = IAudioCaptureEngine::AudioSource;
+    QTest::addColumn<Source>("initial");
+    QTest::newRow("microphone-only") << Source::Microphone;
+    QTest::newRow("system-only") << Source::SystemAudio;
+    QTest::newRow("both-then-loss") << Source::Both;
+}
+
+void TestRecordingStartup::initialAudioFallback()
+{
+    using Source = IAudioCaptureEngine::AudioSource;
+    QFETCH(Source, initial);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = dir.filePath(QStringLiteral("fallback.mp4"));
+    auto& settings = RecordingSettingsManager::instance();
+    settings.setAudioSource(2);
+    settings.setAudioDevice("removed-microphone");
+    auto state = std::make_shared<AudioCaptureTestState>();
+    state->initial = initial;
+    state->split = true;
+    RecordingManager manager;
+    prepare(manager);
+    manager.m_session.videoPath = path;
+    manager.m_createAudioEngine = [state] { return new FakeStartupAudio(state); };
+    QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
+    startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), path, true);
+    if (QTest::currentTestFailed()) return;
+    QStringList messages;
+    for (const auto& event : warnings) messages.append(event.first().toString());
+    const auto warning = messages.join(' ');
+    QCOMPARE(warning.contains("Recording from the default microphone"), initial != Source::SystemAudio);
+    QCOMPARE(warning.contains("Recording system audio only"), initial == Source::SystemAudio);
+    const QByteArray samples(480 * 4, '\1');
+    auto* engine = manager.m_audioEngine.get();
+    emit engine->sourceAudioReady(samples, samples, 0);
+    if (initial == Source::Both) emit engine->activeSourceChanged(Source::Microphone);
+    manager.closeAudioTracks();
+    QCOMPARE(SnapTray::AudioTracks::exist(path), initial == Source::Both);
+    manager.cancelRecording();
 }
 
 void TestRecordingStartup::lostSystemAudioDeviceKeepsTheMicrophone_data()

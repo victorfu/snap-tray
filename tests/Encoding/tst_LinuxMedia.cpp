@@ -178,12 +178,15 @@ private slots:
 
     void disposeDrainsMixedAndSeparateTracks_data() {
         QTest::addColumn<bool>("freeze");
-        QTest::newRow("dispose") << false;
-        QTest::newRow("video-end") << true;
+        QTest::addColumn<int>("pauseCount");
+        QTest::newRow("dispose") << false << 0;
+        QTest::newRow("video-end") << true << 0;
+        QTest::newRow("stop-after-two-pauses") << true << 2;
     }
 
     void disposeDrainsMixedAndSeparateTracks() {
         QFETCH(bool, freeze);
+        QFETCH(int, pauseCount);
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         std::atomic<qint64> mixedEnd{0}, separateEnd{0}, audibleSystemFrames{0};
         auto engine = std::make_unique<PulseAudioCaptureEngine>();
@@ -203,6 +206,13 @@ private slots:
         QVERIFY(engine->start());
         constexpr int kMinimumTailFrames = 4800; // 100 ms of the 250 ms skew buffer
         QTRY_VERIFY_WITH_TIMEOUT(audibleSystemFrames.load() > kMinimumTailFrames, 6000);
+        for (int i = 0; i < pauseCount; ++i) {
+            engine->pause();
+            QTest::qWait(100);
+            engine->resume();
+            const qint64 resumed = mixedEnd.load();
+            QTRY_VERIFY_WITH_TIMEOUT(mixedEnd.load() > resumed + kMinimumTailFrames, 3000);
+        }
         // Stall one source so the mixer has a pending tail when disposed.
         const auto suspend = [](bool value) {
             return QProcess::execute(QStringLiteral("pactl"),
@@ -219,7 +229,7 @@ private slots:
         if (freeze) {
             constexpr qint64 kNsPerSecond = 1'000'000'000;
             engine->setEndTimestampNs(endFrame * kNsPerSecond / 48000);
-            QTest::qWait(200); // more callbacks before disposal
+            if (!pauseCount) QTest::qWait(200); // more callbacks before disposal
         }
         engine.release()->disposeAsync();
         if (freeze) QCOMPARE(mixedEnd.load(), endFrame);

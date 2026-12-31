@@ -1432,14 +1432,8 @@ void RecordingManager::configureAudioCapture()
             }
 
             if (m_audioEngine) {
-                const QString requestedDevice = m_audioDevice;
                 m_audioDevice = configuredAudioInputDeviceOrDefault(
                     *m_audioEngine, m_audioSource, m_audioDevice);
-                if (audioSourceUsesInputDevice(m_audioSource)
-                    && !requestedDevice.isEmpty() && m_audioDevice.isEmpty()) {
-                    reportAudioWarning(tr(
-                        "The selected microphone was not found. Recording from the default microphone."));
-                }
 
                 if (audioSourceUsesInputDevice(m_audioSource)
                     && !m_audioDevice.isEmpty() && !m_audioEngine->setDevice(m_audioDevice)) {
@@ -1561,7 +1555,7 @@ void RecordingManager::startRecordingAfterCountdown()
         if (m_audioStartPending) m_audioStartTimer.start();
         if (m_audioEngine->start()) {
             if (m_audioEngine && !m_audioEngine->startsAsynchronously())
-                transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Active);
+                applyStartedAudioSources();
         } else {
             qWarning() << "RecordingManager: Failed to start audio capture";
             transitionAudioSources(SnapTray::AudioSourceState::Starting,
@@ -2456,13 +2450,33 @@ void RecordingManager::cleanupRecording()
 
 }
 
+void RecordingManager::applyStartedAudioSources()
+{
+    using AudioState = SnapTray::AudioSourceState;
+    transitionAudioSources(AudioState::Starting, AudioState::Active);
+    // Writers are attached before start() so they cannot miss the first
+    // packet. Only a startup fallback invalidates the pair. Losing a source
+    // later must preserve both tracks recorded up to that point.
+    if (!m_audioTracksVideo.isEmpty()
+        && (m_audioStatus.microphone != AudioState::Active || m_audioStatus.systemAudio != AudioState::Active)) {
+        closeAudioTracks();
+        SnapTray::AudioTracks::remove(m_audioTracksVideo);
+        m_audioTracksVideo.clear();
+    }
+    if (m_audioStatus.microphone == AudioState::Active
+        && !m_startSettings.audioDevice.isEmpty() && m_audioDevice.isEmpty()) {
+        reportAudioWarning(tr(
+            "The selected microphone was not found. Recording from the default microphone."));
+    }
+}
+
 void RecordingManager::finishAudioStart(bool success)
 {
     if (!m_audioStartPending) return;
     m_audioStartPending = false;
     m_audioStartTimer.stop();
     if (success) {
-        transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Active);
+        applyStartedAudioSources();
         return;
     }
     qWarning() << "RecordingManager: asynchronous audio startup failed";
@@ -3029,7 +3043,7 @@ void RecordingManager::startAudioTracks()
     m_audioTracksVideo = m_session.videoPath;
     m_audioEngine->setSeparateTracks(true);
     // On the capture thread, like the mixed track.
-    connect(m_audioEngine.get(), &IAudioCaptureEngine::sourceAudioReady, m_audioEngine.get(),
+    m_audioTrackConnection = connect(m_audioEngine.get(), &IAudioCaptureEngine::sourceAudioReady, m_audioEngine.get(),
             [microphone, system](const QByteArray& mic, const QByteArray& sys, qint64 startFrame) {
                 microphone->write(mic, startFrame);
                 system->write(sys, startFrame);
@@ -3039,6 +3053,7 @@ void RecordingManager::startAudioTracks()
 
 void RecordingManager::closeAudioTracks()
 {
+    disconnect(m_audioTrackConnection);
     // A track that stopped writing (a full disk) is shorter than the
     // recording but still looks valid: the preview and exports would use it
     // instead of the complete mixed track. The pair goes, so the recording
