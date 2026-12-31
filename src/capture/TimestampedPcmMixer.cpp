@@ -296,6 +296,7 @@ private:
 struct SourceState {
     bool enabled = false;
     qint64 enabledFromFrame = 0;
+    qint64 drainUntilFrame = 0;
     qint64 enabledFromTimeNs = 0;
     qint64 resumeBoundaryFrame = 0;
     qint64 dropScaleRemainder = 0;
@@ -398,6 +399,7 @@ public:
     void clearSource(SourceState& source)
     {
         source.normalizer.clear();
+        source.drainUntilFrame = 0;
         source.pending.clear();
         source.dropScaleRemainder = 0;
         source.dropScaleSampleRate = 0;
@@ -427,6 +429,14 @@ public:
     bool sourceActiveAt(const SourceState& source, qint64 frame) const
     {
         return source.enabled && frame >= source.enabledFromFrame;
+    }
+
+    // A disconnected input no longer gates the output clock, but its last
+    // buffered samples still mix with packets in flight from the other input.
+    bool canMixAt(const SourceState& source, qint64 frame) const
+    {
+        return sourceActiveAt(source, frame)
+            || (!source.pending.isEmpty() && frame < source.drainUntilFrame);
     }
 
     int enabledSourceCountAt(qint64 frame) const
@@ -623,7 +633,7 @@ public:
     {
         qint64 next = std::numeric_limits<qint64>::max();
         for (const auto& source : sources) {
-            if (!sourceActiveAt(source, frame)) {
+            if (!canMixAt(source, frame)) {
                 continue;
             }
             for (const auto& segment : source.pending) {
@@ -646,7 +656,7 @@ public:
             bool extended = false;
             for (int sourceIndex = 0; sourceIndex < 2; ++sourceIndex) {
                 const auto& source = sources[sourceIndex];
-                if (!sourceActiveAt(source, frame)) {
+                if (!canMixAt(source, frame)) {
                     continue;
                 }
 
@@ -776,8 +786,8 @@ public:
                 const qint64 frame = outputCursor + offset;
                 bool micPresent[2] = {false, false};
                 bool systemPresent[2] = {false, false};
-                const bool micActive = sourceActiveAt(sources[0], frame);
-                const bool systemActive = sourceActiveAt(sources[1], frame);
+                const bool micActive = canMixAt(sources[0], frame);
+                const bool systemActive = canMixAt(sources[1], frame);
                 qint16 mic[2]{}, system[2]{};
                 for (int channel = 0; channel < kOutputChannels; ++channel) {
                     if (micActive) mic[channel] = sampleAt(sources[0], frame, channel, &micPresent[channel]);
@@ -1036,8 +1046,14 @@ TimestampedPcmMixer::ProcessResult TimestampedPcmMixer::setSourceEnabled(
 
     if (!enabled) {
         d->appendNormalizerTail(state, result);
-        d->drainTo(scaledTimeToFrames(effectiveTimeNs, kOutputSampleRate), result);
-        d->clearSource(state);
+        const qint64 end = scaledTimeToFrames(effectiveTimeNs, kOutputSampleRate);
+        const auto& peer = d->sources[1 - sourceIndex(source)];
+        if (d->sourceActiveAt(peer, d->outputCursor)) {
+            state.drainUntilFrame = end;
+        } else {
+            d->drainTo(end, result);
+            d->clearSource(state);
+        }
         state.enabled = false;
         d->drainAutomatically(result);
     } else {

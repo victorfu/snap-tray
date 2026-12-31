@@ -130,6 +130,7 @@ private slots:
     void tinyOverlapDropsArePartitionInvariant();
     void fullyLateCanonicalSegmentReportsTooLate();
     void disablingSourceReleasesPeer();
+    void disconnectKeepsInFlightPeerSamples();
     void pauseResumeClearsCrossPauseState();
     void resumeOverlapIsNotAudioLoss();
     void resumeAfterBufferedOutput();
@@ -759,6 +760,27 @@ void tst_TimestampedPcmMixer::fullyLateCanonicalSegmentReportsTooLate()
 
     QCOMPARE(result.code, TimestampedPcmMixer::ResultCode::TooLate);
     QVERIFY(result.output.isEmpty());
+}
+
+void tst_TimestampedPcmMixer::disconnectKeepsInFlightPeerSamples()
+{
+    auto options = config(true, true);
+    options.splitSources = true;
+    TimestampedPcmMixer mixer(options);
+    const auto mono = format(48000, 1);
+    auto out = pushChunk(mixer, Source::Microphone, {pcm16({1, 2}), 0, mono}).output;
+    out += pushChunk(mixer, Source::SystemAudio, {pcm16({10, 20, 30, 40, 50}), 0, mono}).output;
+    out += mixer.setSourceEnabled(Source::SystemAudio, false, nsForFrames(4, 48000)).output;
+    out += pushChunk(mixer, Source::Microphone,
+                     {pcm16({3, 4, 5}), nsForFrames(2, 48000), mono}).output;
+    QCOMPARE(samples(join(out)), QList<qint16>({11, 11, 22, 22, 33, 33, 44, 44, 5, 5}));
+    QByteArray mic, sys;
+    for (const auto& chunk : out) {
+        mic += chunk.microphonePcm;
+        sys += chunk.systemAudioPcm;
+    }
+    QCOMPARE(samples(mic), QList<qint16>({1, 1, 2, 2, 3, 3, 4, 4, 5, 5}));
+    QCOMPARE(samples(sys), QList<qint16>({10, 10, 20, 20, 30, 30, 40, 40, 0, 0}));
 }
 
 void tst_TimestampedPcmMixer::disablingSourceReleasesPeer()
