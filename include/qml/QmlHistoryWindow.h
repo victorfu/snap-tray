@@ -43,6 +43,8 @@ public:
     LibraryModel* libraryModel() const { return m_library; }
 
 signals:
+    // Closed by the user or by an action that finished, not hidden for a capture.
+    void closed();
     void captureRequested();
     void recordingSettingsRequested();
     void openProjectRequested(const QString& projectDir);

@@ -202,6 +202,7 @@ bool QmlHistoryWindow::eventFilter(QObject* watched, QEvent* event)
         if (auto* root = m_view->rootObject(); root && root->property("popupVisible").toBool())
             QMetaObject::invokeMethod(root, "closePopups");
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
+        if (event->type() == QEvent::Close) emit closed();
     } else if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
         syncCursorSurface();
     }

@@ -26,6 +26,7 @@
 #include "settings/DeviceSyncSettingsManager.h"
 #include "sync/DeviceSyncController.h"
 #include "pinwindow/PinWindowPlacement.h"
+#include "platform/PreviousAppFocus.h"
 #include "ImageColorSpaceHelper.h"
 #include "cli/IPCProtocol.h"
 #include "cli/CLIResult.h"
@@ -427,6 +428,8 @@ void MainApplication::onScriptedCaptureFinished(const QPixmap& screenshot, const
 
 void MainApplication::initialize()
 {
+    SnapTray::PreviousAppFocus::trackLastUsedApp();
+
     // Create pin window manager first (needed by capture manager)
     m_pinWindowManager = new PinWindowManager(this);
     if (auto* app = dynamic_cast<SnapTrayApplication*>(qApp)) {
@@ -1170,6 +1173,8 @@ void MainApplication::onHistoryWindow()
         },
         this);
     m_historyWindow->setOpenProjectDir(m_previewBackend ? m_previewBackend->projectDir() : QString());
+    connect(m_historyWindow, &SnapTray::QmlHistoryWindow::closed,
+            this, &MainApplication::returnFocusAfterLibrary);
     connect(m_historyWindow, &SnapTray::QmlHistoryWindow::captureRequested, this, [this] {
         // Keep feedback inside the Library, including while recording.
         const auto blocked = [this] {
@@ -2258,6 +2263,15 @@ void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> prompt
 bool MainApplication::recordingSetupActive() const
 {
     return m_screenPickerDialog || m_areaSelector;
+}
+
+void MainApplication::returnFocusAfterLibrary()
+{
+    // Wait until the window is gone and a pin or replay it opened has focus.
+    QTimer::singleShot(0, this, [this] {
+        if (recordingSetupActive() || m_captureManager->focusVisibleCapture()) return;
+        SnapTray::PreviousAppFocus::returnToLastUsedApp();
+    });
 }
 
 void MainApplication::returnFocusAfterRecordingSetup()

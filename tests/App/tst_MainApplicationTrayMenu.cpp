@@ -50,6 +50,8 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "../RegionSelector/RegionSelectorTestAccess.h"
 #endif
 #include "history/HistoryRecorder.h"
+#include "history/HistoryStore.h"
+#include "qml/HistoryBackend.h"
 #include "hotkey/HotkeyManager.h"
 #include "qml/QmlDialog.h"
 #include "qml/ScreenPickerViewModel.h"
@@ -453,6 +455,8 @@ private slots:
 #ifdef Q_OS_MACOS
     void recordingSetupReturnsFocus_data();
     void recordingSetupReturnsFocus();
+    void libraryCloseReturnsFocus_data();
+    void libraryCloseReturnsFocus();
 #endif
     void previewRejectsLateAreaSelection();
     void quitPreservesActiveRecording();
@@ -6287,6 +6291,15 @@ void tst_MainApplicationTrayMenu::areaSelectorHoldsOtherCaptures()
 }
 
 #ifdef Q_OS_MACOS
+// Earlier cases can leave this app in front with nothing to return to, so CTest
+// runs the focus cases on their own.
+static bool selectedByName(const QString& function)
+{
+    const QStringList arguments = QCoreApplication::arguments();
+    return std::any_of(arguments.cbegin(), arguments.cend(),
+                       [&](const QString& argument) { return argument.startsWith(function); });
+}
+
 void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus_data()
 {
     QTest::addColumn<bool>("picker");
@@ -6303,13 +6316,7 @@ void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus()
 {
     QFETCH(bool, picker);
     QFETCH(bool, records);
-    // Earlier cases can leave this app in front with nothing to return to.
-    // CTest runs this one on its own as App_RecordingSetupFocus.
-    const QStringList arguments = QCoreApplication::arguments();
-    const bool selected = std::any_of(arguments.cbegin(), arguments.cend(), [](const QString& argument) {
-        return argument.startsWith(QStringLiteral("recordingSetupReturnsFocus"));
-    });
-    if (!selected)
+    if (!selectedByName(QStringLiteral("recordingSetupReturnsFocus")))
         QSKIP("Runs on its own as App_RecordingSetupFocus");
     const auto active = [] { return QGuiApplication::applicationState() == Qt::ApplicationActive; };
     if (QGuiApplication::platformName() != QStringLiteral("cocoa") || active())
@@ -6356,6 +6363,102 @@ void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus()
     }
     QTRY_VERIFY(!active());
     manager->cancelRecording();
+}
+
+namespace {
+enum class LibraryUse { Close, CloseAfterCapture, CloseDuringCapture, Capture, Reedit, Pin };
+}
+Q_DECLARE_METATYPE(LibraryUse)
+
+void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus_data()
+{
+    QTest::addColumn<LibraryUse>("use");
+    QTest::newRow("closed") << LibraryUse::Close;
+    QTest::newRow("opened during a capture, closed after it") << LibraryUse::CloseAfterCapture;
+    QTest::newRow("closed while the capture is open") << LibraryUse::CloseDuringCapture;
+    QTest::newRow("starts a capture") << LibraryUse::Capture;
+    QTest::newRow("reedits an entry") << LibraryUse::Reedit;
+    // Last: the new pin keeps focus, so this app stays in front.
+    QTest::newRow("pins an entry") << LibraryUse::Pin;
+}
+
+void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus()
+{
+    QFETCH(LibraryUse, use);
+    if (!selectedByName(QStringLiteral("libraryCloseReturnsFocus")))
+        QSKIP("Runs on its own as App_LibraryFocus");
+    const auto active = [] { return QGuiApplication::applicationState() == Qt::ApplicationActive; };
+    if (QGuiApplication::platformName() != QStringLiteral("cocoa") || active())
+        QSKIP("Needs another app in front");
+
+    ScopedTestHistory history;
+    QVERIFY(history.isValid());
+    SnapTray::CaptureSessionWriteRequest entry;
+    entry.canvasImage = QImage(200, 120, QImage::Format_RGB32);
+    entry.canvasImage.fill(Qt::darkCyan);
+    entry.resultImage = entry.canvasImage;
+    entry.selectionRect = entry.canvasImage.rect();
+    entry.canvasLogicalSize = entry.canvasImage.size();
+    entry.annotationsJson = QByteArrayLiteral("{\"items\":[]}");
+    QVERIFY(SnapTray::HistoryStore::writeCaptureSession(entry));
+
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    auto* captures = application.m_captureManager;
+    captures->m_snapshotOverride = solidScreenSnapshot;
+    const auto selectorHasFocus = [captures] {
+        const auto& selector = captures->m_regionSelector;
+        return selector && selector->isVisible() && selector->isActiveWindow();
+    };
+
+    const bool duringCapture = use == LibraryUse::CloseAfterCapture || use == LibraryUse::CloseDuringCapture;
+    if (duringCapture) {
+        captures->startRegionCapture();
+        QTRY_VERIFY(selectorHasFocus());
+    }
+    application.onHistoryWindow();
+    auto* library = application.m_historyWindow.data();
+    QTRY_VERIFY(active() && QGuiApplication::focusWindow() == library->view());
+    auto* backend = library->findChild<SnapTray::HistoryBackend*>();
+    QVERIFY(backend);
+
+    switch (use) {
+    case LibraryUse::Close:
+        library->view()->close();
+        break;
+    case LibraryUse::CloseAfterCapture:
+        captures->cancelCapture();
+        QTRY_VERIFY(!captures->m_regionSelector);
+        QTest::qWait(100);
+        QCOMPARE(QGuiApplication::focusWindow(), library->view());
+        library->view()->close();
+        break;
+    case LibraryUse::CloseDuringCapture:
+        library->view()->close();
+        QTRY_VERIFY(selectorHasFocus());
+        captures->cancelCapture();
+        break;
+    case LibraryUse::Capture:
+        emit library->captureRequested();
+        QTRY_VERIFY(selectorHasFocus());
+        captures->cancelCapture();
+        break;
+    case LibraryUse::Reedit:
+        backend->edit(0);
+        QTRY_VERIFY(!library->isVisible() && selectorHasFocus());
+        QTest::qWait(100);
+        QVERIFY(selectorHasFocus());
+        captures->cancelCapture();
+        break;
+    case LibraryUse::Pin:
+        backend->pin(0);
+        QTRY_VERIFY(!library->isVisible());
+        QTest::qWait(300);
+        QVERIFY(active() && qobject_cast<PinWindow*>(QApplication::activeWindow()));
+        return;
+    }
+    QTRY_VERIFY(!active());
 }
 #endif
 

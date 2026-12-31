@@ -26,11 +26,19 @@ public:
     void noteUserChoice();
     // The user is back in the capture, so earlier choices no longer count.
     void clearUserChoice();
+
+    // For a window that can open while SnapTray is already in front, such as the
+    // Library during a capture. Call the first at startup, and the second once
+    // the window closed: focus moves only if no SnapTray window has it.
+    static void trackLastUsedApp();
+    static void returnToLastUsedApp();
 #else
     void remember() {}
     void giveBack(const QList<WId>& = {}) {}
     void noteUserChoice() {}
     void clearUserChoice() {}
+    static void trackLastUsedApp() {}
+    static void returnToLastUsedApp() {}
 #endif
 
     // Focus stays put when the user already left, or when a window that was not
