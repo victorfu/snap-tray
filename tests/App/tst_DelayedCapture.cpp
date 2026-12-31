@@ -65,6 +65,65 @@ private slots:
     void profileRegionStartup();
     void cleanup();
     void toolbar_recapturesOriginalSelection();
+    void hotkeyReportsReturnToCapture_data()
+    {
+        QTest::addColumn<bool>("otherScreen");
+        QTest::addColumn<QString>("obstacle");
+        QTest::addColumn<bool>("resumes");
+#ifdef Q_OS_MACOS
+        QTest::newRow("same screen") << false << QString() << true;
+#endif
+        QTest::newRow("same screen, exporting") << false << "export" << false;
+        QTest::newRow("same screen, menu open") << false << "menu" << false;
+        QTest::newRow("other screen") << true << QString() << true;
+        QTest::newRow("other screen, exporting") << true << "export" << false;
+        QTest::newRow("other screen, menu open") << true << "menu" << false;
+        QTest::newRow("other screen, cursor only") << true << "cursor" << false;
+    }
+    // #532: the hotkey ends an earlier visit to the Library or a pin, but only
+    // when it really brings the user back to the capture.
+    void hotkeyReportsReturnToCapture()
+    {
+        QFETCH(bool, otherScreen);
+        QFETCH(QString, obstacle);
+        QFETCH(bool, resumes);
+        const auto screens = QGuiApplication::screens();
+        if (QGuiApplication::platformName() != QStringLiteral("offscreen") || screens.size() < 2) {
+            QSKIP("Requires two virtual screens");
+        }
+        auto* first = screens.first();
+        auto* target = otherScreen ? screens.at(1) : first;
+        QCursor::setPos(first->geometry().center());
+        CaptureManager manager(nullptr);
+        manager.m_snapshotOverride = solidSnapshot;
+        // Without a selection, no toolbar appears. It needs native windows on macOS.
+        manager.startRegionCapture(false);
+        QPointer<RegionSelector> selector = manager.m_regionSelector;
+        QVERIFY(selector && selector->isVisible());
+        auto cleanup = qScopeGuard([&] {
+            RegionSelectorTestAccess::setExportInProgress(*selector, false);
+            closeSelector(manager);
+        });
+        selector->deferScreenSwitchUntilCursorReturns(); // Only the hotkey may switch screens here.
+        QCoreApplication::processEvents();
+        QSignalSpy resumed(selector, &RegionSelector::captureResumed);
+        QCursor::setPos(target->geometry().center());
+        QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), target);
+        if (obstacle == "export") RegionSelectorTestAccess::setExportInProgress(*selector, true);
+        QMenu menu;
+        menu.addAction("Item");
+        if (obstacle == "menu") {
+            menu.popup(target->geometry().center());
+            QCOMPARE(QApplication::activePopupWidget(), &menu);
+        }
+        if (obstacle == "cursor") {
+            QVERIFY(selector->switchToScreen(target, true));
+        } else {
+            manager.cycleOrSwitchCaptureScreenByCursor();
+        }
+        if (resumes) QCOMPARE(selector->geometry(), target->geometry());
+        QCOMPARE(resumed.count(), resumes ? 1 : 0);
+    }
     void hiddenSaveKeepsCaptureActive()
     {
         CaptureManager manager(nullptr);

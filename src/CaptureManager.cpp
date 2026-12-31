@@ -200,18 +200,11 @@ void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
 
     if (m_regionSelector->screen() == cursorScreen) {
         CapturePerfRecorder::recordEvent("RegionHotkey.sameScreen");
-#ifdef Q_OS_MACOS
-        // The user may be coming back from the Library or a pin.
-        if (!m_regionSelector->hasPendingExport()) {
-            m_previousAppFocus.clearUserChoice();
-        }
-        m_regionSelector->restoreCaptureWindow();
-#endif
-        return;
+    } else {
+        CapturePerfRecorder::recordEvent("RegionHotkey.switchRequested");
     }
-
-    CapturePerfRecorder::recordEvent("RegionHotkey.switchRequested");
-    m_regionSelector->switchToScreen(cursorScreen, true);
+    // The user may be coming back from the Library or a pin.
+    m_regionSelector->returnToCapture(cursorScreen);
 }
 
 bool CaptureManager::startHistoryReplay(const QString& entryId)
