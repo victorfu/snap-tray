@@ -362,6 +362,17 @@ qint64 OutputChunk::timestampNs() const
     return framesToNanoseconds(startFrame, TimestampedPcmMixer::kOutputSampleRate);
 }
 
+void OutputChunk::truncateAtNs(qint64 endNs)
+{
+    constexpr int kFrameBytes = TimestampedPcmMixer::kOutputChannels * kBytesPerPcm16Sample;
+    const qint64 endFrame = scaledTimeToFrames(endNs, TimestampedPcmMixer::kOutputSampleRate);
+    if (endFrame >= startFrame + pcm.size() / kFrameBytes) return;
+    const qsizetype keep = qMax<qint64>(0, endFrame - startFrame) * kFrameBytes;
+    pcm.truncate(keep);
+    microphonePcm.truncate(keep);
+    systemAudioPcm.truncate(keep);
+}
+
 class TimestampedPcmMixer::Private
 {
 public:

@@ -116,6 +116,10 @@ public:
     // active source. Return false if the whole engine must be disposed.
     virtual bool continueAfterStartTimeout() { return false; }
 
+    // Freeze the recording-time limit before draining buffered audio. Called
+    // under the duration lock, so implementations must not block or emit.
+    virtual void setEndTimestampNs(qint64) {}
+
     /**
      * @brief Stop audio capture
      */

@@ -111,6 +111,7 @@ private slots:
     void resamplingIsPartitionInvariant();
     void mixesSamplesWithSaturation();
     void splitSourcesKeepEachSourceAlone();
+    void stopClipsMixedAndSeparateMarkers();
     void alignsByTimestampAndFillsGaps();
     void trimsSameSourceOverlap();
     void pendingBufferIsCapped();
@@ -328,6 +329,25 @@ void tst_TimestampedPcmMixer::splitSourcesKeepEachSourceAlone()
     pushChunk(plain, Source::Microphone, {pcm16({1, 1}), 0, stereo});
     const auto plainResult = pushChunk(plain, Source::SystemAudio, {pcm16({1, 1}), 0, stereo});
     for (const auto& chunk : plainResult.output) QVERIFY(chunk.microphonePcm.isEmpty());
+}
+
+void tst_TimestampedPcmMixer::stopClipsMixedAndSeparateMarkers()
+{
+    OutputChunk chunk;
+    chunk.startFrame = 479;
+    chunk.microphonePcm = pcm16({10, 10, 20, 20});
+    chunk.systemAudioPcm = pcm16({1, 1, 2, 2});
+    chunk.pcm = pcm16({11, 11, 22, 22});
+    const auto end = nsForFrames(480, 48000);
+    chunk.truncateAtNs(end);
+    QCOMPARE(chunk.pcm, pcm16({11, 11}));
+    QCOMPARE(chunk.microphonePcm, pcm16({10, 10}));
+    QCOMPARE(chunk.systemAudioPcm, pcm16({1, 1}));
+    chunk.startFrame = 480;
+    chunk.truncateAtNs(end);
+    QVERIFY(chunk.pcm.isEmpty());
+    QVERIFY(chunk.microphonePcm.isEmpty());
+    QVERIFY(chunk.systemAudioPcm.isEmpty());
 }
 
 void tst_TimestampedPcmMixer::alignsByTimestampAndFillsGaps()

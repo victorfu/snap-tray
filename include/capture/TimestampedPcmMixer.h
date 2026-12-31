@@ -63,6 +63,7 @@ struct OutputChunk {
 
     bool isEmpty() const { return pcm.isEmpty(); }
     qint64 timestampNs() const;
+    void truncateAtNs(qint64 endNs);
 };
 
 /**

@@ -2377,8 +2377,11 @@ void RecordingManager::stopFrameCapture()
             m_session.recordedMs = qMax<qint64>(0, raw - m_pausedDuration - currentPause);
         }
         m_acceptAsyncFrames = false;
-        if (m_encodingWorker && m_sessionClock.isStarted())
-            m_encodingWorker->setEndTimestampNs(m_sessionClock.recordingTimeAt(SnapTray::captureClockNowNs()));
+        if (m_sessionClock.isStarted()) {
+            const qint64 endNs = m_sessionClock.recordingTimeAt(SnapTray::captureClockNowNs());
+            if (m_audioEngine) m_audioEngine->setEndTimestampNs(endNs);
+            if (m_encodingWorker) m_encodingWorker->setEndTimestampNs(endNs);
+        }
         if (m_health && m_sessionClock.isStarted()) {
             m_health->setClockCounters(clockCountersLocked());
         }

@@ -81,6 +81,7 @@ Devices enumerate(Connection& connection) {
 
 struct PulseAudioCaptureEngine::State {
     std::atomic<bool> running{false}, paused{false};
+    std::atomic<qint64> endNs{-1};
     std::thread worker;
 };
 PulseAudioCaptureEngine::PulseAudioCaptureEngine(QObject* parent) : IAudioCaptureEngine(parent) {}
@@ -104,6 +105,9 @@ bool PulseAudioCaptureEngine::isRunning() const { return d && d->running; }
 bool PulseAudioCaptureEngine::isPaused() const { return d && d->paused; }
 void PulseAudioCaptureEngine::pause() { if (d) d->paused = true; }
 void PulseAudioCaptureEngine::resume() { if (d) d->paused = false; }
+void PulseAudioCaptureEngine::setEndTimestampNs(qint64 endNs) {
+    if (d) d->endNs = endNs;
+}
 void PulseAudioCaptureEngine::stop() {
     if (!d) return;
     d->running = false;
@@ -135,7 +139,7 @@ bool PulseAudioCaptureEngine::start() {
         auto activeNs = [&] { return (paused ? pauseStartNs : clock.nsecsElapsed()) - pauseNs; };
         bool reportedMixerDrop = false;
         auto deliver = [this, &mixer, &reportedMixerDrop, split = config.splitSources](
-                           const TimestampedPcmMixer::ProcessResult& result) {
+                           TimestampedPcmMixer::ProcessResult result) {
             using Code = TimestampedPcmMixer::ResultCode;
             if (!reportedMixerDrop && result.code == Code::FutureTimestamp) {
                 reportedMixerDrop = true;
@@ -145,7 +149,12 @@ bool PulseAudioCaptureEngine::start() {
                 emit warning(QStringLiteral("Audio capture fell behind; a short section may be silent."));
             }
             if (!result.output.isEmpty()) emit diagnosticsReady(mixer.stats().perSource);
-            for (const auto& chunk : result.output) {
+            // Keep the arrival clock running for latency correction. Only
+            // limit delivery, so late packets can still fill the pre-stop tail.
+            for (auto& chunk : result.output) {
+                const qint64 end = d->endNs.load();
+                if (end >= 0) chunk.truncateAtNs(end);
+                if (chunk.isEmpty()) continue;
                 emit audioDataReady(chunk.pcm, chunk.startFrame);
                 if (split) emit sourceAudioReady(chunk.microphonePcm, chunk.systemAudioPcm, chunk.startFrame);
             }
@@ -273,7 +282,8 @@ bool PulseAudioCaptureEngine::start() {
             if (paused || !input.stream || pa_stream_get_state(input.stream) != PA_STREAM_READY) continue;
             while (input.read(input.stream, input.source)) {}
         }
-        deliver(mixer.flush(activeNs()));
+        const qint64 end = d->endNs.load();
+        deliver(mixer.flush(end >= 0 ? end : activeNs()));
         for (auto& input : inputs) input.close();
         if (!initialized && d->running) { emit warning(QStringLiteral("The audio server or capture device disconnected.")); emit activeSourceChanged(AudioSource::None); }
         d->running = false;
