@@ -449,6 +449,8 @@ void SettingsBackend::loadAllSettings()
 
     // General
     refresh(m_language, LanguageManager::instance().loadLanguage(), &SettingsBackend::languageChanged);
+    // The theme may already be in use before the first settings window opens.
+    ThemeManager::instance().refreshTheme();
     refresh(m_appTheme, static_cast<int>(ToolbarStyleConfig::loadStyle()), &SettingsBackend::appThemeChanged);
     refresh(m_cliInstalled, PlatformFeatures::instance().isCLIInstalled(),
             &SettingsBackend::cliInstalledChanged);
@@ -513,7 +515,7 @@ void SettingsBackend::loadAllSettings()
     auto& updateMgr = UpdateSettingsManager::instance();
     const bool autoCheck = updateMgr.isAutoCheckEnabled();
     const int intervalHours = updateMgr.checkIntervalHours();
-    if (autoCheck != m_autoCheckUpdates || intervalHours != m_checkFrequencyHours)
+    if (!m_refreshingSettings || autoCheck != m_autoCheckUpdates || intervalHours != m_checkFrequencyHours)
         UpdateCoordinator::instance().syncSettings(autoCheck, intervalHours);
     refresh(m_autoCheckUpdates, autoCheck, &SettingsBackend::autoCheckUpdatesChanged);
     refresh(m_checkFrequencyHours, intervalHours, &SettingsBackend::checkFrequencyHoursChanged);
@@ -534,7 +536,6 @@ void SettingsBackend::refreshSettings()
 {
     if (m_refreshingSettings) return;
     refreshStartOnLogin();
-    const auto previousTheme = m_appTheme;
     {
         QScopedValueRollback<bool> refreshing(m_refreshingSettings, true);
         getSettings().sync();
@@ -550,7 +551,6 @@ void SettingsBackend::refreshSettings()
         emit recordingProjectCleanupDaysChanged();
         emit lastCheckedTextChanged();
     }
-    if (previousTheme != m_appTheme) ThemeManager::instance().refreshTheme();
     refreshChangedSettings();
 }
 

@@ -5,6 +5,7 @@
 #include "AutoLaunchManager.h"
 #include "hotkey/HotkeyTypes.h"
 #include "qml/SettingsBackend.h"
+#include "qml/ThemeManager.h"
 #include "settings/RegionCaptureSettingsManager.h"
 #include "platform/PlatformCapabilities.h"
 #include "settings/AutoLaunchSettingsManager.h"
@@ -80,6 +81,7 @@ private slots:
 
     void testCLICompletion_data();
     void refreshAfterExternalSettingsChange();
+    void firstOpenAppliesExternalTheme();
     void refreshSynchronizesAutomaticUpdates();
     void testCLICompletion();
     void testAvailableLanguages_PrioritizesConfiguredAsianLanguages();
@@ -128,6 +130,7 @@ void tst_SettingsBackend::initTestCase()
         QStringLiteral("general/startOnLogin"),
         QStringLiteral("regionCapture/cursorCompanionStyle"),
         QStringLiteral("regionCapture/fullScreenCaptureAction"),
+        QStringLiteral("appearance/toolbarStyle"),
         QStringLiteral("update/autoCheck"),
         QStringLiteral("update/checkIntervalHours"),
         QStringLiteral("update/lastCheckTime"),
@@ -187,6 +190,21 @@ void tst_SettingsBackend::clearTestSettings()
     settings.sync();
 }
 
+void tst_SettingsBackend::firstOpenAppliesExternalTheme()
+{
+    auto settings = SnapTray::getSettings();
+    auto& theme = ThemeManager::instance();
+    settings.setValue("appearance/toolbarStyle", 1);
+    settings.sync();
+    theme.refreshTheme();
+    const bool previous = theme.isDarkMode();
+    settings.setValue("appearance/toolbarStyle", 0);
+    settings.sync();
+    SettingsBackend backend;
+    QCOMPARE(backend.appTheme(), 0);
+    QCOMPARE(theme.isDarkMode(), !previous);
+}
+
 void tst_SettingsBackend::refreshAfterExternalSettingsChange()
 {
     SettingsBackend backend;
@@ -219,10 +237,14 @@ void tst_SettingsBackend::refreshSynchronizesAutomaticUpdates()
 {
     installFakeUpdateService(UpdateCheckResult::started());
     auto external = SnapTray::getSettings();
+    external.setValue("update/autoCheck", false);
+    external.setValue("update/checkIntervalHours", 72);
+    external.sync();
+    UpdateCoordinator::instance().initialize();
+    QVERIFY(g_fakeUpdateService && !g_fakeUpdateService->lastAutoCheckEnabled);
     external.setValue("update/autoCheck", true);
     external.setValue("update/checkIntervalHours", 24);
     external.sync();
-    UpdateCoordinator::instance().initialize();
     SettingsBackend backend;
     QVERIFY(g_fakeUpdateService);
     QVERIFY(g_fakeUpdateService->lastAutoCheckEnabled);

@@ -388,6 +388,7 @@ private slots:
     void filesPageShowsRememberLastFolderOnAllPlatforms();
     void recordingModeFollowsTheSetup();
     void recordingRateFollowsExternalChanges();
+    void customUpdateInterval();
     void recordingAudioFollowsTheSetup();
 
 private:
@@ -1422,6 +1423,27 @@ void tst_SettingsWindowFeatureGating::filesPageShowsRememberLastFolderOnAllPlatf
                  .value(QStringLiteral("files/useLastScreenshotSaveLocation"))
                  .toBool(),
              true);
+}
+
+void tst_SettingsWindowFeatureGating::customUpdateInterval()
+{
+    SnapTray::SettingsBackend backend;
+    const int original = backend.checkFrequencyHours();
+    const auto restore = qScopeGuard([&] { backend.setCheckFrequencyHours(original); });
+    backend.setCheckFrequencyHours(12);
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty("settingsBackend", &backend);
+    QQmlComponent component(&engine, QUrl("qrc:/SnapTrayQml/settings/UpdatesSettings.qml"));
+    std::unique_ptr<QObject> root(component.create());
+    QVERIFY2(root, qPrintable(component.errorString()));
+    QQuickItem* combo = nullptr;
+    for (auto* row : root->findChildren<QQuickItem*>()) {
+        if (row->property("resetKey").toString() == "checkFrequencyHours") combo = row;
+    }
+    QVERIFY(combo);
+    QCOMPARE(combo->property("currentValue").toInt(), 12);
+    backend.setCheckFrequencyHours(72);
+    QCOMPARE(combo->property("currentValue").toInt(), 72);
 }
 
 void tst_SettingsWindowFeatureGating::recordingRateFollowsExternalChanges()

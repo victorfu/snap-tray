@@ -12,15 +12,6 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-    readonly property var frequencyHours: [24, 72, 168, 336, 720]
-
-    function frequencyToIndex(hours) {
-        for (var i = 0; i < frequencyHours.length; i++) {
-            if (frequencyHours[i] === hours) return i
-        }
-        return 0
-    }
-
     Column {
         id: content
         width: root.width
@@ -73,17 +64,23 @@ Flickable {
         SettingsCombo {
             resetKey: "checkFrequencyHours"
             label: qsTr("Check frequency")
-            model: [
-                { text: qsTr("Every day"), value: 24 },
-                { text: qsTr("Every 3 days"), value: 72 },
-                { text: qsTr("Every week"), value: 168 },
-                { text: qsTr("Every 2 weeks"), value: 336 },
-                { text: qsTr("Every month"), value: 720 }
-            ]
-            currentIndex: root.frequencyToIndex(settingsBackend.checkFrequencyHours)
+            model: {
+                const intervals = [
+                    { text: qsTr("Every day"), value: 24 },
+                    { text: qsTr("Every 3 days"), value: 72 },
+                    { text: qsTr("Every week"), value: 168 },
+                    { text: qsTr("Every 2 weeks"), value: 336 },
+                    { text: qsTr("Every month"), value: 720 }
+                ]
+                const hours = settingsBackend.checkFrequencyHours
+                if (!intervals.some(option => option.value === hours))
+                    intervals.push({ text: hours.toLocaleString(Qt.locale(), 'f', 0) + " h", value: hours })
+                return intervals
+            }
+            currentIndex: model.findIndex(option => option.value === settingsBackend.checkFrequencyHours)
             enabled: settingsBackend.autoCheckUpdates && !settingsBackend.updatesExternallyManaged
             onActivated: function(index) {
-                settingsBackend.checkFrequencyHours = root.frequencyHours[index]
+                settingsBackend.checkFrequencyHours = model[index].value
             }
         }
 
