@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 
+#include "qml/QmlOverlayManager.h"
 #include "qml/SettingsBackend.h"
 #include "WatermarkRenderer.h"
 #include "tools/ToolRegistry.h"
@@ -26,6 +27,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QScopeGuard>
+#include <QScreen>
 #include <QStyleHints>
 #include <QtQml/qqmlextensionplugin.h>
 
@@ -127,6 +129,36 @@ private slots:
     void taskPagesHoldTheFormerSettings_data();
     void taskPagesHoldTheFormerSettings();
     void libraryLimitStepperFollowsTheBackend();
+    void settingsWindowFitsWorkArea()
+    {
+        SnapTray::SettingsBackend backend;
+        std::unique_ptr<QQuickView> view(SnapTray::QmlOverlayManager::instance().createSettingsWindow());
+        QVERIFY(showPage(*view, backend, "SettingsWindow", view->minimumSize()));
+        const QRect available = view->screen()->availableGeometry();
+        QTRY_VERIFY(available.contains(view->frameGeometry()));
+        QVERIFY(selectPage(view->rootObject(), "pins").value_or(false));
+        auto* loader = view->rootObject()->findChild<QObject*>("settingsPageLoader_pins");
+        QVERIFY(loader);
+        QQuickItem* page = nullptr;
+        QTRY_VERIFY((page = loader->property("item").value<QQuickItem*>()));
+        auto* button = findItem(page, "customizeToolbar");
+        QVERIFY(button);
+        QTRY_VERIFY(page->height() > 0);
+        page->setProperty("contentY", qMax(0.0, page->property("contentHeight").toReal() - page->height()));
+        const QRectF bounds = button->mapRectToScene(button->boundingRect());
+        QVERIFY(button->isVisible());
+        QVERIFY(view->contentItem()->boundingRect().contains(bounds));
+        QVERIFY(available.contains(bounds.translated(view->position()).toAlignedRect()));
+
+        auto* editor = page->findChild<QObject*>("toolbarEditor");
+        QVERIFY(editor);
+        constexpr int edgeInset = 2;
+        const QPoint nearBottom(qRound(bounds.center().x()), qRound(bounds.bottom()) - edgeInset);
+        QTest::mouseClick(view.get(), Qt::LeftButton, {}, nearBottom);
+        QTRY_VERIFY(editor->property("opened").toBool());
+        QTest::keyClick(view.get(), Qt::Key_Escape);
+        QTRY_VERIFY(!editor->property("visible").toBool());
+    }
     void toolbarSettings_data()
     {
         QTest::addColumn<bool>("pin");
