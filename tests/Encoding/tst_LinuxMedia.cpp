@@ -8,6 +8,7 @@
 #include <QLocalServer>
 #include <QProcess>
 #include <QScopeGuard>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QtEndian>
 #include <atomic>
@@ -174,6 +175,46 @@ private slots:
         QCOMPARE(active, IAudioCaptureEngine::AudioSource::Microphone);
         QCOMPARE(changed.size(), 1);
         QTRY_VERIFY_WITH_TIMEOUT(received.load(), 6000);
+    }
+
+    void pauseDuringDelivery() {
+        if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
+        QSemaphore delivering, release;
+        std::atomic<bool> stall{false};
+        std::atomic<qint64> endFrame{0}, audibleFrames{0};
+        PulseAudioCaptureEngine engine;
+        QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::SystemAudio));
+        connect(&engine, &IAudioCaptureEngine::audioDataReady, this,
+                [&](const QByteArray& pcm, qint64 start) {
+                    endFrame = start + pcm.size() / 4;
+                    for (qsizetype i = 0; i < pcm.size(); i += 4)
+                        if (qAbs(int(qFromLittleEndian<qint16>(pcm.constData() + i))) > 100)
+                            ++audibleFrames;
+                    if (stall.exchange(false)) {
+                        delivering.release();
+                        release.tryAcquire(1, 3000);
+                    }
+                }, Qt::DirectConnection);
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY(engine.start());
+        constexpr int framesPerMs = 48;
+        constexpr int toleranceMs = 100;
+        QTRY_VERIFY_WITH_TIMEOUT(audibleFrames.load() > toleranceMs * framesPerMs, 6000);
+        stall = true;
+        QVERIFY(delivering.tryAcquire(1, 5000));
+        engine.pause();
+        const auto pausedAt = clock.elapsed();
+        // Simulate a busy output consumer. Stalled time is already paused.
+        QTest::qWait(350);
+        release.release();
+        QTest::qWait(200);
+        QVERIFY2(endFrame.load() <= (pausedAt + toleranceMs) * framesPerMs,
+                 qPrintable(QString("end %1 ms, paused at %2 ms").arg(endFrame.load() / framesPerMs).arg(pausedAt)));
+        const auto beforeResume = audibleFrames.load();
+        engine.resume();
+        QTRY_VERIFY_WITH_TIMEOUT(audibleFrames.load() > beforeResume + toleranceMs * framesPerMs, 3000);
+        engine.stop();
     }
 
     void disposeDrainsMixedAndSeparateTracks_data() {

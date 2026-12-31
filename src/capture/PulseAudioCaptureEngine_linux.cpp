@@ -6,6 +6,8 @@
 #include <thread>
 #include <future>
 #include <chrono>
+#include <mutex>
+#include <vector>
 
 namespace {
 using namespace SnapTray::Audio;
@@ -83,6 +85,28 @@ struct PulseAudioCaptureEngine::State {
     std::atomic<bool> running{false}, paused{false};
     std::atomic<qint64> endNs{-1};
     std::thread worker;
+
+    // A direct PCM consumer may stall the worker. Timestamp both edges on
+    // the caller thread, even if a whole pause passes between two polls.
+    struct Transition { bool paused; qint64 activeNs; };
+    QElapsedTimer clock;
+    std::mutex mutex;
+    qint64 pauseStartNs = 0, pausedNs = 0;
+    std::vector<Transition> transitions;
+
+    void setPaused(bool value) {
+        std::lock_guard lock(mutex);
+        if (paused == value) return;
+        const auto now = clock.nsecsElapsed();
+        if (value) pauseStartNs = now;
+        else pausedNs += now - pauseStartNs;
+        transitions.push_back({value, now - pausedNs});
+        paused = value;
+    }
+    qint64 activeNs() {
+        std::lock_guard lock(mutex);
+        return (paused ? pauseStartNs : clock.nsecsElapsed()) - pausedNs;
+    }
 };
 PulseAudioCaptureEngine::PulseAudioCaptureEngine(QObject* parent) : IAudioCaptureEngine(parent) {}
 PulseAudioCaptureEngine::~PulseAudioCaptureEngine() { stop(); }
@@ -103,8 +127,8 @@ QString PulseAudioCaptureEngine::defaultInputDevice() const {
 bool PulseAudioCaptureEngine::isAvailable() const { Connection c; return c.connect(); }
 bool PulseAudioCaptureEngine::isRunning() const { return d && d->running; }
 bool PulseAudioCaptureEngine::isPaused() const { return d && d->paused; }
-void PulseAudioCaptureEngine::pause() { if (d) d->paused = true; }
-void PulseAudioCaptureEngine::resume() { if (d) d->paused = false; }
+void PulseAudioCaptureEngine::pause() { if (d) d->setPaused(true); }
+void PulseAudioCaptureEngine::resume() { if (d) d->setPaused(false); }
 void PulseAudioCaptureEngine::setEndTimestampNs(qint64 endNs) {
     if (d) d->endNs = endNs;
 }
@@ -121,8 +145,8 @@ bool PulseAudioCaptureEngine::start() {
     std::promise<AudioSource> ready; auto result = ready.get_future();
     // RecordingManager starts its clock immediately before start(). Include
     // audio-server setup in this same timeline rather than shifting audio early.
-    QElapsedTimer captureClock; captureClock.start();
-    d->worker = std::thread([this, ready = std::move(ready), clock = captureClock]() mutable {
+    d->clock.start();
+    d->worker = std::thread([this, ready = std::move(ready)]() mutable {
         Connection connection;
         if (!connection.connect()) { d->running = false; ready.set_value(AudioSource::None); return; }
         const auto devices = enumerate(connection);
@@ -134,9 +158,7 @@ bool PulseAudioCaptureEngine::start() {
         config.systemAudioEnabled = m_source == AudioSource::SystemAudio || m_source == AudioSource::Both;
         config.splitSources = m_separateTracks && m_source == AudioSource::Both;
         TimestampedPcmMixer mixer(config);
-        qint64 pauseNs = 0, pauseStartNs = 0;
         bool paused = false;
-        auto activeNs = [&] { return (paused ? pauseStartNs : clock.nsecsElapsed()) - pauseNs; };
         bool reportedMixerDrop = false;
         auto deliver = [this, &mixer, &reportedMixerDrop, split = config.splitSources](
                            TimestampedPcmMixer::ProcessResult result) {
@@ -196,12 +218,12 @@ bool PulseAudioCaptureEngine::start() {
             input.read = [&](pa_stream* stream, Source source) {
                 const void* data = nullptr; size_t bytes = 0;
                 if (pa_stream_peek(stream, &data, &bytes) < 0 || !bytes) return false;
-                if (!paused) {
+                if (!paused && !d->paused) {
                     pa_usec_t latency = 0; int negative = 0;
                     if (pa_stream_get_latency(stream, &latency, &negative) < 0) {
                         latency = pa_bytes_to_usec(bytes, &spec); negative = 0;
                     }
-                    const qint64 now = activeNs();
+                    const qint64 now = d->activeNs();
                     const qint64 start = qMax<qint64>(0, now - (negative ? -qint64(latency)*1000 : qint64(latency)*1000));
                     QByteArray pcm = data ? QByteArray(static_cast<const char*>(data), bytes) : QByteArray(bytes, '\0');
                     deliver(mixer.push(source, {pcm, start, {48000, 2}}, now));
@@ -245,11 +267,17 @@ bool PulseAudioCaptureEngine::start() {
             ? (inputs[0].stream ? AudioSource::Microphone : AudioSource::SystemAudio)
             : m_source;
         ready.set_value(initialized && d->running ? active : AudioSource::None);
+        std::vector<State::Transition> changes;
         while (initialized && d->running) {
-            const bool desiredPause = d->paused;
-            if (desiredPause != paused) {
-                if (desiredPause) { pauseStartNs = clock.nsecsElapsed(); deliver(mixer.pause(activeNs())); paused = true; }
-                else { pauseNs += clock.nsecsElapsed() - pauseStartNs; paused = false; deliver(mixer.resume(activeNs())); }
+            changes.clear();
+            {
+                std::lock_guard lock(d->mutex);
+                changes.swap(d->transitions);
+            }
+            // Never hold the control mutex across a callback or server call.
+            for (const auto& change : changes) {
+                paused = change.paused;
+                deliver(paused ? mixer.pause(change.activeNs) : mixer.resume(change.activeNs));
                 for (auto& input : inputs) if (input.stream) {
                     if (auto* op = pa_stream_flush(input.stream, nullptr, nullptr)) pa_operation_unref(op);
                     if (auto* op = pa_stream_cork(input.stream, paused, nullptr, nullptr)) pa_operation_unref(op);
@@ -260,7 +288,7 @@ bool PulseAudioCaptureEngine::start() {
             for (auto& input : inputs) {
                 if (input.stream && !PA_STREAM_IS_GOOD(pa_stream_get_state(input.stream))) {
                     input.close();
-                    deliver(mixer.setSourceEnabled(input.source, false, activeNs()));
+                    deliver(mixer.setSourceEnabled(input.source, false, d->activeNs()));
                     lostSource = true;
                 }
             }
@@ -274,7 +302,7 @@ bool PulseAudioCaptureEngine::start() {
                 // The mixer already applies this allowance for two sources.
                 constexpr qint64 kSingleSourceLagNs = 250'000'000;
                 const qint64 lagNs = inputs[0].stream && inputs[1].stream ? 0 : kSingleSourceLagNs;
-                deliver(mixer.advanceTo(qMax<qint64>(0, activeNs() - lagNs)));
+                deliver(mixer.advanceTo(qMax<qint64>(0, d->activeNs() - lagNs)));
             }
         }
         // A read callback consumes one fragment. Drain any others already
@@ -284,7 +312,7 @@ bool PulseAudioCaptureEngine::start() {
             while (input.read(input.stream, input.source)) {}
         }
         const qint64 end = d->endNs.load();
-        deliver(mixer.flush(end >= 0 ? end : activeNs()));
+        deliver(mixer.flush(end >= 0 ? end : d->activeNs()));
         for (auto& input : inputs) input.close();
         if (!initialized && d->running) { emit warning(QStringLiteral("The audio server or capture device disconnected.")); emit activeSourceChanged(AudioSource::None); }
         d->running = false;
