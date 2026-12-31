@@ -518,6 +518,8 @@ private slots:
     void shapesMapThroughZoomAndRenderInPreview();
     void pausedShapeUsesDisplayedFrame();
     void shapesAndLoopReachEveryOutput_data();
+    void shortAnimatedAnnotations_data();
+    void shortAnimatedAnnotations();
     void shapesAndLoopReachEveryOutput();
     void closeWhileAudioPending_data();
     void closeWhileAudioPending();
@@ -3911,6 +3913,61 @@ void tst_RecordingPreviewExport::legacyMixedAudioPreparesSpeedPreview()
     QTRY_VERIFY_WITH_TIMEOUT(!backend.importingAudio(), 15000);
     QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
     QVERIFY(backend.m_previewAudio);
+}
+
+void tst_RecordingPreviewExport::shortAnimatedAnnotations_data()
+{
+    QTest::addColumn<bool>("shape");
+    QTest::newRow("trimmed-title") << false;
+    QTest::newRow("arrow") << true;
+}
+
+void tst_RecordingPreviewExport::shortAnimatedAnnotations()
+{
+    QFETCH(bool, shape);
+    auto& settings = RecordingSettingsManager::instance();
+    const auto options = settings.animatedExportOptions(true);
+    const auto restore = qScopeGuard([&] { settings.setAnimatedExportOptions(true, options); });
+    settings.setAnimatedExportOptions(true, {});
+    QTemporaryDir dir;
+    const QSize size(320, 240);
+    const auto input = createRecordingIn(dir, 0, size);
+    QVERIFY(!input.isEmpty());
+    RecordingPreviewBackend backend(input);
+    loadRecording(backend, RecordingPreviewBackend::WebP, size);
+    backend.setAnimatedOption("fps", 10);
+    backend.setAppearanceEnabled(false);
+    if (shape) {
+        const QRectF picture{QPointF(), QSizeF(size)};
+        QCOMPARE(backend.addShapeFromView(ShapeParameters::Arrow, {80, 60}, {230, 160}, picture), 0);
+        backend.setShapeOption(0, "color", QColor(Qt::white));
+        backend.setShapeOption(0, "width", 16);
+        QVERIFY(backend.setShapeRange(0, 1000, 1100));
+    } else {
+        QCOMPARE(backend.addTextOverlay(0), 0);
+        backend.setOverlayText(0, QStringLiteral("ABC"));
+        backend.setOverlaySize(0, 0.25);
+        backend.setOverlayColor(0, Qt::white);
+        backend.setOverlayBackground(0, 0);
+        QVERIFY(backend.setOverlayRange(0, 1000, 1100));
+        backend.setTrimEnd(1099);
+    }
+    QSignalSpy saved(&backend, &RecordingPreviewBackend::saveRequested);
+    backend.save();
+    QVERIFY(exportSucceeded(backend, saved, 30000));
+    const auto output = saved.first().first().toString();
+    const QImage before = animationFrameAt(output, 950);
+    const QImage during = animationFrameAt(output, 1050);
+    QCOMPARE(before.size(), size);
+    QCOMPARE(during.size(), size);
+    // The source is solid blue for both frames. Only the white title
+    // glyphs or the arrow can raise the red channel over a sizeable area.
+    int ink = 0;
+    for (int y = 0; y < size.height(); ++y)
+        for (int x = 0; x < size.width(); ++x)
+            if (qRed(during.pixel(x, y)) > qRed(before.pixel(x, y)) + 20) ++ink;
+    QVERIFY2(ink > 100, qPrintable(QString::number(ink)));
+    backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved);
 }
 
 void tst_RecordingPreviewExport::shapesAndLoopReachEveryOutput_data()

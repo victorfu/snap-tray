@@ -2,6 +2,41 @@
 #include <QPainter>
 
 namespace SnapTray {
+namespace {
+// Use one preview instant for all titles and shapes, including both sides
+// of the zoom transform. Normally this is the start of the frame. If a
+// whole retained annotation fits inside the hold, sample its midpoint.
+// Prefer the longest visible interval, then the earliest one on ties.
+qint64 annotationTime(const OverlayTrack& overlays, const ShapeTrack& shapes,
+                      const TimelineMap& timeline, qint64 clipEnd, qint64 start, qint64 end)
+{
+    if (end <= start || (overlays.isEmpty() && shapes.isEmpty())) return start;
+    qint64 partStart = 0;
+    const int index = timeline.segmentAt(start);
+    if (index >= 0) {
+        const auto& part = timeline.segments()[size_t(index)];
+        partStart = part.startMs;
+        clipEnd = clipEnd < 0 ? part.endMs : qMin(clipEnd, part.endMs);
+    }
+    qint64 sample = start;
+    qint64 longest = 0;
+    const auto consider = [&](qint64 from, qint64 to) {
+        from = qMax(from, partStart);
+        if (clipEnd >= 0) to = to < 0 ? clipEnd : qMin(to, clipEnd);
+        if (from < start || to <= from || to > end) return;
+        const auto duration = to - from;
+        const auto middle = from + duration / 2;
+        if (duration > longest || (duration == longest && middle < sample)) {
+            sample = middle;
+            longest = duration;
+        }
+    };
+    for (const auto& title : overlays.segments) consider(title.startMs, title.endMs);
+    for (const auto& shape : shapes.segments) consider(shape.startMs, shape.endMs);
+    return sample;
+}
+} // namespace
+
 std::function<void(QImage&, qint64, qint64)> recordingFrameFilter(
     const PreviewEditState& state, const QSize& videoSize, const TimelineMap& editTimeline,
     std::shared_ptr<const CursorTimeline> timeline, std::shared_ptr<const KeyTimeline> keyTimeline,
@@ -37,8 +72,7 @@ std::function<void(QImage&, qint64, qint64)> recordingFrameFilter(
             [held = keyTimeline](KeyOverlayRenderer* renderer) { delete renderer; });
         keys->setTimeline(editTimeline);
     }
-    const auto overlays = state.overlays.isEmpty() ? std::shared_ptr<const OverlayTrack>()
-        : std::make_shared<const OverlayTrack>(state.overlays);
+    const auto overlays = std::make_shared<const OverlayTrack>(state.overlays);
     const auto shapes = std::make_shared<const ShapeTrack>(state.shapes);
     return [shapes, timeline, editTimeline, cursor, zoom, redaction, appearance, blurredBackground, keys, overlays, bounds, videoSize, loopBack, clipEndMs, outputFps](
                QImage& frame, qint64 sourceMs, qint64 sourceEndMs) {
@@ -61,7 +95,8 @@ std::function<void(QImage&, qint64, qint64)> recordingFrameFilter(
                              bounds.isEmpty() ? QRectF(QPointF(0, 0), QSizeF(frame.size())) : bounds, maskEndMs);
         }
         if (frame.isNull()) return;
-        shapes->paint(frame, sourceMs, ShapeSegment::Content, bounds, videoSize);
+        const auto annotationMs = annotationTime(*overlays, *shapes, editTimeline, clipEndMs, sourceMs, sourceEndMs);
+        shapes->paint(frame, annotationMs, ShapeSegment::Content, bounds, videoSize);
         // A blurred background comes from the masked picture, before zoom and
         // pointer: nothing a mask covers can show through it.
         const QImage blurSource = blurredBackground
@@ -75,8 +110,8 @@ std::function<void(QImage&, qint64, qint64)> recordingFrameFilter(
         if (frame.isNull()) return;
         if (cursor) cursor->paint(frame, sourceMs, {shown, videoSize, frame.size()});
         if (keys) keys->paint(frame, sourceMs);
-        if (overlays) overlays->paint(frame, sourceMs, sourceEndMs);
-        shapes->paint(frame, sourceMs, ShapeSegment::Screen, bounds, videoSize);
+        overlays->paint(frame, annotationMs);
+        shapes->paint(frame, annotationMs, ShapeSegment::Screen, bounds, videoSize);
         if (appearance) frame = appearance->compose(frame, blurSource);
     };
 }

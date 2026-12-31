@@ -69,9 +69,8 @@ struct OverlayTrack {
     static QRectF boundsOf(const OverlaySegment& segment, const QSize& pictureSize);
     // Draws the overlays active at sourceMs onto a picture of `pictureSize`
     // shown at `target` (the frame itself for exports, a view rect for the preview).
-    void paint(QPainter& painter, qint64 sourceMs, const QRectF& target, const QSize& pictureSize,
-               qint64 sourceEndMs = -1) const;
-    void paint(QImage& frame, qint64 sourceMs, qint64 sourceEndMs = -1) const;
+    void paint(QPainter& painter, qint64 sourceMs, const QRectF& target, const QSize& pictureSize) const;
+    void paint(QImage& frame, qint64 sourceMs) const;
 
     // Images are stored as PNG (for projects, #191); invalid entries are dropped.
     QJsonObject toJson() const;

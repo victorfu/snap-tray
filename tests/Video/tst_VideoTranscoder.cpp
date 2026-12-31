@@ -1309,13 +1309,19 @@ void tst_VideoTranscoder::outputOptionsScaleAndLowerTheFrameRate()
 void tst_VideoTranscoder::overlayBetweenFrameStarts_data()
 {
     QTest::addColumn<bool>("irregular");
-    QTest::newRow("reduced-irregular") << true;
-    QTest::newRow("original-fade") << false;
+    QTest::addColumn<int>("recorded");
+    QTest::addColumn<int>("trimEnd");
+    QTest::newRow("reduced-irregular") << true << 30 << -1;
+    QTest::newRow("reduced-trimmed") << true << 30 << 200;
+    QTest::newRow("original-fade") << false << 10 << -1;
+    QTest::newRow("sparse-fade") << false << 15 << -1;
 }
 
 void tst_VideoTranscoder::overlayBetweenFrameStarts()
 {
     QFETCH(bool, irregular);
+    QFETCH(int, recorded);
+    QFETCH(int, trimEnd);
     if (!m_transcoder->supportsFrameFilter()) QSKIP("Requires edited export");
     const auto name = QString::fromLatin1(QTest::currentDataTag());
     const auto input = m_dir.filePath(name + ".mp4");
@@ -1334,10 +1340,11 @@ void tst_VideoTranscoder::overlayBetweenFrameStarts()
     }
     SnapTray::RecordingSessionInfo session;
     session.videoPath = input;
-    session.frameRate = irregular ? 30 : 10;
+    session.frameRate = recorded;
     QVERIFY(SnapTray::RecordingSession::write(session));
     auto request = requestFor(input, name + "-out.mp4");
     request.frameRate = irregular ? 15 : 0;
+    request.endMs = trimEnd;
     if (irregular) QVERIFY(m_transcoder->probe(input).frameRate > request.frameRate);
     SnapTray::PreviewEditState state;
     SnapTray::OverlaySegment label;
@@ -1347,7 +1354,8 @@ void tst_VideoTranscoder::overlayBetweenFrameStarts()
     label.endMs = label.startMs + 100;
     if (irregular) label.fadeMs = 0;
     state.overlays.segments.push_back(label);
-    const auto paint = SnapTray::recordingFrameFilter(state, kSourceSize, SnapTray::TimelineMap(request.segments));
+    const auto paint = SnapTray::recordingFrameFilter(state, kSourceSize,
+        SnapTray::TimelineMap(request.segments), {}, {}, {}, request.endMs);
     request.frameFilter = [&](QImage& image, qint64 start, qint64 end) {
         image.fill(Qt::black);
         paint(image, start, end);
@@ -1376,16 +1384,18 @@ void tst_VideoTranscoder::overlayBetweenFrameStarts()
     const auto before = reader->frameAtMicroseconds(0);
     // Some backends retain the 172 ms transition, others hold 102 to 222.
     const auto during = reader->frameAtMicroseconds(irregular ? 190000 : 150000);
-    const auto after = reader->frameAtMicroseconds(350000);
     QCOMPARE(before.size(), kSourceSize);
     QCOMPARE(during.size(), kSourceSize);
-    QCOMPARE(after.size(), kSourceSize);
     const double expected = brightness(reference);
-    const auto detail = QStringLiteral("glyph brightness before %1, during %2, after %3, reference %4")
-        .arg(brightness(before)).arg(brightness(during)).arg(brightness(after)).arg(expected);
+    const auto detail = QStringLiteral("glyph brightness before %1, during %2, reference %3")
+        .arg(brightness(before)).arg(brightness(during)).arg(expected);
     QVERIFY2(brightness(before) < expected / 4, qPrintable(detail));
     QVERIFY2(brightness(during) > expected / 2, qPrintable(detail));
-    QVERIFY2(brightness(after) < expected / 4, qPrintable(detail));
+    if (trimEnd < 0) {
+        const auto after = reader->frameAtMicroseconds(350000);
+        QCOMPARE(after.size(), kSourceSize);
+        QVERIFY2(brightness(after) < expected / 4, qPrintable(detail));
+    }
 }
 
 void tst_VideoTranscoder::shortPartsDoNotStarveOverlay()

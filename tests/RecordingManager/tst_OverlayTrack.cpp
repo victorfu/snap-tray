@@ -7,6 +7,7 @@
 #include <QTemporaryDir>
 
 #include "recording/OverlayTrack.h"
+#include "recording/RecordingFrameFilter.h"
 
 using namespace SnapTray;
 
@@ -51,6 +52,7 @@ private slots:
     void fadesInAndOut();
     void drawsOnlyInsideItsBoundsAndTime();
     void shortTitleBetweenSamples();
+    void heldFrameMatchesOnePreviewInstant();
     void imageKeepsItsShape();
     void cjkTextRenders();
     void jsonRoundTrip();
@@ -99,16 +101,52 @@ void TestOverlayTrack::shortTitleBetweenSamples()
     track.segments.push_back(label);
     const QImage base = blank();
     QImage held = base;
-    track.paint(held, 102, 222);
+    PreviewEditState state;
+    state.overlays = track;
+    const auto filter = recordingFrameFilter(state, base.size(), TimelineMap());
+    filter(held, 102, 222);
     QImage expected = base;
     track.paint(expected, 150);
     QVERIFY(expected != base);
     QCOMPARE(held, expected);
     QImage shorter = base;
-    track.paint(shorter, 102, 172);
+    filter(shorter, 102, 172);
     QCOMPARE(shorter, base);
-    track.paint(shorter, 172, 222);
+    filter(shorter, 172, 222);
     QCOMPARE(shorter, expected);
+}
+
+void TestOverlayTrack::heldFrameMatchesOnePreviewInstant()
+{
+    PreviewEditState state;
+    auto first = title(QStringLiteral("First"));
+    first.startMs = 0;
+    first.endMs = 200;
+    auto next = first;
+    next.text = QStringLiteral("Next");
+    next.startMs = 200;
+    next.endMs = 400;
+    auto together = first;
+    together.text = QStringLiteral("Also");
+    together.position.setY(0.6);
+    state.overlays.segments = {first, next, together};
+    const auto base = blank();
+    const auto filter = recordingFrameFilter(state, base.size(), TimelineMap({{0, 400, 4.0}}));
+    auto held = base;
+    filter(held, 0, 400);
+    auto expected = base;
+    state.overlays.paint(expected, 100);
+    QVERIFY(expected != base);
+    QCOMPARE(held, expected);
+
+    // A cut shortens the visible lifetime, never the original fade.
+    state.overlays.segments = {title(QStringLiteral("Trim"))};
+    const auto trimmed = recordingFrameFilter(state, base.size(), TimelineMap({{0, 1099, 1.0}, {3100, 3500, 1.0}}));
+    held = expected = base;
+    trimmed(held, 990, 1099);
+    state.overlays.paint(expected, 1049);
+    QVERIFY(expected != base);
+    QCOMPARE(held, expected);
 }
 
 void TestOverlayTrack::drawsOnlyInsideItsBoundsAndTime()
