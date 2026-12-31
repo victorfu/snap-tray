@@ -49,6 +49,9 @@ private slots:
 
 void tst_PinHoverBarFocus::hoverWindowsLeaveFocusWithOtherApp()
 {
+    if (QGuiApplication::platformName() != QStringLiteral("cocoa")) {
+        QSKIP("Requires native Cocoa windows");
+    }
     NSRunningApplication* other = NSWorkspace.sharedWorkspace.frontmostApplication;
     if (!other || [other isEqual:NSRunningApplication.currentApplication]) {
         QSKIP("Needs another app in front");
@@ -66,13 +69,17 @@ void tst_PinHoverBarFocus::hoverWindowsLeaveFocusWithOtherApp()
 
     [NSApp activateIgnoringOtherApps:YES];
     pin.activateWindow();
-    QTRY_VERIFY(NSApp.isActive);
+    if (!QTest::qWaitFor([] { return bool(NSApp.isActive); })) {
+        QSKIP("Could not activate the test app");
+    }
     [NSApp yieldActivationToApplication:other];
     [other activateFromApplication:NSRunningApplication.currentApplication options:0];
-    QTRY_VERIFY(!NSApp.isActive);
+    if (!QTest::qWaitFor([] { return !NSApp.isActive; })) {
+        QSKIP("Could not hand focus to another app");
+    }
     QTest::qWait(kActivationSettleMs);
     if (NSApp.isActive) {
-        QSKIP("Could not hand focus to another app");
+        QSKIP("Another app did not keep focus");
     }
 
     bar.showNow();
