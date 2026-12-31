@@ -177,6 +177,12 @@ private slots:
     void polylineVertexDragIsUndoable();
     void toolbarCopyCommitsInlineText();
     void screenRemovedDuringDropdown();
+    void screenGeometryChangeCancelsCapture_data();
+    void screenGeometryChangeCancelsCapture();
+    void screenGeometryChangeDuringCopy_data();
+    void screenGeometryChangeDuringCopy();
+    void screenChangesCancelOnce_data();
+    void screenChangesCancelOnce();
     void sendMenuCommitsOpenArrowPolyline();
     void emojiMoveIsUndoable();
     void shapeMoveIsUndoable();
@@ -1701,6 +1707,170 @@ void TestRegionSelectorStyleSync::screenRemovedDuringDropdown()
     QVERIFY(selector.isNull());
     QCOMPARE(cancelled.count(), 1);
     QCOMPARE(hidden.count(), 0);
+}
+
+void TestRegionSelectorStyleSync::screenGeometryChangeCancelsCapture_data()
+{
+    QTest::addColumn<bool>("saving");
+    QTest::addColumn<bool>("savePathChosen");
+    QTest::addColumn<bool>("writeFails");
+    QTest::newRow("while selecting") << false << false << false;
+    QTest::newRow("save dialog cancelled") << true << false << false;
+    QTest::newRow("save dialog accepted") << true << true << false;
+    QTest::newRow("save write fails") << true << true << true;
+}
+
+void TestRegionSelectorStyleSync::screenGeometryChangeCancelsCapture()
+{
+    QFETCH(bool, saving);
+    QFETCH(bool, savePathChosen);
+    QFETCH(bool, writeFails);
+    const ScopedAutoSaveOff autoSaveOff;
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("capture.png"));
+    // A directory at the target path makes the background write fail.
+    if (writeFails) QVERIFY(QDir().mkpath(path));
+
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.setPostCaptureActionsEnabled(false);
+    auto* screen = QGuiApplication::primaryScreen();
+    QPixmap background(screen->size());
+    background.fill(Qt::white);
+    selector.initializeForScreen(screen, background);
+    selector.m_selectionManager->setFromDetectedWindow(kSelectionRect);
+    selector.show();
+    QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+    QSignalSpy saved(&selector, &RegionSelector::saveCompleted);
+    QSignalSpy failed(&selector, &RegionSelector::saveFailed);
+    QSignalSpy resumed(&selector, &RegionSelector::captureResumed);
+    const auto changeGeometry = [screen] {
+        emit screen->geometryChanged(screen->geometry().adjusted(0, 0, 10, 10));
+    };
+
+    if (saving) {
+        // The image is already frozen, so the change must not interrupt the save.
+        int cancelledInDialog = -1;
+        selector.m_exportManager->m_saveFileDialog = [&](auto...) {
+            changeGeometry();
+            cancelledInDialog = cancelled.count();
+            return savePathChosen ? path : QString();
+        };
+        selector.saveToFile();
+        QCOMPARE(cancelledInDialog, 0);
+    } else {
+        changeGeometry();
+    }
+
+    if (savePathChosen) {
+        QTRY_COMPARE(saved.count() + failed.count(), 1);
+        QCOMPARE(failed.count(), writeFails ? 1 : 0);
+        QVERIFY(QFile::exists(path));
+    }
+    QCOMPARE(cancelled.count(), savePathChosen && !writeFails ? 0 : 1);
+    QCOMPARE(resumed.count(), 0);
+    QVERIFY(!selector.isVisible());
+}
+
+void TestRegionSelectorStyleSync::screenGeometryChangeDuringCopy_data()
+{
+    QTest::addColumn<bool>("success");
+    QTest::newRow("copied") << true;
+    QTest::newRow("failed") << false;
+}
+
+void TestRegionSelectorStyleSync::screenGeometryChangeDuringCopy()
+{
+    QFETCH(bool, success);
+    const QString message = PlatformFeatures::clipboardErrorMessage(
+        PlatformFeatures::ClipboardCopyResult::Failed);
+    const auto shownError = [&message]() -> QWindow* {
+        const auto windows = QGuiApplication::topLevelWindows();
+        for (QWindow* window : windows) {
+            const auto* view = qobject_cast<QQuickView*>(window);
+            if (view && view->isVisible() && view->rootObject()
+                && view->rootObject()->property("title").toString() == message) {
+                return window;
+            }
+        }
+        return nullptr;
+    };
+    const auto hideError = [&shownError] {
+        if (QWindow* window = shownError()) window->hide();
+    };
+    hideError();
+    const auto closeToast = qScopeGuard(hideError);
+
+    QPointer<RegionSelector> selector = new RegionSelector;
+    const auto cleanup = qScopeGuard([&] { delete selector.data(); });
+    auto* screen = QGuiApplication::primaryScreen();
+    initializeWithSolidCapture(*selector, screen, Qt::white);
+    selector->m_selectionManager->setFromDetectedWindow(kSelectionRect);
+    selector->show();
+    QSignalSpy cancelled(selector, &RegionSelector::selectionCancelled);
+    QSignalSpy copied(selector, &RegionSelector::copyRequested);
+    QSignalSpy resumed(selector, &RegionSelector::captureResumed);
+    std::function<void(bool)> complete;
+    selector->m_guiClipboardWriter = [&](const QImage&, auto done) { complete = std::move(done); };
+
+    selector->copyToClipboard();
+    QVERIFY(complete);
+    emit screen->geometryChanged(screen->geometry());
+    QCOMPARE(cancelled.count(), 0);
+    complete(success);
+
+    QCOMPARE(copied.count(), success ? 1 : 0);
+    QCOMPARE(cancelled.count(), success ? 0 : 1);
+    QCOMPARE(resumed.count(), 0);
+    // The error must stay readable after the selector that reported it is gone.
+    QTRY_VERIFY(selector.isNull());
+    if (success) {
+        QVERIFY(!shownError());
+    } else {
+        QTRY_VERIFY(shownError());
+    }
+}
+
+void TestRegionSelectorStyleSync::screenChangesCancelOnce_data()
+{
+    QTest::addColumn<bool>("removedFirst");
+    QTest::addColumn<bool>("copying");
+    QTest::newRow("geometry then removal") << false << false;
+    QTest::newRow("removal then geometry") << true << false;
+    QTest::newRow("geometry then removal while copying") << false << true;
+    QTest::newRow("removal then geometry while copying") << true << true;
+}
+
+void TestRegionSelectorStyleSync::screenChangesCancelOnce()
+{
+    QFETCH(bool, removedFirst);
+    QFETCH(bool, copying);
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    auto* screen = QGuiApplication::primaryScreen();
+    initializeWithSolidCapture(selector, screen, Qt::white);
+    selector.m_selectionManager->setFromDetectedWindow(kSelectionRect);
+    selector.show();
+    QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+    std::function<void(bool)> complete;
+    selector.m_guiClipboardWriter = [&](const QImage&, auto done) { complete = std::move(done); };
+    if (copying) {
+        selector.copyToClipboard();
+        QVERIFY(complete);
+    }
+
+    // Both signals can arrive before the closed selector is deleted.
+    if (removedFirst) selector.onScreenRemoved(screen);
+    emit screen->geometryChanged(screen->geometry());
+    if (!removedFirst) selector.onScreenRemoved(screen);
+    if (copying) {
+        QCOMPARE(cancelled.count(), 0);
+        complete(false);
+    }
+
+    QCOMPARE(cancelled.count(), 1);
+    QVERIFY(!selector.isVisible());
 }
 
 void TestRegionSelectorStyleSync::sendMenuCommitsOpenArrowPolyline()

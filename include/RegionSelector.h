@@ -368,6 +368,7 @@ private:
 
     // Screen lifecycle management
     void onScreenRemoved(QScreen *screen);
+    void onScreenGeometryChanged();
     bool isScreenValid() const;
 
     // Annotation helpers
@@ -435,6 +436,9 @@ private:
     quint64 m_postCaptureSaveCopyRequest = 0;
     RegionInputState m_inputState;
     QPointer<QScreen> m_currentScreen;
+    QMetaObject::Connection m_screenGeometryConnection;
+    // The screen changed or was removed during an export; cancel if the export does not finish.
+    bool m_cancelAfterExport = false;
     QPoint m_canvasOffset;
 
     // Selection state manager

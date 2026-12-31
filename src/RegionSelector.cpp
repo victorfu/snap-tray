@@ -1097,12 +1097,35 @@ void RegionSelector::onScreenRemoved(QScreen* screen)
     if (m_awaitingFrame) {
         return; // No screen yet. The caller checks its target after the copy.
     }
+    if (m_isClosing) {
+        return;
+    }
     // Check if our current screen was removed
     if (m_currentScreen == screen || m_currentScreen.isNull()) {
+        // closeEvent() refuses to close during an export, so cancel afterwards.
+        if (m_exportInProgress) {
+            m_cancelAfterExport = true;
+            return;
+        }
         qWarning() << "RegionSelector: Current screen disconnected, closing gracefully";
         emit selectionCancelled();
         close();
     }
+}
+
+void RegionSelector::onScreenGeometryChanged()
+{
+    if (m_isClosing) {
+        return;
+    }
+    // The image being saved or copied is already frozen, so let that finish.
+    if (hasPendingExport()) {
+        m_cancelAfterExport = true;
+        return;
+    }
+    qWarning() << "RegionSelector: Screen geometry changed, cancelling the capture";
+    emit selectionCancelled();
+    close();
 }
 
 bool RegionSelector::isScreenValid() const
@@ -1383,6 +1406,11 @@ void RegionSelector::setupScreenGeometry(QScreen* screen)
         return;
     }
     m_devicePixelRatio = m_currentScreen->devicePixelRatio();
+
+    // The frozen image and the selection only fit the geometry they started with.
+    disconnect(m_screenGeometryConnection);
+    m_screenGeometryConnection = connect(m_currentScreen, &QScreen::geometryChanged,
+        this, &RegionSelector::onScreenGeometryChanged);
 
     QRect screenGeom = m_currentScreen->geometry();
     applyCanvasGeometry(screenGeom.size());
@@ -4052,6 +4080,11 @@ void RegionSelector::hideDetachedFloatingUi()
 
 void RegionSelector::restoreAfterDialogCancelled()
 {
+    if (m_cancelAfterExport) {
+        m_cancelAfterExport = false;
+        onScreenGeometryChanged();
+        return;
+    }
     emit captureResumed();
     if (m_restoreAfterDialogCancelledHook) {
         m_restoreAfterDialogCancelledHook();
@@ -4631,7 +4664,12 @@ void RegionSelector::copyToClipboard()
 
             if (result != PlatformFeatures::ClipboardCopyResult::Superseded) {
                 qWarning() << "RegionSelector: Failed to copy image to clipboard";
-                if (safeThis->m_selectionToast) {
+                if (safeThis->m_cancelAfterExport) {
+                    // The selector is about to close and would take its own toast with it.
+                    SnapTray::QmlToast::screenToast().showToast(
+                        SnapTray::QmlToast::Level::Error,
+                        PlatformFeatures::clipboardErrorMessage(result));
+                } else if (safeThis->m_selectionToast) {
                     safeThis->m_selectionToast->showNearRect(
                         SnapTray::QmlToast::Level::Error,
                         PlatformFeatures::clipboardErrorMessage(result),

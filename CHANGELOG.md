@@ -12,6 +12,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 - On macOS, the controls that appear when you point at a pin no longer take keyboard focus from the app you are using.
 - On macOS, notifications and the card shown after a capture no longer take keyboard focus from the app you are using.
 - On macOS, you can keep typing in your app when a recording starts. The recording controls no longer take keyboard focus, even when you click them, and focus returns to your app after the recording setup and countdown, or when you cancel them.
+- Region Capture now closes if the screen resolution or scaling changes while you are selecting, instead of staying open out of position.
 - Tooltips on the recording controls and the controls shown over a pin no longer disappear when you move the pointer from one button to the next.
 
 ## [1.0.76] - 2026-12-26
