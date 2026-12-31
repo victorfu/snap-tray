@@ -81,6 +81,11 @@ void AppImageUpdateService::syncSettings(bool enabled, int hours)
 }
 void AppImageUpdateService::startAutomaticChecks()
 {
+    if (qEnvironmentVariable("SNAPTRAY_UPDATE_FAILED") == "1") {
+        qunsetenv("SNAPTRAY_UPDATE_FAILED");
+        setState("error", tr("The update could not be verified or completed. Your current version is unchanged."));
+        SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error, m_message);
+    }
     m_timer.start(); // Do not interrupt application startup with network requests.
 }
 UpdateCheckResult AppImageUpdateService::checkForUpdatesInteractive()

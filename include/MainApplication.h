@@ -124,6 +124,7 @@ private:
     // The recording setup is on screen: the screen picker, or the area
     // selector after it (#194). Captures and other overlays wait.
     bool recordingSetupActive() const;
+    bool canOpenRecordingEditor() const;
     void closeAreaSelector();
     void onScreenPickerCancelled();
     void onScreenPickerClosed(SnapTray::QmlDialog* dialog);

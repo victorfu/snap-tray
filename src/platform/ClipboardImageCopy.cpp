@@ -52,6 +52,12 @@ bool setClipboardPixels(const QImage& image)
     if (!clipboard || image.isNull())
         return false;
     clipboard->setImage(image);
+#ifdef Q_OS_WIN
+    // Qt drops the data object when OleSetClipboard fails, but setImage
+    // returns void. Only the native Windows plugin tracks OLE ownership.
+    if (QGuiApplication::platformName() == QStringLiteral("windows"))
+        return clipboard->ownsClipboard();
+#endif
     return true;
 }
 }

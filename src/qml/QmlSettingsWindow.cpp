@@ -190,8 +190,7 @@ void QmlSettingsWindow::refreshExternalSettings()
     if (!m_backend) {
         return;
     }
-    m_backend->refreshStartOnLogin();
-    m_backend->refreshRecordingMode();
+    m_backend->refreshSettings();
     if (m_backend->recordingAudioDevicesLoaded()) m_backend->loadRecordingAudioDevices();
 #ifdef Q_OS_MACOS
     m_backend->refreshPermissions();

@@ -56,8 +56,10 @@ public:
      * @param painter The painter to draw with
      * @param background The captured background pixmap
      * @param dirtyRegion Optional dirty region for partial updates (empty = full repaint)
+     * @param detachedPixels Native capture size when another window draws the background
      */
-    void paint(QPainter& painter, const QPixmap& background, const QRegion& dirtyRegion = QRegion());
+    void paint(QPainter& painter, const QPixmap& background, const QRegion& dirtyRegion = QRegion(),
+               const QSize& detachedPixels = {});
 
     // Configuration setters (call before paint)
     void setHighlightedWindowRect(const QRect& rect);

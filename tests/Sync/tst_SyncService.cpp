@@ -205,6 +205,8 @@ private slots:
     void replayedMemberHandshakeIsNotOnline();
     void silentConnectionsAreDropped();
     void pairedDevicesStayOnlineWhileIdle();
+    void unansweredKeepAlivesExpire();
+    void closeStopsBufferedMessagesWhileReplyDrains();
     void strangersGetNoKeepAliveAnswers();
     void messagesOfTheWrongKindAreIgnored();
     void requestEndsWhenReceiveModeRunsOut();
@@ -1037,6 +1039,74 @@ void tst_SyncService::pairedDevicesStayOnlineWhileIdle()
     QCOMPARE(m_a->onlineDeviceCount(), 1);
     QCOMPARE(m_b->onlineDeviceCount(), 1);
     QCOMPARE(changedA.size(), 0);  // the same connection throughout
+}
+
+void tst_SyncService::closeStopsBufferedMessagesWhileReplyDrains()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    InitiatorConfig config;
+    config.mode = SessionMode::Send;
+    config.localStatic = KeyPair::generate();
+    auto* sender = SyncSession::connectTo(QHostAddress::LocalHost, server.serverPort(), config, &server);
+    QTRY_VERIFY(server.hasPendingConnections());
+    ResponderPolicy policy;
+    policy.localStatic = KeyPair::generate();
+    policy.acceptsSend = [] { return true; };
+    auto* socket = server.nextPendingConnection();
+    auto* receiver = SyncSession::acceptIncoming(socket, policy, &server);
+    QTRY_VERIFY(receiver->isEstablished() && sender->isEstablished());
+
+    int received = 0;
+    int replies = 0;
+    connect(sender, &SyncSession::messageReceived, &server, [&](const Message& message) {
+        if (message.type == MessageType::Ack)
+            ++replies;
+    });
+    connect(receiver, &SyncSession::messageReceived, &server, [&] {
+        if (++received == 1) {
+            QVERIFY(receiver->send(MessageType::Ack));
+            receiver->close();
+        }
+    });
+    // Deliver both messages in one read, independent of TCP packet boundaries.
+    QSignalBlocker hold(socket);
+    QVERIFY(sender->sendRaw(MessageType::Chunk, "first"));
+    QVERIFY(sender->sendRaw(MessageType::Chunk, "second"));
+    const auto queued = sender->pendingBytes();
+    QVERIFY(queued > 0);
+    QTRY_COMPARE(socket->bytesAvailable(), queued);
+    hold.unblock();
+    emit socket->readyRead();
+    QTRY_COMPARE(replies, 1);
+    QTRY_VERIFY(receiver->isFinished());
+    QCOMPARE(received, 1);
+}
+
+void tst_SyncService::unansweredKeepAlivesExpire()
+{
+    constexpr int pingMs = 100;
+    constexpr int idleMs = 500;
+    SyncSession::setTimeoutsForTesting(SyncSession::kHandshakeTimeoutMs, pingMs, idleMs);
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    for (auto* session : m_a->findChildren<SyncSession*>()) {
+        if (session->mode() != SessionMode::Member || !session->isEstablished() || session->isFinished())
+            continue;
+        // Simulate a lost return path. Local writes still drain as usual.
+        auto* socket = session->findChild<QTcpSocket*>();
+        QVERIFY(socket);
+        QVERIFY(QObject::disconnect(socket, &QTcpSocket::readyRead, session, nullptr));
+        QSignalSpy writes(socket, &QTcpSocket::bytesWritten);
+        QSignalSpy ended(session, &SyncSession::finished);
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 3 * idleMs);
+        QCOMPARE(ended.first().first().value<SessionFailure>(), SessionFailure::Timeout);
+        QVERIFY(!writes.isEmpty());
+        QCOMPARE(m_a->onlineDeviceCount(), 0);
+        return;
+    }
+    QFAIL("Missing online member session");
 }
 
 void tst_SyncService::strangersGetNoKeepAliveAnswers()

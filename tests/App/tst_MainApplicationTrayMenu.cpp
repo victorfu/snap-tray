@@ -35,8 +35,10 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include <QQuickView>
 #include <QClipboard>
 #include <QCursor>
+#include <QFileDialog>
 #include <QWindow>
 #include "qml/RecordingPreviewBackend.h"
+#include "qml/RecordingRecoveryViewModel.h"
 #include "IVideoEncoder.h"
 
 #include "cli/IPCProtocol.h"
@@ -318,6 +320,8 @@ private slots:
     void scrollCaptureRasterRetry();
     void scrollCaptureRegionalColumn();
     void scrollCaptureKeepsVerifiedSegment();
+    void scrollCaptureAtInitialSegmentLimit();
+    void scrollCaptureAtSegmentLimitAfterJoin();
     void scrollCaptureToleratesSpotBeforeStep();
     void scrollCaptureRejectsLargeChangeBeforeStep();
     void scrollCaptureAcceptsLateIconAsSpot();
@@ -386,6 +390,7 @@ private slots:
 #endif
     void delayedCapture_trayPresetStartsCountdownAndRemembersDelay();
     void delayedCapture_hotkeyTogglesCountdownWithRememberedDelay();
+    void pinFromImageWaitsForCaptureToFinish();
     void updateTrayMenuHotkeyText_marksFailedHotkeyUnavailable();
     void updateTrayMenuHotkeyText_usesTranslatedPasteLabel();
     void initialize_directDownload_addsEnabledCheckForUpdatesActionBeforeSettings();
@@ -440,6 +445,8 @@ private slots:
     }
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
+    void areaSelectorHoldsRecordingRecovery();
+    void previewRejectsLateAreaSelection();
     void quitPreservesActiveRecording();
     void previewCloseDiscardsTemporaryFile_data();
     void previewCloseDiscardsTemporaryFile();
@@ -1012,6 +1019,8 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
     Attachment attach(QWindow*) override { return {}; }
     std::optional<snaptray::scrollcapture::ScrollPosition> position() const override { return current; }
+    bool atSegmentLimit(bool upward) const override { return limitedDirection == upward; }
+    std::optional<bool> limitedDirection;
     bool regional = false;
     int lastLimit = 0;
     int sentCount = 0;
@@ -1021,9 +1030,9 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool noRoom = false;
     bool lostAnchors = false;
     int minimumScrollRows() const override { return quantum; }
-    InputResult scroll(bool, int limit, int reveal, bool requireAnchors) override
+    InputResult scroll(bool upward, int limit, int reveal, bool requireAnchors) override
     {
-        if (noRoom) return InputResult::Limit;
+        if (noRoom || atSegmentLimit(upward)) return InputResult::Limit;
         if (requireAnchors && lostAnchors) return InputResult::LostPosition;
         lastLimit = limit;
         lastReveal = reveal;
@@ -1108,6 +1117,39 @@ FrameFedScrollBackend* tst_MainApplicationTrayMenu::primeSpotCapture(
     controller.m_rows = first.height();
     controller.m_verified = controller.m_start = backend->current;
     return backend;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureAtInitialSegmentLimit()
+{
+    using SnapTray::WindowScrollCapture;
+    const auto frame = SpotPage().view(0);
+    for (bool upward : {true, false}) {
+        WindowScrollCapture controller(nullptr);
+        auto* backend = primeSpotCapture(controller, frame, std::nullopt, 1.5);
+        controller.m_upward = upward;
+        backend->limitedDirection = upward;
+        controller.dispatch(frame);
+        QCOMPARE(controller.status(), QStringLiteral("failed"));
+        QCOMPARE(controller.message(), upward
+            ? WindowScrollCapture::tr("No scrolling detected. Check for content above.")
+            : WindowScrollCapture::tr("No scrolling detected. At the bottom? Shift+click to capture up."));
+    }
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureAtSegmentLimitAfterJoin()
+{
+    SnapTray::WindowScrollCapture controller(nullptr);
+    SpotPage page;
+    auto* backend = primeSpotCapture(controller, page.view(0), std::nullopt, 1);
+    const auto frame = [&](int offset, int) {
+        if (offset > 0) backend->limitedDirection = false;
+        return page.view(offset);
+    };
+    QVERIFY(driveSpotCapture(controller, backend, frame, page.doc.height(), false));
+    QVERIFY(!controller.complete());
+    QCOMPARE(controller.image().convertToFormat(QImage::Format_ARGB32),
+             page.doc.copy(0, 0, SpotPage::kWidth, SpotPage::kHeight + SpotPage::kStep));
+    controller.cancel();
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureToleratesSpotBeforeStep()
@@ -5482,6 +5524,34 @@ void tst_MainApplicationTrayMenu::delayedCapture_trayPresetStartsCountdownAndRem
     QCOMPARE(started.count(), 0);
 }
 
+void tst_MainApplicationTrayMenu::pinFromImageWaitsForCaptureToFinish()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication app;
+    app.initialize();
+    const bool previous = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    const auto restore = qScopeGuard([previous] {
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, previous);
+    });
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    int opened = 0;
+    QTimer dismiss;
+    connect(&dismiss, &QTimer::timeout, &app, [&] {
+        if (auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget())) {
+            ++opened;
+            dialog->reject();
+        }
+    });
+    dismiss.start(0);
+    app.m_captureManager->m_delayedCapturePending = true;
+    app.onHotkeyAction(SnapTray::HotkeyAction::PinFromImage);
+    app.m_pinFromImageAction->trigger();
+    app.m_captureManager->m_delayedCapturePending = false;
+    QCOMPARE(opened, 0);
+    app.onHotkeyAction(SnapTray::HotkeyAction::PinFromImage);
+    QCOMPARE(opened, 1);
+}
+
 void tst_MainApplicationTrayMenu::delayedCapture_hotkeyTogglesCountdownWithRememberedDelay()
 {
     installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -6206,6 +6276,45 @@ void tst_MainApplicationTrayMenu::areaSelectorHoldsOtherCaptures()
     QVERIFY(!application.recordingSetupActive());
     QVERIFY(application.canStartRegionCapture());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+void tst_MainApplicationTrayMenu::areaSelectorHoldsRecordingRecovery()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QFile video(dir.filePath("recover.mp4"));
+    QVERIFY(video.open(QIODevice::WriteOnly));
+    video.close();
+    MainApplication application;
+    auto* manager = new RecordingManager(&application);
+    application.m_recordingManager = manager;
+    application.showRecoveryDialog();
+    auto* model = application.findChild<SnapTray::RecordingRecoveryViewModel*>();
+    QVERIFY(model);
+    application.m_areaSelector = new SnapTray::QmlRecordingAreaSelector(&application);
+    QSignalSpy requested(manager, &RecordingManager::previewRequested);
+    emit model->recoverRequested(video.fileName());
+    QCOMPARE(requested.count(), 0);
+    QCOMPARE(manager->state(), RecordingManager::State::Idle);
+    QVERIFY(application.recordingSetupActive());
+    application.closeAreaSelector();
+    emit model->recoverRequested(video.fileName());
+    QCOMPARE(requested.count(), 1);
+    QCOMPARE(manager->state(), RecordingManager::State::Previewing);
+}
+
+void tst_MainApplicationTrayMenu::previewRejectsLateAreaSelection()
+{
+    RecordingManager manager;
+    manager.setState(RecordingManager::State::Previewing);
+    QSignalSpy error(&manager, &RecordingManager::recordingError);
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    // An invalid prompter display would fail validation if the stale request
+    // reached setup. Never start a real capture in this regression test.
+    manager.startScreenRecording(screen, QRectF(0, 0, 100, 100), screen, QStringLiteral("script"));
+    QCOMPARE(error.count(), 0);
+    QCOMPARE(manager.state(), RecordingManager::State::Previewing);
 }
 
 void tst_MainApplicationTrayMenu::queuedHistoryEntryRechecksCaptureMode()

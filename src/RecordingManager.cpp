@@ -250,6 +250,14 @@ bool RecordingManager::decideIntermediateQuality(bool showPreview, qint64 freeBy
     return m_recordedAsIntermediate;
 }
 
+// Only atomics cross the engine/GUI boundary. A subsequent disconnect
+// changes the current source, but never the result of a successful start.
+struct RecordingManager::AudioStartup {
+    using Source = IAudioCaptureEngine::AudioSource;
+    std::atomic<Source> current{Source::None};
+    std::atomic<Source> started{Source::None};
+};
+
 RecordingManager::RecordingManager(QObject *parent)
     : QObject(parent)
     , m_usingNativeEncoder(false)
@@ -280,6 +288,9 @@ RecordingManager::RecordingManager(QObject *parent)
     m_audioStartTimer.setInterval(kAudioStartTimeoutMs);
     connect(&m_audioStartTimer, &QTimer::timeout, this, [this] {
         if (!m_audioStartPending) return;
+        // A busy GUI can receive the deadline before a queued completion.
+        if (m_audioStartup && m_audioStartup->started.load() != IAudioCaptureEngine::AudioSource::None)
+            return;
         qWarning() << "RecordingManager: audio startup timed out";
         finishAudioStart(m_audioEngine && m_audioEngine->continueAfterStartTimeout());
     });
@@ -436,9 +447,8 @@ QString RecordingManager::activeScreenSummary() const
 void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area,
                                             QScreen* promptDisplay, const QString& script, int fontSize)
 {
-    if (m_state == State::Recording || m_state == State::Paused ||
-        m_state == State::Encoding || m_state == State::Preparing ||
-        m_state == State::Countdown || m_initFuture.isRunning()) {
+    // An area selection can complete after an editor acquired the session.
+    if (isActive()) {
         return;
     }
 
@@ -715,6 +725,7 @@ void RecordingManager::initializeStartState()
     m_startupAudioWarnings.clear();
     m_reportedStartupAudioWarnings.clear();
     m_collectStartupAudioWarnings = true;
+    m_audioStarted = false;
     m_elapsedTimer.invalidate();
     m_sessionClock.reset();
     m_stopReason.reset();
@@ -810,7 +821,7 @@ void RecordingManager::finishAudioPermission(quint64 generation, bool granted)
         if (m_audioSource == kBothAudioSources) {
             m_audioSource = kSystemAudioSource;
             m_audioDevice.clear();
-            addStartupAudioWarning(tr("Microphone permission is unavailable. Recording system audio only."));
+            // Wait for the system stream before promising it is being recorded.
         } else {
             m_audioEnabled = false;
             addStartupAudioWarning(tr("Microphone permission is unavailable. This recording will be silent."));
@@ -1315,6 +1326,24 @@ void RecordingManager::configureAudioCapture()
                 [health](const SnapTray::AudioCaptureDiagnostics& diagnostics) {
                     if (health) health->setAudioSourceDiagnostics(diagnostics);
                 }, Qt::DirectConnection);
+            connect(m_audioEngine.get(), &IAudioCaptureEngine::microphoneStarted, this,
+                [this, configuredEngine] {
+                    if (configuredEngine && m_audioEngine.get() == configuredEngine.data())
+                        notifyMicrophoneStarted();
+                });
+            // Observe the startup result synchronously, before the worker
+            // can deliver PCM and before any queued GUI notifications.
+            auto startup = std::make_shared<AudioStartup>();
+            m_audioStartup = startup;
+            startup->current = resolveAudioSource(m_audioSource);
+            connect(m_audioEngine.get(), &IAudioCaptureEngine::activeSourceChanged,
+                m_audioEngine.get(), [startup](AudioStartup::Source source) {
+                    startup->current = source;
+                }, Qt::DirectConnection);
+            connect(m_audioEngine.get(), &IAudioCaptureEngine::startCompleted,
+                m_audioEngine.get(), [startup](bool success) {
+                    if (success) startup->started = startup->current.load();
+                }, Qt::DirectConnection);
             connect(m_audioEngine.get(), &IAudioCaptureEngine::startCompleted, this,
                 [this, configuredEngine](bool success) {
                     if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()) return;
@@ -1330,8 +1359,13 @@ void RecordingManager::configureAudioCapture()
                 qWarning() << "RecordingManager: Audio error:" << msg;
             });
             connect(m_audioEngine.get(), &IAudioCaptureEngine::warning,
-                    this, [this, configuredEngine](const QString &msg) {
-                if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()) {
+                    this, [this, configuredEngine, startGeneration = m_startGeneration](const QString &msg) {
+                // stop() can queue a final warning while reset() drains audio.
+                // Cancellation or a new recording invalidates that session.
+                if (startGeneration != m_startGeneration) return;
+                const bool draining = !m_audioEngine && m_stopReason &&
+                    (m_state == State::Recording || m_state == State::Paused || m_state == State::Encoding);
+                if (!draining && (!configuredEngine || m_audioEngine.get() != configuredEngine.data())) {
                     return;
                 }
                 qWarning() << "RecordingManager: Audio warning:" << msg;
@@ -1382,9 +1416,10 @@ void RecordingManager::configureAudioCapture()
                     if (m_controlBar) {
                         m_controlBar->setAudioEnabled(false);
                     }
-                    reportAudioWarning(tr(
-                        "Audio is unavailable. This recording will be silent. "
-                        "Check system permissions and the selected audio device."));
+                    reportAudioWarning(m_audioStarted
+                        ? tr("Audio disconnected. Recording continues without sound from this point.")
+                        : tr("Audio is unavailable. This recording will be silent. "
+                             "Check system permissions and the selected audio device."));
                     break;
                 case IAudioCaptureEngine::AudioSource::Both:
                     break;
@@ -1428,14 +1463,8 @@ void RecordingManager::configureAudioCapture()
             }
 
             if (m_audioEngine) {
-                const QString requestedDevice = m_audioDevice;
                 m_audioDevice = configuredAudioInputDeviceOrDefault(
                     *m_audioEngine, m_audioSource, m_audioDevice);
-                if (audioSourceUsesInputDevice(m_audioSource)
-                    && !requestedDevice.isEmpty() && m_audioDevice.isEmpty()) {
-                    reportAudioWarning(tr(
-                        "The selected microphone was not found. Recording from the default microphone."));
-                }
 
                 if (audioSourceUsesInputDevice(m_audioSource)
                     && !m_audioDevice.isEmpty() && !m_audioEngine->setDevice(m_audioDevice)) {
@@ -1566,9 +1595,10 @@ void RecordingManager::startRecordingAfterCountdown()
         if (m_audioStartPending) m_audioStartTimer.start();
         if (m_audioEngine->start()) {
             if (m_audioEngine && !m_audioEngine->startsAsynchronously())
-                transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Active);
+                applyStartedAudioSources();
         } else {
             qWarning() << "RecordingManager: Failed to start audio capture";
+            discardStartupAudioTracks();
             transitionAudioSources(SnapTray::AudioSourceState::Starting,
                                    SnapTray::AudioSourceState::Unavailable);
             reportAudioWarning(tr(
@@ -2374,8 +2404,11 @@ void RecordingManager::stopFrameCapture()
             m_session.recordedMs = qMax<qint64>(0, raw - m_pausedDuration - currentPause);
         }
         m_acceptAsyncFrames = false;
-        if (m_encodingWorker && m_sessionClock.isStarted())
-            m_encodingWorker->setEndTimestampNs(m_sessionClock.recordingTimeAt(SnapTray::captureClockNowNs()));
+        if (m_sessionClock.isStarted()) {
+            const qint64 endNs = m_sessionClock.recordingTimeAt(SnapTray::captureClockNowNs());
+            if (m_audioEngine) m_audioEngine->setEndTimestampNs(endNs);
+            if (m_encodingWorker) m_encodingWorker->setEndTimestampNs(endNs);
+        }
         if (m_health && m_sessionClock.isStarted()) {
             m_health->setClockCounters(clockCountersLocked());
         }
@@ -2450,31 +2483,79 @@ void RecordingManager::cleanupRecording()
 
 }
 
+void RecordingManager::applyStartedAudioSources()
+{
+    using AudioState = SnapTray::AudioSourceState;
+    transitionAudioSources(AudioState::Starting, AudioState::Active);
+    m_audioStarted = m_audioStatus.microphone == AudioState::Active
+        || m_audioStatus.systemAudio == AudioState::Active;
+    // Writers are attached before start() so they cannot miss the first
+    // packet. Only a startup fallback invalidates the pair. Losing a source
+    // later must preserve both tracks recorded up to that point.
+    if (m_audioStatus.microphone != AudioState::Active || m_audioStatus.systemAudio != AudioState::Active)
+        discardStartupAudioTracks();
+    if (m_audioStatus.microphone == AudioState::Active) notifyMicrophoneStarted();
+    if (m_audioStatus.microphone == AudioState::PermissionDenied
+        && m_audioStatus.systemAudio == AudioState::Active) {
+        reportAudioWarning(tr("Microphone permission is unavailable. Recording system audio only."));
+    }
+}
+
+void RecordingManager::notifyMicrophoneStarted()
+{
+    if (m_startSettings.audioDevice.isEmpty() || !m_audioDevice.isEmpty()) return;
+    // A microphone may start before the other source. The startup queue
+    // deduplicates its early notice and the eventual combined completion.
+    addStartupAudioWarning(tr(
+        "The selected microphone was not found. Recording from the default microphone."));
+    if (!m_collectStartupAudioWarnings) flushStartupAudioWarnings();
+}
+
+void RecordingManager::discardStartupAudioTracks()
+{
+    if (m_audioTracksVideo.isEmpty()) return;
+    closeAudioTracks();
+    SnapTray::AudioTracks::remove(m_audioTracksVideo);
+    m_audioTracksVideo.clear();
+}
+
 void RecordingManager::finishAudioStart(bool success)
 {
     if (!m_audioStartPending) return;
     m_audioStartPending = false;
     m_audioStartTimer.stop();
     if (success) {
-        transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Active);
+        applyStartedAudioSources();
         return;
     }
     qWarning() << "RecordingManager: asynchronous audio startup failed";
+    discardStartupAudioTracks();
     transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
-    reportAudioWarning(tr("Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device."));
     m_audioEnabled = false;
-    // The engine's deferred disposal retains a blocked driver thread until it
-    // exits; never call its synchronous stop() from the startup timeout.
+    // Disposal can deliver the last buffered microphone packets. Check
+    // the encoder queue count only after those callbacks have drained.
     cleanupAudio();
+    const bool delivered = m_health && m_health->snapshot(SnapTray::captureClockNowNs()).audioQueued > 0;
+    reportAudioWarning(delivered
+        ? tr("Audio disconnected. Recording continues without sound from this point.")
+        : tr("Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device."));
     if (m_controlBar) m_controlBar->setAudioEnabled(false);
 }
 
 void RecordingManager::cleanupAudio()
 {
+    const bool pending = m_audioStartPending;
     m_audioStartTimer.stop();
     m_audioStartPending = false;
     // The custom deleter drains callbacks and retains blocked driver threads.
     m_audioEngine.reset();
+    const auto startup = std::move(m_audioStartup);
+    if (pending) {
+        using Source = IAudioCaptureEngine::AudioSource;
+        const auto started = startup ? startup->started.load() : Source::None;
+        if (started != Source::Both) discardStartupAudioTracks();
+        if (started == Source::Microphone || started == Source::Both) notifyMicrophoneStarted();
+    }
 }
 
 void RecordingManager::onEncodingFinished(bool success, const QString &outputPath)
@@ -3023,7 +3104,7 @@ void RecordingManager::startAudioTracks()
     m_audioTracksVideo = m_session.videoPath;
     m_audioEngine->setSeparateTracks(true);
     // On the capture thread, like the mixed track.
-    connect(m_audioEngine.get(), &IAudioCaptureEngine::sourceAudioReady, m_audioEngine.get(),
+    m_audioTrackConnection = connect(m_audioEngine.get(), &IAudioCaptureEngine::sourceAudioReady, m_audioEngine.get(),
             [microphone, system](const QByteArray& mic, const QByteArray& sys, qint64 startFrame) {
                 microphone->write(mic, startFrame);
                 system->write(sys, startFrame);
@@ -3033,6 +3114,7 @@ void RecordingManager::startAudioTracks()
 
 void RecordingManager::closeAudioTracks()
 {
+    disconnect(m_audioTrackConnection);
     // A track that stopped writing (a full disk) is shorter than the
     // recording but still looks valid: the preview and exports would use it
     // instead of the complete mixed track. The pair goes, so the recording

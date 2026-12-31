@@ -5,6 +5,7 @@
 #include "AutoLaunchManager.h"
 #include "hotkey/HotkeyTypes.h"
 #include "qml/SettingsBackend.h"
+#include "qml/ThemeManager.h"
 #include "settings/RegionCaptureSettingsManager.h"
 #include "platform/PlatformCapabilities.h"
 #include "settings/AutoLaunchSettingsManager.h"
@@ -79,6 +80,9 @@ private slots:
     void cleanup();
 
     void testCLICompletion_data();
+    void refreshAfterExternalSettingsChange();
+    void firstOpenAppliesExternalTheme();
+    void refreshSynchronizesAutomaticUpdates();
     void testCLICompletion();
     void testAvailableLanguages_PrioritizesConfiguredAsianLanguages();
     void testCursorCompanionStyle_RoundTripPersistsAndSignals();
@@ -122,9 +126,13 @@ void tst_SettingsBackend::initTestCase()
     auto settings = SnapTray::getSettings();
     const QStringList keys = {
         QStringLiteral("recording/audioDevice"),
+        QStringLiteral("recording/framerate"),
         QStringLiteral("general/startOnLogin"),
         QStringLiteral("regionCapture/cursorCompanionStyle"),
         QStringLiteral("regionCapture/fullScreenCaptureAction"),
+        QStringLiteral("appearance/toolbarStyle"),
+        QStringLiteral("update/autoCheck"),
+        QStringLiteral("update/checkIntervalHours"),
         QStringLiteral("update/lastCheckTime"),
         QStringLiteral("files/clipboardImageMode"),
         QStringLiteral("files/filenameTemplate"),
@@ -169,14 +177,93 @@ void tst_SettingsBackend::clearTestSettings()
 {
     auto settings = SnapTray::getSettings();
     settings.remove("recording/audioDevice");
+    settings.remove("recording/framerate");
     settings.remove("general/startOnLogin");
     settings.remove("regionCapture/cursorCompanionStyle");
     settings.remove("regionCapture/fullScreenCaptureAction");
+    settings.remove("update/autoCheck");
+    settings.remove("update/checkIntervalHours");
     settings.remove("update/lastCheckTime");
     settings.remove("files/clipboardImageMode");
     settings.remove("files/filenameTemplate");
     settings.remove("files/useLastScreenshotSaveLocation");
     settings.sync();
+}
+
+void tst_SettingsBackend::firstOpenAppliesExternalTheme()
+{
+    auto settings = SnapTray::getSettings();
+    auto& theme = ThemeManager::instance();
+    settings.setValue("appearance/toolbarStyle", 1);
+    settings.sync();
+    theme.refreshTheme();
+    const bool previous = theme.isDarkMode();
+    settings.setValue("appearance/toolbarStyle", 0);
+    settings.sync();
+    SettingsBackend backend;
+    QCOMPARE(backend.appTheme(), 0);
+    QCOMPARE(theme.isDarkMode(), !previous);
+}
+
+void tst_SettingsBackend::refreshAfterExternalSettingsChange()
+{
+    SettingsBackend backend;
+    const int defaultRate = backend.recordingFrameRate();
+    const QString defaultTemplate = backend.filenameTemplate();
+    QSignalSpy rates(&backend, &SettingsBackend::recordingFrameRateChanged);
+    QSignalSpy names(&backend, &SettingsBackend::filenameTemplateChanged);
+    auto external = SnapTray::getSettings();
+    // config --set writes strings even for numeric settings.
+    external.setValue("recording/framerate", QStringLiteral("24"));
+    external.setValue("files/filenameTemplate", QStringLiteral("External_{date}"));
+    external.sync();
+    backend.refreshSettings();
+    QCOMPARE(backend.recordingFrameRate(), 24);
+    QCOMPARE(backend.filenameTemplate(), QStringLiteral("External_{date}"));
+    backend.refreshSettings();
+    QCOMPARE(rates.count(), 1);
+    QCOMPARE(names.count(), 1);
+
+    backend.setRecordingFrameRate(defaultRate);
+    QCOMPARE(RecordingSettingsManager::instance().frameRate(), defaultRate);
+    external.remove("files/filenameTemplate");
+    external.sync();
+    backend.refreshSettings();
+    QCOMPARE(backend.filenameTemplate(), defaultTemplate);
+    QCOMPARE(names.count(), 2);
+}
+
+void tst_SettingsBackend::refreshSynchronizesAutomaticUpdates()
+{
+    installFakeUpdateService(UpdateCheckResult::started());
+    auto external = SnapTray::getSettings();
+    external.setValue("update/autoCheck", false);
+    external.setValue("update/checkIntervalHours", 72);
+    external.sync();
+    UpdateCoordinator::instance().initialize();
+    QVERIFY(g_fakeUpdateService && !g_fakeUpdateService->lastAutoCheckEnabled);
+    external.setValue("update/autoCheck", true);
+    external.setValue("update/checkIntervalHours", 24);
+    external.sync();
+    SettingsBackend backend;
+    QVERIFY(g_fakeUpdateService);
+    QVERIFY(g_fakeUpdateService->lastAutoCheckEnabled);
+    external.setValue("update/autoCheck", false);
+    external.sync();
+    backend.refreshSettings();
+    QVERIFY(!backend.autoCheckUpdates());
+    QVERIFY(!g_fakeUpdateService->lastAutoCheckEnabled);
+    external.setValue("update/checkIntervalHours", 72);
+    external.sync();
+    backend.refreshSettings();
+    QCOMPARE(g_fakeUpdateService->lastCheckIntervalHours, 72);
+    QVERIFY(!g_fakeUpdateService->lastAutoCheckEnabled);
+    external.setValue("update/autoCheck", true);
+    external.setValue("update/checkIntervalHours", 12);
+    external.sync();
+    backend.refreshSettings();
+    QVERIFY(g_fakeUpdateService->lastAutoCheckEnabled);
+    QCOMPARE(g_fakeUpdateService->lastCheckIntervalHours, 12);
 }
 
 void tst_SettingsBackend::installFakeUpdateService(UpdateCheckResult result)

@@ -9,6 +9,29 @@ private slots:
     void testPhysicalLimit();
     void testCoordinatesAfterResize();
     void testInvalidInput();
+    void transparentText()
+    {
+        QImage image(3, 1, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        image.setDevicePixelRatio(1.5);
+        image.setPixelColor(1, 0, QColor(0, 0, 0, 128));
+        image.setPixelColor(2, 0, Qt::black);
+        const auto pixels = OCRImageUtils::withContrast(image);
+        QCOMPARE(pixels.pixelColor(0, 0), QColor(Qt::white));
+        QCOMPARE(pixels.pixelColor(1, 0), QColor(127, 127, 127));
+        QCOMPARE(pixels.pixelColor(2, 0), QColor(Qt::black));
+        QCOMPARE(image.pixelColor(0, 0), QColor(Qt::transparent));
+        const auto preserved = OCRImageUtils::withContrast(image, OCRImageUtils::AlphaMode::Preserve);
+        QCOMPARE(preserved.pixelColor(0, 0), QColor(Qt::transparent));
+        QCOMPARE(preserved.pixelColor(1, 0), QColor(255, 255, 255, 128));
+        QCOMPARE(preserved.pixelColor(2, 0), QColor(Qt::white));
+        QCOMPARE(preserved.devicePixelRatio(), image.devicePixelRatio());
+        image.setPixelColor(2, 0, Qt::white);
+        QCOMPARE(OCRImageUtils::withContrast(image, OCRImageUtils::AlphaMode::Preserve), image);
+        const auto light = OCRImageUtils::withContrast(image);
+        QCOMPARE(light.pixelColor(0, 0), QColor(Qt::black));
+        QCOMPARE(light.pixelColor(2, 0), QColor(Qt::white));
+    }
 #ifdef Q_OS_WIN
     void winRtPixelLayout();
 #endif

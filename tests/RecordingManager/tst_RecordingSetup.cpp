@@ -918,7 +918,8 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
     QTRY_VERIFY(root->width() > 0);
     const qreal dpr = screen->devicePixelRatio();
     QCOMPARE(root->property("minSide").toInt(), qCeil(64 / dpr));
-    QVERIFY(root->findChild<QQuickItem*>(QStringLiteral("areaToolbar")));
+    auto* toolbar = root->findChild<QQuickItem*>(QStringLiteral("areaToolbar"));
+    QVERIFY(toolbar);
     // It covers the screen it chooses on.
     QTRY_COMPARE(root->window()->geometry(), screen->geometry());
 #ifdef Q_OS_MACOS
@@ -935,7 +936,21 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
     QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, 10), Q_ARG(QVariant, 20), Q_ARG(QVariant, 330),
                               Q_ARG(QVariant, 200));
     QVERIFY(root->property("hasSelection").toBool());
-    QMetaObject::invokeMethod(root, "confirm");
+    QVERIFY(QTest::qWaitForWindowExposed(root->window()));
+    // Drawing changes the hint width. The Flow may still have its pre-selection
+    // positions even on an exposed window, especially when Record wraps.
+    auto* button = root->findChild<QQuickItem*>(QStringLiteral("areaRecordButton"));
+    QVERIFY(button && button->isEnabled());
+    button->parentItem()->ensurePolished();
+    // The hint and the toolbar padding both sit above the drawing surface.
+    for (const QPointF pos : {QPointF(18, 20), QPointF(3, toolbar->height() / 2)}) {
+        QTest::mouseClick(root->window(), Qt::LeftButton, Qt::NoModifier, toolbar->mapToScene(pos).toPoint());
+        QVERIFY(root->property("hasSelection").toBool());
+        QCOMPARE(chosen.count(), 0);
+    }
+    const auto recordCenter = button->mapToScene(button->boundingRect().center());
+    QVERIFY(root->boundingRect().contains(recordCenter));
+    QTest::mouseClick(root->window(), Qt::LeftButton, Qt::NoModifier, recordCenter.toPoint());
     QCOMPARE(chosen.count(), 1);
     // Global: from where the overlay window is.
     const QPoint origin = root->window()->position();

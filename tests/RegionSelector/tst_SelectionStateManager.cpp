@@ -132,14 +132,18 @@ void tst_SelectionStateManager::testSelectionBoundsInEveryDirection()
     const QRect bounds(10, 20, 200, 120);
     m_manager->setBounds(bounds);
     m_manager->setAspectRatio(ratio);
-    m_manager->startSelection(QPoint(90, 70));
+    m_manager->startSelection(ratio > 0 ? QPoint(90, 70) : -end);
     m_manager->updateSelection(end);
+    if (ratio == 0)
+        QCOMPARE(m_manager->selectionRect(), bounds);
     m_manager->finishSelection();
     const QRect rect = m_manager->selectionRect();
     QVERIFY(bounds.contains(rect));
     QVERIFY(rect.width() >= 5 && rect.height() >= 5);
     if (ratio > 0)
         QVERIFY(qAbs(rect.width() - ratio * rect.height()) <= ratio + 1);
+    else
+        QCOMPARE(rect, bounds);
     m_manager->clearSelection();
     m_manager->setAspectRatio(0);
     m_manager->startSelection(QPoint(-100, 70));

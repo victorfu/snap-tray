@@ -1905,6 +1905,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Нельзя изменить пропорции. Мозаика на изображении или в истории сместится.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Обновление в реальном времени остановлено. Мозаика на изображении или в истории изменений пересекает границу полосы.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Изображение слишком большое для сканирования</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
@@ -3032,6 +3044,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Микрофон недоступен. Будет записываться только системный звук. Проверьте разрешение на доступ к микрофону и выбранное устройство ввода.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Звук отключён. С этого момента запись продолжается без звука.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5849,6 +5865,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Захват области</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Захватить выбранную область экрана</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Быстрое распознавание текста</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Выберите область, чтобы скопировать или изменить текст</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Холст экрана</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Аннотировать прямо на экране</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Вставить</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Закрепить содержимое из буфера обмена</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Быстрое закрепление</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Выбрать и закрепить область напрямую</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Закрепить из изображения</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Закрепить изображение из файла</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Открыть библиотеку снимков и записей экрана</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Скрыть или показать все закрепления</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Переключить видимость всех закреплённых окон</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Запись экрана</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Начать запись экрана</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Вернуть панель управления записью на экран</translation>
     </message>
@@ -5919,42 +6007,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Захват с прокруткой (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Захват области</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Холст экрана</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Вставить</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Библиотека</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Запись экрана</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Закрепить из изображения</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Быстрое распознавание текста</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Быстрое закрепление</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Скрыть/показать все закрепления</translation>
     </message>
 </context>
 <context>

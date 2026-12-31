@@ -1908,6 +1908,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>لا يمكن تغيير الأبعاد النسبية لأن مواضع التمويه في الصورة أو سجلّها ستتغير.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>توقف التحديث المباشر. يتجاوز تمويه فسيفسائي في الصورة أو سجلها حدود شريط.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>الصورة كبيرة جدًا بحيث يتعذر مسحها ضوئيًا</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>إلغاء</translation>
     </message>
@@ -3011,6 +3023,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>الميكروفون غير متاح. سيُسجَّل صوت النظام فقط. تحقّق من إذن الميكروفون وجهاز الإدخال المحدد.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>انقطع الصوت. سيستمر التسجيل دون صوت من الآن.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5861,6 +5877,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>التقاط منطقة</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>التقاط منطقة محددة من الشاشة</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>تعرّف سريع على النص</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>حدّد منطقة لنسخ نصها أو تحريره</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>لوحة الشاشة</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>التعليق مباشرة على الشاشة</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>لصق</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>تثبيت المحتوى من الحافظة</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>تثبيت سريع</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>تحديد وتثبيت منطقة مباشرة</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>تثبيت من صورة</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>تثبيت صورة من ملف</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>المكتبة</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>افتح مكتبة لقطات الشاشة والتسجيلات</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>إخفاء أو إظهار كل المثبتات</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>إخفاء جميع النوافذ المثبتة أو إظهارها</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>تسجيل الشاشة</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>بدء تسجيل الشاشة</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>إعادة شريط التحكم في التسجيل إلى العرض</translation>
     </message>
@@ -5931,42 +6019,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>التقاط بالتمرير (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>التقاط منطقة</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>لوحة الشاشة</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>لصق</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>المكتبة</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>تسجيل الشاشة</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>تثبيت من صورة</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>التعرف السريع على النص</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>تثبيت سريع</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>إخفاء/إظهار كل النوافذ المثبّتة</translation>
     </message>
 </context>
 <context>

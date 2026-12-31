@@ -37,6 +37,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QSettings>
 #include <QUrl>
 #include <QVariantMap>
@@ -316,6 +317,7 @@ SettingsBackend::SettingsBackend(QObject* parent)
             this, &SettingsBackend::toolbarVisibilityChanged);
     connect(&RegionCaptureSettingsManager::instance(), &RegionCaptureSettingsManager::toolbarVisibilityChanged,
             this, &SettingsBackend::toolbarVisibilityChanged);
+    refreshStartOnLogin();
     loadAllSettings();
     watchResettableSettings();
 }
@@ -395,6 +397,7 @@ void SettingsBackend::watchResettableSettings()
 
 void SettingsBackend::refreshChangedSettings()
 {
+    if (m_refreshingSettings) return;
     QStringList changed;
     const QMetaObject* meta = metaObject();
     for (const auto& setting : kResettableSettings) {
@@ -435,65 +438,120 @@ void SettingsBackend::resetSetting(const QString& key)
 
 void SettingsBackend::loadAllSettings()
 {
-    // General
-    m_startOnLogin = false;
-    refreshStartOnLogin();
-    m_language = LanguageManager::instance().loadLanguage();
-    m_appTheme = static_cast<int>(ToolbarStyleConfig::loadStyle());
-    m_cliInstalled = PlatformFeatures::instance().isCLIInstalled();
+    // Read through the managers without writing external changes back via the setters.
+    const auto refresh = [this](auto& cached, const auto& value, auto changed) {
+        if (cached != value) {
+            cached = value;
+            (this->*changed)();
+        }
+    };
+    const bool wasMagnifierEnabled = magnifierEnabled();
 
-    // QmlSettingsWindow refreshes permissions when it opens.
+    // General
+    refresh(m_language, LanguageManager::instance().loadLanguage(), &SettingsBackend::languageChanged);
+    // The theme may already be in use before the first settings window opens.
+    ThemeManager::instance().refreshTheme();
+    refresh(m_appTheme, static_cast<int>(ToolbarStyleConfig::loadStyle()), &SettingsBackend::appThemeChanged);
+    refresh(m_cliInstalled, PlatformFeatures::instance().isCLIInstalled(),
+            &SettingsBackend::cliInstalledChanged);
+
     // Advanced
-    m_cursorCompanionStyle = cursorCompanionStyleToUiValue(
-        RegionCaptureSettingsManager::instance().cursorCompanionStyle());
-    m_shortcutHintsEnabled = RegionCaptureSettingsManager::instance().isShortcutHintsEnabled();
-    m_fullScreenCaptureAction =
-        static_cast<int>(RegionCaptureSettingsManager::instance().fullScreenCaptureAction());
+    auto& capture = RegionCaptureSettingsManager::instance();
+    refresh(m_cursorCompanionStyle, cursorCompanionStyleToUiValue(capture.cursorCompanionStyle()),
+            &SettingsBackend::cursorCompanionStyleChanged);
+    refresh(m_shortcutHintsEnabled, capture.isShortcutHintsEnabled(),
+            &SettingsBackend::shortcutHintsEnabledChanged);
+    refresh(m_fullScreenCaptureAction, static_cast<int>(capture.fullScreenCaptureAction()),
+            &SettingsBackend::fullScreenCaptureActionChanged);
+
+    if (wasMagnifierEnabled != magnifierEnabled()) emit magnifierEnabledChanged();
 
     auto& pinMgr = PinWindowSettingsManager::instance();
-    m_pinDefaultOpacity = qRound(pinMgr.loadDefaultOpacity() * 100.0);
-    m_pinOpacityStep = qRound(pinMgr.loadOpacityStep() * 100.0);
-    m_pinZoomStep = qRound(pinMgr.loadZoomStep() * 100.0);
-    m_pinShowHoverControls = pinMgr.loadShowHoverControls();
-    m_pinProtectUnsavedEdits = pinMgr.loadProtectUnsavedEdits();
-    m_pinMaxCacheFiles = pinMgr.loadMaxCacheFiles();
+    refresh(m_pinDefaultOpacity, qRound(pinMgr.loadDefaultOpacity() * 100.0),
+            &SettingsBackend::pinDefaultOpacityChanged);
+    refresh(m_pinOpacityStep, qRound(pinMgr.loadOpacityStep() * 100.0),
+            &SettingsBackend::pinOpacityStepChanged);
+    refresh(m_pinZoomStep, qRound(pinMgr.loadZoomStep() * 100.0), &SettingsBackend::pinZoomStepChanged);
+    refresh(m_pinShowHoverControls, pinMgr.loadShowHoverControls(),
+            &SettingsBackend::pinShowHoverControlsChanged);
+    refresh(m_pinProtectUnsavedEdits, pinMgr.loadProtectUnsavedEdits(),
+            &SettingsBackend::pinProtectUnsavedEditsChanged);
+    refresh(m_pinMaxCacheFiles, pinMgr.loadMaxCacheFiles(), &SettingsBackend::pinMaxCacheFilesChanged);
 
     // Watermark
     auto wmSettings = WatermarkSettingsManager::instance().load();
-    m_watermarkEnabled = wmSettings.enabled;
-    m_watermarkApplyToRecording = wmSettings.applyToRecording;
-    m_watermarkImagePath = wmSettings.imagePath;
-    m_watermarkScale = wmSettings.imageScale;
-    m_watermarkOpacity = qRound(wmSettings.opacity * 100.0);
-    m_watermarkMargin = wmSettings.margin;
-    m_watermarkPosition = static_cast<int>(wmSettings.position);
+    refresh(m_watermarkEnabled, wmSettings.enabled, &SettingsBackend::watermarkEnabledChanged);
+    refresh(m_watermarkApplyToRecording, wmSettings.applyToRecording,
+            &SettingsBackend::watermarkApplyToRecordingChanged);
+    refresh(m_watermarkImagePath, wmSettings.imagePath, &SettingsBackend::watermarkImagePathChanged);
+    refresh(m_watermarkScale, wmSettings.imageScale, &SettingsBackend::watermarkScaleChanged);
+    refresh(m_watermarkOpacity, qRound(wmSettings.opacity * 100.0), &SettingsBackend::watermarkOpacityChanged);
+    refresh(m_watermarkMargin, wmSettings.margin, &SettingsBackend::watermarkMarginChanged);
+    refresh(m_watermarkPosition, static_cast<int>(wmSettings.position),
+            &SettingsBackend::watermarkPositionChanged);
 
     // Recording
     auto& recMgr = RecordingSettingsManager::instance();
-    m_recordingFrameRate = recMgr.frameRate();
-    m_recordingOutputFormat = recMgr.outputFormat();
-    m_recordingQuality = recMgr.quality();
-    m_recordingShowPreview = recMgr.showPreview();
-    m_recordingShowSetup = recMgr.showSetupBeforeRecording();
-    m_recordingAudioEnabled = recMgr.audioEnabled();
-    m_recordingAudioSource = recMgr.audioSource();
-    m_recordingAudioDevice = recMgr.audioDevice();
-    m_countdownEnabled = recMgr.countdownEnabled();
-    m_countdownSeconds = recMgr.countdownSeconds();
+    refresh(m_recordingFrameRate, recMgr.frameRate(), &SettingsBackend::recordingFrameRateChanged);
+    refresh(m_recordingOutputFormat, recMgr.outputFormat(), &SettingsBackend::recordingOutputFormatChanged);
+    refresh(m_recordingQuality, recMgr.quality(), &SettingsBackend::recordingQualityChanged);
+    refreshRecordingMode();
+    refresh(m_countdownEnabled, recMgr.countdownEnabled(), &SettingsBackend::countdownEnabledChanged);
+    refresh(m_countdownSeconds, recMgr.countdownSeconds(), &SettingsBackend::countdownSecondsChanged);
 
     // Files
     auto& fileMgr = FileSettingsManager::instance();
-    m_screenshotPath = fileMgr.loadScreenshotPath();
-    m_recordingPath = fileMgr.loadRecordingPath();
-    m_filenameTemplate = fileMgr.loadFilenameTemplate();
-    m_autoSaveScreenshots = fileMgr.loadAutoSaveScreenshots();
-    m_useLastScreenshotSaveLocation = fileMgr.loadUseLastScreenshotSaveLocation();
-    m_autoSaveRecordings = fileMgr.loadAutoSaveRecordings();
+    refresh(m_screenshotPath, fileMgr.loadScreenshotPath(), &SettingsBackend::screenshotPathChanged);
+    refresh(m_recordingPath, fileMgr.loadRecordingPath(), &SettingsBackend::recordingPathChanged);
+    refresh(m_filenameTemplate, fileMgr.loadFilenameTemplate(), &SettingsBackend::filenameTemplateChanged);
+    refresh(m_autoSaveScreenshots, fileMgr.loadAutoSaveScreenshots(),
+            &SettingsBackend::autoSaveScreenshotsChanged);
+    refresh(m_useLastScreenshotSaveLocation, fileMgr.loadUseLastScreenshotSaveLocation(),
+            &SettingsBackend::useLastScreenshotSaveLocationChanged);
+    refresh(m_autoSaveRecordings, fileMgr.loadAutoSaveRecordings(),
+            &SettingsBackend::autoSaveRecordingsChanged);
 
     // Updates
     auto& updateMgr = UpdateSettingsManager::instance();
-    m_autoCheckUpdates = updateMgr.isAutoCheckEnabled();
-    m_checkFrequencyHours = updateMgr.checkIntervalHours();
+    const bool autoCheck = updateMgr.isAutoCheckEnabled();
+    const int intervalHours = updateMgr.checkIntervalHours();
+    if (!m_refreshingSettings || autoCheck != m_autoCheckUpdates || intervalHours != m_checkFrequencyHours)
+        UpdateCoordinator::instance().syncSettings(autoCheck, intervalHours);
+    refresh(m_autoCheckUpdates, autoCheck, &SettingsBackend::autoCheckUpdatesChanged);
+    refresh(m_checkFrequencyHours, intervalHours, &SettingsBackend::checkFrequencyHoursChanged);
+
+    if (m_ocrLoaded) {
+        auto& ocr = OCRSettingsManager::instance();
+        ocr.load();
+        if (m_ocrSelectedLanguages != ocr.languages()) {
+            m_ocrSelectedLanguages = ocr.languages();
+            emit ocrSelectedLanguagesChanged();
+            emit ocrLanguagesChanged(m_ocrSelectedLanguages);
+        }
+        refresh(m_ocrBehavior, int(ocr.behavior()), &SettingsBackend::ocrBehaviorChanged);
+    }
+}
+
+void SettingsBackend::refreshSettings()
+{
+    if (m_refreshingSettings) return;
+    refreshStartOnLogin();
+    {
+        QScopedValueRollback<bool> refreshing(m_refreshingSettings, true);
+        getSettings().sync();
+        loadAllSettings();
+        // These properties read their managers directly, without a cached value.
+        emit toolbarVisibilityChanged();
+        emit alignmentAssistChanged();
+        emit clipboardImageModeChanged();
+        emit postCaptureCardChanged();
+        emit postCaptureCopyChanged();
+        emit postCaptureSaveChanged();
+        emit recordingKeepProjectsChanged();
+        emit recordingProjectCleanupDaysChanged();
+        emit lastCheckedTextChanged();
+    }
+    refreshChangedSettings();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

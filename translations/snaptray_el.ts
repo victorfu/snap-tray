@@ -1904,6 +1904,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Δεν είναι δυνατή η αλλαγή αναλογιών. Τα μωσαϊκά στην εικόνα ή στο ιστορικό της θα μετακινούνταν.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Η ζωντανή ενημέρωση σταμάτησε. Ένα μωσαϊκό στην εικόνα ή στο ιστορικό της ξεπερνά το όριο μιας λωρίδας.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Η εικόνα είναι πολύ μεγάλη για σάρωση</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Ακύρωση</translation>
     </message>
@@ -3007,6 +3019,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Το μικρόφωνο δεν είναι διαθέσιμο. Γίνεται εγγραφή μόνο του ήχου συστήματος. Ελέγξτε την άδεια μικροφώνου και την επιλεγμένη συσκευή εισόδου.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ο ήχος αποσυνδέθηκε. Η εγγραφή συνεχίζεται χωρίς ήχο από εδώ και πέρα.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5845,6 +5861,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Καταγραφή περιοχής</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Καταγραφή επιλεγμένης περιοχής της οθόνης</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Γρήγορη αναγνώριση κειμένου</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Επιλέξτε μια περιοχή για αντιγραφή ή επεξεργασία του κειμένου της</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Καμβάς οθόνης</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Σημειώσεις απευθείας στην οθόνη</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Επικόλληση</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Καρφίτσωμα περιεχομένου από το πρόχειρο</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Γρήγορο καρφίτσωμα</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Επιλογή και καρφίτσωμα περιοχής απευθείας</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Καρφίτσωμα από εικόνα</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Καρφίτσωμα εικόνας από αρχείο</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Βιβλιοθήκη</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Άνοιγμα της βιβλιοθήκης στιγμιότυπων και εγγραφών</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Απόκρυψη ή εμφάνιση όλων των καρφιτσών</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Εναλλαγή ορατότητας όλων των καρφιτσωμένων παραθύρων</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Εγγραφή οθόνης</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Έναρξη εγγραφής οθόνης</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Επαναφορά της γραμμής ελέγχου εγγραφής στην προβολή</translation>
     </message>
@@ -5915,42 +6003,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Λήψη με κύλιση (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Καταγραφή περιοχής</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Καμβάς οθόνης</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Επικόλληση</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Βιβλιοθήκη</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Εγγραφή οθόνης</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Καρφίτσωμα από εικόνα</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Γρήγορη αναγνώριση κειμένου</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Γρήγορο καρφίτσωμα</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Απόκρυψη/εμφάνιση όλων των pin</translation>
     </message>
 </context>
 <context>

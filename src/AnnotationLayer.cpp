@@ -218,6 +218,7 @@ void AnnotationLayer::undo()
     if (!undoCommand(m_undoStack.back())) {
         return;
     }
+    notifyGeometrySwap(m_undoStack.back());
     refreshCommandRetainedBytes(m_undoStack.back());
     const std::size_t afterBytes = m_undoStack.back().retainedBytes;
     adjustHistoryBytes(beforeBytes, afterBytes);
@@ -261,6 +262,7 @@ void AnnotationLayer::redo()
     if (!redoCommand(m_redoStack.back())) {
         return;
     }
+    notifyGeometrySwap(m_redoStack.back());
     refreshCommandRetainedBytes(m_redoStack.back());
     const std::size_t afterBytes = m_redoStack.back().retainedBytes;
     adjustHistoryBytes(beforeBytes, afterBytes);
@@ -366,6 +368,19 @@ void AnnotationLayer::forEachItem(const std::function<void(AnnotationItem*)>& vi
         visitOwnedCommands(m_redoStack, true);
         trimHistory(m_currentHistoryState);
     }
+}
+
+QHash<const AnnotationItem*, AnnotationLayer::LayoutItemKey> AnnotationLayer::historyItemKeys() const
+{
+    QHash<const AnnotationItem*, LayoutItemKey> keys;
+    for (const auto* stack : {&m_undoStack, &m_redoStack}) {
+        for (const auto& command : *stack) {
+            for (const auto& record : command.items) {
+                if (record.item) keys.insert(record.item.get(), {command.afterState, record.id});
+            }
+        }
+    }
+    return keys;
 }
 
 void AnnotationLayer::translateLayoutOwnedItems(
@@ -575,6 +590,13 @@ void AnnotationLayer::adjustHistoryBytes(std::size_t before, std::size_t after)
     adjustRetainedByteCounter(m_historyOwnedBytes, before, after);
 }
 
+void AnnotationLayer::discardRedoAfter(HistoryStateToken ceiling)
+{
+    // Undo appends at the back, so the newest commands are at the front.
+    while (!m_redoStack.empty() && m_redoStack.front().afterState > ceiling)
+        evictRedoFront();
+}
+
 void AnnotationLayer::clearRedoHistory()
 {
     adjustHistoryBytes(m_redoOwnedBytes, 0);
@@ -746,6 +768,15 @@ bool AnnotationLayer::moveSceneItem(AnnotationId id, std::size_t toIndex)
         std::rotate(m_items.begin() + to, sceneIt, sceneIt + 1);
     }
     return true;
+}
+
+void AnnotationLayer::notifyGeometrySwap(const HistoryCommand& command)
+{
+    if (command.kind == HistoryCommandKind::Reorder
+        || (command.kind == HistoryCommandKind::Modify && !(command.parts & ModifyGeometry)))
+        return;
+    for (const auto& record : command.items)
+        emit historyGeometrySwapped(command.afterState, record.id);
 }
 
 bool AnnotationLayer::undoCommand(HistoryCommand& command)

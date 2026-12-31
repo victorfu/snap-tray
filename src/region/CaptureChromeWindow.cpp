@@ -219,6 +219,7 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
                                      bool hasActiveSelection,
                                      const QRect& highlightedWindowRect,
                                      qreal devicePixelRatio,
+                                     const QSize& backgroundPixels,
                                      int cornerRadius,
                                      int currentTool,
                                      bool showShortcutHints,
@@ -234,6 +235,7 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
     const QRect previousHighlightedWindowRect = m_highlightedWindowRect;
     QWidget* const previousHost = m_host;
     const qreal previousDevicePixelRatio = m_devicePixelRatio;
+    const bool backgroundSizeChanged = m_backgroundPixels != backgroundPixels;
     const int previousCornerRadius = m_cornerRadius;
     const int previousCurrentTool = m_currentTool;
     const bool previousShowShortcutHints = m_showShortcutHints;
@@ -253,6 +255,7 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
     // after starting a drag must not invalidate the same highlight twice.
     m_highlightedWindowRect = hasActiveSelection ? QRect() : highlightedWindowRect;
     m_devicePixelRatio = normalizedDevicePixelRatio;
+    m_backgroundPixels = backgroundPixels;
     m_cornerRadius = cornerRadius;
     m_currentTool = currentTool;
     m_showShortcutHints = showShortcutHints;
@@ -289,6 +292,7 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
     const bool shortcutHintsChanged = previousShowShortcutHints != m_showShortcutHints;
     const bool broadRenderStateChanged =
         previousHost != m_host ||
+        backgroundSizeChanged ||
         !qFuzzyCompare(previousDevicePixelRatio, m_devicePixelRatio) ||
         previousCurrentTool != m_currentTool;
     const bool forceFullRepaint = geometryChanged || becameVisible || !wasVisible ||
@@ -439,7 +443,7 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
         ? m_selectionRect.adjusted(-64, -64, 64, 64).intersected(rect())
         : QRect();
     m_regionPainter.setAnnotationViewport(annotationViewport);
-    m_regionPainter.paint(painter, QPixmap(), dirtyRegion);
+    m_regionPainter.paint(painter, QPixmap(), dirtyRegion, m_backgroundPixels);
     m_lastDimensionInfoRect = m_regionPainter.lastDimensionInfoRect();
 
     if (m_showBusySpinner && m_loadingSpinner) {

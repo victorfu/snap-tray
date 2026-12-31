@@ -18,6 +18,9 @@ nav:
 language:
   label: ภาษา
 
+landing_step: "ขั้นตอนที่ %n"
+policy_eyebrow: "นโยบายของ SnapTray"
+
 # Screen-reader text for the check and cross marks in comparison tables.
 compare_labels:
   supported: รองรับ

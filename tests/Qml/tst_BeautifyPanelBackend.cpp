@@ -558,6 +558,26 @@ void tst_BeautifyPanelBackend::testHistoryBackgroundOutlivesItsEntry()
     backend.setBackgroundType(int(BeautifyBackgroundType::Solid));
     const auto suspended = backend.draftSettings();
     QCOMPARE(suspended.backgroundImageData, asset);
+    // Output updates the pin's saved look. A fresh panel must be able to
+    // recover the image from that snapshot alone.
+    using Backend = SnapTray::BeautifyPanelBackend;
+    QSignalSpy copied(&backend, &Backend::copyRequested);
+    QSignalSpy saved(&backend, &Backend::saveRequested);
+    QSignalSpy exported(&backend, &Backend::exportRequested);
+    backend.requestCopy();
+    backend.requestSave();
+    backend.requestExport();
+    for (const auto* output : {&copied, &saved, &exported}) {
+        QCOMPARE(output->count(), 1);
+        const auto look = output->first().first().value<BeautifySettings>();
+        QCOMPARE(look.backgroundType, BeautifyBackgroundType::Solid);
+        QCOMPARE(look.backgroundImageData, asset);
+        Backend reopened;
+        reopened.setSettings(look);
+        reopened.setBackgroundType(int(BeautifyBackgroundType::Image));
+        QTRY_VERIFY(reopened.imageReady());
+        QCOMPARE(reopened.backgroundPreview().pixelColor(0, 0), QColor(Qt::magenta));
+    }
     backend.setSettings(suspended);
     backend.setBackgroundType(int(BeautifyBackgroundType::Image));
     QTRY_VERIFY(backend.imageReady());

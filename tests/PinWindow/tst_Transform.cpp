@@ -9,6 +9,7 @@
 #include <QClipboard>
 
 #include "PinWindow.h"
+#include "InlineTextEditor.h"
 #include "detection/RecognitionSession.h"
 #include "detection/LiveTextOverlay.h"
 #include "qml/PinToolbarViewModel.h"
@@ -20,13 +21,16 @@
 #include "annotations/MosaicStroke.h"
 #include "annotations/MosaicRectAnnotation.h"
 #include "annotations/MarkerStroke.h"
+#include "annotations/ShapeAnnotation.h"
 #include "annotations/ArrowAnnotation.h"
 #include "capture/ICaptureEngine.h"
 #include "pinwindow/ResizeHandler.h"
+#include "pinwindow/ImageStripTransform.h"
 #include "pinwindow/UIIndicators.h"
 #include "pinwindow/ClickThroughExitButton.h"
 #include "tools/ToolManager.h"
 #include <QScreen>
+#include <QColorSpace>
 
 namespace {
 class PinFrameFixture final : public ICaptureEngine {
@@ -57,6 +61,22 @@ private:
     }
 
 private slots:
+    void disconnectedSourceDoesNotFollowWindow()
+    {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        auto* screen = window.screen();
+        QVERIFY(screen);
+        QCOMPARE(window.pinExportScreen(), screen);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), QSize(300, 200)), screen);
+        QCOMPARE(window.pinExportScreen(), screen);
+        window.m_sourceScreen.clear(); // QPointer after hot unplug
+        QVERIFY(!window.pinExportScreen());
+#ifdef Q_OS_MACOS
+        QCOMPARE(window.pinExportColorSpace(), QColorSpace(QColorSpace::SRgb));
+        QCOMPARE(window.beautifySourcePixmap().toImage().colorSpace(), QColorSpace(QColorSpace::SRgb));
+#endif
+    }
+
     void openCodeEditorFollowsAnnotations()
     {
         PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
@@ -486,6 +506,27 @@ private slots:
         QVERIFY(!button->isVisible());
     }
 
+    void testSuggestionsReturnAfterLiveCapture() {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); }, {},
+            [](const QPixmap& image, const QRDecodeCallback& done) {
+                if (image.toImage().pixelColor(0, 0) == Qt::green)
+                    done({true, "last frame", "QR_CODE"});
+                else
+                    done({});
+            });
+        window.show();
+        window.showToolbar();
+        auto* vm = window.m_toolbar->viewModel();
+        window.m_isLiveMode = true;
+        window.m_originalPixmap.fill(Qt::green);
+        window.recognitionSourceChanged();
+        QVERIFY(vm->suggestedTools().isEmpty());
+        window.stopLiveCapture();
+        QTRY_VERIFY(vm->suggestedTools().contains(int(ToolId::QRCode)));
+    }
+
     void testNativeStopEndsLivePin_data() {
         QTest::addColumn<bool>("replaceEngine");
         QTest::newRow("active-engine") << false;
@@ -627,6 +668,736 @@ private slots:
             for (bool rectangle : {false, true}) {
                 QTest::addRow("zoom-%.1f-rect-%d", zoom, rectangle) << zoom << rectangle;
             }
+        }
+    }
+
+    void liveFrameRestoresStripRedactions()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        const QRect before(8, 8, 24, 24);
+        const QRect after(200, 164, 48, 40);
+        for (const auto& rect : {before, after})
+            window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
+                rect, window.m_sharedSourcePixmap, 12, MosaicBlurType::Pixelate));
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(64 * dpr), qRound(48 * dpr)}));
+        QVERIFY(window.applyStrip({Axis::Columns, Operation::Insert, qRound(80 * dpr), qRound(32 * dpr)}));
+        window.handleToolbarUndo();
+        window.handleToolbarRedo();
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        window.updateLiveFrame(); // No frame yet: keep the edited positions.
+        const auto position = [&] { return window.m_annotationLayer->itemAt(1)->boundingRect().topLeft(); };
+        QCOMPARE(position(), after.topLeft() + QPoint(32, -48));
+        capture->frame = source.toImage();
+        for (int x = 0; x < capture->frame.width(); ++x)
+            for (int y = 0; y < capture->frame.height(); ++y)
+                capture->frame.setPixelColor(x, y, x % 2 ? Qt::white : Qt::black);
+        window.updateLiveFrame();
+        QCOMPARE(position(), after.topLeft());
+        QCOMPARE(window.m_annotationLayer->itemAt(0)->boundingRect().topLeft(), before.topLeft());
+        const auto image = window.getExportPixmapWithAnnotations().toImage();
+        const QPoint pixel = after.center() * dpr;
+        QVERIFY(image.pixelColor(pixel) != capture->frame.pixelColor(pixel));
+        window.updateLiveFrame();
+        QCOMPARE(position(), after.topLeft());
+        window.stopLiveCapture();
+    }
+
+    void liveFrameAfterHistoryChanges_data()
+    {
+        QTest::addColumn<QString>("edit");
+        for (const auto* name : {"cutout-undo", "cutout-redo", "move-redo", "delete-redo", "rounded-crop"})
+            QTest::newRow(name) << QString::fromLatin1(name);
+    }
+
+    void liveFrameAfterHistoryChanges()
+    {
+        QFETCH(QString, edit);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const bool rounded = edit == "rounded-crop";
+        const QSize size(rounded ? 1504 : 320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        const bool move = edit == "move-redo";
+        const bool deletion = edit == "delete-redo";
+        QRect expected(20, deletion ? 160 : 20, 40, 20);
+        if (!move && !deletion) {
+            const int left = rounded ? 752 : 50;
+            if (rounded) window.setZoomLevel(0.1);
+            QVERIFY(window.applyCropSourcePixels(QRect(qRound(left * dpr), 0,
+                source.width() - qRound(left * dpr), source.height())));
+            window.setZoomLevel(1.0);
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(expected, window.m_sharedSourcePixmap, 12));
+            expected.translate(left, 0);
+            if (!rounded) {
+                window.flipHorizontal();
+                QImage cutout = window.m_originalPixmap.toImage();
+                cutout.fill(Qt::blue);
+                QVERIFY(window.applyForegroundCutout(cutout));
+                window.handleToolbarUndo();
+                if (edit == "cutout-redo") window.handleToolbarRedo();
+                window.flipHorizontal();
+            }
+        } else {
+            if (move) {
+                layer->addItem(std::make_unique<ShapeAnnotation>(expected, ShapeType::Rectangle, Qt::green, 2, true));
+                expected = layer->itemAt(0)->boundingRect();
+                layer->setSelectedIndex(0);
+                QVERIFY(layer->translateSelectedItems(QPointF(0, 140), QStringLiteral("move")));
+            } else {
+                layer->addItem(std::make_unique<MosaicRectAnnotation>(expected, window.m_sharedSourcePixmap, 12));
+                layer->setSelectedIndex(0);
+                QVERIFY(layer->removeSelectedItem());
+            }
+            window.handleToolbarUndo();
+            using namespace ImageStrip;
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+            window.handleToolbarRedo();
+            QCOMPARE(layer->itemCount(), deletion ? size_t(0) : size_t(1));
+            if (move) QCOMPARE(layer->itemAt(0)->boundingRect(), expected.translated(0, 100));
+        }
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage().convertToFormat(QImage::Format_RGB32);
+        for (int y = 0; y < source.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(capture->frame.scanLine(y));
+            for (int x = 0; x < source.width(); ++x)
+                row[x] = x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0);
+        }
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        if (move || deletion) window.handleToolbarUndo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(layer->itemAt(0)->boundingRect(), expected);
+        const auto image = window.getExportPixmapWithAnnotations().toImage();
+        const QPoint pixel = expected.center() * dpr;
+        QVERIFY(image.pixelColor(pixel) != capture->frame.pixelColor(pixel));
+        window.stopLiveCapture();
+    }
+
+    void liveFrameRestoresMosaicDeletedBeforeCut_data()
+    {
+        QTest::addColumn<int>("top");
+        QTest::addColumn<QString>("edit");
+        const QString cut = QStringLiteral("cut");
+        QTest::newRow("above") << 40 << cut;
+        QTest::newRow("removed-upper-half") << 85 << cut;
+        QTest::newRow("removed-lower-half") << 105 << cut;
+        QTest::newRow("below") << 145 << cut;
+        QTest::newRow("two-cuts-after-redo") << 105 << QStringLiteral("repeat-cut");
+        const QString zoomedCut = QStringLiteral("zoomed-cut");
+        QTest::newRow("zoomed-above") << 40 << zoomedCut;
+        QTest::newRow("zoomed-removed-upper-half") << 85 << zoomedCut;
+        QTest::newRow("zoomed-removed-lower-half") << 105 << zoomedCut;
+        QTest::newRow("zoomed-below") << 145 << zoomedCut;
+        QTest::newRow("zoomed-ordinary-undo") << 105 << QStringLiteral("zoomed-undo");
+        QTest::newRow("zoomed-crop") << 105 << QStringLiteral("zoomed-crop");
+        QTest::newRow("zoomed-crop-and-cut") << 105 << QStringLiteral("zoomed-crop-cut");
+    }
+
+    void liveFrameRestoresMosaicDeletedBeforeCut()
+    {
+        QFETCH(int, top);
+        QFETCH(QString, edit);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        auto* layer = window.m_annotationLayer;
+        const QRect original(32, top, 40, 10);
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap, 12));
+        layer->setSelectedIndex(0);
+        QVERIFY(layer->removeSelectedItem());
+        using namespace ImageStrip;
+        // The hidden snapshot moves in display units at the zoom of the edit.
+        const bool zoomed = edit.startsWith("zoomed");
+        const qreal zoom = zoomed ? 2.0 : 1.0;
+        if (zoomed) window.setZoomLevel(zoom);
+        if (edit.startsWith("zoomed-crop"))
+            window.applyCrop(QRect(16, 32, 560, 400));
+        if (edit != "zoomed-crop")
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove,
+                qRound(80 / zoom * dpr), qRound(40 / zoom * dpr)}));
+        if (zoomed) window.setZoomLevel(1.0);
+        if (edit == "zoomed-undo") {
+            window.handleToolbarUndo();
+            window.handleToolbarUndo();
+            QCOMPARE(layer->itemCount(), size_t(1));
+            QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+            return;
+        }
+        if (edit == "repeat-cut") {
+            window.handleToolbarUndo();
+            window.handleToolbarRedo();
+            // Now at y=65, the same snapshot falls in the upper half of this cut.
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(60 * dpr), qRound(40 * dpr)}));
+        }
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        window.handleToolbarUndo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+        window.stopLiveCapture();
+    }
+
+    void liveFrameAfterRoundedStrip_data()
+    {
+        QTest::addColumn<bool>("columns");
+        QTest::newRow("12-percent-columns") << true;
+        QTest::newRow("21-percent-touching-seam") << false;
+    }
+
+    void liveFrameAfterRoundedStrip()
+    {
+        QFETCH(bool, columns);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        // Use the source pixel grid at DPR 1 independently of the test display.
+        const QSize size(696, 240);
+        QPixmap source(size);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(columns ? 0.12 : 0.21);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({columns ? Axis::Columns : Axis::Rows, Operation::Remove,
+            columns ? 58 : 96, columns ? 522 : 120}));
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        if (columns)
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(100, 60, 40, 40), window.m_sharedSourcePixmap, 12));
+        else
+            layer->addItem(std::make_unique<MosaicStroke>(
+                QVector<QPoint>{{100, 80}, {140, 80}}, window.m_sharedSourcePixmap, 4, 12));
+        const auto expected = layer->itemAt(0)->boundingRect().translated(columns ? 522 : 0, 0);
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        const qreal dpr = screen->devicePixelRatio();
+        capture->frame = QImage(size * dpr, QImage::Format_RGB32);
+        for (int y = 0; y < capture->frame.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(capture->frame.scanLine(y));
+            for (int x = 0; x < capture->frame.width(); ++x)
+                row[x] = x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0);
+        }
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        QCOMPARE(layer->itemAt(0)->boundingRect(), expected);
+        const auto output = window.getExportPixmapWithAnnotations().toImage();
+        for (const int x : {101, 138}) {
+            const QPoint pixel = QPoint(x + (columns ? 522 : 0), 80) * dpr;
+            QVERIFY(output.pixelColor(pixel) != capture->frame.pixelColor(pixel));
+        }
+        window.stopLiveCapture();
+    }
+
+    void liveFrameDropsRedoDependentOnUndoneEdit_data()
+    {
+        QTest::addColumn<bool>("crop");
+        QTest::newRow("strip") << false;
+        QTest::newRow("zoomed-crop") << true;
+    }
+
+    void liveFrameDropsRedoDependentOnUndoneEdit()
+    {
+        QFETCH(bool, crop);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        const auto addMask = [&](int y) {
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(40, y, 40, 20), window.m_sharedSourcePixmap, 12));
+        };
+        addMask(20);
+        using namespace ImageStrip;
+        if (crop) {
+            window.applyCrop(QRect(0, 40, 320, 200));
+            window.setZoomLevel(2.0);
+        } else {
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        }
+        addMask(120);
+        window.handleToolbarUndo(); // mask on the edited canvas
+        window.handleToolbarUndo(); // strip or crop
+        window.handleToolbarUndo(); // independent mask
+        QCOMPARE(layer->itemCount(), size_t(0));
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        window.handleToolbarRedo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(layer->itemAt(0)->boundingRect().top(), 20);
+        QVERIFY(!window.canRedoCrop());
+        QVERIFY(!layer->canRedo());
+        window.stopLiveCapture();
+    }
+
+    void liveFrameWaitsForMosaicRelease_data()
+    {
+        QTest::addColumn<bool>("crossing");
+        QTest::newRow("below") << false;
+        QTest::newRow("crossing") << true;
+    }
+
+    void liveFrameWaitsForMosaicRelease()
+    {
+        QFETCH(bool, crossing);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        const auto imageKey = window.m_originalPixmap.cacheKey();
+        auto* tools = window.m_toolManager;
+        tools->setCurrentTool(ToolId::Mosaic);
+        tools->setWidth(4);
+        const int y = crossing ? 80 : 120;
+        tools->handleMousePress(QPoint(40, y));
+        QVERIFY(tools->isDrawing());
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.m_originalPixmap.cacheKey(), imageKey);
+        tools->handleMouseRelease(QPoint(80, y));
+        auto* layer = window.m_annotationLayer;
+        QCOMPARE(layer->itemCount(), size_t(1));
+        const auto bounds = layer->itemAt(0)->boundingRect();
+        window.updateLiveFrame();
+        QCOMPARE(window.isLiveMode(), !crossing);
+        if (crossing) QCOMPARE(window.m_originalPixmap.cacheKey(), imageKey);
+        QCOMPARE(layer->itemAt(0)->boundingRect(), crossing ? bounds : bounds.translated(0, 40));
+        window.stopLiveCapture();
+    }
+
+    void liveFrameWaitsForEditor_data()
+    {
+        QTest::addColumn<bool>("text");
+        QTest::newRow("text") << true;
+        QTest::newRow("drag") << false;
+    }
+
+    void liveFrameWaitsForEditor()
+    {
+        QFETCH(bool, text);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        QPixmap source(320, 240);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), source.size()), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 80, 40}));
+        auto* layer = window.m_annotationLayer;
+        if (text) {
+            window.m_textEditor->startEditing({40, 130}, window.rect());
+            QVERIFY(window.m_textEditor->isEditing());
+        } else {
+            layer->addItem(std::make_unique<ShapeAnnotation>(
+                QRect(40, 120, 30, 20), ShapeType::Rectangle, Qt::green, 2, true));
+            QVERIFY(layer->beginGesture(layer->idAt(0)));
+        }
+        const auto key = window.m_originalPixmap.cacheKey();
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.m_originalPixmap.cacheKey(), key);
+        if (text) window.m_textEditor->cancelEditing();
+        else layer->cancelGesture();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        QVERIFY(window.m_originalPixmap.cacheKey() != key);
+        window.stopLiveCapture();
+    }
+
+    void liveFrameWaitsForArrowPress()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        QPixmap source(320, 240);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), source.size()), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 80, 40}));
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<ArrowAnnotation>(
+            QPoint(40, 140), QPoint(180, 140), Qt::red, 3));
+        layer->setSelectedIndex(0);
+        QVERIFY(window.handleArrowAnnotationPress({180, 140}));
+        QVERIFY(!layer->isAnyGestureActive());
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.height(), 200);
+        QVERIFY(window.handleArrowAnnotationMove({180, 141}));
+        QVERIFY(window.handleArrowAnnotationRelease({180, 141}));
+        window.updateLiveFrame();
+        const auto* arrow = dynamic_cast<const ArrowAnnotation*>(layer->itemAt(0));
+        QVERIFY(arrow);
+        QCOMPARE(arrow->start(), QPoint(40, 180));
+        QCOMPARE(arrow->end(), QPoint(180, 181));
+        window.stopLiveCapture();
+    }
+
+    void liveFrameAfterCropAtRoundedZoom_data()
+    {
+        QTest::addColumn<bool>("redo");
+        QTest::addColumn<bool>("erase");
+        QTest::newRow("visible") << false << false;
+        QTest::newRow("erase-after") << false << true;
+        QTest::newRow("redo-after") << true << false;
+        QTest::newRow("redo-then-erase") << true << true;
+    }
+
+    void liveFrameAfterCropAtRoundedZoom()
+    {
+        QFETCH(bool, redo);
+        QFETCH(bool, erase);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const QSize size(320, 237);
+        QImage pattern(size, QImage::Format_RGB32);
+        for (int y = 0; y < size.height(); ++y)
+            for (int x = 0; x < size.width(); ++x)
+                pattern.setPixel(x, y, x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0));
+        const QPixmap source = QPixmap::fromImage(pattern);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(0.9);
+        auto* layer = window.m_annotationLayer;
+        const auto stroke = [&](int y) {
+            layer->addItem(std::make_unique<MosaicStroke>(
+                QVector<QPoint>{{50, y}, {100, y}}, window.m_sharedSourcePixmap, 4, 12));
+        };
+        stroke(150);
+        const auto before = layer->itemAt(0)->boundingRect();
+        const auto masked = window.getExportPixmapWithAnnotations().toImage();
+        const auto unmasked = window.getExportPixmap().toImage();
+        if (redo) layer->undo();
+        QVERIFY(window.applyCropSourcePixels(QRect(0, 94, 320, 143)));
+        if (redo) layer->redo();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, -84));
+        stroke(70);
+        const auto added = layer->itemAt(1)->boundingRect();
+        QVERIFY(window.applyCropSourcePixels(QRect(0, 10, 320, 133)));
+        if (erase) {
+            layer->setSelectedIndex(0);
+            QVERIFY(layer->removeSelectedItem());
+        }
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        if (erase) layer->undo();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), before);
+        QCOMPARE(layer->itemAt(1)->boundingRect(), added.translated(0, 85));
+        if (screen->devicePixelRatio() == 1) {
+            // Compare the first masked scanline, above the second stroke.
+            const QImage output = window.getExportPixmapWithAnnotations().toImage();
+            QCOMPARE(output.size(), masked.size());
+            const QImage liveBackground = window.getExportPixmap().toImage();
+            bool found = false;
+            for (int y = 0; !found && y < masked.height(); ++y) {
+                for (int x = 0; x < masked.width(); ++x) {
+                    if (masked.pixel(x, y) == unmasked.pixel(x, y)) continue;
+                    // Live sampling uses nearest-neighbour scaling, so the
+                    // masked color may change but the edge must stay covered.
+                    QVERIFY(output.pixel(x, y) != liveBackground.pixel(x, y));
+                    found = true;
+                    break;
+                }
+            }
+            QVERIFY(found);
+        }
+        window.stopLiveCapture();
+    }
+
+    void liveFrameAfterResizedStrip_data()
+    {
+        QTest::addColumn<int>("height");
+        QTest::addColumn<int>("y");
+        QTest::newRow("stretched-over-seam") << 400 << 160;
+        QTest::newRow("stretched-below") << 250 << 200;
+        QTest::newRow("plain-stretched") << 400 << 200;
+        QTest::newRow("rounded-after-cut") << 0 << 148;
+    }
+
+    void liveFrameAfterResizedStrip()
+    {
+        QFETCH(int, height);
+        QFETCH(int, y);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const QSize size(320, 240);
+        QImage pattern(size, QImage::Format_RGB32);
+        for (int row = 0; row < size.height(); ++row)
+            for (int x = 0; x < size.width(); ++x)
+                pattern.setPixel(x, row, x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0));
+        const QPixmap source = QPixmap::fromImage(pattern);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        using namespace ImageStrip;
+        const bool plain = height == 400 && y == 200;
+        if (!plain)
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, height ? 80 : 147, height ? 40 : 44}));
+        if (height) {
+            window.setFixedSize(320, height);
+            window.m_pendingHighQualityUpdate = true;
+            window.onResizeFinished();
+        } else window.setZoomLevel(0.9);
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{50, y}, {100, y}}, window.m_sharedSourcePixmap, 4, 12));
+        const QRect before = layer->itemAt(0)->boundingRect();
+        const auto key = window.m_originalPixmap.cacheKey();
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.isLiveMode(), !height);
+        if (height) {
+            QCOMPARE(window.m_originalPixmap.cacheKey(), key);
+            QCOMPARE(layer->itemAt(0)->boundingRect(), before);
+            const auto output = window.getExportPixmapWithAnnotations().toImage();
+            QVERIFY(output.pixel(70, y) != window.getExportPixmap().toImage().pixel(70, y));
+            if (!window.m_contextMenu) window.createContextMenu();
+            QAction* smoothing = nullptr;
+            for (auto* action : window.m_contextMenu->findChildren<QAction*>())
+                if (action->text() == PinWindow::tr("Smoothing")) smoothing = action;
+            QVERIFY(smoothing);
+            smoothing->trigger();
+            QCOMPARE(window.height(), height);
+            smoothing->trigger();
+            window.resetZoom();
+            QCOMPARE(window.height(), height);
+            capture = new PinFrameFixture(&window);
+            window.m_captureEngine = capture;
+            window.m_isLiveMode = true;
+            capture->frame = source.toImage();
+            window.updateLiveFrame();
+            QVERIFY(!window.isLiveMode());
+            QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), output);
+            window.handleToolbarUndo();
+            QCOMPARE(window.canUndoCrop(), !plain);
+        } else {
+            QCOMPARE(before.top(), 132);
+            QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, 40));
+            window.stopLiveCapture();
+        }
+    }
+
+    void liveFrameAtUnchangedRoundedZoom()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const QSize size(320, 236);
+        QPixmap source(size);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(0.90);
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{50, 175}, {100, 175}}, window.m_sharedSourcePixmap, 4, 12));
+        const QRect initial = layer->itemAt(0)->boundingRect();
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 118, 59}));
+        QCOMPARE(layer->itemAt(0)->boundingRect().top(), 106);
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        QCOMPARE(layer->itemAt(0)->boundingRect(), initial);
+        window.stopLiveCapture();
+    }
+
+    void liveFramePreflightsOnlyRetainedHistory_data()
+    {
+        QTest::addColumn<bool>("crossing");
+        QTest::newRow("discarded-redo") << false;
+        QTest::newRow("retained-mask-crosses") << true;
+    }
+
+    void liveFramePreflightsOnlyRetainedHistory()
+    {
+        QFETCH(bool, crossing);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const QSize size(320, 240);
+        QPixmap source(size);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        const auto addMask = [&](int y) {
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(40, y, 40, 20), window.m_sharedSourcePixmap, 12));
+        };
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, 80, 40}));
+        if (crossing) addMask(70);
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, crossing ? 20 : 40, 40}));
+        addMask(70);
+        window.handleToolbarUndo();
+        window.handleToolbarUndo();
+        if (crossing) window.handleToolbarUndo();
+        QCOMPARE(layer->itemCount(), size_t(0));
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.isLiveMode(), !crossing);
+        if (crossing) {
+            window.handleToolbarRedo();
+            window.handleToolbarRedo();
+            window.handleToolbarRedo();
+            QCOMPARE(layer->itemCount(), size_t(2));
+        } else {
+            QVERIFY(!layer->canRedo());
+            QVERIFY(!window.canRedoCrop());
+            window.stopLiveCapture();
+        }
+    }
+
+    void liveFrameAfterZoomedCut_data()
+    {
+        QTest::addColumn<bool>("crossing");
+        QTest::addColumn<bool>("stroke");
+        QTest::addColumn<QString>("restore");
+        QTest::newRow("below") << false << false << QString();
+        QTest::newRow("crossing") << true << false << QString();
+        QTest::newRow("crossing-stroke") << true << true << QString();
+        QTest::newRow("deleted-crossing") << true << false << QStringLiteral("undo");
+        QTest::newRow("undone-crossing-stroke") << true << true << QStringLiteral("redo");
+        QTest::newRow("deleted-below") << false << false << QStringLiteral("undo");
+        QTest::newRow("undone-below") << false << false << QStringLiteral("redo");
+    }
+
+    void liveFrameAfterZoomedCut()
+    {
+        QFETCH(bool, crossing);
+        QFETCH(bool, stroke);
+        QFETCH(QString, restore);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.applyCrop(QRect(8, 16, 304, 208));
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        window.setZoomLevel(2.0);
+        const QRect rect(32, crossing ? 150 : 180, 40, 20);
+        if (stroke)
+            window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+                QVector<QPoint>{rect.topLeft(), rect.bottomRight()}, window.m_sharedSourcePixmap, 4));
+        else
+            window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
+                rect, window.m_sharedSourcePixmap, 12));
+        const auto bounds = [&] { return window.m_annotationLayer->itemAt(0)->boundingRect(); };
+        const QRect initial = bounds();
+        auto* layer = window.m_annotationLayer;
+        if (restore == "undo") {
+            layer->setSelectedIndex(0);
+            QVERIFY(layer->removeSelectedItem());
+        } else if (restore == "redo") {
+            layer->undo();
+        }
+        if (!restore.isEmpty()) QCOMPARE(layer->itemCount(), size_t(0));
+        const auto key = window.m_originalPixmap.cacheKey();
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        if (restore == "undo") layer->undo();
+        if (restore == "redo") layer->redo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(bounds(), crossing ? initial : initial.translated(16, 112));
+        QCOMPARE(window.isLiveMode(), !crossing);
+        if (crossing) {
+            QCOMPARE(window.m_originalPixmap.cacheKey(), key);
+        } else {
+            window.stopLiveCapture();
         }
     }
 

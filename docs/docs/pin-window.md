@@ -72,6 +72,8 @@ normal pin windows, but Live Update is disabled because those versions cannot
 exclude the pin itself from screen capture. Linux beta does not support Live Update.
 Changing the frame rate while Live Update is running also updates the capture engine.
 
+If you stretched the pin by dragging an edge, reset the zoom **before** drawing mosaics. Once the stretched image or its undo history contains a mosaic, SnapTray blocks Live Update and zoom resets to keep the same pixels covered. To start over, pin the source again at its original proportions and redraw the mosaics.
+
 ### Click-through
 
 With click-through on, clicks pass through the pin to the window below, and a **Click-through · Turn off ✕** label sits at the pin's top-right corner. Click that label to turn it off, or use **Pin Windows → Turn Off Click-through for All Pins** in the tray menu. Click-through is available on macOS and Windows.
@@ -101,6 +103,8 @@ In Beautify, click the arrow beside **Save** and choose **Export...**. The main 
 - **File size** is the real size of the file that will be written, encoded in the background with the current settings. **Export...** is available once it is known, and the file saved is exactly the one measured.
 
 JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot keep transparent areas, which are filled with white. The dialog exports the image as it was when opened; changing the pin closes it. If saving fails the dialog stays open so you can try again. The last settings used for a successful export are remembered. Annotations and Beautify styling are composed at full resolution first and then scaled.
+
+On a live pin, **Export As** and **Beautify → Export** pause Live Update to keep the current frame stable. Press `P` on the pin to resume after saving or cancelling.
 
 ## Annotation in pin window
 

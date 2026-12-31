@@ -63,6 +63,7 @@ struct OutputChunk {
 
     bool isEmpty() const { return pcm.isEmpty(); }
     qint64 timestampNs() const;
+    void truncateAtNs(qint64 endNs);
 };
 
 /**
@@ -98,6 +99,8 @@ public:
         // Also hand out each source on its own (#189: separate tracks).
         bool splitSources = false;
         bool fadeAfterGaps = false; // enabled by WASAPI; other backends retain their current policy
+        // CoreAudio's first buffer per source can straddle the resume boundary.
+        bool expectResumeOverlap = false;
     };
 
     enum class ResultCode {

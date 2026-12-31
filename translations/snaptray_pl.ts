@@ -1905,6 +1905,18 @@ Język angielski jest zawsze dołączony i nie można go usunąć.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Nie można zmienić proporcji. Mozaiki na obrazie lub w jego historii przesunęłyby się.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Zatrzymano aktualizację na żywo. Mozaika na obrazie lub w historii edycji przekracza granicę pasa.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Obraz jest zbyt duży do zeskanowania</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Anuluj</translation>
     </message>
@@ -3032,6 +3044,10 @@ Język angielski jest zawsze dołączony i nie można go usunąć.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Mikrofon jest niedostępny. Nagrywany będzie tylko dźwięk systemowy. Sprawdź uprawnienie mikrofonu i wybrane urządzenie wejściowe.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Odłączono dźwięk. Od teraz nagrywanie jest kontynuowane bez dźwięku.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5849,6 +5865,78 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Przechwytywanie regionu</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Przechwyć wybrany region ekranu</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Szybkie rozpoznawanie tekstu</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Zaznacz obszar, aby skopiować lub edytować jego tekst</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Płótno ekranowe</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Adnotuj bezpośrednio na ekranie</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Wklej</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Przypnij zawartość ze schowka</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Szybkie przypinanie</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Zaznacz i przypnij region bezpośrednio</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Przypnij z obrazu</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Przypnij obraz z pliku</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteka</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Otwórz bibliotekę zrzutów ekranu i nagrań</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Ukryj lub pokaż wszystkie przypięcia</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Przełącz widoczność wszystkich przypiętych okien</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Nagraj ekran</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Rozpocznij nagrywanie ekranu</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Przywróć widoczność paska sterowania nagrywaniem</translation>
     </message>
@@ -5919,42 +6007,6 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Zrzut z przewijaniem (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Przechwytywanie regionu</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Płótno ekranowe</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Wklej</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Biblioteka</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Nagraj ekran</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Przypnij z obrazu</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Szybkie rozpoznawanie tekstu</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Szybkie przypinanie</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Ukryj/pokaż wszystkie przypinki</translation>
     </message>
 </context>
 <context>

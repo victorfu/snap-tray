@@ -451,11 +451,17 @@ public:
         cleanup();
     }
 
-    void drainCaptureQueue() {
+    void onCaptureQueueSync(dispatch_block_t block) {
         if (captureQueue &&
             dispatch_get_specific(&kCaptureQueueSpecificKey) != this) {
-            dispatch_sync(captureQueue, ^{});
+            dispatch_sync(captureQueue, block);
+        } else {
+            block();
         }
+    }
+
+    void drainCaptureQueue() {
+        onCaptureQueueSync(^{});
     }
 
     void updateDelegatePauseState(bool paused,
@@ -482,11 +488,7 @@ public:
 #endif
         };
 
-        if (captureQueue && dispatch_get_specific(&kCaptureQueueSpecificKey) != this) {
-            dispatch_sync(captureQueue, update);
-        } else {
-            update();
-        }
+        onCaptureQueueSync(update);
     }
 
 #if HAS_SCREENCAPTUREKIT
@@ -758,17 +760,17 @@ bool CoreAudioCaptureEngine::startsAsynchronously() const
 
 bool CoreAudioCaptureEngine::continueAfterStartTimeout()
 {
-    if (!m_running || !m_starting || m_source != AudioSource::Both || !m_microphoneActive)
+    if (!m_running || !m_starting || m_source != AudioSource::Both)
         return false;
 
     // Invalidate both the shareable-content query and any in-flight stream
     // start before detaching SCK. A late successful stream stops itself.
     ++m_startGeneration;
-    handleSystemAudioCaptureFailure(QStringLiteral("System audio startup timed out"));
-    m_starting = false;
-    if (!m_microphoneActive) return false;
-    notifyActiveSourceChanged();
-    return true;
+    // As with an explicit startup failure, release queued microphone data
+    // without filling the gap up to the timeout with silence. The next
+    // delegate callback may still contain samples from before the deadline.
+    m_systemAudioFailed = true;
+    return finishStart(false);
 }
 
 bool CoreAudioCaptureEngine::start()
@@ -790,12 +792,7 @@ bool CoreAudioCaptureEngine::start()
         || m_source == AudioSource::Both;
     const bool wantsSystemAudio = m_source == AudioSource::SystemAudio
         || m_source == AudioSource::Both;
-    SnapTray::Audio::TimestampedPcmMixer::Config mixerConfig;
-    mixerConfig.microphoneEnabled = wantsMicrophone;
-    mixerConfig.splitSources = m_separateTracks;
-    mixerConfig.systemAudioEnabled = wantsSystemAudio && isSystemAudioSupported();
-    m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(mixerConfig);
-    m_reportedMixerDrop = false;
+    initializeMixer(wantsMicrophone, wantsSystemAudio && isSystemAudioSupported());
     m_reportedMicrophoneFormatFailure = false;
     m_reportedSystemFormatFailure = false;
     m_microphoneActive = false;
@@ -842,6 +839,7 @@ bool CoreAudioCaptureEngine::start()
                                 nullptr);
     // Capture callbacks may begin as soon as startRunning/startCapture returns.
     // Open the processing gate before either native source is started.
+    m_endTimestampNs = -1;
     m_running = true;
     m_paused = false;
 
@@ -941,6 +939,7 @@ bool CoreAudioCaptureEngine::start()
 #if HAS_SCREENCAPTUREKIT
     if (@available(macOS 13.0, *)) {
         if (startsAsynchronously()) {
+            if (m_microphoneActive) emit microphoneStarted();
             // RecordingManager's audio-start deadline covers both SCK stages.
             // Only the main queue may consult the owner or adopt a stream.
             const QPointer<CoreAudioCaptureEngine> owner(this);
@@ -1032,7 +1031,11 @@ bool CoreAudioCaptureEngine::finishStart(bool systemAudioActive)
 #if HAS_SCREENCAPTUREKIT
         d->cleanupSystemAudio();
 #endif
-        m_mixer->setSourceEnabled(SnapTray::Audio::Source::SystemAudio, false, 0);
+        // Release pending microphone samples before the next delegate callback.
+        d->onCaptureQueueSync(^{
+            deliverMixerOutput(m_mixer->setSourceEnabled(
+                SnapTray::Audio::Source::SystemAudio, false, 0));
+        });
         if (!microphoneActive) {
             emit error("System audio capture could not start");
             m_running = false;
@@ -1055,6 +1058,17 @@ bool CoreAudioCaptureEngine::finishStart(bool systemAudioActive)
 
     qDebug() << "CoreAudioCaptureEngine: Started with source" << static_cast<int>(m_source);
     return true;
+}
+
+void CoreAudioCaptureEngine::initializeMixer(bool microphone, bool systemAudio)
+{
+    SnapTray::Audio::TimestampedPcmMixer::Config config;
+    config.microphoneEnabled = microphone;
+    config.systemAudioEnabled = systemAudio;
+    config.expectResumeOverlap = true;
+    config.splitSources = m_separateTracks;
+    m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(config);
+    m_reportedMixerDrop = false;
 }
 
 void CoreAudioCaptureEngine::processCapturedAudio(
@@ -1231,7 +1245,9 @@ void CoreAudioCaptureEngine::handleSystemAudioCaptureFailure(
 void CoreAudioCaptureEngine::deliverMixerOutput(
     const SnapTray::Audio::TimestampedPcmMixer::ProcessResult& result)
 {
-    for (const auto& output : result.output) {
+    for (auto output : result.output) {
+        const qint64 endNs = m_endTimestampNs.load();
+        if (endNs >= 0) output.truncateAtNs(endNs);
         if (!output.pcm.isEmpty()) {
             emit audioDataReady(output.pcm, output.startFrame);
             if (m_separateTracks) {

@@ -312,6 +312,7 @@ private:
     void commitHistoryReplayEntry(const SnapTray::HistoryEntry& entry,
                                   SnapTray::HistoryReplayDocument& document);
     void showSelectionError(const QString& message);
+    void resetHistoryForNewCapture();
     void setHistoryReplayIndex(int index);
     bool applyHistoryReplayEntry(const SnapTray::HistoryEntry& entry);
     void clearHistoryReplaySelectionState();

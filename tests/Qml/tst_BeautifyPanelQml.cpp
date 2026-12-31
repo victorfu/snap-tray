@@ -6,13 +6,17 @@
 #include "qml/QmlOverlayManager.h"
 #include "settings/BeautifySettingsManager.h"
 #include "settings/Settings.h"
+#include "ToolbarStyle.h"
+#include "ui/DesignSystem.h"
 
 #include <QAccessible>
+#include <QMouseEvent>
 #include <QQuickItem>
 #include <QScreen>
 #include <QScopeGuard>
 #include <QQuickView>
 #include <QQmlContext>
+#include <QQmlProperty>
 #include <QSignalSpy>
 #include <QtQml/qqmlextensionplugin.h>
 
@@ -83,6 +87,7 @@ private slots:
     void testPositionNearRightEdge_data();
     void testPositionNearRightEdge();
     void testStyleCardAndShadowToggle();
+    void testHoveredPresetTracksTheme();
     void testCustomizeAlignmentAndImageExportState();
     void testAccessiblePressActivatesOnce();
     void testTallPanelScrollsOnShortScreen();
@@ -298,6 +303,40 @@ void tst_BeautifyPanelQml::testPositionNearRightEdge()
     panel.showNear(anchor);
     QCOMPARE(panel.window()->x(), overflow == 0
         ? rightmost : anchor.left() - panelWidth - kAnchorGap);
+}
+
+void tst_BeautifyPanelQml::testHoveredPresetTracksTheme()
+{
+    const auto original = ToolbarStyleConfig::loadStyle();
+    const auto apply = [](ToolbarStyleType style) {
+        ToolbarStyleConfig::saveStyle(style);
+        DesignSystem::instance().refreshTheme();
+    };
+    const auto restore = qScopeGuard([&] { apply(original); });
+    apply(ToolbarStyleType::Dark);
+    SnapTray::QmlBeautifyPanel panel;
+    panel.setSettings(BeautifySettings{});
+    panel.showNear(QRect(100, 100, 400, 300));
+    auto* view = qobject_cast<QQuickView*>(panel.window());
+    QVERIFY(view && QTest::qWaitForWindowExposed(view));
+    auto* swatch = findItem(view->rootObject(), QStringLiteral("beautifyBackground2"));
+    QVERIFY(swatch && !swatch->property("chosen").toBool());
+    swatch->parentItem()->ensurePolished();
+    // Keep the simulated hover through both theme changes. Processing queued
+    // native moves here can replace it with the desktop cursor position.
+    const auto center = swatch->mapToScene(swatch->boundingRect().center());
+    QMouseEvent hover(QEvent::MouseMove, center, view->mapToGlobal(center),
+                      Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(view, &hover);
+    const auto border = [&] { return QQmlProperty::read(swatch, "border.color").value<QColor>(); };
+    const auto dark = DesignSystem::instance().beautifyPresetHoverRing();
+    QCOMPARE(border(), dark);
+    apply(ToolbarStyleType::Light);
+    const auto light = DesignSystem::instance().beautifyPresetHoverRing();
+    QVERIFY(light != dark);
+    QCOMPARE(border(), light);
+    apply(ToolbarStyleType::Dark);
+    QCOMPARE(border(), dark);
 }
 
 void tst_BeautifyPanelQml::testStyleCardAndShadowToggle()

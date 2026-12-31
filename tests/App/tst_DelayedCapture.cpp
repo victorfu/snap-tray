@@ -1,6 +1,7 @@
 #include <QtTest/QtTest>
 
 #include <QApplication>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QMenu>
@@ -308,11 +309,14 @@ void tst_DelayedCapture::toolbar_recapturesOriginalSelection()
     QTRY_VERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(*first));
     QTRY_VERIFY(toolbar->canDelayCapture());
 
+    QDialog modal;
+    bool modalVisibleAtGrab = false;
     int grabs = 0;
     QScreen* grabbedScreen = nullptr;
     manager.m_snapshotOverride = [&](QScreen* target) {
         ++grabs;
         grabbedScreen = target;
+        modalVisibleAtGrab = modal.isVisible();
         return solidSnapshot(target);
     };
     QList<int> presets;
@@ -334,9 +338,14 @@ void tst_DelayedCapture::toolbar_recapturesOriginalSelection()
     QVERIFY(!first || !first->isVisible());
     QCOMPARE(grabs, 0);
     QCOMPARE(manager.delayedCaptureRemainingSeconds(), 3);
+    modal.open();
+    QCOMPARE(QApplication::activeModalWidget(), &modal);
     for (int i = 0; i < 3; ++i)
         manager.tickDelayedCapture();
     QTRY_COMPARE(grabs, 1);
+    QVERIFY(modalVisibleAtGrab);
+    QVERIFY(!modal.isVisible());
+    QVERIFY(!QApplication::activeModalWidget());
     QCOMPARE(grabbedScreen, screen);
     QVERIFY(manager.hasCompleteSelection());
     QCOMPARE(RegionSelectorTestAccess::selectionRect(*manager.m_regionSelector), localRegion);

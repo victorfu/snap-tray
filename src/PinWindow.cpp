@@ -1,4 +1,5 @@
 #include "PinWindow.h"
+#include <QSet>
 #include <QColorSpace>
 #include <QScopeGuard>
 #include <utility>
@@ -666,6 +667,11 @@ PinWindow::PinWindow(const QPixmap& screenshot,
 PinWindow::~PinWindow()
 {
     m_isDestructing = true;
+    // Closing the child dialog during teardown must not re-enter layout
+    // cancellation after the layout manager has already been destroyed.
+    if (m_regionLayoutDialog) {
+        disconnect(m_regionLayoutDialog, nullptr, this, nullptr);
+    }
 
     // A save still being written when the pin closes is finished, not
     // abandoned, and still reported (#353).
@@ -716,8 +722,32 @@ void PinWindow::setPinWindowManager(PinWindowManager* manager)
     m_pinWindowManager = manager;
 }
 
+QString PinWindow::stretchedMosaicBlocker() const
+{
+    if (!m_annotationLayer || size() == (transformedContentLogicalSize() * m_zoomLevel).expandedTo(QSize(1, 1)))
+        return {};
+
+    // Normalizing the background alone would expose the original pixels,
+    // including after a subsequent undo, export or Live Update retry.
+    bool masked = false;
+    std::as_const(*m_annotationLayer).forEachOwnedItem([&](const AnnotationItem* item) {
+        masked = masked || dynamic_cast<const MosaicStroke*>(item)
+                        || dynamic_cast<const MosaicRectAnnotation*>(item);
+    });
+    return masked ? tr("Cannot change proportions. Mosaics in the image or its history would move.") : QString();
+}
+
+bool PinWindow::rejectStretchedMosaics()
+{
+    const auto reason = stretchedMosaicBlocker();
+    if (reason.isEmpty()) return false;
+    m_toast->showToast(SnapTray::QmlToast::Level::Error, reason);
+    return true;
+}
+
 void PinWindow::setZoomLevel(qreal zoom)
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -816,6 +846,7 @@ void PinWindow::adjustOpacityByStep(int direction)
 
 void PinWindow::rotateRight()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -833,6 +864,7 @@ void PinWindow::rotateRight()
 
 void PinWindow::rotateLeft()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -850,6 +882,7 @@ void PinWindow::rotateLeft()
 
 void PinWindow::flipHorizontal()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -867,6 +900,7 @@ void PinWindow::flipHorizontal()
 
 void PinWindow::flipVertical()
 {
+    if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
                               || m_annotationLayer->snapController().active()
@@ -1156,18 +1190,21 @@ void PinWindow::ensureTransformCacheValid() const
     m_cachedFlipV = m_flipVertical;
 }
 
+void PinWindow::refreshDisplayAtCurrentSize()
+{
+    m_displayPixmap = buildDisplayPixmap(size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation);
+    refreshMosaicSources();
+    if (m_annotationLayer && !m_annotationLayer->isEmpty())
+        recognitionSourceChanged();
+    update();
+}
+
 void PinWindow::onResizeFinished()
 {
     if (m_pendingHighQualityUpdate && !m_isResizing) {
         m_resizeFinishTimer->stop();
-        // Perform high-quality scaling after resize is complete
-        m_displayPixmap = buildDisplayPixmap(size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation);
-        refreshMosaicSources();
-        if (m_annotationLayer && !m_annotationLayer->isEmpty())
-            recognitionSourceChanged();
-
+        refreshDisplayAtCurrentSize();
         m_pendingHighQualityUpdate = false;
-        update();
     }
 }
 
@@ -1378,8 +1415,9 @@ void PinWindow::createContextMenu()
     smoothingAction->setChecked(m_smoothing);
     connect(smoothingAction, &QAction::toggled, this, [this](bool checked) {
         m_smoothing = checked;
-        updateSize();
-        });
+        closeStaleImageExport();
+        refreshDisplayAtCurrentSize();
+    });
 
     // Opacity sits next to Zoom (#225), not under Image processing.
     QMenu* opacityMenu = m_contextMenu->addMenu(tr("Opacity"));
@@ -1649,18 +1687,16 @@ void PinWindow::createContextMenu()
     connect(closeAction, &QAction::triggered, this, &PinWindow::close);
 }
 
-QImage PinWindow::imageForSending() const
+QImage PinWindow::imageForSending()
 {
     if (m_backgroundRemovalInProgress) return {};
+    finishPendingPolyline();
+    finishPendingTextEdit();
     const QPixmap pixmap = getExportPixmapWithAnnotations();
     if (pixmap.isNull()) {
         return {};
     }
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
-    return normalizeImageForExport(pixmap.toImage(), exportScreen);
+    return normalizeImageForExport(tagImageWithColorSpace(pixmap.toImage(), pinExportColorSpace()), pinExportScreen());
 }
 
 void PinWindow::refreshSendToDeviceMenu()
@@ -1886,6 +1922,7 @@ void PinWindow::mergePinsFromContextMenu()
         if (source->m_confirmingClose || source->m_choosingSavePath) {
             return;
         }
+        source->finishPendingPolyline();
         source->finishPendingTextEdit();
     }
     const PinMergeResult result = PinMergeHelper::merge(mergeCandidates, layoutOptions);
@@ -1998,10 +2035,7 @@ void PinWindow::saveToFile()
     }
     const QSize logicalSize = logicalSizeFromPixmap(sizeReferencePixmap);
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
+    QScreen* exportScreen = pinExportScreen();
 
     int monitorIndex = -1;
     if (exportScreen) {
@@ -2038,6 +2072,7 @@ void PinWindow::saveToFile()
         rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
         const QString manualSavePath =
             fileSettings.resolveManualScreenshotSaveDirectory(rememberDirectoryOnSuccess);
+        context.reserveSaveFileSuffix = true;
         QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
             manualSavePath, templateValue, context, 1);
         const QString filePath = NativeFileDialogUtils::getSaveFileName(
@@ -2059,13 +2094,14 @@ void PinWindow::saveToFile()
         return;
     }
     request.source = pixmapToSave.toImage();
-    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    request.screenColorSpace = pinExportColorSpace();
     startFileExport(std::move(request), pixmapToSave, rememberDirectoryOnSuccess, std::nullopt);
 }
 
 void PinWindow::exportImage()
 {
     if (m_backgroundRemovalInProgress) return;
+    pauseLiveCapture();
     finishPendingPolyline();
     finishPendingTextEdit();
     openImageExport(getExportPixmapWithAnnotations());
@@ -2079,16 +2115,13 @@ void PinWindow::openImageExport(const QPixmap& composed)
         return;
     }
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
+    QScreen* exportScreen = pinExportScreen();
     const int monitorIndex = exportScreen ? QGuiApplication::screens().indexOf(exportScreen) : -1;
 
     SnapTray::ImageExportDialogController::Request request;
     // The same composed, color-tagged pixels Save writes; the dialog only
     // derives a copy from them.
-    request.image = tagImageWithScreenColorSpace(composed.toImage(), exportScreen);
+    request.image = tagImageWithColorSpace(composed.toImage(), pinExportColorSpace());
     request.nameContext.type = QStringLiteral("Screenshot");
     request.nameContext.prefix = FileSettingsManager::instance().loadFilenamePrefix();
     request.nameContext.monitor =
@@ -2131,12 +2164,8 @@ void PinWindow::copyToClipboard()
         return;
     }
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
-
-    const QImage clipboardImage = normalizeImageForExport(pixmapToCopy.toImage(), exportScreen);
+    const QImage clipboardImage = normalizeImageForExport(
+        tagImageWithColorSpace(pixmapToCopy.toImage(), pinExportColorSpace()), pinExportScreen());
     QPointer<PinWindow> safeThis(this);
     PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
         clipboardImage,
@@ -2166,7 +2195,7 @@ QString PinWindow::backgroundRemovalBlocker() const
             && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive()))) {
         return tr("The background cannot be removed right now");
     }
-    return QString();
+    return stretchedMosaicBlocker();
 }
 
 void PinWindow::removeBackground()
@@ -2324,7 +2353,7 @@ bool PinWindow::applyForegroundCutout(const QImage& image)
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
     }
 
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     m_cropUndoStack.append(std::move(entry));
     if (m_cropUndoStack.size() > kMaxCropUndoSize) {
         m_cropUndoStack.removeFirst();
@@ -2430,9 +2459,26 @@ void PinWindow::recognitionSourceChanged()
     if (m_toolbarVisible && !m_isLiveMode) m_recognition->schedule();
 }
 
+bool PinWindow::checkRecognitionSize(ToolId tool)
+{
+    // Recognition uses the same full-resolution snapshot as Merge.
+    if (!mergeSourceGeometry().pixels.isEmpty()) return true;
+
+    const QString message = isRegionLayoutMode() || m_originalPixmap.isNull()
+        ? QCoreApplication::translate("RegionSelector", "Failed to process selected region")
+        : tr("The image is too large to scan");
+    if (tool == ToolId::OCR) {
+        emit ocrCompleted(false, message);
+    } else {
+        // A tall pin's top edge may be off screen.
+        SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error, message);
+    }
+    return false;
+}
+
 void PinWindow::performOCR()
 {
-    if (m_ocrInProgress) return;
+    if (m_ocrInProgress || !checkRecognitionSize(ToolId::OCR)) return;
     if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_ocrInProgress = true;
     updateLoadingSpinnerState();
@@ -2513,7 +2559,7 @@ void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& sour
 
 void PinWindow::performQRCodeScan()
 {
-    if (m_qrCodeInProgress) return;
+    if (m_qrCodeInProgress || !checkRecognitionSize(ToolId::QRCode)) return;
     if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_qrCodeInProgress = true;
     updateLoadingSpinnerState();
@@ -3429,6 +3475,7 @@ void PinWindow::mousePressEvent(QMouseEvent* event)
         ResizeHandler::Edge edge = m_resizeHandler->getEdgeAt(event->pos(), size());
 
         if (edge != ResizeHandler::Edge::None) {
+            if (rejectStretchedMosaics()) return;
             // Start resizing
             m_isResizing = true;
             m_resizeHandler->startResize(edge, event->globalPosition().toPoint(), size(), pos());
@@ -3458,18 +3505,26 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
 
     // Handle Region Layout Mode
     if (isRegionLayoutMode()) {
-        const QPoint viewPos = event->position().toPoint();
-        const QPoint pos = regionLayoutPositionFromWidget(event->position());
+        const QPointF local = mapFromGlobal(event->globalPosition());
+        const QPoint viewPos = local.toPoint();
+        const QPoint pos = regionLayoutPositionFromWidget(local);
         m_layoutModeMousePos = viewPos;  // View-space position for fixed chrome
 
-        if (m_regionLayoutManager->isDragging()) {
-            m_regionLayoutManager->updateDrag(pos);
-            return;
-        }
-
-        if (m_regionLayoutManager->isResizing()) {
-            bool shiftHeld = event->modifiers() & Qt::ShiftModifier;
-            m_regionLayoutManager->updateResize(pos, shiftHeld);
+        if (m_regionLayoutManager->isDragging() || m_regionLayoutManager->isResizing()) {
+            // Growing a flipped or rotated canvas moves its model origin in
+            // the widget. Keep that origin fixed on screen so the next move
+            // maps the same pointer position to the same model point.
+            const auto origin = [this] {
+                return regionLayoutViewTransform(m_regionLayoutManager->canvasBounds().size()).map(QPoint());
+            };
+            const QPoint previousOrigin = origin();
+            if (m_regionLayoutManager->isDragging()) {
+                m_regionLayoutManager->updateDrag(pos);
+            } else {
+                m_regionLayoutManager->updateResize(pos, event->modifiers().testFlag(Qt::ShiftModifier));
+            }
+            const QPoint adjustment = previousOrigin - origin();
+            if (!adjustment.isNull()) move(this->pos() + adjustment);
             return;
         }
 
@@ -4295,8 +4350,10 @@ bool PinWindow::confirmClose()
         }
     }
     if (choice == PinClosePrompt::Save) {
-        if (m_regionLayoutManager && m_regionLayoutManager->hasPendingChanges()) {
-            exitRegionLayoutMode(true);
+        if (isRegionLayoutMode()) {
+            // Remove the layout controls from the viewport before scaling
+            // annotations for export, even when no regions have moved.
+            exitRegionLayoutMode(m_regionLayoutManager->hasPendingChanges());
             if (isRegionLayoutMode()) {
                 return false;
             }
@@ -4304,7 +4361,15 @@ bool PinWindow::confirmClose()
         saveToFile();
         return waitForActiveExport() == FileSaveOutcome::Saved && !hasUnsavedEdits();
     }
-    return choice == PinClosePrompt::Discard;
+    if (choice != PinClosePrompt::Discard) {
+        return false;
+    }
+    // Close the layout dialog while its manager is still alive, including
+    // when the pin is hidden on close and only destroyed later.
+    if (isRegionLayoutMode()) {
+        exitRegionLayoutMode(false);
+    }
+    return true;
 }
 
 void PinWindow::closeEvent(QCloseEvent* event)
@@ -4421,6 +4486,22 @@ void PinWindow::initializeAnnotationComponents()
 {
     // Initialize annotation layer
     m_annotationLayer = new AnnotationLayer(this);
+    connect(m_annotationLayer, &AnnotationLayer::historyGeometrySwapped, this,
+            [this](quint64 state, quint64 id) {
+        // A redo after cutting a strip can change which geometry a command holds.
+        // Transfer the shift with it, including a recorded shift of zero.
+        const AnnotationLayer::LayoutItemKey scene{0, id}, snapshot{state, id};
+        for (auto& strip : m_liveStrips) {
+            if (state > strip.historyCeiling) continue;
+            auto& shifts = strip.historyShifts;
+            const bool hadScene = shifts.contains(scene);
+            const bool hadSnapshot = shifts.contains(snapshot);
+            const auto fromScene = shifts.take(scene);
+            const auto fromSnapshot = shifts.take(snapshot);
+            if (hadScene) shifts.insert(snapshot, fromScene);
+            if (hadSnapshot) shifts.insert(scene, fromSnapshot);
+        }
+    });
     m_multiSelection = std::make_unique<AnnotationSelectionController>(m_annotationLayer);
     // Layout can be applied before the annotation toolbar is ever opened.
     // Bind those image-only undo entries to the newly created empty layer.
@@ -4561,6 +4642,7 @@ void PinWindow::initializeAnnotationComponents()
     connect(vm, &ToolbarViewModelBase::liveTextRequested, this, [this] {
         if (isRegionLayoutMode() || m_ocrInProgress || m_qrCodeInProgress ||
             m_backgroundRemovalInProgress || (m_textEditor && m_textEditor->isEditing())) return;
+        if (!checkRecognitionSize(ToolId::LiveText)) return;
         dismissBeautifyPanelIfVisible();
         if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
         recognition()->startLiveText();
@@ -5429,6 +5511,7 @@ bool PinWindow::handleCutOutDraftKey(QKeyEvent* event)
 
 bool PinWindow::applyStrip(const ImageStrip::Request& request)
 {
+    if (rejectStretchedMosaics()) return false;
     if (m_isLiveMode) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error,
                            tr("Stop Live Update before cutting out a strip"));
@@ -5612,15 +5695,26 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
         entry.layoutHistoryCeiling = m_annotationLayer->latestHistoryGeneration();
         const QPointF shift = ImageStrip::shiftAfter(request.axis, request.operation, toolLength);
+        // Store the seam in uncropped coordinates. The mapping must survive
+        // crop history eviction and apply to annotations added after the edit.
+        qreal cropOffset = 0;
+        for (const auto& crop : std::as_const(m_liveCrops))
+            cropOffset += rows ? crop.offset.y() : crop.offset.x();
+        // The tool extent is rounded at display zoom. Use source pixels for
+        // the inverse mapping and keep the actual tool shift for snapshots.
+        const qreal sourceLength = request.length / dpr;
+        const qreal gap = request.operation == ImageStrip::Operation::Insert ? sourceLength : 0;
+        entry.liveStrip = {cropOffset, gridExtent / dpr, (gridExtent + signedLengthForScale) / dpr,
+                           request.start / dpr + gap / 2,
+                           ImageStrip::shiftAfter(request.axis, request.operation, sourceLength),
+                           entry.layoutHistoryCeiling, {}};
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;
         m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
             [&](AnnotationLayer::LayoutItemKey key, const AnnotationItem& annotation) {
                 ImageStrip::Placement placement = placementOf(annotation);
                 if (placement == ImageStrip::Placement::Crossing) {
-                    // Only items an Undo could restore get here, and undoing
-                    // that far undoes this strip first, with these very
-                    // shifts. Until then they follow their center.
+                    // Only Undo snapshots get here: follow their center.
                     const QPointF center = QRectF(annotation.boundingRect()).center();
                     placement = (rows ? center.y() : center.x()) >= toolMiddle
                         ? ImageStrip::Placement::After : ImageStrip::Placement::Before;
@@ -5629,9 +5723,12 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
                 entry.layoutAnnotationOffsets.insert(key, delta);
                 return delta;
             });
+        // Live Update discards the strip's undo entry but still needs these.
+        entry.liveStrip.historyShifts = entry.layoutAnnotationOffsets;
+        m_liveStrips.append(entry.liveStrip);
     }
 
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     m_cropUndoStack.append(std::move(entry));
     if (m_cropUndoStack.size() > kMaxCropUndoSize) {
         m_cropUndoStack.removeFirst();
@@ -5805,6 +5902,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
                                    const QSize& croppedLogicalSize,
                                    const QPointF& annotationOffsetDisplay)
 {
+    if (rejectStretchedMosaics()) return false;
     qreal dpr = m_originalPixmap.devicePixelRatio();
     if (dpr <= 0.0) dpr = 1.0;
     const QRectF previousSampleRect = sourceSampleRect();
@@ -5868,11 +5966,17 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
     // Translate annotations in display/tool coordinates (same space as tool input).
     if (m_annotationLayer) {
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
-        m_liveSourceOffset += annotationOffsetDisplay;
+        // Display dimensions are rounded at low zoom. Keep the exact origin
+        // for annotations drawn after the crop, even if the zoom changes.
+        const QPointF sourceOffset = (exactPhysicalCropRect.topLeft() - previousSampleRect.topLeft()) / dpr;
+        entry.liveCrop = LiveCrop{sourceOffset, annotationOffsetDisplay,
+                                  m_annotationLayer->latestHistoryGeneration(), m_zoomLevel,
+                                  m_annotationLayer->latestAnnotationId()};
+        m_liveCrops.append(*entry.liveCrop);
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     m_cropUndoStack.append(std::move(entry));
     if (m_cropUndoStack.size() > kMaxCropUndoSize) {
         m_cropUndoStack.removeFirst();
@@ -6047,6 +6151,7 @@ bool PinWindow::commitCutOutDraft()
 
 void PinWindow::undoCrop()
 {
+    if (rejectStretchedMosaics()) return;
     if (m_cropUndoStack.isEmpty()) return;
 
     // Restore previous state
@@ -6062,14 +6167,15 @@ void PinWindow::undoCrop()
     m_hasMultiRegionData = entry.hasMultiRegionData;
     m_nativeResolutionExport = entry.nativeResolutionExport;
 
+    if (entry.isStrip && !m_liveStrips.isEmpty()) m_liveStrips.removeLast();
     if (m_annotationLayer) {
         if (entry.isLayout || entry.isStrip) {
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
                     return -entry.layoutAnnotationOffsets.value(key);
                 });
-        } else {
-            m_liveSourceOffset -= entry.annotationOffsetDisplay;
+        } else if (entry.liveCrop) {
+            if (!m_liveCrops.isEmpty()) m_liveCrops.removeLast();
             m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
         }
     }
@@ -6091,6 +6197,7 @@ void PinWindow::undoCrop()
 
 void PinWindow::redoCrop()
 {
+    if (rejectStretchedMosaics()) return;
     if (m_cropRedoStack.isEmpty()) return;
 
     CropUndoEntry entry = m_cropRedoStack.takeLast();
@@ -6108,6 +6215,7 @@ void PinWindow::redoCrop()
     if (m_annotationLayer) {
         if (entry.isStrip) {
             // The same per-item shifts the strip applied the first time.
+            m_liveStrips.append(entry.liveStrip);
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
                     return entry.layoutAnnotationOffsets.value(key);
@@ -6121,8 +6229,8 @@ void PinWindow::redoCrop()
                     entry.layoutAnnotationOffsets.insert(key, delta);
                     return delta;
                 });
-        } else {
-            m_liveSourceOffset += entry.annotationOffsetDisplay;
+        } else if (entry.liveCrop) {
+            m_liveCrops.append(*entry.liveCrop);
             m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
         }
     }
@@ -6160,6 +6268,26 @@ bool PinWindow::canRedoCrop()
     return matchesCropAnnotationBoundary(m_cropRedoStack.constLast());
 }
 
+std::optional<quint64> PinWindow::cropRedoCeiling() const
+{
+    // Snapshots made on a later canvas cannot be replayed once the image
+    // edit they depend on is gone. Image-only undo entries keep their grid.
+    std::optional<quint64> ceiling;
+    for (const auto& entry : m_cropRedoStack) {
+        if (!entry.isStrip && !entry.isLayout && !entry.liveCrop) continue;
+        const quint64 generation = entry.liveCrop ? entry.liveCrop->historyCeiling : entry.layoutHistoryCeiling;
+        if (!ceiling || generation < *ceiling) ceiling = generation;
+    }
+    return ceiling;
+}
+
+void PinWindow::clearCropRedoHistory()
+{
+    const auto ceiling = cropRedoCeiling();
+    if (m_annotationLayer && ceiling) m_annotationLayer->discardRedoAfter(*ceiling);
+    m_cropRedoStack.clear();
+}
+
 void PinWindow::clearCropUndoHistory()
 {
     if (m_cropUndoStack.isEmpty() && m_cropRedoStack.isEmpty()) {
@@ -6167,7 +6295,7 @@ void PinWindow::clearCropUndoHistory()
     }
 
     m_cropUndoStack.clear();
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     updateUndoRedoState();
 }
 
@@ -6421,10 +6549,10 @@ void PinWindow::keepRegionLayoutControlsOnScreen()
     if (!m_regionLayoutManager) {
         return;
     }
-    // Keep the controls on the screen the pin sits on. A canvas grown across
-    // a monitor gap makes screen() follow the larger overlap, which would
-    // pull the window onto the other monitor.
-    QScreen* targetScreen = QGuiApplication::screenAt(pos());
+    // Both the larger overlap and the top-left corner can move to another
+    // screen when a flipped canvas grows. Keep the original screen as anchor.
+    QScreen* targetScreen = QGuiApplication::screenAt(
+        m_hasRegionLayoutOriginalWindowPos ? m_regionLayoutOriginalWindowPos : pos());
     if (!targetScreen) {
         targetScreen = screen();
     }
@@ -7201,7 +7329,8 @@ bool PinWindow::handleGizmoPress(const QPoint& pos)
 void PinWindow::setSourceRegion(const QRect& region, QScreen* screen)
 {
     m_sourceRegion = region;
-    m_liveSourceOffset = {};
+    m_liveCrops.clear();
+    m_liveStrips.clear();
     m_sourceScreen = screen;
     if (region.isValid() && !region.isEmpty()) {
         setContentLogicalSize(region.size());
@@ -7348,6 +7477,7 @@ void PinWindow::stopLiveCapture()
     m_livePaused = false;
     if (!m_isDestructing) {
         refreshMosaicSources();
+        if (m_toolbarVisible && m_recognition) m_recognition->schedule();
     }
     update();
 }
@@ -7400,6 +7530,19 @@ void PinWindow::updateLiveFrame()
         return;
     }
 
+    // Wait until pending edits have joined the layer before checking seams
+    // or replacing the canvas under a drag or inline text editor.
+    if (m_isResizing || hasActiveAnnotationInteraction()
+        || (m_toolManager && m_toolManager->isDrawing())
+        || (m_textEditor && m_textEditor->isEditing())
+        || (m_annotationLayer && m_annotationLayer->isAnyGestureActive())) {
+        return;
+    }
+    if (rejectStretchedMosaics()) {
+        stopLiveCapture();
+        return;
+    }
+
     QScreen* sourceScreen = m_sourceScreen.data();
     if (!sourceScreen || !QGuiApplication::screens().contains(sourceScreen)) {
         qWarning() << "Source screen disconnected during live capture";
@@ -7409,11 +7552,82 @@ void PinWindow::updateLiveFrame()
 
     QImage frame = m_captureEngine->captureFrame();
     if (!frame.isNull()) {
-        // Only undo the crop translation once a full source frame has arrived.
-        if (m_annotationLayer && !m_liveSourceOffset.isNull()) {
-            m_annotationLayer->translateAll(m_liveSourceOffset);
-            m_liveSourceOffset = {};
+        // Restore source coordinates only when the first full frame arrives.
+        // Walk the seams backwards, including for history-owned annotations.
+        if (m_annotationLayer && (!m_liveCrops.isEmpty() || !m_liveStrips.isEmpty())) {
+            const auto historyKeys = m_annotationLayer->historyItemKeys();
+            QHash<const AnnotationItem*, quint64> sceneIds;
+            for (int i = 0; i < int(m_annotationLayer->itemCount()); ++i)
+                sceneIds.insert(m_annotationLayer->itemAt(i), m_annotationLayer->idAt(i));
+            const auto restoreOffset = [this, &historyKeys, &sceneIds](const AnnotationItem& item, bool* crosses = nullptr) {
+                const QRectF bounds(item.boundingRect());
+                const auto key = historyKeys.constFind(&item);
+                const auto predates = [&](quint64 ceiling) {
+                    return key != historyKeys.cend() && key->first <= ceiling;
+                };
+                QPointF delta;
+                for (const auto& crop : std::as_const(m_liveCrops)) {
+                    // translateAll moved both stacks and the scene. An erase
+                    // or redo changes ownership but preserves the original ID.
+                    const auto id = key == historyKeys.cend() ? sceneIds.value(&item) : key->second;
+                    const bool existing = id && id <= crop.lastId && qFuzzyCompare(crop.zoom, m_zoomLevel);
+                    delta += existing || predates(crop.historyCeiling)
+                        ? crop.displayOffset : crop.offset * m_zoomLevel;
+                }
+                for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
+                    if (predates(it->historyCeiling)) {
+                        const auto shift = it->historyShifts.constFind(*key);
+                        if (shift != it->historyShifts.cend()) {
+                            delta -= *shift;
+                            continue;
+                        }
+                    }
+                    const QRectF at = bounds.translated(delta);
+                    const bool rows = it->shift.x() == 0;
+                    // The seam belongs to the edited grid. Its rounded extent
+                    // can differ from the full image scale after a zoom change.
+                    const int edited = qMax(1, qRound(qRound(it->editedExtent) * m_zoomLevel));
+                    const int displayed = qMax(1, qRound(qRound(it->sourceExtent) * m_zoomLevel));
+                    const qreal scale = displayed / it->sourceExtent;
+                    const qreal seam = it->cropOffset * m_zoomLevel + it->boundary * edited / it->editedExtent;
+                    if (crosses && (rows ? at.top() : at.left()) < seam
+                        && (rows ? at.bottom() : at.right()) > seam) {
+                        *crosses = true;
+                    }
+                    if ((rows ? at.center().y() : at.center().x()) >= seam)
+                        delta -= it->shift * scale;
+                }
+                return delta;
+            };
+            // A rejected frame must leave redo intact. Exclude only snapshots
+            // that clearCropRedoHistory will discard on a successful switch.
+            QSet<const AnnotationItem*> discarded;
+            if (const auto ceiling = cropRedoCeiling()) {
+                m_annotationLayer->forEachRedoItem([&](const AnnotationItem* item) {
+                    const auto key = historyKeys.constFind(item);
+                    if (key != historyKeys.cend() && key->first > *ceiling) discarded.insert(item);
+                });
+            }
+            bool crosses = false;
+            std::as_const(*m_annotationLayer).forEachOwnedItem([&](const AnnotationItem* item) {
+                if (crosses || discarded.contains(item)) return;
+                if (dynamic_cast<const MosaicStroke*>(item) || dynamic_cast<const MosaicRectAnnotation*>(item)) {
+                    restoreOffset(*item, &crosses);
+                }
+            });
+            if (crosses) {
+                stopLiveCapture();
+                m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                    tr("Live Update stopped. A mosaic in the image or its history crosses a strip boundary."));
+                return;
+            }
+            clearCropRedoHistory();
+            m_annotationLayer->translateOwnedItems([&](const AnnotationItem& item) {
+                return restoreOffset(item);
+            });
         }
+        m_liveCrops.clear();
+        m_liveStrips.clear();
         m_originalPixmap = QPixmap::fromImage(frame);
         recognitionSourceChanged();
         m_originalPixmap.setDevicePixelRatio(sourceScreen->devicePixelRatio());
@@ -7754,6 +7968,7 @@ void PinWindow::enterRegionLayoutMode()
         return;
     }
 
+    if (rejectStretchedMosaics()) return;
     m_regionLayoutOriginalWindowPos = pos();
     m_hasRegionLayoutOriginalWindowPos = true;
 
@@ -7872,7 +8087,7 @@ void PinWindow::exitRegionLayoutMode(bool apply)
                     return delta;
                 });
         }
-        m_cropRedoStack.clear();
+        clearCropRedoHistory();
         m_cropUndoStack.append(std::move(entry));
         if (m_cropUndoStack.size() > kMaxCropUndoSize) m_cropUndoStack.removeFirst();
 
@@ -7970,13 +8185,29 @@ void PinWindow::presentBeautifyPanel(const BeautifySettings& settings)
     });
 }
 
+QScreen* PinWindow::pinExportScreen() const
+{
+    // Imported images have no capture region. Only those pins may follow
+    // the current screen when the original screen pointer is null.
+    return m_sourceScreen || !m_sourceRegion.isEmpty() ? m_sourceScreen.data() : screen();
+}
+
+QColorSpace PinWindow::pinExportColorSpace() const
+{
+    auto* source = pinExportScreen();
+#ifdef Q_OS_MACOS
+    if (!source) return QColorSpace(QColorSpace::SRgb);
+#endif
+    return exportColorSpaceForScreen(source);
+}
+
 QPixmap PinWindow::beautifySourcePixmap() const
 {
     const auto source = getExportPixmapWithAnnotations();
     // Compose the background in the same space Save will tag the capture with.
     const auto image = source.toImage();
     if (image.isNull() || image.colorSpace().isValid()) return source;
-    const auto tagged = tagImageWithScreenColorSpace(image, m_sourceScreen ? m_sourceScreen.data() : screen());
+    const auto tagged = tagImageWithColorSpace(image, pinExportColorSpace());
     return tagged.colorSpace().isValid() ? QPixmap::fromImage(tagged) : source;
 }
 
@@ -8063,15 +8294,11 @@ void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
         return;
     }
 
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
     SnapTray::PinExportRequest request;
     request.destination = SnapTray::PinExportRequest::Destination::Clipboard;
     request.source = source.toImage();
     request.beautify = settings;
-    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    request.screenColorSpace = pinExportColorSpace();
     // The clipboard's place is taken now, in the order the user asked: a copy
     // made while this one renders replaces it rather than being overwritten.
     const quint64 clipboardRequest = PlatformFeatures::reserveClipboardRequest();
@@ -8121,6 +8348,8 @@ void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 {
     if (m_backgroundRemovalInProgress) return;
     if (rejectIfExportInProgress()) return;
+    // Freeze before rendering so a live frame cannot invalidate the job.
+    pauseLiveCapture();
     rememberBeautifyLook(settings);
     BeautifySettingsManager::instance().saveSettings(settings);
     SnapTray::PinExportRequest request;
@@ -8162,10 +8391,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
 
     auto& fileSettings = FileSettingsManager::instance();
     QString savePath = fileSettings.loadScreenshotPath();
-    QScreen* exportScreen = m_sourceScreen.data();
-    if (!exportScreen) {
-        exportScreen = screen();
-    }
+    QScreen* exportScreen = pinExportScreen();
 
     FilenameTemplateEngine::Context context;
     context.type = QStringLiteral("Screenshot");
@@ -8191,6 +8417,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
         rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
         const QString manualSavePath =
             fileSettings.resolveManualScreenshotSaveDirectory(rememberDirectoryOnSuccess);
+        context.reserveSaveFileSuffix = true;
         QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
             manualSavePath, templateValue, context, 1);
         const QString filePath = NativeFileDialogUtils::getSaveFileName(
@@ -8214,7 +8441,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
     }
     request.source = source.toImage();
     request.beautify = settings;
-    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    request.screenColorSpace = pinExportColorSpace();
     startFileExport(std::move(request), source, rememberDirectoryOnSuccess,
                     beautifiedHistoryRequest(source, settings));
 }

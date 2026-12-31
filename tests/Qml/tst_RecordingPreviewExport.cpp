@@ -32,6 +32,7 @@
 #include "recording/AudioTracks.h"
 #include "recording/RecordingAppearance.h"
 #include "recording/RecordingProject.h"
+#include "recording/RecordingSession.h"
 #include "video/Mp4VideoSamples.h"
 #include "video/AudioFileDecoder.h"
 #include "video/IVideoFrameReader.h"
@@ -515,7 +516,10 @@ class tst_RecordingPreviewExport : public QObject
 
 private slots:
     void shapesMapThroughZoomAndRenderInPreview();
+    void pausedShapeUsesDisplayedFrame();
     void shapesAndLoopReachEveryOutput_data();
+    void shortAnimatedAnnotations_data();
+    void shortAnimatedAnnotations();
     void shapesAndLoopReachEveryOutput();
     void closeWhileAudioPending_data();
     void closeWhileAudioPending();
@@ -571,6 +575,10 @@ private slots:
     void projectThumbnailFailureAndLegacyRefresh();
     void mp4OptionsMatchingTheSourceKeepTheFastPath();
     void sourceProbeNeverBlocksTheGuiThread();
+#ifdef Q_OS_WIN
+    void sourceRateIncludesVariableRateBursts();
+    void sourceRatePrefersCaptureSession();
+#endif
     void estimateCountsTheKeptParts();
     void saveBeforeTheProbeDecidesTheRoomAfterIt();
     void mp4OptionsTurnAnUneditedSaveIntoAnExport_data();
@@ -1742,8 +1750,12 @@ void tst_RecordingPreviewExport::closeDuringExportAsks()
     backend.save();
     QVERIFY(backend.canCancelExport());
 
-    // Closing during the export never closes or drops it: it asks.
-    QVERIFY(!view->close());
+    // Tray Exit must surface the same question, even with a minimized preview.
+    view->showMinimized();
+    QEvent quit(QEvent::Quit);
+    QVERIFY(backend.eventFilter(qApp, &quit));
+    QVERIFY(!quit.isAccepted());
+    QTRY_VERIFY(view->visibility() != QWindow::Minimized);
     QVERIFY(backend.exportCloseQuestionPending());
     QVERIFY(backend.isProcessing());
     // #253: the question and both answers reach screen readers.
@@ -2408,6 +2420,31 @@ void tst_RecordingPreviewExport::estimateCountsTheKeptParts()
     QVERIFY(backend.pictureEffectsActive());
     QCOMPARE(backend.mp4EstimatedBytes(), targetOnly(backend));
 }
+
+#ifdef Q_OS_WIN
+void tst_RecordingPreviewExport::sourceRateIncludesVariableRateBursts()
+{
+    const QString input = QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4");
+    QVERIFY(!input.isEmpty());
+    RecordingPreviewBackend backend(input);
+    QTRY_COMPARE(backend.mp4SourceFrameRate(), 10);
+    QCOMPARE(backend.mp4OutputFrameRate(), 10);
+}
+
+void tst_RecordingPreviewExport::sourceRatePrefersCaptureSession()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = directory.filePath(QStringLiteral("recording.mp4"));
+    session.frameRate = 60;
+    QVERIFY(QFile::copy(QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4"), session.videoPath));
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    RecordingPreviewBackend backend(session.videoPath);
+    QTRY_VERIFY(backend.sourceProbeReady());
+    QCOMPARE(backend.mp4SourceFrameRate(), session.frameRate);
+}
+#endif
 
 // PR #197 review: the MP4 options and estimate read the source's probe, which
 // can scan a whole file (Windows reads every audio packet). It runs off the
@@ -3666,6 +3703,59 @@ void tst_RecordingPreviewExport::importedAudioSurvivesSourceRemovalAndProjectReo
     QVERIFY(SnapTray::RecordingProjects::remove(*project));
 }
 
+void tst_RecordingPreviewExport::pausedShapeUsesDisplayedFrame()
+{
+    QTemporaryDir dir;
+    const QString source = dir.filePath("paused.mp4");
+    QVERIFY(createRecording(source, 0, kFrameSize, false).isEmpty());
+    RecordingPreviewBackend backend(source);
+    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
+    backend.show();
+    auto* root = backend.m_view->rootObject();
+    QVERIFY(root);
+    auto* player = root->findChild<VideoPlaybackItem*>("previewVideoPlayer");
+    QVERIFY(player);
+    // AVFoundation can deliver a frame before ReadyToPlay publishes the
+    // duration. A seek during that window would be clamped to zero.
+    constexpr qint64 kSeekMs = 300;
+    QTRY_VERIFY(player->duration() > kSeekMs && !player->contentRect().isEmpty());
+    player->pause();
+    backend.editZoom([](SnapTray::ZoomTrack& zoom) {
+        zoom.setSegments({{600, 1200, 2.0, QPointF(32, 24), true}});
+    });
+    player->seek(kSeekMs);
+    QCOMPARE(player->position(), kSeekMs);
+    // Deliver the held source frame directly. A paused native decoder may
+    // have no new pixel buffer when the seek completes.
+    QImage held(kFrameSize, QImage::Format_ARGB32);
+    held.fill(Qt::red);
+    QVERIFY(QMetaObject::invokeMethod(player, "onFrameReady", Q_ARG(QImage, held), Q_ARG(qint64, 0)));
+    QCOMPARE(player->framePosition(), kSeekMs);
+    backend.updatePosition(200); // Simulate a delayed playhead notification.
+    const QRectF sourceRect{QPointF(), QSizeF(kFrameSize)};
+    const auto shown = backend.zoomViewportInView(player->framePosition(), sourceRect);
+    QVERIFY(shown != backend.zoomViewportInView(backend.position(), sourceRect));
+    const QRectF picture(0, 0, 400, 300);
+    QCOMPARE(backend.addShapeFromView(ShapeParameters::Rectangle, {0, 0}, {400, 300}, picture), 0);
+    const auto segment = backend.shapeTrack().segments.front();
+    QCOMPARE(segment.shape.from, shown.topLeft());
+    QCOMPARE(segment.shape.to, shown.bottomRight());
+    QCOMPARE(segment.startMs, player->framePosition());
+    backend.updatePosition(kSeekMs);
+    QCOMPARE(backend.shapePointsInView(0, picture)["from"].toPointF(), picture.topLeft());
+
+    // During normal playback the picture timestamp and playhead can differ.
+    player->play();
+    player->pause();
+    const qint64 pausedAt = player->position();
+    const qint64 pictureAt = pausedAt > 0 ? 0 : kSeekMs;
+    QVERIFY(QMetaObject::invokeMethod(player, "onFrameReady", Q_ARG(QImage, held), Q_ARG(qint64, pictureAt)));
+    QCOMPARE(player->framePosition(), pictureAt);
+    backend.updatePosition(pictureAt);
+    QCOMPARE(backend.addShapeFromView(ShapeParameters::Rectangle, {0, 0}, {400, 300}, picture), 1);
+    QCOMPARE(backend.shapeTrack().segments.back().startMs, pausedAt);
+}
+
 void tst_RecordingPreviewExport::shapesMapThroughZoomAndRenderInPreview()
 {
     QTemporaryDir dir;
@@ -3823,6 +3913,61 @@ void tst_RecordingPreviewExport::legacyMixedAudioPreparesSpeedPreview()
     QTRY_VERIFY_WITH_TIMEOUT(!backend.importingAudio(), 15000);
     QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
     QVERIFY(backend.m_previewAudio);
+}
+
+void tst_RecordingPreviewExport::shortAnimatedAnnotations_data()
+{
+    QTest::addColumn<bool>("shape");
+    QTest::newRow("trimmed-title") << false;
+    QTest::newRow("arrow") << true;
+}
+
+void tst_RecordingPreviewExport::shortAnimatedAnnotations()
+{
+    QFETCH(bool, shape);
+    auto& settings = RecordingSettingsManager::instance();
+    const auto options = settings.animatedExportOptions(true);
+    const auto restore = qScopeGuard([&] { settings.setAnimatedExportOptions(true, options); });
+    settings.setAnimatedExportOptions(true, {});
+    QTemporaryDir dir;
+    const QSize size(320, 240);
+    const auto input = createRecordingIn(dir, 0, size);
+    QVERIFY(!input.isEmpty());
+    RecordingPreviewBackend backend(input);
+    loadRecording(backend, RecordingPreviewBackend::WebP, size);
+    backend.setAnimatedOption("fps", 10);
+    backend.setAppearanceEnabled(false);
+    if (shape) {
+        const QRectF picture{QPointF(), QSizeF(size)};
+        QCOMPARE(backend.addShapeFromView(ShapeParameters::Arrow, {80, 60}, {230, 160}, picture), 0);
+        backend.setShapeOption(0, "color", QColor(Qt::white));
+        backend.setShapeOption(0, "width", 16);
+        QVERIFY(backend.setShapeRange(0, 1000, 1100));
+    } else {
+        QCOMPARE(backend.addTextOverlay(0), 0);
+        backend.setOverlayText(0, QStringLiteral("ABC"));
+        backend.setOverlaySize(0, 0.25);
+        backend.setOverlayColor(0, Qt::white);
+        backend.setOverlayBackground(0, 0);
+        QVERIFY(backend.setOverlayRange(0, 1000, 1100));
+        backend.setTrimEnd(1099);
+    }
+    QSignalSpy saved(&backend, &RecordingPreviewBackend::saveRequested);
+    backend.save();
+    QVERIFY(exportSucceeded(backend, saved, 30000));
+    const auto output = saved.first().first().toString();
+    const QImage before = animationFrameAt(output, 950);
+    const QImage during = animationFrameAt(output, 1050);
+    QCOMPARE(before.size(), size);
+    QCOMPARE(during.size(), size);
+    // The source is solid blue for both frames. Only the white title
+    // glyphs or the arrow can raise the red channel over a sizeable area.
+    int ink = 0;
+    for (int y = 0; y < size.height(); ++y)
+        for (int x = 0; x < size.width(); ++x)
+            if (qRed(during.pixel(x, y)) > qRed(before.pixel(x, y)) + 20) ++ink;
+    QVERIFY2(ink > 100, qPrintable(QString::number(ink)));
+    backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved);
 }
 
 void tst_RecordingPreviewExport::shapesAndLoopReachEveryOutput_data()

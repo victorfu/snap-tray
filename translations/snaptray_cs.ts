@@ -1905,6 +1905,18 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Nelze změnit poměr stran. Mozaiky v obrázku nebo jeho historii by se posunuly.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Živá aktualizace se zastavila. Mozaika v obrázku nebo v historii úprav přesahuje hranici pruhu.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Obrázek je příliš velký pro skenování</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
@@ -3008,6 +3020,10 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Mikrofon není k dispozici. Nahrává se pouze systémový zvuk. Zkontrolujte oprávnění k mikrofonu a vybrané vstupní zařízení.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Zvuk byl odpojen. Záznam od této chvíle pokračuje bez zvuku.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5849,6 +5865,78 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Zachycení oblasti</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Zachytit vybranou oblast obrazovky</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Rychlé OCR</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Vyberte oblast pro kopírování nebo úpravu textu</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Plátno obrazovky</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anotovat přímo na obrazovce</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Vložit</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Připnout obsah ze schránky</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Rychlé připnutí</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Vybrat a připnout oblast přímo</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Připnout z obrázku</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Připnout obrázek ze souboru</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Knihovna</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Otevřít knihovnu snímků a záznamů obrazovky</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Skrýt nebo zobrazit všechna připnutí</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Přepnout viditelnost všech připnutých oken</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Nahrát obrazovku</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Spustit nahrávání obrazovky</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Vrátit ovládací lištu nahrávání zpět do zobrazení</translation>
     </message>
@@ -5919,42 +6007,6 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Snímání s posouváním (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Zachycení oblasti</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Plátno obrazovky</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Vložit</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Knihovna</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Nahrát obrazovku</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Připnout z obrázku</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Rychlé rozpoznání textu</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Rychlé připnutí</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Skrýt/zobrazit všechny piny</translation>
     </message>
 </context>
 <context>

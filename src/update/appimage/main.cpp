@@ -84,6 +84,7 @@ void validate(const QString& oldFile, const QString& newFile)
 QProcessEnvironment cleanEnvironment()
 {
     auto environment = QProcessEnvironment::systemEnvironment();
+    environment.remove("SNAPTRAY_UPDATE_FAILED");
     for (const char* name : {"APPIMAGE", "APPDIR", "ARGV0", "LD_LIBRARY_PATH", "LD_PRELOAD", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "QML_IMPORT_PATH", "QML2_IMPORT_PATH", "SNAPTRAY_UPDATE_ACK", "SNAPTRAY_UPDATE_TOKEN"}) environment.remove(name);
     // A staged version probe/restart must not offer desktop integration for the temporary file.
     environment.insert("APPIMAGELAUNCHER_DISABLE", "1");
@@ -101,6 +102,7 @@ void launch(const QString& image, const QString& server = {}, const QString& tok
 #endif
     auto environment = cleanEnvironment();
     if (!server.isEmpty()) { environment.insert("SNAPTRAY_UPDATE_ACK", server); environment.insert("SNAPTRAY_UPDATE_TOKEN", token); }
+    else environment.insert("SNAPTRAY_UPDATE_FAILED", "1");
     child.setProcessEnvironment(environment);
     child.setStandardOutputFile(QProcess::nullDevice()); child.setStandardErrorFile(QProcess::nullDevice());
     // Qt detaches via an intermediate process. Make the final child the
@@ -140,9 +142,16 @@ int main(int argc, char** argv)
         // Recover an interrupted apply before accepting a new operation.
         if (QFileInfo::exists(transaction)) {
             const auto journal = read(transaction);
-            if (QFileInfo::exists(backup) && hash(backup) == journal.value("oldHash").toString()) {
-                require(!QFileInfo::exists(image) || hash(image) == journal.value("newHash").toString() || hash(image) == journal.value("oldHash").toString(), "Installed file changed during interrupted update.");
+            const auto oldHash = journal.value("oldHash").toString();
+            const auto installed = QFileInfo::exists(image) ? hash(image) : QString();
+            // A previous rollback may have consumed the backup before clearing the journal.
+            if (installed.isEmpty() || installed != oldHash) {
+                require(installed.isEmpty() || installed == journal.value("newHash").toString(),
+                        "Installed file changed during interrupted update.");
+                require(QFileInfo::exists(backup) && hash(backup) == oldHash,
+                        "Cannot recover interrupted update. The backup is missing or damaged.");
                 replaceFile(backup, image);
+                require(hash(image) == oldHash, "Cannot verify the restored AppImage.");
             }
             require(QFile::remove(transaction), "Cannot clear interrupted transaction.");
             QFile::remove(stage + "/pending.json");
@@ -208,16 +217,26 @@ int main(int argc, char** argv)
         while (::kill(static_cast<pid_t>(parentPid), 0) == 0 && elapsed < kExitWaitMs && !cancelled) { QThread::msleep(100); elapsed += 100; }
         QFile::remove(armed);
         require(elapsed < kExitWaitMs && !cancelled, "SnapTray did not exit; update was not installed.");
-        verifyPending(image, stage, pending);
         QLocalServer server; server.setSocketOptions(QLocalServer::UserAccessOption);
         const auto serverName = "snaptray-update-" + token;
-        require(server.listen(serverName), "Cannot create restart confirmation channel.");
-        const auto stagedBackup = stage + "/backup.AppImage";
-        QFile::remove(stagedBackup);
-        require(QFile::copy(image, stagedBackup), "Cannot back up the installed AppImage.");
-        require(hash(stagedBackup) == pending.value("oldHash").toString(), "Installed AppImage changed during backup.");
-        save(transaction, pending);
-        replaceFile(stagedBackup, backup);
+        try {
+            verifyPending(image, stage, pending);
+            require(server.listen(serverName), "Cannot create restart confirmation channel.");
+            const auto stagedBackup = stage + "/backup.AppImage";
+            QFile::remove(stagedBackup);
+            require(QFile::copy(image, stagedBackup), "Cannot back up the installed AppImage.");
+            require(hash(stagedBackup) == pending.value("oldHash").toString(), "Installed AppImage changed during backup.");
+            replaceFile(stagedBackup, backup);
+            // Only arm rollback once the verified backup is in place. The
+            // installed image is unchanged until after the journal is saved.
+            save(transaction, pending);
+        } catch (...) {
+            // The GUI has exited. Only relaunch the exact image verified before arming.
+            if (hash(image) == pending.value("oldHash").toString()) {
+                launch(image);
+            }
+            throw;
+        }
         qint64 childPid = 0;
         bool started = false;
         try {

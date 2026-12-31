@@ -1788,6 +1788,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>ไม่สามารถเปลี่ยนสัดส่วนได้ เพราะโมเสกในภาพหรือในประวัติจะแสดงผิดตำแหน่ง</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>หยุดการอัปเดตแบบสดแล้ว เนื่องจากโมเสกในภาพหรือประวัติการแก้ไขข้ามขอบแถบ</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>รูปภาพมีขนาดใหญ่เกินกว่าจะสแกนได้</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>ยกเลิก</translation>
     </message>
@@ -2843,6 +2855,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>ไม่สามารถใช้ไมโครโฟนได้ จะบันทึกเฉพาะเสียงระบบ โปรดตรวจสอบสิทธิ์ไมโครโฟนและอุปกรณ์อินพุตที่เลือก</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>การเชื่อมต่อเสียงขาดหาย จากนี้จะบันทึกต่อโดยไม่มีเสียง</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5632,6 +5648,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Quick OCR</source>
+        <translation>อ่านตัวอักษรด่วน</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>เลือกพื้นที่เพื่อคัดลอกหรือแก้ไขข้อความ</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>คลัง</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>เปิดคลังภาพหน้าจอและวิดีโอที่บันทึก</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>เริ่มบันทึกหน้าจอ</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>นำแถบควบคุมการบันทึกกลับมาแสดง</translation>
     </message>
@@ -5758,14 +5794,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>จับภาพแบบเลื่อน (Beta)</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>คลัง</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>รู้จำข้อความด่วน</translation>
     </message>
 </context>
 <context>

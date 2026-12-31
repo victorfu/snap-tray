@@ -10,6 +10,7 @@ private slots:
     void testTopLevelRejectsNearTransparentWindow();
     void testTopLevelRejectsOffscreenWindow();
     void testAXRejectsHiddenElement();
+    void testAXCacheRequiresSameWindow();
     void testAXRejectsVisibleFalseElement();
     void testPriorityContainerRoleClassification();
     void testGenericContainerRoleClassification();
@@ -45,6 +46,16 @@ void tst_WindowDetectorMacFilters::testTopLevelRejectsOffscreenWindow()
     QVERIFY(!shouldRejectTopLevelByOnscreen(true));
     // A window that does not report the flag is kept.
     QVERIFY(!shouldRejectTopLevelByOnscreen(std::nullopt));
+}
+
+void tst_WindowDetectorMacFilters::testAXCacheRequiresSameWindow()
+{
+    using namespace WindowDetectorMacFilters;
+    QVERIFY(canReuseAxHit(42, 7, 42, 7, kAxCacheLifetimeMs - 1));
+    QVERIFY(!canReuseAxHit(42, 7, 42, 8, 1));
+    QVERIFY(!canReuseAxHit(42, 7, 43, 7, 1));
+    QVERIFY(!canReuseAxHit(42, 0, 42, 0, 1));
+    QVERIFY(!canReuseAxHit(42, 7, 42, 7, kAxCacheLifetimeMs));
 }
 
 void tst_WindowDetectorMacFilters::testAXRejectsHiddenElement()

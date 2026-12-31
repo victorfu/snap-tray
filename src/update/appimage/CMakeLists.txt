@@ -23,4 +23,14 @@ if(SNAPTRAY_BUILD_UPDATER_TESTS)
     add_executable(snaptray-appimage-updater-test main.cpp)
     target_compile_definitions(snaptray-appimage-updater-test PRIVATE SNAPTRAY_UPDATER_TEST_RUNNER)
     target_link_libraries(snaptray-appimage-updater-test PRIVATE Qt6::Core Qt6::Network libappimageupdate_static signing util PkgConfig::UPDATER_GPG)
+    set(SNAPTRAY_TEST_APPIMAGE "" CACHE FILEPATH "Signed, disposable AppImage for transaction tests")
+    if(SNAPTRAY_TEST_APPIMAGE)
+        enable_testing()
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        add_test(NAME Update_AppImageTransactions
+            COMMAND ${CMAKE_COMMAND} -E env "SNAPTRAY_TEST_HELPER=$<TARGET_FILE:snaptray-appimage-updater-test>"
+                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/Update/tst_appimage_helper.py"
+                "$<TARGET_FILE:snaptray-appimage-updater>" "${SNAPTRAY_TEST_APPIMAGE}")
+        set_tests_properties(Update_AppImageTransactions PROPERTIES TIMEOUT 180 LABELS "integration")
+    endif()
 endif()

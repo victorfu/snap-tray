@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,18 @@ def main() -> int:
         output_path.write_bytes(rebuilt)
         subprocess.run([*install, str(deployed)], check=True)
         assert deployed.read_bytes() == rebuilt
+
+        source = Path(tmpdir) / "installers.json"
+        target = Path(tmpdir) / "deployed.json"
+        install_links = [sys.executable, str(generator.with_name("install_appcast.py")),
+                         "--installers", str(source), str(target)]
+        for tag, url, expected in [("v1.2.3", "initial", "initial"),
+                                   ("v1.10.0", "new", "new"),
+                                   ("v1.2.3", "old", "new"),
+                                   ("v1.10.0", "rebuilt", "rebuilt")]:
+            source.write_text(json.dumps({"tag": tag, "macos": url}), encoding="utf-8")
+            subprocess.run(install_links, check=True)
+            assert json.loads(target.read_text(encoding="utf-8"))["macos"] == expected
 
     return 0
 

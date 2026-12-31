@@ -33,6 +33,9 @@ constexpr double kSpringStepMs = 1000.0 / 120.0;
 // The recorder polls every 16 ms but omits unchanged samples. Interpolate
 // at most one poll before a change; longer gaps represent held positions.
 constexpr double kInputInterpolationMs = 16.0;
+// Split the geometry halfway between one poll and two. Timer jitter around
+// a single poll must not turn every other moving sample into a fixed point.
+constexpr double kStraightenGapMs = kInputInterpolationMs * 1.5;
 constexpr double kLeadTransitionMs = 50.0;
 constexpr qint64 kSpringSettleMs = 1000;
 constexpr qint64 kJitterWindowMs = 100;
@@ -587,12 +590,21 @@ void CursorEffectRenderer::rebuildSpringPaths()
         if (event != eventEnd)
             std::stable_sort(input.knots.begin(), input.knots.end(),
                 [](const SpringPath::Knot& a, const SpringPath::Knot& b) { return a.ms < b.ms; });
-        std::vector<SpringPath::Knot> unique;
-        unique.reserve(input.knots.size());
-        for (const auto& knot : input.knots) {
-            if (!unique.empty() && unique.back().ms == knot.ms) unique.back() = knot;
-            else unique.push_back(knot);
+        // Compact in place, keeping the last (button) position at each time.
+        // A continuous path can then reuse this buffer for the simulation.
+        auto unique = std::move(input.knots);
+        size_t count = 0;
+        size_t holds = 0;
+        for (size_t i = 0; i < unique.size(); ++i) {
+            if (count && unique[count - 1].ms == unique[i].ms) {
+                --count;
+            } else if (count && unique[i].ms - unique[count - 1].ms > kInputInterpolationMs) {
+                ++holds;
+            }
+            if (i != count) unique[count] = unique[i];
+            ++count;
         }
+        unique.resize(count);
         if (m_settings.straighten != CursorEffectSettings::Straighten::Off && unique.size() > 2) {
             constexpr double kTolerancePx[] = {0.0, 4.0, 10.0};
             const double tolerance = kTolerancePx[int(m_settings.straighten)] * m_timeline.info.pixelRatio;
@@ -603,7 +615,7 @@ void CursorEffectRenderer::rebuildSpringPaths()
             size_t anchor = 0;
             for (size_t i = 1; i < unique.size(); ++i) {
                 const qint64 ms = qRound64(unique[i].ms);
-                const bool gap = unique[i].ms - unique[i - 1].ms > kInputInterpolationMs;
+                const bool gap = unique[i].ms - unique[i - 1].ms >= kStraightenGapMs;
                 bool fixed = bool(held);
                 while (button != eventEnd && button->tMs <= ms) {
                     fixed = true;
@@ -630,14 +642,18 @@ void CursorEffectRenderer::rebuildSpringPaths()
                 }
             }
         }
-        input.knots.clear();
-        input.knots.reserve(unique.size() * 2);
-        for (const auto& knot : unique) {
-            if (!input.knots.empty() && knot.ms - input.knots.back().ms > kInputInterpolationMs) {
-                const QPointF heldPosition = input.knots.back().position;
-                input.knots.push_back({knot.ms - kInputInterpolationMs, heldPosition});
+        if (!holds) {
+            input.knots = std::move(unique);
+        } else {
+            input.knots.clear();
+            input.knots.reserve(unique.size() + holds);
+            for (const auto& knot : unique) {
+                if (!input.knots.empty() && knot.ms - input.knots.back().ms > kInputInterpolationMs) {
+                    const QPointF heldPosition = input.knots.back().position;
+                    input.knots.push_back({knot.ms - kInputInterpolationMs, heldPosition});
+                }
+                input.knots.push_back(knot);
             }
-            input.knots.push_back(knot);
         }
         std::vector<const CursorButtonEvent*> presses;
         for (auto e = event; e != eventEnd; ++e) if (e->down) presses.push_back(&*e);
@@ -681,8 +697,9 @@ void CursorEffectRenderer::rebuildSpringPaths()
             double next = std::min(double(end), grid);
             if (event != eventEnd) next = std::min(next, double(event->tMs));
             const double dt = next - time;
-            const double nextLead = leadMs + (parameters.leadSeconds() * 1000.0 - leadMs)
-                * (1.0 - std::exp(-dt / kLeadTransitionMs));
+            const double targetLead = parameters.leadSeconds() * 1000.0;
+            const double nextLead = targetLead == leadMs ? leadMs
+                : leadMs + (targetLead - leadMs) * (1.0 - std::exp(-dt / kLeadTransitionMs));
             const auto target = [&](double t, double lead) {
                 if (anticipate) return QPointF(presses[nextPress]->position);
                 const double targetTime = event != eventEnd ? std::min(t + lead, double(event->tMs)) : t + lead;
@@ -779,13 +796,13 @@ qint64 CursorEffectRenderer::idleBefore(qint64 ms, qint64 limit) const
 
 qint64 CursorEffectRenderer::idleAfter(qint64 ms, qint64 limit) const
 {
-    // Nothing after the end of this part is shown next.
-    limit = std::max<qint64>(0, std::min(limit, partEnd(ms) - ms));
+    // The end bounds the search but is not itself pointer activity.
+    const qint64 searchMs = std::min(limit, partEnd(ms) - ms);
     qint64 idle = limit;
     const auto& samples = m_timeline.samples;
     auto it = std::upper_bound(samples.begin(), samples.end(), ms,
                                [](qint64 t, const CursorSample& s) { return t < s.tMs; });
-    for (; it != samples.end() && it->tMs - ms < limit; ++it) {
+    for (; it != samples.end() && it->tMs - ms < searchMs; ++it) {
         if (it != samples.begin() && it->position != (it - 1)->position) {
             idle = it->tMs - ms;
             break;
@@ -794,7 +811,7 @@ qint64 CursorEffectRenderer::idleAfter(qint64 ms, qint64 limit) const
     const auto& buttons = m_timeline.buttons;
     auto b = std::upper_bound(buttons.begin(), buttons.end(), ms,
                               [](qint64 t, const CursorButtonEvent& e) { return t < e.tMs; });
-    if (b != buttons.end() && b->tMs - ms < limit) idle = std::min(idle, b->tMs - ms);
+    if (b != buttons.end() && b->tMs - ms < searchMs) idle = std::min(idle, b->tMs - ms);
     return std::max<qint64>(0, idle);
 }
 

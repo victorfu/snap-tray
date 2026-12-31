@@ -23,6 +23,7 @@ private slots:
     void testLengthLimit_IsEnforced();
     void testUtf8LengthLimit_data();
     void testUtf8LengthLimit();
+    void testDecomposedLengthLimit();
     void testCollisionSuffixSurvivesLengthLimit();
     void testNumericMetadataIsNotACounter();
 };
@@ -178,7 +179,8 @@ void tst_FilenameTemplateEngine::testUtf8LengthLimit()
     QFETCH(QString, suffix);
     const QString base = cluster.repeated(100);
     const QString source = base + suffix + QStringLiteral(".png");
-    const QString limited = FilenameTemplateEngine::limitFilenameComponent(source, 255, true, suffix);
+    const QString limited = FilenameTemplateEngine::limitFilenameComponent(
+        source, 255, FilenameTemplateEngine::LengthUnit::Utf8Bytes, suffix);
     QVERIFY(!limited.isEmpty());
     QVERIFY(limited.toUtf8().size() <= 255);
     QVERIFY(limited.endsWith(suffix + QStringLiteral(".png")));
@@ -198,6 +200,30 @@ void tst_FilenameTemplateEngine::testUtf8LengthLimit()
     file.close();
     QVERIFY(file.open(QIODevice::ReadOnly));
     QCOMPARE(file.readAll(), QByteArray("complete"));
+}
+
+void tst_FilenameTemplateEngine::testDecomposedLengthLimit()
+{
+    using Engine = FilenameTemplateEngine;
+    const auto unit = Engine::LengthUnit::DecomposedUtf16;
+    const QString title = QStringLiteral("한").repeated(100);
+    const QString source = title + "_42.png";
+    QVERIFY(source.size() < 255);
+    QVERIFY(source.normalized(QString::NormalizationForm_D).size() > 255);
+    const QString limited = Engine::limitFilenameComponent(source, 255, unit, "_42");
+    QVERIFY(limited.endsWith("_42.png"));
+    QVERIFY(limited.startsWith(QStringLiteral("한")));
+    QVERIFY(limited.normalized(QString::NormalizationForm_D).size() <= 255);
+    QCOMPARE(Engine::limitFilenameComponent(limited, 255, unit, "_42"), limited);
+#ifdef Q_OS_MACOS
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Engine::Context context;
+    context.outputDir = dir.path();
+    QCOMPARE(Engine::enforceLengthLimit(source, context, "_42"), limited);
+    QFile file(dir.filePath(limited));
+    QVERIFY2(file.open(QIODevice::WriteOnly | QIODevice::NewOnly), qPrintable(file.errorString()));
+#endif
 }
 
 void tst_FilenameTemplateEngine::testCollisionSuffixSurvivesLengthLimit()
@@ -228,7 +254,8 @@ void tst_FilenameTemplateEngine::testCollisionSuffixSurvivesLengthLimit()
         }
 #endif
     }
-    QVERIFY(FilenameTemplateEngine::limitFilenameComponent(QString(40, 'a') + ".png", 10, true).isEmpty());
+    QVERIFY(FilenameTemplateEngine::limitFilenameComponent(
+        QString(40, 'a') + ".png", 10, FilenameTemplateEngine::LengthUnit::Utf8Bytes).isEmpty());
 }
 
 void tst_FilenameTemplateEngine::testNumericMetadataIsNotACounter()

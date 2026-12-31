@@ -158,7 +158,11 @@ To exercise successful restart acknowledgement and rollback without FUSE, build
 with `-DSNAPTRAY_BUILD_UPDATER_TESTS=ON`, build the additional
 `snaptray-appimage-updater-test` target, and set `SNAPTRAY_TEST_HELPER` to that
 executable when running the same Python suite. Its injected launcher exists
-only in the test executable; never package that executable.
+only in the test executable. Never package that executable. To register the same
+suite with CTest, also configure the updater with
+`-DSNAPTRAY_TEST_APPIMAGE=/absolute/path/to/signed-fixture.AppImage`. Build both
+helpers and run `ctest -R '^Update_AppImageTransactions$' --output-on-failure`
+in the updater build directory.
 
 Before release, additionally exercise two different signed versions end to end
 on Ubuntu 22.04 X11: confirm download, cancel, defer, restart, preserve shortcuts,
@@ -420,7 +424,7 @@ magick snaptray.png -define icon:auto-resize=256,128,64,48,32,16 snaptray.ico
 
 - `docs/updates/*.xml` holds appcast feeds used by Sparkle / WinSparkle release flows
 - `scripts/extract_changelog_entry.py` extracts version-specific release notes from `CHANGELOG.md`
-- The homepage uses `docs/_data/installers.json` from the last full release. When the GitHub API is available, it refreshes each platform independently, including Linux-only releases.
+- The homepage uses `docs/_data/installers.json` from the newest full release. Redeploying an older release preserves these fallback links. When the GitHub API is available, the homepage refreshes each platform independently, including Linux-only releases.
 - Release automation commits the installer links, release page and appcast feeds to `main`, then
   dispatches `pages.yml` on `main` to publish the site. Ordinary pushes to
   `main` that change `docs/` also deploy the site. To retry a deployment,

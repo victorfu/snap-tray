@@ -1935,6 +1935,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>无法更改宽高比，否则图片或编辑历史中的马赛克会偏移。</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>实时更新已停止。图片或编辑历史中有马赛克跨越条带边界。</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>图片过大，无法扫描</translation>
+    </message>
+    <message>
         <source>OCR is unavailable</source>
         <translation>当前无法使用文字识别</translation>
     </message>
@@ -3066,6 +3078,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>麦克风不可用，将仅录制系统音频。请检查麦克风权限和所选输入设备。</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>音频已断开。接下来将继续无声录制。</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5913,6 +5929,70 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>区域截图</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>截取屏幕选定区域</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>屏幕画布</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>直接在屏幕上标注</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>将剪贴板内容贴到桌面</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>快速贴图</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>直接选择并贴图一个区域</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>从图片贴图</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>从文件贴图一张图片</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>素材库</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>打开截图和录屏素材库</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>隐藏或显示所有贴图</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>切换所有贴图窗口的可见性</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>录制屏幕</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>开始录屏</translation>
+    </message>
+    <message>
         <source>Quick OCR</source>
         <translation>快速文字识别</translation>
     </message>
@@ -5991,38 +6071,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>将其他设备发来的最新图片放到剪贴板</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>区域截图</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>屏幕画布</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>粘贴</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>素材库</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>录制屏幕</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>从图片贴图</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>快速贴图</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>隐藏/显示所有图钉</translation>
     </message>
 </context>
 <context>

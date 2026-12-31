@@ -11,6 +11,7 @@
 #include "utils/VideoCropGeometry.h"
 #include "recording/WindowTimeline.h"
 #include <QObject>
+#include <QPointer>
 #include <QFutureWatcher>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -29,6 +30,7 @@
 #include <optional>
 
 class QQuickView;
+class VideoPlaybackItem;
 class QEvent;
 class IVideoTranscoder;
 class tst_RecordingPreviewExport;
@@ -88,7 +90,7 @@ class RecordingPreviewBackend : public QObject
     // No trustworthy total for this phase (finishing or saving the file):
     // show an indeterminate indicator instead of a percentage.
     Q_PROPERTY(bool processIndeterminate READ processIndeterminate NOTIFY processProgressChanged)
-    // The window was closed during an export: ask whether to keep exporting.
+    // Closing the preview or quitting from the tray asks whether to keep exporting.
     Q_PROPERTY(bool exportCloseQuestionPending READ exportCloseQuestionPending NOTIFY exportCloseQuestionChanged)
     // The last export or save failed; Save can be tried again.
     Q_PROPERTY(bool canRetryDraft READ canRetryDraft NOTIFY errorMessageChanged)
@@ -474,6 +476,7 @@ public:
     Q_INVOKABLE int addMask();
     Q_INVOKABLE void removeMask(int index);
     Q_INVOKABLE void setMaskRectFromView(int index, const QRectF& viewRect, const QRectF& contentRect);
+    Q_INVOKABLE void moveMaskFromView(int index, const QPointF& topLeft, const QRectF& contentRect);
     Q_INVOKABLE QRectF maskRectInView(int index, const QRectF& contentRect) const;
     Q_INVOKABLE void setMaskStyle(int index, int style);
     // endMs -1 = to the end; false (nothing changes) when invalid.
@@ -811,6 +814,7 @@ private:
 
     // View
     QQuickView *m_view = nullptr;
+    QPointer<VideoPlaybackItem> m_previewPlayer;
 
     // Video
     QString m_videoPath;
@@ -867,6 +871,8 @@ private:
     SnapTray::OverlayTrack m_overlays;
     SnapTray::ShapeTrack m_shapes;
     int m_selectedShape = -1;
+    qint64 shapeFramePosition() const;
+    QRectF shapeViewport() const;
     QPointF shapePointFromView(const QPointF& point, const QRectF& picture, int space) const;
     bool m_hasSeparateTracks = false;
     std::optional<SnapTray::RecordingProject> m_project;

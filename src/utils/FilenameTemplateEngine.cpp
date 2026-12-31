@@ -269,7 +269,7 @@ FilenameTemplateEngine::Result FilenameTemplateEngine::renderFilename(const QStr
             if (!QFileInfo(filename).completeBaseName().endsWith(counterSuffix)) counterSuffix.clear();
         }
     }
-    filename = enforceLengthLimit(filename, normalizedContext.outputDir, counterSuffix);
+    filename = enforceLengthLimit(filename, normalizedContext, counterSuffix);
     if (filename.isEmpty()) {
         result.error = QStringLiteral("Filename length limit is too small for the required suffix");
     }
@@ -286,7 +286,7 @@ QString FilenameTemplateEngine::collisionFilename(const QString& templ, const Co
         QString name = info.completeBaseName() + QChar('_') + uuidSuffix;
         if (!info.suffix().isEmpty())
             name += QChar('.') + info.suffix();
-        return enforceLengthLimit(name, context.outputDir, QChar('_') + uuidSuffix);
+        return enforceLengthLimit(name, context, QChar('_') + uuidSuffix);
     }
     if (attempt == 0)
         return initialFilename;
@@ -297,7 +297,7 @@ QString FilenameTemplateEngine::collisionFilename(const QString& templ, const Co
         const auto result = renderFilename(effectiveTemplate, numbered);
         if (!result.usedFallback) return result.filename;
     }
-    return enforceLengthLimit(appendCounter(initialFilename, attempt), context.outputDir,
+    return enforceLengthLimit(appendCounter(initialFilename, attempt), context,
                               QChar('_') + QString::number(attempt));
 }
 
@@ -396,9 +396,10 @@ QString FilenameTemplateEngine::ensureExtension(const QString& filename, const Q
     return output + QStringLiteral(".") + normalizedExt;
 }
 
-QString FilenameTemplateEngine::enforceLengthLimit(const QString& filename, const QString& outputDir,
+QString FilenameTemplateEngine::enforceLengthLimit(const QString& filename, const Context& context,
                                                    const QString& collisionSuffix)
 {
+    const auto& outputDir = context.outputDir;
     int maxNameLength = kDefaultComponentLimit;
 #ifdef Q_OS_WIN
     if (!outputDir.isEmpty()) {
@@ -418,18 +419,28 @@ QString FilenameTemplateEngine::enforceLengthLimit(const QString& filename, cons
     Q_UNUSED(outputDir);
 #endif
 #ifdef Q_OS_LINUX
-    constexpr bool kUseUtf8Bytes = true;
+    constexpr auto kLengthUnit = LengthUnit::Utf8Bytes;
+#elif defined(Q_OS_MACOS)
+    constexpr auto kLengthUnit = LengthUnit::DecomposedUtf16;
 #else
-    constexpr bool kUseUtf8Bytes = false;
+    constexpr auto kLengthUnit = LengthUnit::Utf16;
 #endif
-    return limitFilenameComponent(filename, maxNameLength, kUseUtf8Bytes, collisionSuffix);
+    // QSaveFile can create a named sibling with a ".XXXXXX" suffix.
+    constexpr int kSaveFileSuffixLength = 7;
+    if (context.reserveSaveFileSuffix) {
+        maxNameLength -= kSaveFileSuffixLength;
+    }
+    return limitFilenameComponent(filename, maxNameLength, kLengthUnit, collisionSuffix);
 }
 
-QString FilenameTemplateEngine::limitFilenameComponent(const QString& filename, int limit, bool utf8,
+QString FilenameTemplateEngine::limitFilenameComponent(const QString& filename, int limit, LengthUnit unit,
                                                        const QString& collisionSuffix)
 {
-    const auto length = [utf8](const QString& text) {
-        return utf8 ? text.toUtf8().size() : text.size();
+    const auto length = [unit](const QString& text) {
+        if (unit == LengthUnit::Utf8Bytes) return text.toUtf8().size();
+        // Qt decomposes names for macOS filesystem calls. Keep the displayed spelling intact.
+        if (unit == LengthUnit::DecomposedUtf16) return text.normalized(QString::NormalizationForm_D).size();
+        return text.size();
     };
     if (length(filename) <= limit) {
         return filename;

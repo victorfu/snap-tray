@@ -1,4 +1,5 @@
 #include "QRCodeManager.h"
+#include "utils/OCRImageUtils.h"
 
 #include <QDebug>
 #include <QImage>
@@ -22,6 +23,11 @@ namespace {
 // Convert QImage to ZXing ImageView using shared pointer for lifetime management
 ZXing::ImageView createImageViewFromShared(const std::shared_ptr<QImage> &imagePtr)
 {
+    if (imagePtr->format() != QImage::Format_Grayscale8 &&
+        imagePtr->format() != QImage::Format_RGB888) {
+        *imagePtr = OCRImageUtils::withContrast(*imagePtr)
+            .convertToFormat(QImage::Format_RGB888);
+    }
     const QImage &image = *imagePtr;
 
     ZXing::ImageFormat format;
@@ -150,10 +156,6 @@ void QRCodeManager::decode(const QPixmap &pixmap, const QRDecodeCallback &callba
         qDebug() << "QRCodeManager: Thread started, creating ImageView...";
 
         try {
-            if (imagePtr->format() != QImage::Format_Grayscale8 &&
-                imagePtr->format() != QImage::Format_RGB888) {
-                *imagePtr = imagePtr->convertToFormat(QImage::Format_RGB888);
-            }
             auto imageView = createImageViewFromShared(imagePtr);
 
             qDebug() << "QRCodeManager: Calling ReadBarcode...";
@@ -213,14 +215,8 @@ QRDecodeResult QRCodeManager::decodeSync(const QPixmap &pixmap)
     }
 
     try {
-        QImage image = pixmap.toImage();
-        if (image.format() != QImage::Format_Grayscale8 &&
-            image.format() != QImage::Format_RGB888) {
-            image = image.convertToFormat(QImage::Format_RGB888);
-        }
-
         // Use shared pointer for consistency with async version
-        auto imagePtr = std::make_shared<QImage>(image);
+        auto imagePtr = std::make_shared<QImage>(pixmap.toImage());
         auto imageView = createImageViewFromShared(imagePtr);
         auto zxResult = ZXing::ReadBarcode(imageView, d->options);
 

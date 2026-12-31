@@ -1,5 +1,7 @@
+#include "../ClipboardTestIsolation.h"
 #include <QtTest>
 #include <QApplication>
+#include <QClipboard>
 #include "qml/OCRResultViewModel.h"
 #include "qml/QRCodeResultViewModel.h"
 #include "detection/OCRTypes.h"
@@ -77,6 +79,50 @@ private slots:
                 }
             }
         }
+    }
+
+    void qrPreservesRawText()
+    {
+        REQUIRE_ISOLATED_QT_CLIPBOARD();
+        QRCodeResultViewModel model;
+        const QString payload = QStringLiteral("BEGIN:VCARD\r\nFN:Snap\u00a0Tray\r\nEND:VCARD");
+        model.setResult(payload, "QR_CODE");
+        QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+        view.setInitialProperties({{"viewModel", QVariant::fromValue(&model)}});
+        view.setSource(QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"));
+        QCOMPARE(view.status(), QQuickView::Ready);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        QCOMPARE(model.text(), payload);
+        QVERIFY(!model.isEdited());
+        QSignalSpy copied(&model, &QRCodeResultViewModel::textCopied);
+        auto* copy = view.rootObject()->findChild<QQuickItem*>("qrCopy");
+        QVERIFY(copy && QMetaObject::invokeMethod(copy, "clicked"));
+        QCOMPARE(copied.size(), 1);
+        QCOMPARE(copied.first().first().toString(), payload);
+
+        model.setResult(QStringLiteral("A\r\nB"), "QR_CODE");
+        QVERIFY(!model.isEdited());
+        view.requestActivate();
+        QTRY_VERIFY(view.isActive());
+        QTest::keyClick(&view, Qt::Key_A, Qt::ControlModifier);
+        QTest::keyClick(&view, Qt::Key_X);
+        QCOMPARE(model.text(), QStringLiteral("x"));
+        QVERIFY(model.isEdited());
+
+        auto* editor = view.activeFocusItem();
+        QVERIFY(editor);
+        const QString url = QStringLiteral("https://new.example");
+        QGuiApplication::clipboard()->setText(url);
+        QVERIFY(QMetaObject::invokeMethod(editor, "selectAll"));
+        QVERIFY(QMetaObject::invokeMethod(editor, "paste"));
+        QCOMPARE(editor->property("text").toString(), url);
+        QCOMPARE(model.text(), url);
+        QVERIFY(QMetaObject::invokeMethod(editor, "undo"));
+        QCOMPARE(model.text(), QStringLiteral("x"));
+        QVERIFY(QMetaObject::invokeMethod(editor, "selectAll"));
+        QVERIFY(QMetaObject::invokeMethod(editor, "cut"));
+        QVERIFY(model.text().isEmpty());
     }
 
     void qrPreview()

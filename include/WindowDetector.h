@@ -174,11 +174,19 @@ private:
             return;
         }
 
-        for (const auto& previousElement : previousCache) {
-            const bool alreadyPresent = std::any_of(
-                newCache.cbegin(),
-                newCache.cend(),
+        // The frozen frame still shows dismissed menus. Walk back to front so
+        // each missing window goes immediately before the one originally below
+        // it, keeping nested menus ordered and live child groups intact.
+        auto below = newCache.end();
+        for (auto it = previousCache.crbegin(); it != previousCache.crend(); ++it) {
+            const auto& previousElement = *it;
+            const auto match = std::find_if(
+                newCache.begin(),
+                newCache.end(),
                 [&previousElement](const DetectedElement& currentElement) {
+#ifdef Q_OS_WIN
+                    if (currentElement.windowLayer == 1) return false;
+#endif
                     if (previousElement.windowId != 0 && currentElement.windowId != 0) {
                         return previousElement.windowId == currentElement.windowId;
                     }
@@ -198,9 +206,7 @@ private:
                            previousSlack.contains(currentElement.bounds.center()) ||
                            currentSlack.contains(previousElement.bounds.center());
                 });
-            if (!alreadyPresent) {
-                newCache.push_back(previousElement);
-            }
+            below = match != newCache.end() ? match : newCache.insert(below, previousElement);
         }
     }
 
@@ -218,9 +224,8 @@ private:
 
 #ifdef Q_OS_MACOS
     std::shared_ptr<std::atomic_bool> m_refreshCancellationToken;
-    std::optional<DetectedElement> detectChildElementAt(const QPoint &screenPos, qint64 targetPid, const QRect &windowBounds) const;
     mutable DetectedElement m_axCache;
-    mutable bool m_axCacheValid{false};
+    mutable uint32_t m_axCacheWindowId = 0;
     mutable QElapsedTimer m_axCacheTimer;
     mutable bool m_accessibilityPromptRequested{false};
 #endif

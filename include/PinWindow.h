@@ -11,6 +11,7 @@
 #include <QPointer>
 #include <QVector>
 #include <QHash>
+#include <QSet>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -40,6 +41,7 @@ class QLabel;
 class QTimer;
 class QFutureWatcherBase;
 class QScreen;
+class QColorSpace;
 class QPainter;
 class ICaptureEngine;
 class OCRManager;
@@ -239,12 +241,13 @@ private:
     void onContextTextEditingCancelled() override;
 
 
+    void refreshDisplayAtCurrentSize();
     void updateSize(bool liveFrame = false);
     void createContextMenu();
     void refreshMoveToScreenMenu();
     void refreshSendToDeviceMenu();
     void showSendToDeviceMenu();
-    QImage imageForSending() const;
+    QImage imageForSending();
     void moveToScreen(QScreen* targetScreen);
     void handleApplicationStateChanged(Qt::ApplicationState state);
     QString screenMenuLabel(QScreen* screen, int index, bool isPrimary) const;
@@ -363,6 +366,8 @@ private:
     bool isAnnotationTool(ToolId toolId) const;
     QPixmap getExportPixmapWithAnnotations() const;
     QPixmap beautifySourcePixmap() const;
+    QScreen* pinExportScreen() const;
+    QColorSpace pinExportColorSpace() const;
     QSize regionLayoutContentViewSize(const QSize& layoutSize) const;
     QSize regionLayoutViewportSize(const QSize& layoutSize) const;
     QRect regionLayoutControlsRect(const QSize& layoutSize) const;
@@ -398,6 +403,8 @@ private:
     void cancelImageEditGesture();
     // Any annotation, shown or kept in undo/redo history.
     bool hasOwnedAnnotations() const;
+    QString stretchedMosaicBlocker() const;
+    bool rejectStretchedMosaics();
     // Grid for the crop draft's corner; see CropDraftModel::setPositionStep().
     QSize cropPositionStep() const;
     bool commitCropGeometry(const QRectF& exactPhysicalCropRect,
@@ -445,6 +452,8 @@ private:
     void redoCrop();
     bool canUndoCrop();
     bool canRedoCrop();
+    std::optional<quint64> cropRedoCeiling() const;
+    void clearCropRedoHistory();
     void clearCropUndoHistory();
     bool matchesCropAnnotationBoundary(const CropUndoEntry& entry) const;
     void pruneInvalidCropHistory();
@@ -649,6 +658,7 @@ private:
     OCRManager* m_ocrManager;
     RecognitionSession* m_recognition = nullptr;
     RecognitionSession* recognition();
+    bool checkRecognitionSize(ToolId tool);
     void recognitionSourceChanged();
     bool m_ocrInProgress;
     LoadingSpinnerRenderer* m_loadingSpinner;
@@ -689,6 +699,26 @@ private:
     bool m_annotationMode = false;
     AnnotationStyleEditor* m_styleEditor = nullptr;   // Qt parent owns lifetime
     std::unique_ptr<AnnotationSelectionController> m_multiSelection;   // #370
+    // Live capture restores visible and later items at the current zoom, so
+    // their inverse mapping is kept in unzoomed logical units. Snapshots up to
+    // historyCeiling were hidden during the edit: reverse the display shift it
+    // applied, as Undo does. Both are independent of the crop undo stack.
+    struct LiveCrop {
+        QPointF offset;
+        QPointF displayOffset;
+        quint64 historyCeiling = 0;
+        qreal zoom = 1.0;
+        quint64 lastId = 0;
+    };
+    struct LiveStrip {
+        qreal cropOffset = 0;
+        qreal sourceExtent = 0;
+        qreal editedExtent = 0;
+        qreal boundary = 0;
+        QPointF shift;
+        quint64 historyCeiling = 0;
+        QHash<QPair<quint64, quint64>, QPointF> historyShifts;
+    };
     struct CropUndoEntry {
         QPixmap pixmap;
         QSize contentLogicalSize;
@@ -709,10 +739,12 @@ private:
         bool croppedHasMultiRegionData = false;
         bool croppedNativeResolutionExport = false;
         QPointF annotationOffsetDisplay;
+        std::optional<LiveCrop> liveCrop;
         std::uint64_t annotationHistoryState = 0;
         bool isLayout = false;
         // A strip cut-out: per-item shifts are kept in layoutAnnotationOffsets.
         bool isStrip = false;
+        LiveStrip liveStrip;
         qreal layoutViewScale = 1.0;
         std::uint64_t layoutHistoryCeiling = 0;
         QHash<QPair<quint64, quint64>, QPointF> layoutAnnotationOffsets;
@@ -752,8 +784,9 @@ private:
 
     // Live capture mode
     QRect m_sourceRegion;
-    // Cumulative crop translation survives undo-history eviction and rotation.
-    QPointF m_liveSourceOffset;
+    // Crop translations survive undo-history eviction and rotation.
+    QVector<LiveCrop> m_liveCrops;
+    QVector<LiveStrip> m_liveStrips;
     QPointer<QScreen> m_sourceScreen;
     bool m_isDestructing = false;
     bool m_isLiveMode = false;

@@ -9,6 +9,9 @@
 #include "recording/Mp4ExportOptions.h"
 #include "recording/AudioTracks.h"
 #include "recording/RecordingFrameFilter.h"
+#include "recording/RecordingSession.h"
+#include "recording/RecordingProject.h"
+#include <QScopeGuard>
 #include "encoding/VideoBitrate.h"
 
 #include <QCryptographicHash>
@@ -178,7 +181,8 @@ qint64 writeFrameWithRetry(IVideoEncoder& encoder, const QImage& frame, qint64 t
 
 // `audioFrameCount` video frames (from the start) get audio; the rest are
 // video only.
-QString createFixture(const QString& path, bool withAudio, int audioFrameCount = kFrameCount)
+QString createFixture(const QString& path, bool withAudio, int audioFrameCount = kFrameCount,
+                      int firstHoldFrames = 1)
 {
     std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
     if (!encoder) {
@@ -195,6 +199,12 @@ QString createFixture(const QString& path, bool withAudio, int audioFrameCount =
         return QStringLiteral("SKIP: AAC encoding unavailable");
     }
     for (int i = 0; i < kFrameCount; ++i) {
+        if (i > 0 && i < firstHoldFrames) {
+            if (withAudio && i < audioFrameCount) {
+                encoder->writeAudioSamples(fixtureAudio(i), qint64(i) * kAudioFramesPerVideoFrame);
+            }
+            continue;
+        }
         if (writeFrameWithRetry(*encoder, fixtureFrame(i), i * kFrameIntervalMs) != 1) {
             return QStringLiteral("Encoder rejected fixture frame %1").arg(i);
         }
@@ -379,6 +389,18 @@ private slots:
     void rangeWithoutSourceAudioExportsVideoOnly_data();
     void rangeWithoutSourceAudioExportsVideoOnly();
     void trimWithoutAudio();
+#ifdef Q_OS_WIN
+    void plainCropPreservesVariableFrameTimes();
+    void plainTrimEndsDuringStillFrame();
+    void silentEditEndsDuringStillFrame();
+    void nonReducingFrameRateKeepsTail();
+    void sparseRecordingWithFilterKeepsOutputCadence_data();
+    void sparseRecordingWithFilterKeepsOutputCadence();
+    void reopenedProjectKeepsTransitionTime();
+    void plainTrimDropsAudioBeforeStartDuringStillFrame();
+    void editedExportKeepsMotionBursts_data();
+    void editedExportKeepsMotionBursts();
+#endif
     void oddCropIsEvenAligned();
     void cancelRemovesOutput();
     void cancelWithAudioRemovesOutputAndKeepsSource_data();
@@ -391,6 +413,9 @@ private slots:
     void invalidInputFails();
     void outputOptionsScaleAndLowerTheFrameRate();
     void lowerFrameRateKeepsTheCadence();
+    void overlayBetweenFrameStarts_data();
+    void overlayBetweenFrameStarts();
+    void shortPartsDoNotStarveOverlay();
     void fasterPartKeepsTheFrameRate();
     void hevcOutput();
     void windowsExportsH264Only();
@@ -618,11 +643,13 @@ void tst_VideoTranscoder::trimStartBetweenAacPacketsKeepsAlignment()
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QVERIFY(result.audioCopied);
-    // The output starts on the frame shown at the requested start: exactly
-    // there (AVFoundation) or, in a constant-frame-rate container, up to one
-    // frame earlier (Media Foundation). Audio must share that origin.
+    // Audio shares the requested trim origin even inside a video frame.
+#ifdef Q_OS_WIN
+    QCOMPARE(result.startMs, request.startMs);
+#else
     QVERIFY2(result.startMs <= request.startMs && request.startMs - result.startMs < kFrameIntervalMs,
              qPrintable(QString::number(result.startMs)));
+#endif
     const VideoFileProbe probe = m_transcoder->probe(request.outputPath);
     QCOMPARE(probe.videoSize, QSize(120, 90));
     QVERIFY2(qAbs(probe.durationMs - (kUnalignedEndMs - result.startMs)) <= kDurationToleranceMs,
@@ -799,6 +826,209 @@ void tst_VideoTranscoder::rangeWithoutSourceAudioExportsVideoOnly()
     }
     QCOMPARE(fileHash(input), sourceHash);
 }
+
+#ifdef Q_OS_WIN
+void tst_VideoTranscoder::editedExportKeepsMotionBursts_data()
+{
+    QTest::addColumn<int>("fps");
+    QTest::newRow("source") << 0;
+    QTest::newRow("higher-than-average") << 60;
+}
+
+void tst_VideoTranscoder::editedExportKeepsMotionBursts()
+{
+    QFETCH(int, fps);
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    QVERIFY(!request.inputPath.isEmpty());
+    request.outputPath = m_dir.filePath(QStringLiteral("edited-%1.mp4").arg(fps));
+    request.frameRate = fps;
+    QList<qint64> starts;
+    request.frameFilter = [&](QImage&, qint64 start, qint64) { starts.append(start); };
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    // The source contains 100 ms bursts. Effects also animate on the still.
+    for (qint64 time : {0, 100, 200, 500, 1000, 1100, 1400, 1500, 1600}) {
+        QVERIFY2(starts.contains(time), qPrintable(QString::number(time)));
+    }
+}
+
+void tst_VideoTranscoder::plainTrimDropsAudioBeforeStartDuringStillFrame()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = m_dir.filePath(QStringLiteral("held-av.mp4"));
+    constexpr int kFirstHoldFrames = 10; // Hold the first picture for one second.
+    const QString error = createFixture(request.inputPath, true, kFrameCount, kFirstHoldFrames);
+    if (error.startsWith(QLatin1String("SKIP:"))) QSKIP(qPrintable(error));
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    request.outputPath = m_dir.filePath(QStringLiteral("held-trim.mp4"));
+    request.startMs = kUnalignedStartMs;
+    request.endMs = kUnalignedEndMs;
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QVERIFY(result.audioCopied);
+    verifyAudioPulses(request.outputPath, request.startMs, request.endMs, request.inputPath);
+    DecodedAudio audio;
+    QString audioError;
+    QVERIFY2(decodeAudioTrack(request.outputPath, kAudioSampleRate, &audio, &audioError), qPrintable(audioError));
+    QVERIFY2(qAbs(decodedEndMs(audio) - (request.endMs - request.startMs)) <= kAudioRangeToleranceMs,
+             qPrintable(QString::number(decodedEndMs(audio))));
+    const auto videoEnd = SnapTray::Mp4VideoSamples::read(request.outputPath).endMs();
+    QVERIFY2(qAbs(videoEnd - (request.endMs - request.startMs)) <= kFrameIntervalMs,
+             qPrintable(QString::number(videoEnd)));
+    QCOMPARE(result.startMs, request.startMs);
+}
+
+void tst_VideoTranscoder::plainTrimEndsDuringStillFrame()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    QVERIFY(!request.inputPath.isEmpty());
+    request.outputPath = m_dir.filePath(QStringLiteral("vfr-still.mp4"));
+    request.endMs = 900; // The third frame spans 200..1000 ms.
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    const auto probe = m_transcoder->probe(request.outputPath);
+    QVERIFY2(qAbs(probe.durationMs - request.endMs) <= kDurationToleranceMs,
+             qPrintable(QString::number(probe.durationMs)));
+}
+
+void tst_VideoTranscoder::silentEditEndsDuringStillFrame()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = m_dir.filePath(QStringLiteral("held-source.mp4"));
+    QVERIFY(QFile::copy(QFINDTESTDATA("fixtures/edit-vfr.mp4"), request.inputPath));
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = request.inputPath;
+    session.frameRate = 60;
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    request.outputPath = m_dir.filePath(QStringLiteral("held-cut.mp4"));
+    request.segments = {{0, 100, 1.0}, {200, 900, 1.0}};
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    const auto probe = m_transcoder->probe(request.outputPath);
+    QVERIFY(probe.valid);
+    QVERIFY(!probe.hasAudio);
+    QVERIFY2(qAbs(probe.durationMs - 800) <= kDurationToleranceMs,
+             qPrintable(QString::number(probe.durationMs)));
+}
+
+void tst_VideoTranscoder::reopenedProjectKeepsTransitionTime()
+{
+    using namespace SnapTray;
+    VideoTranscodeRequest request;
+    request.inputPath = m_dir.filePath(QStringLiteral("session-vfr.mp4"));
+    QVERIFY(QFile::copy(QFINDTESTDATA("fixtures/edit-vfr.mp4"), request.inputPath));
+    RecordingSessionInfo session;
+    session.videoPath = request.inputPath;
+    session.frameRate = 30;
+    QVERIFY(RecordingSession::write(session));
+    RecordingProjects::setRootForTests(m_dir.filePath(QStringLiteral("projects")));
+    const auto restore = qScopeGuard([] { RecordingProjects::setRootForTests({}); });
+    request.segments = {{950, 1300, 2.0}};
+    for (const bool reopen : {false, true}) {
+        if (reopen) {
+            const auto saved = RecordingProjects::create(request.inputPath, true,
+                RecordingRecipe::toJson({}, {}), {}, 1700, {});
+            QVERIFY(saved);
+            const auto project = RecordingProjects::load(saved->dir);
+            QVERIFY(project);
+            request.inputPath = project->videoPath();
+        }
+        request.outputPath = m_dir.filePath(reopen ? QStringLiteral("reopened.mp4")
+                                                  : QStringLiteral("initial.mp4"));
+        const auto result = m_transcoder->transcode(request, {});
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        std::vector<DecodedVideoPixel> frames;
+        QString error;
+        QVERIFY2(decodeVideoPixels(request.outputPath, QPoint(50, 40), &frames, &error), qPrintable(error));
+        QVERIFY(frames.size() >= 2);
+        QCOMPARE(qRound(frames[1].timeMs), 25);
+        const QColor color(frames[1].color);
+        QVERIFY(color.green() > color.red() && color.green() > color.blue());
+    }
+}
+
+void tst_VideoTranscoder::sparseRecordingWithFilterKeepsOutputCadence_data()
+{
+    QTest::addColumn<int>("recorded");
+    QTest::addColumn<int>("requested");
+    QTest::newRow("reduced") << 30 << 15;
+    QTest::newRow("original") << 15 << 0;
+}
+
+void tst_VideoTranscoder::sparseRecordingWithFilterKeepsOutputCadence()
+{
+    QFETCH(int, recorded);
+    QFETCH(int, requested);
+    constexpr int kSeconds = 2;
+    const QString input = m_dir.filePath(QStringLiteral("sparse-recording-%1.mp4").arg(recorded));
+    recordConstantRateVideo(input, 10, kSeconds);
+    if (QTest::currentTestFailed()) return;
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = input;
+    session.frameRate = recorded;
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    auto request = requestFor(input, QStringLiteral("sparse-filtered-%1.mp4").arg(recorded));
+    request.frameRate = requested;
+    QVector<qint64> starts;
+    request.frameFilter = [&](QImage&, qint64 start, qint64) { starts.append(start); };
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QCOMPARE(starts.size(), kSeconds * 15);
+    // Each 200 ms contains two source transitions and one effect update.
+    for (int i = 0; i < starts.size(); i += 3) {
+        const qint64 base = (i / 3) * 200;
+        QCOMPARE(starts[i], base);
+        QVERIFY(starts[i + 1] > base && starts[i + 1] < base + 200);
+        QVERIFY(starts[i + 2] > starts[i + 1] && starts[i + 2] < base + 200);
+        QVERIFY(starts[i + 1] == base + 100 || starts[i + 2] == base + 100);
+    }
+}
+
+void tst_VideoTranscoder::nonReducingFrameRateKeepsTail()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    request.outputPath = m_dir.filePath(QStringLiteral("short-tail.mp4"));
+    request.segments = {{1350, 1480, 1.0}};
+    request.frameRate = 10; // A saved 15 fps option capped at the source rate.
+    request.frameFilter = [](QImage&, qint64, qint64) {};
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    std::vector<DecodedVideoPixel> frames;
+    QString error;
+    QVERIFY2(decodeVideoPixels(request.outputPath, QPoint(50, 40), &frames, &error), qPrintable(error));
+    QCOMPARE(frames.size(), size_t(2));
+    QCOMPARE(qRound(frames.back().timeMs), 50);
+    const QColor color(frames.back().color);
+    QVERIFY(color.blue() > color.green() && color.blue() > color.red());
+}
+
+void tst_VideoTranscoder::plainCropPreservesVariableFrameTimes()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    QVERIFY(!request.inputPath.isEmpty());
+    request.outputPath = m_dir.filePath(QStringLiteral("vfr-crop.mp4"));
+    request.cropRect = QRect(0, 0, 120, 90);
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+
+    std::vector<DecodedVideoPixel> frames;
+    QString error;
+    QVERIFY2(decodeVideoPixels(request.outputPath, request.cropRect.center(), &frames, &error),
+             qPrintable(error));
+    // Preserve both the long still interval and the 100 ms motion cadence.
+    const std::vector<double> expectedMs{0, 100, 200, 1000, 1100, 1400, 1500, 1600};
+    QCOMPARE(frames.size(), expectedMs.size());
+    constexpr double kTimestampToleranceMs = 1.0;
+    for (size_t i = 0; i < frames.size(); ++i) {
+        QVERIFY2(qAbs(frames[i].timeMs - expectedMs[i]) <= kTimestampToleranceMs,
+                 qPrintable(QStringLiteral("Frame %1 at %2 ms").arg(i).arg(frames[i].timeMs)));
+    }
+}
+#endif
 
 void tst_VideoTranscoder::trimWithoutAudio()
 {
@@ -1074,6 +1304,141 @@ void tst_VideoTranscoder::outputOptionsScaleAndLowerTheFrameRate()
     const auto bounded = m_transcoder->transcode(request, {});
     QVERIFY2(bounded.success, qPrintable(bounded.errorMessage));
     QCOMPARE(m_transcoder->probe(request.outputPath).videoSize, QSize(120, 98));
+}
+
+void tst_VideoTranscoder::overlayBetweenFrameStarts_data()
+{
+    QTest::addColumn<bool>("irregular");
+    QTest::addColumn<int>("recorded");
+    QTest::addColumn<int>("trimEnd");
+    QTest::newRow("reduced-irregular") << true << 30 << -1;
+    QTest::newRow("reduced-trimmed") << true << 30 << 200;
+    QTest::newRow("original-fade") << false << 10 << -1;
+    QTest::newRow("sparse-fade") << false << 15 << -1;
+}
+
+void tst_VideoTranscoder::overlayBetweenFrameStarts()
+{
+    QFETCH(bool, irregular);
+    QFETCH(int, recorded);
+    QFETCH(int, trimEnd);
+    if (!m_transcoder->supportsFrameFilter()) QSKIP("Requires edited export");
+    const auto name = QString::fromLatin1(QTest::currentDataTag());
+    const auto input = m_dir.filePath(name + ".mp4");
+    if (irregular) {
+        std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
+        QVERIFY(encoder && encoder->start(input, kSourceSize, 30));
+        // Keep the probed average above the target even on readers that
+        // report the file's average rather than the recording preference.
+        for (const int ms : {0, 102, 172, 222, 260, 293, 327, 360, 393, 427, 460, 493})
+            QCOMPARE(writeFrameWithRetry(*encoder, fixtureFrame(0), ms), 1);
+        QSignalSpy finished(encoder.get(), &IVideoEncoder::finished);
+        encoder->finish();
+        QVERIFY(!finished.isEmpty() || finished.wait(10000));
+    } else {
+        recordConstantRateVideo(input, 10, 1);
+    }
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = input;
+    session.frameRate = recorded;
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    auto request = requestFor(input, name + "-out.mp4");
+    request.frameRate = irregular ? 15 : 0;
+    request.endMs = trimEnd;
+    if (irregular) QVERIFY(m_transcoder->probe(input).frameRate > request.frameRate);
+    SnapTray::PreviewEditState state;
+    SnapTray::OverlaySegment label;
+    label.text = QStringLiteral("ABC");
+    label.size = 0.25;
+    label.startMs = irregular ? 110 : 100;
+    label.endMs = label.startMs + 100;
+    if (irregular) label.fadeMs = 0;
+    state.overlays.segments.push_back(label);
+    const auto paint = SnapTray::recordingFrameFilter(state, kSourceSize,
+        SnapTray::TimelineMap(request.segments), {}, {}, {}, request.endMs);
+    request.frameFilter = [&](QImage& image, qint64 start, qint64 end) {
+        image.fill(Qt::black);
+        paint(image, start, end);
+    };
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    auto reader = IVideoFrameReader::create();
+    QVERIFY(reader && reader->load(request.outputPath));
+    // Compare the decoded glyphs to the expected title. A single bright
+    // pixel can survive lossy compression even on a following black frame.
+    QImage reference(kSourceSize, QImage::Format_RGB32);
+    reference.fill(Qt::black);
+    const auto middle = (label.startMs + label.endMs) / 2;
+    state.overlays.paint(reference, middle);
+    QVector<QPoint> glyph;
+    constexpr int kMinimumInk = 25; // the 100 ms fade peaks at 1/6 opacity
+    for (int y = 0; y < reference.height(); ++y)
+        for (int x = 0; x < reference.width(); ++x)
+            if (qGray(reference.pixel(x, y)) >= kMinimumInk) glyph.append({x, y});
+    QVERIFY(!glyph.isEmpty());
+    const auto brightness = [&](const QImage& frame) {
+        qint64 sum = 0;
+        for (const auto& point : glyph) sum += qGray(frame.pixel(point));
+        return double(sum) / glyph.size();
+    };
+    const auto before = reader->frameAtMicroseconds(0);
+    // Some backends retain the 172 ms transition, others hold 102 to 222.
+    const auto during = reader->frameAtMicroseconds(irregular ? 190000 : 150000);
+    QCOMPARE(before.size(), kSourceSize);
+    QCOMPARE(during.size(), kSourceSize);
+    const double expected = brightness(reference);
+    const auto detail = QStringLiteral("glyph brightness before %1, during %2, reference %3")
+        .arg(brightness(before)).arg(brightness(during)).arg(expected);
+    QVERIFY2(brightness(before) < expected / 4, qPrintable(detail));
+    QVERIFY2(brightness(during) > expected / 2, qPrintable(detail));
+    if (trimEnd < 0) {
+        const auto after = reader->frameAtMicroseconds(350000);
+        QCOMPARE(after.size(), kSourceSize);
+        QVERIFY2(brightness(after) < expected / 4, qPrintable(detail));
+    }
+}
+
+void tst_VideoTranscoder::shortPartsDoNotStarveOverlay()
+{
+    if (!m_transcoder->supportsSegments() || !m_transcoder->supportsFrameFilter())
+        QSKIP("Requires edited export");
+    const auto input = m_dir.filePath(QStringLiteral("short-parts.mp4"));
+    recordConstantRateVideo(input, 30, 1);
+    if (QTest::currentTestFailed()) return;
+    auto request = requestFor(input, QStringLiteral("short-parts-overlay.mp4"));
+    request.frameRate = 15;
+    request.segments = {{0, 100, 4.0}, {100, 200, 2.0}, {200, 300, 4.0},
+                        {300, 400, 2.0}, {400, 1000, 1.0}};
+    SnapTray::PreviewEditState state;
+    SnapTray::OverlaySegment label;
+    label.text = QStringLiteral("ABC");
+    label.size = 0.25;
+    label.startMs = 450;
+    label.endMs = 550;
+    label.fadeMs = 0;
+    state.overlays.segments.push_back(label);
+    const auto paint = SnapTray::recordingFrameFilter(state, kSourceSize, SnapTray::TimelineMap(request.segments));
+    QVector<qint64> starts;
+    request.frameFilter = [&](QImage& image, qint64 start, qint64 end) {
+        if (start >= 400) starts.append(start);
+        image.fill(Qt::black);
+        paint(image, start, end);
+    };
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    auto reader = IVideoFrameReader::create();
+    QVERIFY(reader && reader->load(request.outputPath));
+    // The normal-speed part begins at output 150 ms (source 400 ms).
+    const QImage frame = reader->frameAtMicroseconds(240000);
+    QVERIFY(!frame.isNull());
+    bool visible = false;
+    for (int y = 0; !visible && y < frame.height(); ++y)
+        for (int x = 0; x < frame.width(); ++x)
+            if (frame.pixelColor(x, y).lightness() > 180) { visible = true; break; }
+    QVERIFY(visible);
+    QVERIFY(starts.size() > 1);
+    for (qsizetype i = 1; i < starts.size(); ++i)
+        QVERIFY2(starts[i] - starts[i - 1] <= 100, qPrintable(QString::number(starts[i] - starts[i - 1])));
 }
 
 // PR #197 review: a non-integer ratio keeps the requested cadence. 24 fps

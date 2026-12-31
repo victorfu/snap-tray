@@ -16,6 +16,7 @@ private slots:
     void windowsClassification_recognizesCanonicalCurrentEntry();
     void windowsClassification_marksLegacyArgumentAsCurrentLegacy();
     void windowsClassification_keepsOtherExecutableSeparate();
+    void windowsRegistry_respectsTaskManagerForCurrentEntryOnly();
     void startupSync_withoutPreference_onlyNormalizesCurrentLegacyEntry();
     void startupSync_enabledPreference_doesNotRebindOtherExecutable();
     void startupSync_disabledPreference_onlyDisablesCurrentEntry();
@@ -52,6 +53,22 @@ void tst_AutoLaunchSyncPolicy::windowsClassification_keepsOtherExecutableSeparat
     QCOMPARE(
         SnapTray::classifyWindowsAutoLaunchEntry(true, otherCommand, currentPath),
         AutoLaunchSyncState::EnabledOther);
+}
+
+void tst_AutoLaunchSyncPolicy::windowsRegistry_respectsTaskManagerForCurrentEntryOnly()
+{
+    using SnapTray::windowsRegistryStatus;
+    for (const auto state : {AutoLaunchSyncState::EnabledCurrentCanonical,
+                             AutoLaunchSyncState::EnabledCurrentLegacy}) {
+        for (quint32 approval : {0u, 2u, 6u, 0x103u}) {
+            QCOMPARE(windowsRegistryStatus(state, approval).state, AutoLaunchState::Enabled);
+        }
+        for (quint32 approval : {3u, 7u}) {
+            QCOMPARE(windowsRegistryStatus(state, approval).state, AutoLaunchState::DisabledByUser);
+        }
+    }
+    QCOMPARE(windowsRegistryStatus(AutoLaunchSyncState::Disabled, 3).state, AutoLaunchState::Disabled);
+    QCOMPARE(windowsRegistryStatus(AutoLaunchSyncState::EnabledOther, 3).state, AutoLaunchState::Unavailable);
 }
 
 void tst_AutoLaunchSyncPolicy::startupSync_withoutPreference_onlyNormalizesCurrentLegacyEntry()

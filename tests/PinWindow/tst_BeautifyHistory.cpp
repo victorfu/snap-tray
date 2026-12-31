@@ -26,6 +26,10 @@
 
 namespace {
 
+// CTest bounds the suite to 60 seconds. Finish queued writes before reading
+// entries or releasing the per-test history directory, even on slow disks.
+constexpr int kWaitForAllWrites = -1;
+
 QPixmap patternPixmap(const QSize& pixelSize, qreal dpr, bool transparentCorner = false,
                       QImage::Format format = QImage::Format_ARGB32_Premultiplied)
 {
@@ -132,10 +136,14 @@ private:
     void beautifySave(PinWindow& window, const BeautifySettings& settings)
     {
         // The export finishes off the GUI thread and submits the entry then.
+        auto& recorder = SnapTray::HistoryRecorder::instance();
+        QSignalSpy written(&recorder, &SnapTray::HistoryRecorder::captureSessionWritten);
         QSignalSpy done(&window, &PinWindow::saveCompleted);
         window.onBeautifySave(settings);
         QTRY_COMPARE(done.count(), 1);
-        QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+        QVERIFY(recorder.waitForIdleForTests(kWaitForAllWrites));
+        QCOMPARE(written.count(), 1);
+        QVERIFY(written.first().at(1).toBool());
     }
 
     QTemporaryDir m_dir;
@@ -163,7 +171,7 @@ void TestPinWindowBeautifyHistory::init()
 
 void TestPinWindowBeautifyHistory::cleanup()
 {
-    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests(kWaitForAllWrites));
     qunsetenv("SNAPTRAY_HISTORY_DIR");
 }
 
@@ -355,7 +363,7 @@ void TestPinWindowBeautifyHistory::failedSaveAddsNoEntry()
     window.onBeautifySave(pinLook());
     QTRY_COMPARE(failed.count(), 1);
     QCOMPARE(saved.count(), 0);
-    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests(kWaitForAllWrites));
     QVERIFY(SnapTray::HistoryStore::loadEntries().isEmpty());
 }
 

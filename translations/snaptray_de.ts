@@ -1904,6 +1904,18 @@ Englisch ist immer enthalten und kann nicht entfernt werden.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Das Seitenverhältnis lässt sich nicht ändern. Mosaike im Bild oder im Verlauf würden sich verschieben.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Live-Aktualisierung gestoppt. Eine Verpixelung im Bild oder im Bearbeitungsverlauf reicht über den Rand eines Streifens hinaus.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Das Bild ist zu groß zum Scannen</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -3007,6 +3019,10 @@ Englisch ist immer enthalten und kann nicht entfernt werden.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Das Mikrofon ist nicht verfügbar. Nur das Systemaudio wird aufgenommen. Überprüfen Sie die Mikrofonberechtigung und das ausgewählte Eingabegerät.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Audioverbindung getrennt. Die Aufnahme wird ab jetzt ohne Ton fortgesetzt.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5845,6 +5861,78 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Bereichsaufnahme</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Einen ausgewählten Bildschirmbereich aufnehmen</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Schnelle Texterkennung</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Bereich auswählen, um den Text zu kopieren oder zu bearbeiten</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Bildschirm-Leinwand</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Direkt auf dem Bildschirm zeichnen</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Einfügen</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Inhalt aus Zwischenablage anheften</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Schnell anheften</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Bereich direkt auswählen und anheften</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Aus Bild anheften</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Ein Bild aus einer Datei anheften</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliothek</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Bibliothek mit Screenshots und Aufnahmen öffnen</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Alle Pins ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Sichtbarkeit aller angehefteten Fenster umschalten</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Bildschirm aufnehmen</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Bildschirmaufnahme starten</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Aufnahmesteuerleiste wieder anzeigen</translation>
     </message>
@@ -5915,42 +6003,6 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Scrollaufnahme (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Bereichsaufnahme</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Bildschirm-Leinwand</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Einfügen</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Bibliothek</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Bildschirm aufnehmen</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Aus Bild anheften</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Schnelle Texterkennung</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Schnell anheften</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Alle Pins ein-/ausblenden</translation>
     </message>
 </context>
 <context>

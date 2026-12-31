@@ -12,15 +12,6 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-    readonly property var frequencyHours: [24, 72, 168, 336, 720]
-
-    function frequencyToIndex(hours) {
-        for (var i = 0; i < frequencyHours.length; i++) {
-            if (frequencyHours[i] === hours) return i
-        }
-        return 0
-    }
-
     Column {
         id: content
         width: root.width
@@ -80,10 +71,12 @@ Flickable {
                 { text: qsTr("Every 2 weeks"), value: 336 },
                 { text: qsTr("Every month"), value: 720 }
             ]
-            currentIndex: root.frequencyToIndex(settingsBackend.checkFrequencyHours)
+            customValue: settingsBackend.checkFrequencyHours
+            customText: customValue.toLocaleString(Qt.locale(), 'f', 0) + " h"
+            currentIndex: model.findIndex(option => option.value === customValue)
             enabled: settingsBackend.autoCheckUpdates && !settingsBackend.updatesExternallyManaged
             onActivated: function(index) {
-                settingsBackend.checkFrequencyHours = root.frequencyHours[index]
+                settingsBackend.checkFrequencyHours = model[index].value
             }
         }
 

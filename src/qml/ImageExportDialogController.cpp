@@ -145,6 +145,7 @@ QString ImageExportDialogController::suggestedPath(const ImageExportOptions& opt
     if (context.dateFormat.isEmpty()) {
         context.dateFormat = fileSettings.loadDateFormat();
     }
+    context.reserveSaveFileSuffix = true;
     return FilenameTemplateEngine::buildUniqueFilePath(
         directory, fileSettings.loadFilenameTemplate(), context, 1);
 }

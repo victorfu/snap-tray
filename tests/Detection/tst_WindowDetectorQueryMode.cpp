@@ -84,6 +84,7 @@ private slots:
 #ifdef Q_OS_WIN
     void testWindowsRefreshPublishesOnlyLatestSnapshot();
     void testWindowsRapidCachedCrossings();
+    void testWindowsMenuSurvivesQueryUpgrade();
     void testWindowsScreenChangeInvalidatesRefresh();
     void testWindowsInvalidElementTargetFallsBack();
 #endif
@@ -97,6 +98,7 @@ private slots:
     void testQueryUpgradeDoesNotDuplicateMatchingTopLevelElements();
 #ifdef Q_OS_MACOS
     void testMacRefreshRequestInvalidatesPreviousWork();
+    void testMacChildCacheRejectsDifferentWindow();
 #endif
     void testWindowsModernUiRecognizesOnlyImeAndTooltipClasses();
     void testWindowsModernUiDoesNotMaskStyleOrOwnerClassification();
@@ -104,6 +106,35 @@ private slots:
 };
 
 #ifdef Q_OS_WIN
+void tst_WindowDetectorQueryMode::testWindowsMenuSurvivesQueryUpgrade()
+{
+    using Mode = WindowDetector::QueryMode;
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const auto center = screen->geometry().center();
+    auto app = makeElement(screen->geometry());
+    auto pane = makeElement(QRect(center - QPoint(100, 100), QSize(200, 200)), 1);
+    auto menu = makeElement(QRect(center - QPoint(40, 40), QSize(80, 80)), 0, ElementType::ContextMenu);
+    menu.windowId = 3;
+    auto submenu = makeElement(QRect(center, QSize(60, 60)), 0, ElementType::PopupMenu);
+    submenu.windowId = 4;
+    WindowDetector detector;
+    detector.setScreen(screen);
+    detector.m_enabled = detector.m_cacheReady = true;
+    detector.m_cacheScreen = screen;
+    detector.m_cacheQueryMode = Mode::IncludeChildControls;
+    detector.m_windowCache = {app, pane};
+    WindowDetector::mergePreservedTopLevelElements(detector.m_windowCache, {submenu, menu, app},
+        Mode::TopLevelOnly, screen, Mode::IncludeChildControls, screen);
+    const auto hit = [&](QPoint point) {
+        const auto target = detector.detectWindowAt(point);
+        return target ? target->windowId : 0U;
+    };
+    QCOMPARE(hit(center + QPoint(80, 80)), pane.windowId);
+    QCOMPARE(hit(center - QPoint(10, 10)), menu.windowId);
+    QCOMPARE(hit(center + QPoint(10, 10)), submenu.windowId);
+}
+
 void tst_WindowDetectorQueryMode::testWindowsRapidCachedCrossings()
 {
     auto* screen = QGuiApplication::primaryScreen();
@@ -438,6 +469,20 @@ void tst_WindowDetectorQueryMode::testQueryUpgradeDoesNotDuplicateMatchingTopLev
 }
 
 #ifdef Q_OS_MACOS
+void tst_WindowDetectorQueryMode::testMacChildCacheRejectsDifferentWindow()
+{
+    WindowDetector detector;
+    detector.m_accessibilityPromptRequested = true; // Never prompt during tests.
+    auto window = makeElement(QRect(0, 0, 100, 100));
+    window.ownerPid = QCoreApplication::applicationPid();
+    detector.m_axCache = window;
+    detector.m_axCacheWindowId = window.windowId;
+    detector.m_axCacheTimer.start();
+    ++window.windowId;
+    detector.detectChildElementAt(window.bounds.center(), window, 0);
+    QVERIFY(!detector.m_axCacheTimer.isValid() || detector.m_axCacheWindowId == window.windowId);
+}
+
 void tst_WindowDetectorQueryMode::testMacRefreshRequestInvalidatesPreviousWork()
 {
     WindowDetector detector;
@@ -619,6 +664,43 @@ void tst_WindowDetectorQueryMode::testLinuxX11TopLevelWindowDetectionFindsVisibl
     QVERIFY(!captureScreen.physicalGeometry.isEmpty());
     QVERIFY(captureScreen.physicalGeometry.contains(*result->nativePhysicalBounds));
 #endif
+    if (qEnvironmentVariableIntValue("SNAPTRAY_TEST_X11_DETECTION") != 1) {
+        return; // Only change root properties on CTest's private Xvfb display.
+    }
+    const auto setProperty = [display](::Window window, const char* name, Atom type, unsigned long value) {
+        XChangeProperty(display, window, XInternAtom(display, name, False), type, 32,
+                        PropModeReplace, reinterpret_cast<const unsigned char*>(&value), 1);
+    };
+    const auto detected = [&]() {
+        detector.refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
+        const auto hit = detector.detectWindowAt(hitPoint, WindowDetector::QueryMode::TopLevelOnly);
+        return hit && hit->windowId == testWindow;
+    };
+    QVERIFY(detected());
+    setProperty(testWindow, "_NET_WM_STATE", XA_ATOM, XInternAtom(display, "_NET_WM_STATE_HIDDEN", False));
+    QVERIFY(!detected());
+    XDeleteProperty(display, testWindow, XInternAtom(display, "_NET_WM_STATE", False));
+    setProperty(testWindow, "_NET_WM_DESKTOP", XA_CARDINAL, 1);
+    QVERIFY(detected()); // No workspace information on the root.
+    setProperty(rootWindow, "_NET_CURRENT_DESKTOP", XA_CARDINAL, 0);
+    QVERIFY(!detected());
+    setProperty(rootWindow, "_NET_CURRENT_DESKTOP", XA_CARDINAL, 1);
+    QVERIFY(detected());
+    setProperty(testWindow, "_NET_WM_DESKTOP", XA_CARDINAL, 0xffffffffUL);
+    QVERIFY(detected());
+
+    const auto boundsWithExtents = [&](const char* name, const unsigned long (&values)[4]) {
+        XChangeProperty(display, testWindow, XInternAtom(display, name, False), XA_CARDINAL, 32,
+                        PropModeReplace, reinterpret_cast<const unsigned char*>(values), 4);
+        detector.refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
+        const auto hit = detector.detectWindowAt(hitPoint, WindowDetector::QueryMode::TopLevelOnly);
+        return hit ? hit->nativePhysicalBounds.value_or(QRect()) : QRect();
+    };
+    QCOMPARE(boundsWithExtents("_GTK_FRAME_EXTENTS", {7, 9, 11, 13}),
+             testBounds.adjusted(7, 11, -9, -13));
+    QCOMPARE(boundsWithExtents("_GTK_FRAME_EXTENTS", {200, 200, 0, 0}), testBounds);
+    QCOMPARE(boundsWithExtents("_NET_FRAME_EXTENTS", {3, 4, 28, 5}),
+             testBounds.adjusted(-3, -28, 4, 5));
 #endif
 }
 

@@ -1904,6 +1904,18 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Kuvasuhdetta ei voi muuttaa. Kuvan tai sen historian mosaiikit siirtyisivät.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Reaaliaikainen päivitys pysähtyi. Kuvassa tai sen muokkaushistoriassa oleva mosaiikki ylittää kaistaleen reunan.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Kuva on liian suuri skannattavaksi</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Peruuta</translation>
     </message>
@@ -3007,6 +3019,10 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Mikrofoni ei ole käytettävissä. Vain järjestelmän ääni tallennetaan. Tarkista mikrofonin käyttöoikeus ja valittu syöttölaite.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ääniyhteys katkesi. Tallennus jatkuu tästä eteenpäin ilman ääntä.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5845,6 +5861,78 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Alueen kaappaus</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Kaappaa valittu alue näytöltä</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Nopea tekstintunnistus</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Valitse alue, jonka tekstin haluat kopioida tai muokata</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Näytön piirtoalue</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Merkitse suoraan näytölle</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Liitä</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Kiinnitä sisältö leikepöydältä</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Pikakiinnitys</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Valitse ja kiinnitä alue suoraan</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Kiinnitä kuvasta</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Kiinnitä kuva tiedostosta</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Kirjasto</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Avaa kuvakaappausten ja tallenteiden kirjasto</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Piilota tai näytä kaikki kiinnitykset</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Vaihda kaikkien kiinnitettyjen ikkunoiden näkyvyyttä</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Tallenna näyttö</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Aloita näytön tallennus</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Tuo tallennuksen ohjauspalkki takaisin näkyviin</translation>
     </message>
@@ -5915,42 +6003,6 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Vierityskaappaus (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Alueen kaappaus</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Näytön piirtoalue</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Liitä</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Kirjasto</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Tallenna näyttö</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Kiinnitä kuvasta</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Pikatekstintunnistus</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Pikakiinnitys</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Piilota/näytä kaikki kiinnitykset</translation>
     </message>
 </context>
 <context>

@@ -524,6 +524,10 @@ bool HotkeyManager::updateHotkey(HotkeyAction action, const QString& keySequence
         return true;
     }
 
+    // Priority belongs to the registered shortcut, not to the action being edited.
+    if (conflictKeyForSequence(oldSequence) != conflictKeyForSequence(keySequence)) {
+        clearRegistrationOrder(action);
+    }
     const bool hasInternalConflict = preferredConflictOwner(action).has_value();
     const bool registered = !hasInternalConflict && registerHotkey(action);
     if (registered) {

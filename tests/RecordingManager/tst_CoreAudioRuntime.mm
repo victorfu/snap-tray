@@ -10,7 +10,11 @@ class TestCoreAudioRuntime : public QObject
     Q_OBJECT
 private slots:
     void separateTracksKeepMixerTimestamp();
+    void resumeOverlapPreservesLossWarning();
     void systemStartupTimeoutKeepsMicrophone();
+    void failedSystemStartDeliversBufferedMicrophone();
+    void lostMicrophoneBeforeSystemFailure_data();
+    void lostMicrophoneBeforeSystemFailure();
     void notificationDegradesOnlySelectedSource_data();
     void notificationDegradesOnlySelectedSource();
     void stoppedAndDestroyedEnginesIgnoreQueuedNotifications();
@@ -35,11 +39,91 @@ void TestCoreAudioRuntime::arm(CoreAudioCaptureEngine& engine, NSObject* session
     engine.m_startTime = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
     engine.m_pausedDuration = 0;
-    SnapTray::Audio::TimestampedPcmMixer::Config config;
-    config.microphoneEnabled = true;
-    config.systemAudioEnabled = systemAudio;
-    engine.m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(config);
+    engine.initializeMixer(true, systemAudio);
     engine.installMicrophoneObservers((__bridge void*)session, (__bridge void*)device);
+}
+
+void TestCoreAudioRuntime::resumeOverlapPreservesLossWarning()
+{
+    CoreAudioCaptureEngine engine;
+    NSObject* session = [NSObject new];
+    NSObject* device = [NSObject new];
+    arm(engine, session, device, false);
+    QSignalSpy warnings(&engine, &IAudioCaptureEngine::warning);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const auto mic = SnapTray::Audio::Source::Microphone;
+    constexpr qint64 boundary = 10'000'000;
+    engine.processCapturedAudio(mic, QByteArray(576 * 4, '\1'), format, 0, boundary);
+    engine.m_mixer->pause(boundary);
+    engine.m_mixer->resume(boundary);
+    const QByteArray pcm(480 * 4, '\1');
+    engine.processCapturedAudio(mic, pcm, format, 3'000'000, 13'000'000);
+    QCOMPARE(warnings.size(), 0);
+    engine.processCapturedAudio(mic, pcm, format, 3'000'000, 13'000'000);
+    QCOMPARE(warnings.size(), 1);
+    engine.stop();
+}
+
+void TestCoreAudioRuntime::failedSystemStartDeliversBufferedMicrophone()
+{
+    CoreAudioCaptureEngine engine;
+    engine.setSeparateTracks(true);
+    NSObject* session = [NSObject new];
+    NSObject* device = [NSObject new];
+    arm(engine, session, device, true);
+    engine.m_starting = true;
+    engine.m_systemAudioActive = false;
+    QSignalSpy audio(&engine, &IAudioCaptureEngine::audioDataReady);
+    QSignalSpy tracks(&engine, &IAudioCaptureEngine::sourceAudioReady);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const QByteArray pcm(480 * 4, '\1');
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format, 0, 10000000);
+    QVERIFY(audio.isEmpty());
+    QVERIFY(engine.finishStart(false));
+    QCOMPARE(audio.size(), 1);
+    QCOMPARE(audio.first()[0].toByteArray(), pcm);
+    QCOMPARE(audio.first()[1].toLongLong(), 0);
+    QCOMPARE(tracks.size(), 1);
+    QCOMPARE(tracks.first()[0].toByteArray(), pcm);
+    QCOMPARE(tracks.first()[1].toByteArray(), QByteArray(pcm.size(), '\0'));
+    QCOMPARE(tracks.first()[2].toLongLong(), 0);
+    engine.stop();
+}
+
+void TestCoreAudioRuntime::lostMicrophoneBeforeSystemFailure_data()
+{
+    QTest::addColumn<int>("durationMs");
+    QTest::addColumn<bool>("timeout");
+    QTest::newRow("short") << 100 << false;
+    QTest::newRow("long") << 350 << false;
+    QTest::newRow("timeout") << 350 << true;
+}
+
+void TestCoreAudioRuntime::lostMicrophoneBeforeSystemFailure()
+{
+    QFETCH(int, durationMs);
+    QFETCH(bool, timeout);
+    CoreAudioCaptureEngine engine;
+    NSObject* session = [NSObject new];
+    NSObject* device = [NSObject new];
+    arm(engine, session, device, true);
+    engine.m_starting = true;
+    engine.m_systemAudioActive = false;
+    engine.m_startTime -= durationMs;
+    QSignalSpy audio(&engine, &IAudioCaptureEngine::audioDataReady);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const QByteArray pcm(durationMs * 48 * 4, '\1');
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format, 0,
+                                durationMs * 1'000'000LL);
+    engine.handleMicrophoneCaptureFailure(QStringLiteral("test disconnect"));
+    QVERIFY(!engine.m_microphoneActive);
+    QVERIFY(!(timeout ? engine.continueAfterStartTimeout() : engine.finishStart(false)));
+    QByteArray delivered;
+    for (const auto& packet : audio) {
+        QCOMPARE(packet[1].toLongLong(), qint64(delivered.size() / 4));
+        delivered += packet[0].toByteArray();
+    }
+    QCOMPARE(delivered, pcm);
 }
 
 void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()
@@ -54,6 +138,17 @@ void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()
     QSignalSpy changed(&engine, &IAudioCaptureEngine::activeSourceChanged);
     QSignalSpy audio(&engine, &IAudioCaptureEngine::audioDataReady);
 
+    // The next microphone packet straddles the one-second startup deadline.
+    constexpr qint64 kDeadlineMs = 1000;
+    constexpr qint64 kNsPerMs = 1000000;
+    constexpr qint64 kPrefixMs = kDeadlineMs - 15;
+    constexpr qint64 kPacketMs = kDeadlineMs - 5;
+    engine.m_startTime -= kDeadlineMs;
+    engine.m_mixer->reset(kPrefixMs * kNsPerMs);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const QByteArray prefix(480 * 4, '\1');
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, prefix, format,
+                                kPrefixMs * kNsPerMs, kPacketMs * kNsPerMs);
     QVERIFY(engine.continueAfterStartTimeout());
     QVERIFY(engine.m_startGeneration != pendingGeneration);
     QVERIFY(engine.isRunning());
@@ -64,16 +159,17 @@ void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()
     QVERIFY(!engine.continueAfterStartTimeout());
     QCOMPARE(changed.count(), 1);
 
-    const SnapTray::Audio::Pcm16Format format{48000, 2};
-    const QByteArray pcm(480 * 4, '\1');
+    const QByteArray pcm(480 * 4, '\2');
     const auto system = engine.m_mixer->push(SnapTray::Audio::Source::SystemAudio,
         {pcm, 1000000000, format}, 1020000000);
     QCOMPARE(system.code, SnapTray::Audio::TimestampedPcmMixer::ResultCode::SourceDisabled);
-    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format, 1000000000, 1020000000);
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format,
+                                kPacketMs * kNsPerMs, (kPacketMs + 10) * kNsPerMs);
     engine.deliverMixerOutput(engine.m_mixer->advanceTo(1020000000));
-    bool heardMicrophone = false;
-    for (const auto& event : audio) heardMicrophone |= event[0].toByteArray().contains('\1');
-    QVERIFY(heardMicrophone);
+    QByteArray delivered;
+    for (const auto& event : audio) delivered += event[0].toByteArray();
+    QCOMPARE(delivered.left(prefix.size() + pcm.size()), prefix + pcm);
+    QCOMPARE(engine.m_mixer->stats().lateFrames, 0);
     engine.stop();
 }
 
@@ -180,6 +276,7 @@ void TestCoreAudioRuntime::separateTracksKeepMixerTimestamp()
     QVERIFY(engine.supportsSeparateTracks());
     engine.setSeparateTracks(true);
     QSignalSpy sources(&engine, &IAudioCaptureEngine::sourceAudioReady);
+    QSignalSpy audioSpy(&engine, &IAudioCaptureEngine::audioDataReady);
     SnapTray::Audio::TimestampedPcmMixer::ProcessResult result;
     SnapTray::Audio::OutputChunk chunk;
     chunk.pcm = QByteArray(128, '\0');
@@ -192,6 +289,18 @@ void TestCoreAudioRuntime::separateTracksKeepMixerTimestamp()
     QCOMPARE(sources.first()[0].toByteArray(), chunk.microphonePcm);
     QCOMPARE(sources.first()[1].toByteArray(), chunk.systemAudioPcm);
     QCOMPARE(sources.first()[2].toLongLong(), chunk.startFrame);
+    // 11 ms at 48 kHz ends at frame 528, halfway through this packet.
+    engine.setEndTimestampNs(11'000'000);
+    engine.deliverMixerOutput(result);
+    QCOMPARE(audioSpy.count(), 2);
+    QCOMPARE(sources.count(), 2);
+    QCOMPARE(audioSpy.last()[0].toByteArray(), chunk.pcm.left(64));
+    QCOMPARE(sources.last()[0].toByteArray(), chunk.microphonePcm.left(64));
+    QCOMPARE(sources.last()[1].toByteArray(), chunk.systemAudioPcm.left(64));
+    result.output.front().startFrame = 528;
+    engine.deliverMixerOutput(result);
+    QCOMPARE(audioSpy.count(), 2);
+    QCOMPARE(sources.count(), 2);
 }
 
 QTEST_GUILESS_MAIN(TestCoreAudioRuntime)

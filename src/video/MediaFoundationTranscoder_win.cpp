@@ -1,5 +1,6 @@
 #include "video/IVideoTranscoder.h"
 #include "video/IVideoFrameReader.h"
+#include "video/Mp4VideoSamples.h"
 #include "video/NativeEditExport.h"
 #include "video/AudioFileDecoder.h"
 
@@ -1018,6 +1019,16 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         fpsNum = kDefaultFrameRate;
         fpsDen = 1;
     }
+    // The H.264 encoder can give the last frame one nominal interval.
+    // A sparse file's average would stretch that tail by hundreds of ms.
+    constexpr int kMinEncoderFps = 1000 / kOutputDurationToleranceMs;
+    // Prefer the recording's configured cadence to a single short, jittery gap.
+    const double rate = SnapTray::Mp4VideoSamples::exportFrameRate(request.inputPath, double(fpsNum) / fpsDen);
+    const int encoderFps = qMax(kMinEncoderFps, qRound(qMin(rate, kMaxFrameRate)));
+    if (encoderFps > double(fpsNum) / fpsDen) {
+        fpsNum = encoderFps;
+        fpsDen = 1;
+    }
     const int frameRate = qMax(1, static_cast<int>(fpsNum / fpsDen));
     const LONGLONG frameDurationHns = kHnsPerSecond * static_cast<LONGLONG>(fpsDen) / static_cast<LONGLONG>(fpsNum);
 
@@ -1064,16 +1075,9 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     }
     const LONGLONG startHns = static_cast<LONGLONG>(startMs) * kHnsPerMs;
     const LONGLONG endHns = static_cast<LONGLONG>(endMs) * kHnsPerMs;
-    // The output timeline starts at originHns: the timestamp of the frame
-    // shown at startHns, settled once the first frame after the start has
-    // been read (or the video has ended). The MPEG-4 sink writes video at a
-    // constant frame rate and drops the timing of a shortened first frame,
-    // so a start inside a frame cannot be expressed; anchoring both streams
-    // at that frame keeps audio and video aligned at the cost of starting up
-    // to one frame early. Nothing is written before the origin is settled.
-    LONGLONG originHns = startHns;
-    bool originKnown = false;
-    LONGLONG spanHns = endHns - startHns;
+    // The picture on screen may predate the cut by seconds. Shorten its
+    // display time instead of moving the audio boundary back with it.
+    const LONGLONG spanHns = endHns - startHns;
 
     // ---- Source audio: compressed AAC, delivered as-is ----
     ComPtr<IMFMediaType> nativeAudio;
@@ -1087,9 +1091,7 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     // exports video only, as the source is there: the Sink Writer cannot
     // finalize a stream that received no samples, and failing instead would
     // make the tail of a recording whose audio stopped early impossible to
-    // export. Checked against the requested start: the output origin can lie
-    // up to one frame earlier (originHns), so audio that ends inside that
-    // sliver of an otherwise video-only range is not carried over.
+    // export.
     bool copyAudio = false;
     LONGLONG audioPacketHns = 0;
     if (hasAudio) {
@@ -1172,6 +1174,10 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         }
     }
 
+    hr = SnapTray::keepSampleTimesThroughVideoProcessor(writer.Get(), videoStream);
+    if (FAILED(hr)) {
+        return failWith(hrText("Preserve video sample times", hr));
+    }
     hr = writer->BeginWriting();
     if (FAILED(hr)) {
         return failWith(hrText("BeginWriting", hr));
@@ -1198,23 +1204,12 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     struct LeadFrame {
         ComPtr<IMFSample> sample;
         DecodedVideoLayout layout; // the decoded geometry when the sample was read
-        LONGLONG durationHns = 0;
-        LONGLONG timestampHns = 0;
     } lead;
     bool haveLead = false;
-    const auto settleOrigin = [&]() {
-        if (originKnown) {
-            return;
-        }
-        originKnown = true;
-        if (haveLead) {
-            originHns = lead.timestampHns;
-        }
-        spanHns = endHns - originHns;
-    };
     bool haveVideoOut = false;
     LONGLONG lastVideoOutHns = 0;
     LONGLONG videoEndOutHns = 0;
+    ComPtr<IMFMediaBuffer> lastPicture;
     int lastPercent = -1;
 
     const auto writeVideo = [&](IMFMediaBuffer* buffer, LONGLONG outTime, LONGLONG duration) {
@@ -1232,6 +1227,7 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         }
         haveVideoOut = true;
         lastVideoOutHns = outTime;
+        lastPicture = buffer;
         videoEndOutHns = qMax(videoEndOutHns, outTime + duration);
         const int percent = qBound(0, static_cast<int>(outTime * kPercentScale / spanHns), kMaxProgressBeforeFinish);
         if (percent != lastPercent) {
@@ -1263,15 +1259,12 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
             // Frames from the seek key frame up to the start: keep the newest.
             lead.sample = sample;
             lead.layout = layout;
-            lead.durationHns = duration;
-            lead.timestampHns = timestamp;
             haveLead = true;
             return true;
         }
-        settleOrigin();
         if (haveLead) {
             haveLead = false;
-            if (!writeLead(timestamp - originHns)) {
+            if (!writeLead(timestamp - startHns)) {
                 return false;
             }
         }
@@ -1281,7 +1274,7 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
             return failWith(hrText("Crop video frame", cropHr));
         }
         // Clamp so the last frame ends at the range end.
-        return writeVideo(cropped.Get(), timestamp - originHns, qMin(duration, endHns - timestamp));
+        return writeVideo(cropped.Get(), timestamp - startHns, qMin(duration, endHns - timestamp));
     };
 
     // ---- Audio: compressed packets copied with retimed timestamps ----
@@ -1317,18 +1310,18 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         const LONGLONG sampleEnd = timestamp + duration;
         // Source coverage of the interval counts every overlapping packet,
         // including the start-straddling one that is not copied.
-        if (sampleEnd > originHns) {
-            const LONGLONG coverStart = qMax(timestamp, originHns);
+        if (sampleEnd > startHns) {
+            const LONGLONG coverStart = qMax(timestamp, startHns);
             const LONGLONG coverEnd = qMin(sampleEnd, endHns);
             sourceAudioStartHns = haveSourceAudio ? qMin(sourceAudioStartHns, coverStart) : coverStart;
             sourceAudioEndHns = haveSourceAudio ? qMax(sourceAudioEndHns, coverEnd) : coverEnd;
             haveSourceAudio = true;
         }
-        if (timestamp < originHns) {
+        if (timestamp < startHns) {
             return true; // before the origin, or straddling it (see above)
         }
         const bool faultHere = writtenAudioSamples++ == kVideoTranscodeFaultAudioSampleIndex;
-        const LONGLONG outTime = timestamp - originHns;
+        const LONGLONG outTime = timestamp - startHns;
         if (haveAudioOut && outTime <= lastAudioOutHns) {
             return failWith(QStringLiteral("Cannot retime source audio: timestamps are not increasing"));
         }
@@ -1356,7 +1349,7 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     LONGLONG videoClock = LLONG_MIN;
     LONGLONG audioClock = LLONG_MIN;
     while (!videoDone || !audioDone) {
-        const bool readVideo = !videoDone && (!originKnown || audioDone || videoClock <= audioClock);
+        const bool readVideo = !videoDone && (audioDone || videoClock <= audioClock);
         const DWORD stream = readVideo ? static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM)
                                        : static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
         DWORD flags = 0;
@@ -1392,9 +1385,6 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
         }
         if ((flags & MF_SOURCE_READERF_ENDOFSTREAM) || (hasTime && timestamp >= endHns)) {
             (readVideo ? videoDone : audioDone) = true;
-            if (readVideo) {
-                settleOrigin(); // in case no frame after the start was read: the lead covers it all
-            }
             // Deselect so the reader stops queueing this stream's samples.
             hr = reader->SetStreamSelection(stream, FALSE);
             if (FAILED(hr)) {
@@ -1406,12 +1396,19 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     if (haveLead) {
         // No frame after the start inside the range: the lead covers it all.
         haveLead = false;
-        if (!writeLead(qMin(lead.durationHns, spanHns))) {
+        if (!writeLead(spanHns)) {
             return false;
         }
     }
     if (!haveVideoOut) {
         return failWith(QStringLiteral("No video frames in the selected range"));
+    }
+    // Some encoders shorten the final sample to one nominal frame. Anchor
+    // the end of a long hold without resampling the rest of the video.
+    const LONGLONG holdTime = videoEndOutHns - frameDurationHns;
+    if (holdTime > lastVideoOutHns + kHnsPerMs
+        && !writeVideo(lastPicture.Get(), holdTime, frameDurationHns)) {
+        return false;
     }
     if (copyAudio && !haveAudioOut) {
         // audioPacketStartsInRange() promised a packet, so this is a reader
@@ -1428,7 +1425,7 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     reader.Reset();
 
     outcome->writtenEndHns = qMax(videoEndOutHns, audioEndOutHns);
-    outcome->originHns = originHns;
+    outcome->originHns = startHns;
     outcome->sourceAudioCoverageMs =
         hasAudio ? (haveSourceAudio ? hnsToMs(qMax<LONGLONG>(0, sourceAudioEndHns - sourceAudioStartHns)) : 0) : -1;
     return true;

@@ -1060,6 +1060,10 @@ add_executable(PinWindow_CropUndo PinWindow/tst_CropUndo.cpp)
 target_link_libraries(PinWindow_CropUndo PRIVATE snaptray_ui Qt6::Test)
 add_test(NAME PinWindow_CropUndo COMMAND PinWindow_CropUndo)
 set_tests_properties(PinWindow_CropUndo PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+add_test(NAME PinWindow_LayoutScreens
+    COMMAND PinWindow_CropUndo -platform offscreen:configfile=two-screens.json transformedLayoutGesture
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(PinWindow_LayoutScreens PROPERTIES TIMEOUT 60 LABELS "integration")
 
 add_executable(PinWindow_BeautifyHistory PinWindow/tst_BeautifyHistory.cpp)
 target_link_libraries(PinWindow_BeautifyHistory PRIVATE snaptray_ui Qt6::Test)
@@ -1235,6 +1239,10 @@ add_executable(RegionSelector_TransientUiCancelGuard RegionSelector/tst_Transien
 target_link_libraries(RegionSelector_TransientUiCancelGuard PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 add_test(NAME RegionSelector_TransientUiCancelGuard COMMAND RegionSelector_TransientUiCancelGuard)
 set_tests_properties(RegionSelector_TransientUiCancelGuard PROPERTIES TIMEOUT 60 LABELS "unit")
+add_test(NAME RegionSelector_OCRResultClipboard
+    COMMAND RegionSelector_TransientUiCancelGuard -platform offscreen
+        testOCRResultCopyTextClosesViewModel testOCRResultCopyAsTsvClosesViewModel)
+set_tests_properties(RegionSelector_OCRResultClipboard PROPERTIES TIMEOUT 30 LABELS "unit")
 
 add_executable(RegionSelector_CopyToClipboard RegionSelector/tst_CopyToClipboard.cpp)
 target_link_libraries(RegionSelector_CopyToClipboard PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
@@ -1272,6 +1280,18 @@ add_test(NAME RegionSelector_FrozenCutoutScreens
         frozenCutoutAcrossScreens
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
 set_tests_properties(RegionSelector_FrozenCutoutScreens PROPERTIES TIMEOUT 60 LABELS "integration"
+    FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
+add_test(NAME RegionSelector_AnnotationDragScreens
+    COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json
+        annotationDragAcrossScreens
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(RegionSelector_AnnotationDragScreens PROPERTIES TIMEOUT 60 LABELS "integration"
+    FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
+add_test(NAME RegionSelector_HotkeyScreens
+    COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json
+        hotkeyLeavesHistoryReplay hotkeyPreservesInlineText
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(RegionSelector_HotkeyScreens PROPERTIES TIMEOUT 60 LABELS "integration"
     FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 if(WIN32)
     # Resolve each executable in the current build, including custom output directories.
@@ -1311,7 +1331,8 @@ set_tests_properties(RegionSelector_MagnifierClipboardShortcuts PROPERTIES TIMEO
 # Each disposable desktop has one shared native clipboard, including under ctest -j.
 set_tests_properties(App_MainApplicationTrayMenu PinWindow_PinExportJob PinWindow_StyleSync
     PinWindow_Transform Platform_ClipboardImageFile Platform_LinuxClipboardOwner
-    RecordingManager_RecordingSetup RegionSelector_StyleSync PROPERTIES RESOURCE_LOCK native_clipboard)
+    RecordingManager_RecordingSetup RegionSelector_StyleSync RegionSelector_TransientUiCancelGuard
+    PROPERTIES RESOURCE_LOCK native_clipboard)
 if(APPLE)
     set_tests_properties(Platform_GuiClipboardOrdering PROPERTIES RESOURCE_LOCK native_clipboard)
 endif()
@@ -1521,7 +1542,13 @@ endif()
 
 add_executable(Detection_WindowDetectorQueryMode Detection/tst_WindowDetectorQueryMode.cpp)
 target_link_libraries(Detection_WindowDetectorQueryMode PRIVATE snaptray_platform Qt6::Widgets Qt6::Test)
-add_test(NAME Detection_WindowDetectorQueryMode COMMAND Detection_WindowDetectorQueryMode)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME Detection_WindowDetectorQueryMode
+        COMMAND xvfb-run -a ${CMAKE_COMMAND} -E env QT_QPA_PLATFORM=xcb
+            SNAPTRAY_TEST_X11_DETECTION=1 $<TARGET_FILE:Detection_WindowDetectorQueryMode>)
+else()
+    add_test(NAME Detection_WindowDetectorQueryMode COMMAND Detection_WindowDetectorQueryMode)
+endif()
 set_tests_properties(Detection_WindowDetectorQueryMode PROPERTIES TIMEOUT 60 LABELS "unit")
 
 if(WIN32)

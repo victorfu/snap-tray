@@ -15,6 +15,7 @@ public:
     QList<AudioDevice> availableInputDevices() const override;
     QString defaultInputDevice() const override;
     bool start() override;
+    void setEndTimestampNs(qint64 endNs) override;
     void stop() override;
     void pause() override;
     void resume() override;

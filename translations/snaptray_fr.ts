@@ -1904,6 +1904,18 @@ L’anglais est toujours inclus et ne peut pas être supprimé.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Impossible de changer les proportions. Les mosaïques de l’image ou de son historique se déplaceraient.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Mise à jour en direct arrêtée. Une mosaïque dans l’image ou son historique dépasse le bord d’une bande.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>L’image est trop grande pour être analysée</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -3031,6 +3043,10 @@ L’anglais est toujours inclus et ne peut pas être supprimé.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Le microphone n’est pas disponible. Seul l’audio système sera enregistré. Vérifiez l’autorisation du microphone et le périphérique d’entrée sélectionné.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Le son a été déconnecté. L’enregistrement continue désormais sans son.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5845,6 +5861,78 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Capture de zone</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Capturer une zone sélectionnée de l'écran</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>OCR rapide</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Sélectionner une zone pour copier ou modifier son texte</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Canevas d'écran</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Annoter directement sur l'écran</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Épingler le contenu du presse-papiers</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Épinglage rapide</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Sélectionner et épingler une zone directement</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Épingler depuis une image</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Épingler une image depuis un fichier</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliothèque</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Ouvrir la bibliothèque de captures d’écran et d’enregistrements</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Masquer ou afficher toutes les épingles</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Afficher ou masquer toutes les fenêtres épinglées</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Enregistrer l’écran</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Démarrer l’enregistrement de l’écran</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Ramener la barre de commande d’enregistrement à l’écran</translation>
     </message>
@@ -5915,42 +6003,6 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Capture défilante (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Capture de zone</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Canevas d'écran</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Coller</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Bibliothèque</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Enregistrer l’écran</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Épingler depuis une image</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Reconnaissance rapide du texte</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Épinglage rapide</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Masquer/afficher toutes les épingles</translation>
     </message>
 </context>
 <context>

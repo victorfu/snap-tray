@@ -483,14 +483,17 @@ void tst_HotkeyManager::testUpdateHotkey_ConflictPersistsDesiredSequence()
 void tst_HotkeyManager::testUpdateHotkey_ReleasesPersistedConflictForOtherAction_data()
 {
     QTest::addColumn<QString>("replacement");
-    QTest::newRow("change-owner") << QStringLiteral("Ctrl+Alt+2");
-    QTest::newRow("clear-owner") << QString();
+    QTest::addColumn<bool>("editNewer");
+    QTest::newRow("change-owner") << QStringLiteral("Ctrl+Alt+2") << false;
+    QTest::newRow("clear-owner") << QString() << false;
+    QTest::newRow("edit-newer-binding") << QString() << true;
 }
 
 void tst_HotkeyManager::testUpdateHotkey_ReleasesPersistedConflictForOtherAction()
 {
     using namespace SnapTray;
     QFETCH(QString, replacement);
+    QFETCH(bool, editNewer);
 
     manager().shutdown();
     clearAllTestSettings();
@@ -504,8 +507,12 @@ void tst_HotkeyManager::testUpdateHotkey_ReleasesPersistedConflictForOtherAction
     const QString sharedSequence = QStringLiteral("Ctrl+Alt+1");
 
     QVERIFY(manager().updateHotkey(owner, sharedSequence));
+    if (editNewer) {
+        QVERIFY(manager().updateHotkey(blocked, QStringLiteral("Ctrl+Alt+3")));
+    }
     QVERIFY(!manager().updateHotkey(blocked, sharedSequence));
     QCOMPARE(manager().getConfig(blocked).status, HotkeyStatus::Failed);
+    QCOMPARE(manager().getConfig(owner).status, HotkeyStatus::Registered);
 
     QVERIFY(manager().updateHotkey(owner, replacement));
 

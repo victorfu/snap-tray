@@ -1904,6 +1904,18 @@ El inglés siempre está incluido y no se puede quitar.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>No se pueden cambiar las proporciones. Los mosaicos de la imagen o de su historial se desplazarían.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Se detuvo la actualización en vivo. Un mosaico en la imagen o en su historial cruza el límite de una franja.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>La imagen es demasiado grande para escanearla</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -3007,6 +3019,10 @@ El inglés siempre está incluido y no se puede quitar.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>El micrófono no está disponible. Solo se grabará el audio del sistema. Verifica el permiso del micrófono y el dispositivo de entrada seleccionado.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Se desconectó el audio. A partir de ahora, la grabación continúa sin sonido.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5845,6 +5861,78 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Captura de región</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Capturar una región seleccionada de la pantalla</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>OCR rápido</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Selecciona un área para copiar o editar su texto</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Lienzo de pantalla</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anotar directamente en la pantalla</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Pegar</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Fijar contenido del portapapeles</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Fijado rápido</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Seleccionar y fijar una región directamente</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Fijar desde imagen</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Fijar una imagen desde un archivo</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteca</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Abrir la biblioteca de capturas y grabaciones</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Ocultar o mostrar todas las fijaciones</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Alternar la visibilidad de todas las ventanas fijadas</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Grabar pantalla</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Iniciar la grabación de pantalla</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Volver a mostrar la barra de control de grabación</translation>
     </message>
@@ -5915,42 +6003,6 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Captura con desplazamiento (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Captura de región</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Lienzo de pantalla</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Pegar</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Biblioteca</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Grabar pantalla</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Fijar desde imagen</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Reconocimiento rápido de texto</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Fijación rápida</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Ocultar/mostrar todos los pines</translation>
     </message>
 </context>
 <context>

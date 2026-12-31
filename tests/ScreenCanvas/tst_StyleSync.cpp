@@ -12,6 +12,8 @@
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/AnnotationLayer.h"
 #include "InlineTextEditor.h"
+#include "annotations/TextBoxAnnotation.h"
+#include "region/TextAnnotationEditor.h"
 #include "LaserPointerRenderer.h"
 #include "qml/CanvasToolbarViewModel.h"
 #include "qml/PinToolOptionsViewModel.h"
@@ -38,6 +40,8 @@ private slots:
     void testPopupRestoreReturnsEraserCursor();
     void testCustomColorSynchronizesSession_data();
     void testCustomColorSynchronizesSession();
+    void reEditFormattingFollowsEditingSurface_data();
+    void reEditFormattingFollowsEditingSurface();
     void selectedArrowStyleIsUndoable();
     void colorPickSamplesScreenWithCanvasHidden();
     void pickedColorEditsSelectionUndoably();
@@ -191,6 +195,48 @@ void TestScreenCanvasStyleSync::testCustomColorSynchronizesSession()
     QCOMPARE(reopened.m_toolOptionsViewModel->currentColor(), custom);
 }
 
+
+void TestScreenCanvasStyleSync::reEditFormattingFollowsEditingSurface_data()
+{
+    QTest::addColumn<bool>("cancel");
+    QTest::newRow("cancel") << true;
+    QTest::newRow("finish") << false;
+}
+
+void TestScreenCanvasStyleSync::reEditFormattingFollowsEditingSurface()
+{
+    QFETCH(bool, cancel);
+    ScreenCanvasSession session;
+    auto* first = new ScreenCanvas;
+    auto* second = new ScreenCanvas;
+    session.m_surfaces = {first, second};
+    session.configureSurface(first);
+    session.configureSurface(second);
+    session.activateSurface(first);
+    const auto defaults = second->textAnnotationEditor()->formatting();
+    QFont font = defaults.toQFont();
+    font.setBold(!defaults.bold);
+    font.setPointSize(defaults.fontSize == 18 ? 22 : 18);
+    session.m_annotationLayer->addItem(std::make_unique<TextBoxAnnotation>(
+        QPointF(20, 20), QStringLiteral("Editing"), font, Qt::blue));
+    first->textAnnotationEditor()->startReEditing(0, Qt::blue);
+    auto* options = session.m_toolOptionsViewModel;
+    QCOMPARE(options->isBold(), font.bold());
+    session.activateSurface(second);
+    QCOMPARE(options->isBold(), font.bold());
+    QCOMPARE(options->fontSize(), font.pointSize());
+    QCOMPARE(options->currentColor(), QColor(Qt::blue));
+    options->handleBoldToggled();
+    QCOMPARE(first->textAnnotationEditor()->formatting().bold, defaults.bold);
+    if (cancel) {
+        first->inlineTextEditor()->cancelEditing();
+        QCOMPARE(options->fontSize(), defaults.fontSize);
+    } else {
+        first->inlineTextEditor()->finishEditing();
+        QCOMPARE(session.m_annotationLayer->selectedIndex(), 0);
+        QCOMPARE(options->fontSize(), font.pointSize());
+    }
+}
 
 void TestScreenCanvasStyleSync::selectedArrowStyleIsUndoable()
 {

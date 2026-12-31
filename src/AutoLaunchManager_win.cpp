@@ -19,6 +19,7 @@
 namespace {
 
 constexpr auto kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr auto kApprovalKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
 #if defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA) && !defined(QT_DEBUG)
 constexpr auto kAppName = "SnapTray-Longshot-Beta";
 #else
@@ -98,19 +99,18 @@ bool isPackagedApp()
 AutoLaunchStatus registryStatus()
 {
     const auto state = startupEntryState();
-    if (state == SnapTray::AutoLaunchSyncState::EnabledCurrentCanonical
-        || state == SnapTray::AutoLaunchSyncState::EnabledCurrentLegacy) {
-        return {AutoLaunchState::Enabled, {}};
-    }
-
-    if (state == SnapTray::AutoLaunchSyncState::EnabledOther) {
-        return {
-            AutoLaunchState::Unavailable,
-            QStringLiteral("Another startup command is already registered for SnapTray.")
-        };
-    }
-
-    return {AutoLaunchState::Disabled, {}};
+    // Explorer stores a DWORD state followed by a FILETIME. Only read the
+    // known binary layout and leave the user's approval entirely to Windows.
+    struct ApprovalRecord {
+        DWORD state;
+        FILETIME changed;
+    } record{};
+    DWORD size = sizeof(record);
+    const auto name = QString::fromLatin1(kAppName).toStdWString();
+    const auto result = RegGetValueW(HKEY_CURRENT_USER, kApprovalKey, name.c_str(),
+                                     RRF_RT_REG_BINARY, nullptr, &record, &size);
+    return SnapTray::windowsRegistryStatus(state,
+        result == ERROR_SUCCESS && size == sizeof(record) ? record.state : 0);
 }
 
 AutoLaunchStatus startupTaskStatus(WindowsApplicationModel::StartupTaskState state)
@@ -268,7 +268,7 @@ bool AutoLaunchManager::isEnabled()
 
 bool AutoLaunchManager::setEnabled(bool enabled)
 {
-    if (isPackagedApp() || startupEntryState() == SnapTray::AutoLaunchSyncState::EnabledOther) {
+    if (isPackagedApp() || !registryStatus().canChange()) {
         return false;
     }
 
@@ -300,7 +300,7 @@ bool AutoLaunchManager::syncWithPreference()
     }
 
     const AutoLaunchStatus actualStatus = registryStatus();
-    if (actualStatus.state != AutoLaunchState::Unavailable) {
+    if (actualStatus.canChange()) {
         AutoLaunchSettingsManager::instance().savePreferredEnabled(actualStatus.isEnabled());
     }
     return actualStatus.isEnabled();
@@ -335,6 +335,10 @@ void AutoLaunchManager::setEnabledAsync(bool enabled, StatusCallback callback)
 
     if (!isPackagedApp()) {
         AutoLaunchStatus status = registryStatus();
+        if (!status.canChange()) {
+            callback(std::move(status));
+            return;
+        }
         if (!setEnabled(enabled)) {
             status.errorMessage = QStringLiteral("Failed to update the Windows startup registry.");
             callback(std::move(status));

@@ -566,21 +566,21 @@ void BeautifyPanelBackend::requestCopy()
 {
     if (!imageReady()) return;
     BeautifySettingsManager::instance().saveSettings(m_settings);
-    emit copyRequested(m_settings);
+    emit copyRequested(draftSettings());
 }
 
 void BeautifyPanelBackend::requestSave()
 {
     if (!imageReady()) return;
     BeautifySettingsManager::instance().saveSettings(m_settings);
-    emit saveRequested(m_settings);
+    emit saveRequested(draftSettings());
 }
 
 void BeautifyPanelBackend::requestExport()
 {
     if (!imageReady()) return;
     BeautifySettingsManager::instance().saveSettings(m_settings);
-    emit exportRequested(m_settings);
+    emit exportRequested(draftSettings());
 }
 
 void BeautifyPanelBackend::requestClose()

@@ -111,6 +111,7 @@ private slots:
     void resamplingIsPartitionInvariant();
     void mixesSamplesWithSaturation();
     void splitSourcesKeepEachSourceAlone();
+    void stopClipsMixedAndSeparateMarkers();
     void alignsByTimestampAndFillsGaps();
     void trimsSameSourceOverlap();
     void pendingBufferIsCapped();
@@ -129,7 +130,12 @@ private slots:
     void tinyOverlapDropsArePartitionInvariant();
     void fullyLateCanonicalSegmentReportsTooLate();
     void disablingSourceReleasesPeer();
+    void disconnectKeepsInFlightPeerSamples();
+    void disconnectBeforePeerFails_data();
+    void disconnectBeforePeerFails();
     void pauseResumeClearsCrossPauseState();
+    void resumeOverlapIsNotAudioLoss();
+    void resumeAfterBufferedOutput();
     void flushClosesUntilReset();
 };
 
@@ -326,6 +332,25 @@ void tst_TimestampedPcmMixer::splitSourcesKeepEachSourceAlone()
     pushChunk(plain, Source::Microphone, {pcm16({1, 1}), 0, stereo});
     const auto plainResult = pushChunk(plain, Source::SystemAudio, {pcm16({1, 1}), 0, stereo});
     for (const auto& chunk : plainResult.output) QVERIFY(chunk.microphonePcm.isEmpty());
+}
+
+void tst_TimestampedPcmMixer::stopClipsMixedAndSeparateMarkers()
+{
+    OutputChunk chunk;
+    chunk.startFrame = 479;
+    chunk.microphonePcm = pcm16({10, 10, 20, 20});
+    chunk.systemAudioPcm = pcm16({1, 1, 2, 2});
+    chunk.pcm = pcm16({11, 11, 22, 22});
+    const auto end = nsForFrames(480, 48000);
+    chunk.truncateAtNs(end);
+    QCOMPARE(chunk.pcm, pcm16({11, 11}));
+    QCOMPARE(chunk.microphonePcm, pcm16({10, 10}));
+    QCOMPARE(chunk.systemAudioPcm, pcm16({1, 1}));
+    chunk.startFrame = 480;
+    chunk.truncateAtNs(end);
+    QVERIFY(chunk.pcm.isEmpty());
+    QVERIFY(chunk.microphonePcm.isEmpty());
+    QVERIFY(chunk.systemAudioPcm.isEmpty());
 }
 
 void tst_TimestampedPcmMixer::alignsByTimestampAndFillsGaps()
@@ -739,6 +764,61 @@ void tst_TimestampedPcmMixer::fullyLateCanonicalSegmentReportsTooLate()
     QVERIFY(result.output.isEmpty());
 }
 
+void tst_TimestampedPcmMixer::disconnectKeepsInFlightPeerSamples()
+{
+    auto options = config(true, true);
+    options.splitSources = true;
+    TimestampedPcmMixer mixer(options);
+    const auto mono = format(48000, 1);
+    auto out = pushChunk(mixer, Source::Microphone, {pcm16({1, 2}), 0, mono}).output;
+    out += pushChunk(mixer, Source::SystemAudio, {pcm16({10, 20, 30, 40, 50}), 0, mono}).output;
+    out += mixer.setSourceEnabled(Source::SystemAudio, false, nsForFrames(4, 48000)).output;
+    out += pushChunk(mixer, Source::Microphone,
+                     {pcm16({3, 4, 5}), nsForFrames(2, 48000), mono}).output;
+    QCOMPARE(samples(join(out)), QList<qint16>({11, 11, 22, 22, 33, 33, 44, 44, 5, 5}));
+    QByteArray mic, sys;
+    for (const auto& chunk : out) {
+        mic += chunk.microphonePcm;
+        sys += chunk.systemAudioPcm;
+    }
+    QCOMPARE(samples(mic), QList<qint16>({1, 1, 2, 2, 3, 3, 4, 4, 5, 5}));
+    QCOMPARE(samples(sys), QList<qint16>({10, 10, 20, 20, 30, 30, 40, 40, 0, 0}));
+}
+
+void tst_TimestampedPcmMixer::disconnectBeforePeerFails_data()
+{
+    QTest::addColumn<int>("durationMs");
+    QTest::addColumn<int>("cutMs");
+    QTest::newRow("short") << 100 << 100;
+    QTest::newRow("long") << 350 << 350;
+    QTest::newRow("truncated") << 100 << 90;
+    QTest::newRow("late-disconnect") << 100 << 120;
+}
+
+void tst_TimestampedPcmMixer::disconnectBeforePeerFails()
+{
+    QFETCH(int, durationMs);
+    QFETCH(int, cutMs);
+    auto options = config(true, true);
+    options.splitSources = true;
+    TimestampedPcmMixer mixer(options);
+    constexpr int framesPerMs = 48;
+    const auto data = monoRamp(durationMs * framesPerMs);
+    auto out = pushChunk(mixer, Source::Microphone, {data, 0, format(48000, 1)}).output;
+    out += mixer.setSourceEnabled(Source::Microphone, false, nsForFrames(cutMs * framesPerMs, 48000)).output;
+    out += mixer.setSourceEnabled(Source::SystemAudio, false, 0).output;
+    const int frames = qMin(durationMs, cutMs) * framesPerMs;
+    QByteArray expected;
+    for (int i = 0; i < frames; ++i)
+        expected += data.mid(i * 2, 2).repeated(2);
+    QCOMPARE(join(out), expected);
+    for (const auto& chunk : out) {
+        QCOMPARE(chunk.microphonePcm, chunk.pcm);
+        QCOMPARE(chunk.systemAudioPcm, QByteArray(chunk.pcm.size(), '\0'));
+    }
+    QVERIFY(mixer.flush(nsForFrames(frames, 48000)).output.isEmpty());
+}
+
 void tst_TimestampedPcmMixer::disablingSourceReleasesPeer()
 {
     TimestampedPcmMixer mixer(config(true, true));
@@ -776,6 +856,61 @@ void tst_TimestampedPcmMixer::pauseResumeClearsCrossPauseState()
     const QList<qint16> resumedSamples = samples(join(afterResume.output));
     QVERIFY(!resumedSamples.isEmpty());
     QCOMPARE(resumedSamples.first(), qint16(1000));
+}
+
+void tst_TimestampedPcmMixer::resumeOverlapIsNotAudioLoss()
+{
+    auto options = config(true, true);
+    options.expectResumeOverlap = true;
+    TimestampedPcmMixer mixer(options);
+    const auto boundary = nsForFrames(480, 48000);
+    mixer.pause(boundary);
+    mixer.resume(boundary);
+    const InputChunk buffer{pcm16({10, 20, 30, 40}), nsForFrames(478, 48000), format(48000, 1)};
+    const auto mic = mixer.push(Source::Microphone, buffer, boundary);
+    const auto system = mixer.push(Source::SystemAudio, buffer, boundary);
+    QCOMPARE(mic.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QCOMPARE(system.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QCOMPARE(mixer.stats().lateFrames, 0);
+    QCOMPARE(samples(join(system.output)), QList<qint16>({60, 60, 80, 80}));
+    const auto second = nsForFrames(482, 48000);
+    mixer.pause(second);
+    mixer.resume(second);
+    const InputChunk next{pcm16({30, 40, 50, 60}), boundary, format(48000, 1)};
+    QCOMPARE(mixer.push(Source::Microphone, next, second).code, TimestampedPcmMixer::ResultCode::Accepted);
+    const auto resumed = mixer.push(Source::SystemAudio, next, second);
+    QCOMPARE(samples(join(resumed.output)), QList<qint16>({100, 100, 120, 120}));
+    QCOMPARE(mixer.stats().lateFrames, 0);
+    const auto duplicate = mixer.push(Source::Microphone, next, second);
+    QCOMPARE(duplicate.code, TimestampedPcmMixer::ResultCode::TooLate);
+    QVERIFY(duplicate.droppedFrames > 0);
+}
+
+void tst_TimestampedPcmMixer::resumeAfterBufferedOutput()
+{
+    auto options = config(true, false);
+    options.expectResumeOverlap = true;
+    TimestampedPcmMixer mixer(options);
+    // Audio already delivered up to 12 ms when paused at 10 ms. The first
+    // 10 ms callback arrives 3 ms after resume, covering 3..13 ms.
+    const auto boundary = nsForFrames(480, 48000);
+    const InputChunk before{QByteArray(576 * 2, '\1'), 0, format(48000, 1)};
+    QCOMPARE(mixer.push(Source::Microphone, before, boundary).code,
+             TimestampedPcmMixer::ResultCode::Accepted);
+    mixer.pause(boundary);
+    mixer.resume(boundary);
+    // A contiguous callback can fall entirely in the buffered prefix.
+    const InputChunk prefix{QByteArray(144 * 2, '\1'), 0, format(48000, 1)};
+    const auto overlap = mixer.push(Source::Microphone, prefix, boundary);
+    QCOMPARE(overlap.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QVERIFY(overlap.output.isEmpty());
+    const InputChunk after{QByteArray(480 * 2, '\1'), nsForFrames(144, 48000), format(48000, 1)};
+    const auto result = mixer.push(Source::Microphone, after, nsForFrames(624, 48000));
+    QCOMPARE(result.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QCOMPARE(join(result.output).size(), 48 * 4);
+    QCOMPARE(mixer.stats().lateFrames, 0);
+    QCOMPARE(mixer.push(Source::Microphone, after, nsForFrames(624, 48000)).code,
+             TimestampedPcmMixer::ResultCode::TooLate);
 }
 
 void tst_TimestampedPcmMixer::flushClosesUntilReset()

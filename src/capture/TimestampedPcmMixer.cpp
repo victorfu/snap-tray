@@ -296,7 +296,9 @@ private:
 struct SourceState {
     bool enabled = false;
     qint64 enabledFromFrame = 0;
+    qint64 drainUntilFrame = 0;
     qint64 enabledFromTimeNs = 0;
+    qint64 resumeBoundaryFrame = 0;
     qint64 dropScaleRemainder = 0;
     int dropScaleSampleRate = 0;
     qint64 nextInputTimeNs = -1;
@@ -361,6 +363,17 @@ qint64 OutputChunk::timestampNs() const
     return framesToNanoseconds(startFrame, TimestampedPcmMixer::kOutputSampleRate);
 }
 
+void OutputChunk::truncateAtNs(qint64 endNs)
+{
+    constexpr int kFrameBytes = TimestampedPcmMixer::kOutputChannels * kBytesPerPcm16Sample;
+    const qint64 endFrame = scaledTimeToFrames(endNs, TimestampedPcmMixer::kOutputSampleRate);
+    if (endFrame >= startFrame + pcm.size() / kFrameBytes) return;
+    const qsizetype keep = qMax<qint64>(0, endFrame - startFrame) * kFrameBytes;
+    pcm.truncate(keep);
+    microphonePcm.truncate(keep);
+    systemAudioPcm.truncate(keep);
+}
+
 class TimestampedPcmMixer::Private
 {
 public:
@@ -386,10 +399,12 @@ public:
     void clearSource(SourceState& source)
     {
         source.normalizer.clear();
+        source.drainUntilFrame = 0;
         source.pending.clear();
         source.dropScaleRemainder = 0;
         source.dropScaleSampleRate = 0;
         source.nextInputTimeNs = -1;
+        source.resumeBoundaryFrame = 0;
         source.fallbackDurationNs = 0;
         source.gapRunFrames = 0;
         source.fadeRemaining = 0;
@@ -414,6 +429,14 @@ public:
     bool sourceActiveAt(const SourceState& source, qint64 frame) const
     {
         return source.enabled && frame >= source.enabledFromFrame;
+    }
+
+    // A disconnected input no longer gates the output clock, but its last
+    // buffered samples still mix with packets in flight from the other input.
+    bool canMixAt(const SourceState& source, qint64 frame) const
+    {
+        return sourceActiveAt(source, frame)
+            || (!source.pending.isEmpty() && frame < source.drainUntilFrame);
     }
 
     int enabledSourceCountAt(qint64 frame) const
@@ -502,6 +525,16 @@ public:
             return outcome;
         }
 
+        // The intentional pre-resume prefix can span several callbacks.
+        // Once a sample survives it, further lag counts as loss.
+        if (source.resumeBoundaryFrame > 0) {
+            if (segment.startFrame < source.resumeBoundaryFrame) {
+                trimSegmentPrefix(segment, qMin(segment.frameCount(),
+                                                source.resumeBoundaryFrame - segment.startFrame));
+            }
+            if (segment.pcm.isEmpty()) return outcome;
+            source.resumeBoundaryFrame = 0;
+        }
         const qint64 earliestAcceptedFrame = qMax(outputCursor, source.enabledFromFrame);
         if (segment.startFrame < earliestAcceptedFrame) {
             const qint64 prefix = qMin(earliestAcceptedFrame - segment.startFrame,
@@ -600,7 +633,7 @@ public:
     {
         qint64 next = std::numeric_limits<qint64>::max();
         for (const auto& source : sources) {
-            if (!sourceActiveAt(source, frame)) {
+            if (!canMixAt(source, frame)) {
                 continue;
             }
             for (const auto& segment : source.pending) {
@@ -623,7 +656,7 @@ public:
             bool extended = false;
             for (int sourceIndex = 0; sourceIndex < 2; ++sourceIndex) {
                 const auto& source = sources[sourceIndex];
-                if (!sourceActiveAt(source, frame)) {
+                if (!canMixAt(source, frame)) {
                     continue;
                 }
 
@@ -698,8 +731,7 @@ public:
     {
         frontier = qMax(frontier, outputCursor);
         while (outputCursor < frontier) {
-            const int activeSources = enabledSourceCountAt(outputCursor);
-            if (activeSources == 0) {
+            if (!canMixAt(sources[0], outputCursor) && !canMixAt(sources[1], outputCursor)) {
                 const qint64 nextActivation = nextActivationAfter(outputCursor);
                 outputCursor = nextActivation == std::numeric_limits<qint64>::max()
                     ? frontier
@@ -753,8 +785,8 @@ public:
                 const qint64 frame = outputCursor + offset;
                 bool micPresent[2] = {false, false};
                 bool systemPresent[2] = {false, false};
-                const bool micActive = sourceActiveAt(sources[0], frame);
-                const bool systemActive = sourceActiveAt(sources[1], frame);
+                const bool micActive = canMixAt(sources[0], frame);
+                const bool systemActive = canMixAt(sources[1], frame);
                 qint16 mic[2]{}, system[2]{};
                 for (int channel = 0; channel < kOutputChannels; ++channel) {
                     if (micActive) mic[channel] = sampleAt(sources[0], frame, channel, &micPresent[channel]);
@@ -1013,9 +1045,20 @@ TimestampedPcmMixer::ProcessResult TimestampedPcmMixer::setSourceEnabled(
 
     if (!enabled) {
         d->appendNormalizerTail(state, result);
-        d->drainTo(scaledTimeToFrames(effectiveTimeNs, kOutputSampleRate), result);
-        d->clearSource(state);
-        state.enabled = false;
+        const qint64 end = scaledTimeToFrames(effectiveTimeNs, kOutputSampleRate);
+        const auto& peer = d->sources[1 - sourceIndex(source)];
+        if (d->sourceActiveAt(peer, d->outputCursor)) {
+            state.drainUntilFrame = end;
+            state.enabled = false;
+        } else {
+            d->drainTo(end, result);
+            state.enabled = false;
+            d->clearSource(state);
+            // The last input may have failed to start (end == 0). Drain
+            // only real buffered peer data up to its own disconnect time.
+            const auto peerEnd = qMin(peer.drainUntilFrame, latestEndFrame(peer));
+            if (peerEnd > d->outputCursor) d->drainTo(peerEnd, result);
+        }
         d->drainAutomatically(result);
     } else {
         d->clearSource(state);
@@ -1098,9 +1141,15 @@ TimestampedPcmMixer::ProcessResult TimestampedPcmMixer::resume(qint64 activeTime
     d->clearSource(d->sources[1]);
     if (d->config.fadeAfterGaps) for (auto& source : d->sources)
         source.fadeRemaining = kGapFadeInMs * kOutputSampleRate / 1000;
-    d->outputCursor = qMax(
-        d->outputCursor,
-        scaledTimeToFrames(activeTimeNs, kOutputSampleRate));
+    const auto resumeFrame = scaledTimeToFrames(activeTimeNs, kOutputSampleRate);
+    d->outputCursor = qMax(d->outputCursor, resumeFrame);
+    if (d->config.expectResumeOverlap) {
+        for (auto& source : d->sources) {
+            // A callback delivered just before pause may already have
+            // covered a few frames beyond the wall-clock pause point.
+            if (source.enabled) source.resumeBoundaryFrame = d->outputCursor;
+        }
+    }
     d->paused = false;
     return result;
 }

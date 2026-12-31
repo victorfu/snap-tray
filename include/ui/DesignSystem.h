@@ -530,7 +530,7 @@ class DesignSystem : public QObject
     Q_PROPERTY(QColor beautifyPreviewFrame READ beautifyPreviewFrame NOTIFY themeChanged)
     Q_PROPERTY(QColor beautifyPreviewPlaceholder READ beautifyPreviewPlaceholder NOTIFY themeChanged)
     Q_PROPERTY(QColor beautifyPresetRing READ beautifyPresetRing CONSTANT)
-    Q_PROPERTY(QColor beautifyPresetHoverRing READ beautifyPresetHoverRing CONSTANT)
+    Q_PROPERTY(QColor beautifyPresetHoverRing READ beautifyPresetHoverRing NOTIFY themeChanged)
 
     // ====================================================================
     // Component: Recording Boundary (always dark)

@@ -387,6 +387,8 @@ private slots:
     void populatedHotkeysFitPage();
     void filesPageShowsRememberLastFolderOnAllPlatforms();
     void recordingModeFollowsTheSetup();
+    void recordingRateFollowsExternalChanges();
+    void customUpdateInterval();
     void recordingAudioFollowsTheSetup();
 
 private:
@@ -1421,6 +1423,88 @@ void tst_SettingsWindowFeatureGating::filesPageShowsRememberLastFolderOnAllPlatf
                  .value(QStringLiteral("files/useLastScreenshotSaveLocation"))
                  .toBool(),
              true);
+}
+
+void tst_SettingsWindowFeatureGating::customUpdateInterval()
+{
+    SnapTray::SettingsBackend backend;
+    const int original = backend.checkFrequencyHours();
+    const bool enabled = backend.autoCheckUpdates();
+    const auto restore = qScopeGuard([&] {
+        backend.setCheckFrequencyHours(original);
+        backend.setAutoCheckUpdates(enabled);
+    });
+    backend.setAutoCheckUpdates(true);
+    backend.setCheckFrequencyHours(12);
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty("settingsBackend", &backend);
+    QQmlComponent component(&engine, QUrl("qrc:/SnapTrayQml/settings/UpdatesSettings.qml"));
+    std::unique_ptr<QObject> root(component.create());
+    QVERIFY2(root, qPrintable(component.errorString()));
+    QQuickItem* combo = nullptr;
+    for (auto* row : root->findChildren<QQuickItem*>()) {
+        if (row->property("resetKey").toString() == "checkFrequencyHours") combo = row;
+    }
+    QVERIFY(combo);
+    QCOMPARE(combo->property("currentValue").toInt(), 12);
+    auto* control = combo->findChild<QQuickItem*>("settingsComboControl");
+    QVERIFY(control);
+    const auto text = [&] { return control->property("displayText").toString(); };
+    QVERIFY(text().contains("12"));
+    backend.setCheckFrequencyHours(24);
+    const auto daily = text();
+    QVERIFY(!daily.contains("12"));
+    backend.setCheckFrequencyHours(12);
+    QTRY_VERIFY(text().contains("12"));
+    if (control->isEnabled()) {
+        for (auto key : {Qt::Key_Home, Qt::Key_Down, Qt::Key_Down}) {
+            QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier);
+            QCoreApplication::sendEvent(control, &press);
+        }
+        QCOMPARE(backend.checkFrequencyHours(), 168);
+        QTRY_COMPARE(control->property("currentIndex").toInt(), 2);
+        QVERIFY(text() != daily);
+        QCOMPARE(text(), control->property("currentText").toString());
+    }
+    backend.setCheckFrequencyHours(72);
+    QCOMPARE(combo->property("currentValue").toInt(), 72);
+    QCOMPARE(control->property("currentIndex").toInt(), 1);
+}
+
+void tst_SettingsWindowFeatureGating::recordingRateFollowsExternalChanges()
+{
+    auto& recording = RecordingSettingsManager::instance();
+    const int before = recording.frameRate();
+    const auto restore = qScopeGuard([&] { recording.setFrameRate(before); });
+    recording.setFrameRate(30);
+    SnapTray::SettingsBackend backend;
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty("settingsBackend", &backend);
+    QQmlComponent component(&engine, QUrl("qrc:/SnapTrayQml/settings/RecordingSettings.qml"));
+    std::unique_ptr<QObject> root(component.create());
+    QVERIFY2(root, qPrintable(component.errorString()));
+    QQuickItem* rate = nullptr;
+    for (auto* row : root->findChildren<QQuickItem*>()) {
+        if (row->property("resetKey").toString() == "recordingFrameRate") {
+            rate = row;
+            break;
+        }
+    }
+    QVERIFY(rate);
+    QCOMPARE(rate->property("currentValue").toInt(), 30);
+    auto* control = rate->findChild<QQuickItem*>("settingsComboControl");
+    QVERIFY(control);
+    const int original = rate->property("currentIndex").toInt();
+    recording.setFrameRate(60);
+    backend.refreshSettings();
+    QCOMPARE(rate->property("currentValue").toInt(), 60);
+    QVERIFY(control->property("displayText").toString().contains("60"));
+    recording.setFrameRate(24);
+    backend.refreshSettings();
+    QCOMPARE(rate->property("currentValue").toInt(), 24);
+    QVERIFY(control->property("displayText").toString().contains("24"));
+    QVERIFY(QMetaObject::invokeMethod(rate, "activated", Q_ARG(int, original)));
+    QCOMPARE(recording.frameRate(), 30);
 }
 
 void tst_SettingsWindowFeatureGating::recordingModeFollowsTheSetup()

@@ -30,8 +30,16 @@ DialogBase {
 
                     TextArea {
                         id: textArea
-                        text: viewModel ? viewModel.text : ""
-                        onTextChanged: if (viewModel) viewModel.text = text
+                        // Loading may normalize CRLF and non-breaking spaces. Only write
+                        // back changes made in the editor, including menu actions and undo.
+                        readonly property string payload: viewModel ? viewModel.text : ""
+                        property bool loadingPayload: true
+                        onPayloadChanged: if (!loadingPayload && text !== payload) {
+                            loadingPayload = true
+                            text = payload
+                            loadingPayload = false
+                        }
+                        onTextChanged: if (!loadingPayload && viewModel) viewModel.text = text
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         color: SemanticTokens.textPrimary
@@ -51,7 +59,11 @@ DialogBase {
                                 : DesignSystem.inputBorder
                         }
 
-                        Component.onCompleted: forceActiveFocus()
+                        Component.onCompleted: {
+                            text = payload
+                            loadingPayload = false
+                            forceActiveFocus()
+                        }
                     }
                 }
 

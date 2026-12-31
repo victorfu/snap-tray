@@ -1903,6 +1903,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>가로세로 비율을 변경할 수 없습니다. 이미지나 편집 기록의 모자이크 위치가 바뀝니다.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>실시간 업데이트가 중지되었습니다. 이미지 또는 편집 기록의 모자이크가 띠의 경계를 넘습니다.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>이미지가 너무 커서 스캔할 수 없습니다</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -3030,6 +3042,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>마이크를 사용할 수 없습니다. 시스템 오디오만 녹음합니다. 마이크 권한과 선택한 입력 장치를 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>오디오 연결이 끊어졌습니다. 지금부터 소리 없이 녹화를 계속합니다.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5841,6 +5857,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>영역 캡처</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>화면에서 선택한 영역을 캡처</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>빠른 문자 인식</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>영역을 선택하여 텍스트 복사 또는 편집</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>화면 캔버스</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>화면에 직접 주석 달기</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>클립보드 내용을 고정</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>빠른 고정</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>영역을 선택하여 바로 고정</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>이미지에서 고정</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>파일에서 이미지 고정</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>보관함</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>스크린샷 및 녹화 라이브러리 열기</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>모든 핀 숨기기/표시</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>고정된 모든 창의 표시 여부 전환</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>화면 녹화</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>화면 녹화 시작</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>녹화 컨트롤 바를 다시 표시</translation>
     </message>
@@ -5911,42 +5999,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>스크롤 캡처 (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>영역 캡처</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>화면 캔버스</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>붙여넣기</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>보관함</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>화면 녹화</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>이미지에서 고정</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>빠른 텍스트 인식</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>빠른 고정</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>모든 핀 숨기기/표시</translation>
     </message>
 </context>
 <context>

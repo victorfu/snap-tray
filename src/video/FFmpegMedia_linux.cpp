@@ -105,6 +105,15 @@ QImage FrameReader::frameAt(qint64 ms) {
         if (av_image_check_size(f->width, f->height, 0, nullptr) < 0) return {};
         scaler = sws_getCachedContext(scaler, f->width, f->height, static_cast<AVPixelFormat>(f->format),
             f->width, f->height, AV_PIX_FMT_BGRA, SWS_BILINEAR, nullptr, nullptr, nullptr);
+        // Untagged legacy recordings were encoded with swscale's default BT.601.
+        constexpr int kSwsUnity = 1 << 16;
+        const auto* matrix = sws_getCoefficients(
+            f->colorspace == AVCOL_SPC_BT709 ? SWS_CS_ITU709 : SWS_CS_DEFAULT);
+        if (scaler && sws_setColorspaceDetails(scaler, matrix, f->color_range == AVCOL_RANGE_JPEG,
+                                               matrix, 1, 0, kSwsUnity, kSwsUnity) < 0) {
+            decoder.error = QStringLiteral("Cannot configure video color conversion.");
+            return {};
+        }
         // swscale's SIMD writers require padded/aligned output rows. A tightly
         // packed QImage (e.g. 120 pixels wide) can overrun its last allocation.
         AVFrame* converted = av_frame_alloc();

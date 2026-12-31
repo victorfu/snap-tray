@@ -1904,6 +1904,18 @@ Engelska ingår alltid och kan inte tas bort.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Det går inte att ändra proportionerna. Mosaiker i bilden eller dess historik skulle flyttas.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Liveuppdateringen stoppades. En mosaik i bilden eller dess historik sträcker sig över kanten på en remsa.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Bilden är för stor för att skannas</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Avbryt</translation>
     </message>
@@ -3031,6 +3043,10 @@ Engelska ingår alltid och kan inte tas bort.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Mikrofonen är inte tillgänglig. Endast systemljudet spelas in. Kontrollera mikrofonbehörigheten och den valda inmatningsenheten.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ljudanslutningen bröts. Inspelningen fortsätter nu utan ljud.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5845,6 +5861,78 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Regionfångst</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Fånga ett valt område av skärmen</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Snabb textigenkänning</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Markera ett område för att kopiera eller redigera texten</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Skärmrityta</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anteckna direkt på skärmen</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Klistra in</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Fäst innehåll från urklipp</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Snabbfäst</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Välj och fäst en region direkt</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Fäst från bild</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Fäst en bild från fil</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliotek</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Öppna biblioteket med skärmbilder och inspelningar</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Dölj eller visa alla nålar</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Växla synlighet för alla fästa fönster</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Spela in skärmen</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Starta skärminspelning</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Visa inspelningsfältet igen</translation>
     </message>
@@ -5915,42 +6003,6 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Rullande skärmbild (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Regionfångst</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Skärmrityta</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Klistra in</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Bibliotek</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Spela in skärmen</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Fäst från bild</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Snabb textigenkänning</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Snabbfäst</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Dölj/visa alla fästen</translation>
     </message>
 </context>
 <context>

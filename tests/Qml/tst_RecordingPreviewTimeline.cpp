@@ -24,6 +24,7 @@ private slots:
     void playbackFollowsTheEdit();
     void splitFollowsTheWholeDrag();
     void overlaysAreShownAndReachable();
+    void leavingOverlayTextRestoresShortcuts();
     void deleteSelectedShapeOrAudioClip_data();
     void deleteSelectedShapeOrAudioClip();
     void addingEffectReplacesShapeOrAudioSelection_data();
@@ -123,6 +124,43 @@ bool tst_RecordingPreviewTimeline::seek(QQuickView* view, qint64 ms)
     QMetaObject::invokeMethod(player, "pause");
     QMetaObject::invokeMethod(player, "seek", Q_ARG(qint64, ms));
     return QTest::qWaitFor([player, ms] { return qAbs(player->property("position").toLongLong() - ms) <= 100; }, 5000);
+}
+
+void tst_RecordingPreviewTimeline::leavingOverlayTextRestoresShortcuts()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString video = dir.filePath(QStringLiteral("recording.mp4"));
+    if (!writeRecording(video)) QSKIP("No native encoder for the fixture recording");
+    RecordingPreviewBackend backend(video);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    QTRY_VERIFY_WITH_TIMEOUT(backend.duration() > 0, 10000);
+    QVERIFY(seek(view, 500));
+    QVERIFY(QMetaObject::invokeMethod(item(view, "previewAddText"), "clicked"));
+    auto* field = item(view, "previewOverlayText");
+    auto* back = item(view, "editorReturnToProject");
+    QVERIFY(field && back);
+    QTRY_VERIFY(field->isVisible() && back->isVisible());
+    view->requestActivate();
+    field->forceActiveFocus();
+    QTRY_VERIFY(field->hasActiveFocus());
+    const QString original = field->property("text").toString();
+    QTest::keyClick(view, Qt::Key_S);
+    QVERIFY(field->property("text").toString() != original);
+    QVERIFY(backend.timelineSplits().isEmpty());
+    QVERIFY(view->rootObject()->property("textEntryActive").toBool());
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      back->mapToScene(back->boundingRect().center()).toPoint());
+    QTRY_COMPARE(backend.selectedOverlay(), -1);
+    QVERIFY(!view->rootObject()->property("textEntryActive").toBool());
+    QTest::keyClick(view, Qt::Key_S);
+    QCOMPARE(backend.timelineSplits().size(), 1);
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
+    QVERIFY(backend.timelineSplits().isEmpty());
+    QVERIFY(seek(view, 500));
+    QTest::keyClick(view, Qt::Key_Space);
+    QTRY_VERIFY(item(view, "previewVideoPlayer")->property("playing").toBool());
 }
 
 void tst_RecordingPreviewTimeline::buttonsAndKeysEditTheTimeline()

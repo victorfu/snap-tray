@@ -259,7 +259,10 @@ void ColorDialog::onWheelColorChanged(const QColor& color)
         return;
 
     m_updating = true;
-    m_color.setRgb(color.red(), color.green(), color.blue(), m_color.alpha());
+    // The wheel's HSV value retains the chosen hue even at zero saturation or value.
+    const auto alpha = m_color.alphaF();
+    m_color = color;
+    m_color.setAlphaF(alpha);
     updateSpinBoxes();
     updateSliders();
     updateSliderGradients();

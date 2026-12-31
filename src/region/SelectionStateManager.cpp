@@ -621,7 +621,11 @@ QPoint SelectionStateManager::clampPointToBounds(const QPoint& point) const
 QRect SelectionStateManager::selectionRectForDrag(const QPoint& anchor, const QPoint& point) const
 {
     const QPoint bounded = clampPointToBounds(point);
-    if (m_aspectRatio <= 0.0) return QRect(anchor, bounded);
+    if (m_aspectRatio <= 0.0) {
+        // Sort the inclusive endpoints before QRect can exclude reversed edges.
+        return QRect(QPoint(qMin(anchor.x(), bounded.x()), qMin(anchor.y(), bounded.y())),
+                     QPoint(qMax(anchor.x(), bounded.x()), qMax(anchor.y(), bounded.y())));
+    }
     if (m_bounds.isEmpty())
         return QRect(anchor, anchor + adjustDeltaForAspectRatio(point - anchor));
 

@@ -193,6 +193,9 @@ private:
     void transitionAudioSources(SnapTray::AudioSourceState from, SnapTray::AudioSourceState to);
     void configureAudioCapture();
     void finishAudioStart(bool success);
+    void applyStartedAudioSources();
+    void notifyMicrophoneStarted();
+    void discardStartupAudioTracks();
     void beginAsyncInitialization();
     void initializeWithFreeSpace(const QString& outputPath, qint64 freeBytes);   // Start async initialization
     void onInitializationComplete(const QSharedPointer<RecordingInitTask> &task,
@@ -225,6 +228,7 @@ private:
     // the recording itself ends (PR #202 review).
     void dropRecordingSidecars(bool removeFiles);
     QString m_audioTracksVideo;
+    QMetaObject::Connection m_audioTrackConnection;
 public:
     // True while this recording writes a key sidecar (shown in the tray status).
     bool isRecordingKeys() const;
@@ -359,6 +363,9 @@ private:
     bool m_audioEnabled;
     QTimer m_audioStartTimer;
     bool m_audioStartPending = false;
+    bool m_audioStarted = false;
+    struct AudioStartup;
+    std::shared_ptr<AudioStartup> m_audioStartup;
     SnapTray::RecordingAudioStatus m_audioStatus;
     int m_audioSource;  // 0=Microphone, 1=SystemAudio, 2=Both
     QString m_audioDevice;

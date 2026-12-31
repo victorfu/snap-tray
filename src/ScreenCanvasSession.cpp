@@ -606,7 +606,7 @@ void ScreenCanvasSession::configureSurface(ScreenCanvas* surface)
             updateAllSurfaces();
         });
         connect(textEditor, &TextAnnotationEditor::formattingChanged, this, [this, surface]() {
-            if (!m_activeSurface || surface == m_activeSurface) {
+            if (surface == textFormattingSurface()) {
                 syncTextFormattingToSubToolbar();
             }
         });
@@ -664,6 +664,7 @@ void ScreenCanvasSession::configureSurface(ScreenCanvas* surface)
                     if (surface && surface->textAnnotationEditor()) {
                         surface->textAnnotationEditor()->cancelEditing();
                     }
+                    syncTextFormattingToSubToolbar();
                 });
     }
 }
@@ -1100,6 +1101,13 @@ ScreenCanvas* ScreenCanvasSession::editingSurface() const
         }
     }
     return nullptr;
+}
+
+ScreenCanvas* ScreenCanvasSession::textFormattingSurface() const
+{
+    // Moving the pointer to another screen does not transfer the inline edit.
+    if (auto* editing = editingSurface()) return editing;
+    return m_activeSurface ? m_activeSurface.data() : toolbarHostSurface();
 }
 
 ScreenCanvas* ScreenCanvasSession::toolbarHostSurface() const
@@ -2243,7 +2251,7 @@ void ScreenCanvasSession::onLineStyleChanged(LineStyle style)
 void ScreenCanvasSession::onFontSizeDropdownRequested(const QPoint& pos)
 {
     if (RegionSettingsHelper* helper = activeSettingsHelper()) {
-        if (ScreenCanvas* surface = m_activeSurface ? m_activeSurface.data() : toolbarHostSurface()) {
+        if (ScreenCanvas* surface = textFormattingSurface()) {
             const TextFormattingState formatting = surface->textAnnotationEditor()->formatting();
             helper->showFontSizeDropdown(pos, formatting.fontSize);
         }
@@ -2253,7 +2261,7 @@ void ScreenCanvasSession::onFontSizeDropdownRequested(const QPoint& pos)
 void ScreenCanvasSession::onFontFamilyDropdownRequested(const QPoint& pos)
 {
     if (RegionSettingsHelper* helper = activeSettingsHelper()) {
-        if (ScreenCanvas* surface = m_activeSurface ? m_activeSurface.data() : toolbarHostSurface()) {
+        if (ScreenCanvas* surface = textFormattingSurface()) {
             const TextFormattingState formatting = surface->textAnnotationEditor()->formatting();
             helper->showFontFamilyDropdown(pos, formatting.fontFamily);
         }
@@ -2299,14 +2307,12 @@ void ScreenCanvasSession::onTextEditingFinished(ScreenCanvas* surface,
     if (m_styleEditor) {
         m_styleEditor->refreshTarget();
     }
+    syncTextFormattingToSubToolbar();
 }
 
 void ScreenCanvasSession::syncTextFormattingToSubToolbar()
 {
-    ScreenCanvas* surface = m_activeSurface ? m_activeSurface.data() : editingSurface();
-    if (!surface && !m_surfaces.isEmpty()) {
-        surface = m_surfaces.first();
-    }
+    ScreenCanvas* surface = textFormattingSurface();
     if (!surface || !surface->textAnnotationEditor()) {
         return;
     }

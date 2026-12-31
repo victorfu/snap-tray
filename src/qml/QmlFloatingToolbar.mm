@@ -530,7 +530,7 @@ QRect QmlFloatingToolbar::overflowGeometry() const
 void QmlFloatingToolbar::applyPlatformWindowFlags()
 {
 #ifdef Q_OS_MACOS
-    if (!m_view)
+    if (!m_view || QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return;
 
     NSView* view = reinterpret_cast<NSView*>(m_view->winId());

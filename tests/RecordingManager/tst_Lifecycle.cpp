@@ -737,6 +737,8 @@ public:
     QList<AudioDevice> availableInputDevices() const override { return {}; }
     QString defaultInputDevice() const override { return {}; }
     bool start() override { return true; }
+    qint64 endTimestampNs = -1;
+    void setEndTimestampNs(qint64 end) override { endTimestampNs = end; }
     void stop() override {}
     void pause() override {}
     void resume() override {}
@@ -1066,14 +1068,18 @@ void TestRecordingManagerLifecycle::previewOffNeverSelectsIntermediateQuality()
 void TestRecordingManagerLifecycle::testStoppedDurationExcludesPauseAndEncoding()
 {
     RecordingManager manager;
+    auto* engine = new TrackAudioEngine;
+    manager.m_audioEngine = AudioEnginePtr(engine);
     manager.m_elapsedTimer.start();
     manager.m_sessionClock.start(SnapTray::captureClockNowNs());
     manager.m_state = RecordingManager::State::Recording;
     QTest::qWait(20);
     manager.pauseRecording();
     const qint64 activeMs = manager.mediaTimeMs();
+    const qint64 endNs = manager.m_sessionClock.recordingTimeAt(SnapTray::captureClockNowNs());
     QTest::qWait(40);
     manager.stopRecording();
+    QCOMPARE(engine->endTimestampNs, endNs);
     QCOMPARE(manager.m_session.recordedMs, activeMs);
     QTest::qWait(40);
     manager.teardownEncodingWorker(false);

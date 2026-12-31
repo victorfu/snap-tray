@@ -1903,6 +1903,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>En boy oranı değiştirilemiyor. Görüntüdeki veya geçmişindeki mozaikler kayar.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Canlı güncelleme durduruldu. Görüntüdeki veya düzenleme geçmişindeki bir mozaik şerit sınırını aşıyor.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Görüntü taranamayacak kadar büyük</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
@@ -3030,6 +3042,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Mikrofon kullanılamıyor. Yalnızca sistem sesi kaydedilecek. Mikrofon iznini ve seçili giriş aygıtını kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Ses bağlantısı kesildi. Kayıt bundan sonra sessiz devam edecek.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5841,6 +5857,78 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Bölge Yakalama</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Ekranın seçili bölgesini yakala</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Hızlı metin tanıma</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Metni kopyalamak veya düzenlemek için bir alan seçin</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Ekran Tuvali</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Doğrudan ekran üzerinde açıklama ekle</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Yapıştır</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Panodan içerik sabitle</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Hızlı Sabitleme</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Doğrudan bir bölge seç ve sabitle</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Görselden Sabitle</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Dosyadan görsel sabitle</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Kitaplık</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Ekran görüntüleri ve kayıtlar kitaplığını aç</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Tüm sabitlemeleri gizle veya göster</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Sabitlenmiş tüm pencerelerin görünürlüğünü değiştir</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Ekranı kaydet</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Ekran kaydını başlat</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Kayıt denetim çubuğunu yeniden görünür yap</translation>
     </message>
@@ -5911,42 +5999,6 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Kaydırarak yakalama (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Bölge Yakalama</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Ekran Tuvali</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Yapıştır</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Kitaplık</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Ekranı kaydet</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Görselden Sabitle</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Hızlı Metin Tanıma</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Hızlı Sabitleme</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Tüm Pinleri Gizle/Göster</translation>
     </message>
 </context>
 <context>

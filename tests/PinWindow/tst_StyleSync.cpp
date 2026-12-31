@@ -3,6 +3,7 @@
 #include <QtTest/QtTest>
 
 #include <QApplication>
+#include <QColorSpace>
 #include <QQuickView>
 #include <QQuickItem>
 #include <QFileDialog>
@@ -139,6 +140,7 @@ class TestPinWindowStyleSync : public QObject
 
 private:
     static std::unique_ptr<PinWindow> arrowPin(QPixmap pixmap);
+    static void drawPendingPolyline(PinWindow* pin);
     static void ensureAnnotationTools(PinWindow& window);
     static void enterAnnotationTool(PinWindow& window, ToolId tool);
     static void openHeadlessEmojiPicker(PinWindow& window);
@@ -146,6 +148,31 @@ private:
     static void verifyShortcutDismissesBeautifyPanel(Qt::Key key);
 
 private slots:
+    void testOversizedRecognitionFeedback()
+    {
+        PinWindow window(createTestPixmap(100, 10001), QPoint());
+        const QString message = PinWindow::tr("The image is too large to scan");
+        auto sizeErrorVisible = [&] {
+            for (auto* surface : QGuiApplication::allWindows()) {
+                auto* view = qobject_cast<QQuickView*>(surface);
+                if (view && view->isVisible() && view->rootObject()
+                    && view->rootObject()->property("title").toString() == message)
+                    return true;
+            }
+            return false;
+        };
+        window.performQRCodeScan();
+        QVERIFY(!window.m_qrCodeInProgress);
+        QTRY_VERIFY_WITH_TIMEOUT(sizeErrorVisible(), 1000);
+
+        QSignalSpy completed(&window, &PinWindow::ocrCompleted);
+        window.performOCR();
+        QVERIFY(!window.m_ocrInProgress);
+        QCOMPARE(completed.size(), 1);
+        QCOMPARE(completed.first().first().toBool(), false);
+        QCOMPARE(completed.first().last().toString(), message);
+    }
+
     void testDirectOcrFeedback()
     {
         REQUIRE_ISOLATED_QT_CLIPBOARD();
@@ -233,13 +260,18 @@ private slots:
     void cancelClosePreservesCroppedPinAndRemainder();
     void closeProtectsPendingPolyline();
     void closeAllWithPendingRegionLayout();
+    void closeWithUnchangedLayout_data();
+    void closeWithUnchangedLayout();
     void mergeInheritsUnsavedEdits_data();
     void mergeInheritsUnsavedEdits();
+    void mergePreservesPendingPolyline();
     void closeAllDuringSave_data();
     void closeAllDuringSave();
     void saveOnCloseCanRetry();
     void closeDuringFailedSaveOrClipboardRender();
     void lateTextEditSurvivesCloseDuringSave();
+    void sendImageCommitsPendingAnnotations_data();
+    void sendImageCommitsPendingAnnotations();
     void beautifiedFileCopySurvivesPinDestruction();
     void arrowBindingUsesReleasePosition();
     void arrowControlReleaseKeepsLastDragPosition();
@@ -709,6 +741,57 @@ void TestPinWindowStyleSync::cancelClosePreservesCroppedPinAndRemainder()
     QVERIFY(manager.closeAllWindows());
 }
 
+void TestPinWindowStyleSync::closeWithUnchangedLayout_data()
+{
+    QTest::addColumn<bool>("save");
+    QTest::newRow("save-at-content-size") << true;
+    QTest::newRow("discard-with-dialog-open") << false;
+}
+
+void TestPinWindowStyleSync::closeWithUnchangedLayout()
+{
+    QFETCH(bool, save);
+    ScopedCloseProtection guard;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveFilenameTemplate("layout.png");
+    PinWindow pin(createTestPixmap(400, 100), {});
+    pin.setAttribute(Qt::WA_DeleteOnClose, false);
+    LayoutRegion left;
+    left.index = 1;
+    left.rect = left.originalRect = QRect(0, 0, 200, 100);
+    left.image = createTestPixmap(200, 100).toImage();
+    auto right = left;
+    right.index = 2;
+    right.rect = right.originalRect = left.rect.translated(200, 0);
+    pin.setMultiRegionData({left, right});
+    pin.showToolbar();
+    pin.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+        QRect(40, 60, 40, 30), ShapeType::Rectangle, QColor(Qt::blue), 2, true));
+    const auto expected = pin.getExportPixmapWithAnnotations().toImage();
+    pin.showRegionLayoutDialog();
+    QVERIFY(pin.isRegionLayoutMode());
+    QVERIFY(!pin.m_regionLayoutManager->hasPendingChanges());
+    QSignalSpy saved(&pin, &PinWindow::saveCompleted);
+    chooseCloseAction(this, save ? "saveEdits" : "discardEdits");
+    QVERIFY(pin.close());
+    QVERIFY(!pin.isRegionLayoutMode());
+    QVERIFY(pin.m_regionLayoutDialog.isNull());
+    if (!save) {
+        QCOMPARE(saved.count(), 0);
+        return;
+    }
+    QCOMPARE(saved.count(), 1);
+    QImage written(saved.first().at(1).toString());
+    // macOS tags unlabelled pixels with the screen profile during export.
+    // Compare the annotation pixels without applying a colour transform.
+    written.setColorSpace(expected.colorSpace());
+    QCOMPARE(written.convertToFormat(expected.format()), expected);
+}
+
 void TestPinWindowStyleSync::closeAllWithPendingRegionLayout()
 {
     ScopedCloseProtection guard;
@@ -785,6 +868,43 @@ void TestPinWindowStyleSync::mergeInheritsUnsavedEdits()
     first->mergePinsFromContextMenu();
     QCOMPARE(manager.windowCount(), 1);
     QCOMPARE(manager.windows().first()->hasUnsavedEdits(), edited || draftLayout);
+}
+
+void TestPinWindowStyleSync::drawPendingPolyline(PinWindow* pin)
+{
+    pin->m_toolManager->setColor(Qt::blue);
+    for (const QPoint point : {QPoint(10, 10), QPoint(60, 80), QPoint(100, 20)}) {
+        pin->m_toolManager->handleMousePress(point);
+        pin->m_toolManager->handleMouseRelease(point);
+    }
+    QVERIFY(pin->m_toolManager->isDrawing());
+}
+
+void TestPinWindowStyleSync::mergePreservesPendingPolyline()
+{
+    ScopedCloseProtection guard;
+    PinWindowManager manager;
+    auto* first = manager.createPinWindow(createTestPixmap(), {});
+    auto* second = manager.createPinWindow(createTestPixmap(), {});
+    if (!second->m_toolManager) second->initializeAnnotationComponents();
+    second->handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
+    drawPendingPolyline(second);
+    first->mergePinsFromContextMenu();
+    QCOMPARE(manager.windowCount(), 1);
+    auto* merged = manager.windows().first();
+    const QImage image = merged->m_originalPixmap.toImage();
+    bool foundBlue = false;
+    for (int y = 0; y < image.height() && !foundBlue; ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor color = image.pixelColor(x, y);
+            if (color.blue() > color.red()) {
+                foundBlue = true;
+                break;
+            }
+        }
+    }
+    QVERIFY(foundBlue);
+    QVERIFY(merged->hasUnsavedEdits());
 }
 
 void TestPinWindowStyleSync::closeAllDuringSave_data()
@@ -976,6 +1096,32 @@ void TestPinWindowStyleSync::beautifiedFileCopySurvivesPinDestruction()
     clipboard->setText(QStringLiteral("done"));
     QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
 #endif
+}
+
+void TestPinWindowStyleSync::sendImageCommitsPendingAnnotations_data()
+{
+    QTest::addColumn<bool>("text");
+    QTest::newRow("text") << true;
+    QTest::newRow("polyline") << false;
+}
+
+void TestPinWindowStyleSync::sendImageCommitsPendingAnnotations()
+{
+    QFETCH(bool, text);
+    auto pin = arrowPin(createTestPixmap());
+    const auto original = pin->imageForSending();
+    QVERIFY(!original.isNull());
+    if (text) {
+        pin->m_textAnnotationEditor->startEditing({10, 10}, pin->rect(), Qt::blue);
+        pin->m_textEditor->textEdit()->setPlainText("Send me");
+    } else {
+        drawPendingPolyline(pin.get());
+    }
+    QCOMPARE(pin->m_annotationLayer->itemCount(), size_t(0));
+    const auto sent = pin->imageForSending();
+    QCOMPARE(pin->m_annotationLayer->itemCount(), size_t(1));
+    QVERIFY(!sent.isNull() && sent != original);
+    QCOMPARE(pin->imageForSending(), sent);
 }
 
 void TestPinWindowStyleSync::lateTextEditSurvivesCloseDuringSave()

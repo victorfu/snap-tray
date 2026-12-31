@@ -480,7 +480,9 @@ void WASAPIAudioCaptureEngine::deliverMixerOutput(
     const SnapTray::Audio::TimestampedPcmMixer::ProcessResult& result)
 {
     if (m_mixer) emit diagnosticsReady(m_mixer->stats().perSource);
-    for (const auto& output : result.output) {
+    for (auto output : result.output) {
+        const qint64 endNs = m_endTimestampNs.load();
+        if (endNs >= 0) output.truncateAtNs(endNs);
         if (!output.pcm.isEmpty()) {
             deliverAudioData(output.pcm, output.startFrame, output.microphonePcm, output.systemAudioPcm);
         }
@@ -807,6 +809,7 @@ bool WASAPIAudioCaptureEngine::start()
     m_initDone = false;
     m_initSuccess = false;
     m_stopRequested = false;
+    m_endTimestampNs = -1;
     m_running = true;
     m_paused = false;
     m_pauseGeneration = 0;

@@ -437,18 +437,26 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     }
 
     int rowsWithAtLeastTwoColumns = 0;
+    auto gridRowCount = rows.size();
     QVector<int> columnPresence(allAnchors.size(), 0);
     for (int rowIndex = 0; rowIndex < cellTokens.size(); ++rowIndex) {
         int nonEmptyColumns = 0;
+        int lastColumn = -1;
         for (int columnIndex = 0; columnIndex < cellTokens[rowIndex].size(); ++columnIndex) {
             if (!cellTokens[rowIndex][columnIndex].isEmpty()) {
                 ++nonEmptyColumns;
+                lastColumn = columnIndex;
                 ++columnPresence[columnIndex];
             }
         }
 
         if (nonEmptyColumns >= 2) {
             ++rowsWithAtLeastTwoColumns;
+        } else if (nonEmptyColumns == 1 && (rowIndex == 0 || rowIndex == cellTokens.size() - 1)) {
+            // A caption can align with a data column. Exclude it from both
+            // sides of the coverage ratio, but keep its text for export.
+            --gridRowCount;
+            --columnPresence[lastColumn];
         }
     }
 
@@ -456,17 +464,23 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
         return result;
     }
 
-    QVector<int> stableColumns;
-    stableColumns.reserve(allAnchors.size());
+    // Repeated alignments establish the table, but even a header-only
+    // column carries content that must survive a structured copy.
+    constexpr qreal kStableColumnCoverage = 0.6;
+    int stableColumns = 0;
+    QVector<int> outputColumns;
+    outputColumns.reserve(allAnchors.size());
     for (int columnIndex = 0; columnIndex < columnPresence.size(); ++columnIndex) {
+        if (columnPresence[columnIndex] == 0) continue;
+        outputColumns.push_back(columnIndex);
         const qreal coverage = static_cast<qreal>(columnPresence[columnIndex])
-            / static_cast<qreal>(rows.size());
-        if (coverage >= 0.6) {
-            stableColumns.push_back(columnIndex);
+            / static_cast<qreal>(gridRowCount);
+        if (coverage >= kStableColumnCoverage) {
+            ++stableColumns;
         }
     }
 
-    if (stableColumns.size() < 2) {
+    if (stableColumns < 2) {
         return result;
     }
 
@@ -474,19 +488,27 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     tsvLines.reserve(rows.size());
     for (int rowIndex = 0; rowIndex < cellTokens.size(); ++rowIndex) {
         QStringList cells;
-        cells.reserve(stableColumns.size());
+        cells.reserve(outputColumns.size());
+        // Move off-grid titles and footers into the first cell of their own
+        // row so they don't add empty columns to every data row.
+        if (rowIndex == 0 || rowIndex == cellTokens.size() - 1) {
+            for (int column = 0; column < columnPresence.size(); ++column) {
+                if (columnPresence[column] == 0 && !cellTokens[rowIndex][column].isEmpty())
+                    cellTokens[rowIndex][outputColumns.first()] = cellTokens[rowIndex][column];
+            }
+        }
 
-        for (int stableColumn : stableColumns) {
+        for (int column : outputColumns) {
             // Geometry kept these as separate cells. Preserve that boundary
             // even when column snapping assigns them to the same output cell.
-            cells.push_back(cellTokens[rowIndex][stableColumn].join(QLatin1Char(' ')).simplified());
+            cells.push_back(cellTokens[rowIndex][column].join(QLatin1Char(' ')).simplified());
         }
 
         tsvLines.push_back(cells.join(QLatin1Char('\t')));
         result.cells.append(std::move(cells));
     }
 
-    result.columnCount = stableColumns.size();
+    result.columnCount = outputColumns.size();
     result.tsv = tsvLines.join(QLatin1Char('\n'));
     result.isTable = !result.tsv.isEmpty();
     return result;

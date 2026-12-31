@@ -114,9 +114,12 @@ class HelperIntegration(unittest.TestCase):
         runner.write_text("#!/usr/bin/python3\n" +
             "import os,sys,socket,time\n" +
             "from pathlib import Path\n" +
-            "if not os.environ.get('SNAPTRAY_UPDATE_ACK'): sys.exit(0)\n" +
+            "if not os.environ.get('SNAPTRAY_UPDATE_ACK'):\n" +
+            "    if os.environ.get('SNAPTRAY_UPDATE_FAILED') == '1': Path(sys.argv[1]+'.restarted').touch()\n" +
+            "    sys.exit(0)\n" +
             "Path(sys.argv[1]+'.test-pid').write_text(str(os.getpid()))\n" +
-            ("sys.exit(1)\n" if fail else
+            ("os.link(sys.argv[1]+'.snaptray-backup', sys.argv[1]+'.test-backup')\n"
+             "sys.exit(1)\n" if fail else
              "s=socket.socket(socket.AF_UNIX); s.connect('/tmp/'+os.environ['SNAPTRAY_UPDATE_ACK']); s.sendall(os.environ['SNAPTRAY_UPDATE_TOKEN'].encode()); s.close(); time.sleep(60)\n"))
         runner.chmod(0o700)
         parent = subprocess.Popen(["/bin/true"])
@@ -136,32 +139,102 @@ class HelperIntegration(unittest.TestCase):
 
     @unittest.skipUnless(TEST_HELPER, "Set SNAPTRAY_TEST_HELPER to test restart transactions without FUSE")
     def test_apply_success_retains_backup(self):
+        staged = self.stage / "original-candidate"
+        os.link(self.candidate, staged)
         result = self.apply_with_runner(False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout.splitlines()[-1])["event"], "installed")
+        self.assertTrue(self.image.samefile(staged))
         self.assertTrue(Path(str(self.image) + ".snaptray-backup").exists())
         self.assertFalse((self.stage / "transaction.json").exists())
         self.assertFalse((self.stage / "pending.json").exists())
+
+    @unittest.skipUnless(TEST_HELPER, "Set SNAPTRAY_TEST_HELPER to test restart transactions without FUSE")
+    def test_backup_failure_restarts_original(self):
+        (self.stage / "backup.AppImage").mkdir()
+        self.check_backup_failure("Cannot back up")
+
+    @unittest.skipUnless(TEST_HELPER, "Set SNAPTRAY_TEST_HELPER to test restart transactions without FUSE")
+    def test_backup_rename_failure_keeps_pending(self):
+        Path(str(self.image) + ".snaptray-backup").mkdir()
+        self.check_backup_failure("Cannot atomically replace")
+        code, event = self.run_helper("pending")
+        self.assertEqual(code, 0)
+        self.assertEqual(event["event"], "ready")
+
+    def check_backup_failure(self, expected):
+        result = self.apply_with_runner(False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(expected, result.stdout)
+        restarted = Path(str(self.image) + ".restarted")
+        deadline = time.monotonic() + 5
+        while not restarted.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(restarted.exists())
+        self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["oldHash"])
+        self.assertTrue(self.candidate.exists())
+        self.assertFalse((self.stage / "transaction.json").exists())
 
     @unittest.skipUnless(TEST_HELPER, "Set SNAPTRAY_TEST_HELPER to test restart transactions without FUSE")
     def test_failed_startup_restores_old_file(self):
         result = self.apply_with_runner(True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("previous version was restored", result.stdout)
+        # The signed fixture has identical bytes in both roles. Only a real
+        # rollback installs the backup inode observed by the failed launch.
+        self.assertTrue(self.image.samefile(str(self.image) + ".test-backup"))
         self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["oldHash"])
         self.assertFalse((self.stage / "transaction.json").exists())
 
-    def test_interrupted_install_restores_backup(self):
+    def interrupt_install(self):
         backup = Path(str(self.image) + ".snaptray-backup")
         self.image.rename(backup)
         self.image.write_bytes(b"interrupted new version")
         self.pending["newHash"] = hashlib.sha256(self.image.read_bytes()).hexdigest()
+        self.write_pending()
         (self.stage / "transaction.json").write_text(json.dumps(self.pending))
+        return backup
+
+    def test_interrupted_install_restores_backup(self):
+        self.interrupt_install()
         code, event = self.run_helper("pending")
         self.assertNotEqual(code, 0)
         self.assertIn("rolled back", event["message"])
         self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["oldHash"])
         self.assertFalse((self.stage / "transaction.json").exists())
+        self.assertFalse((self.stage / "pending.json").exists())
+
+    def test_interrupted_install_needs_valid_backup(self):
+        backup = self.interrupt_install()
+        backup.unlink()
+        for state in ("missing", "corrupt"):
+            with self.subTest(backup=state):
+                if state == "corrupt":
+                    backup.write_bytes(b"damaged")
+                code, event = self.run_helper("pending")
+                self.assertNotEqual(code, 0)
+                self.assertIn("backup", event["message"])
+                self.assertNotIn("rolled back", event["message"])
+                self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["newHash"])
+                for name in ("transaction.json", "pending.json"):
+                    self.assertEqual(json.loads((self.stage / name).read_text()), self.pending)
+
+    def test_interrupted_install_already_restored(self):
+        self.interrupt_install().replace(self.image)
+        code, event = self.run_helper("pending")
+        self.assertNotEqual(code, 0)
+        self.assertIn("rolled back", event["message"])
+        self.assertFalse((self.stage / "transaction.json").exists())
+
+    def test_interrupted_install_preserves_external_change(self):
+        backup = self.interrupt_install()
+        self.image.write_bytes(b"external change")
+        code, event = self.run_helper("pending")
+        self.assertNotEqual(code, 0)
+        self.assertIn("changed", event["message"])
+        self.assertEqual(self.image.read_bytes(), b"external change")
+        self.assertTrue(backup.exists())
+        self.assertTrue((self.stage / "transaction.json").exists())
 
 
 if __name__ == "__main__":

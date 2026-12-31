@@ -12,7 +12,6 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-    readonly property var frameRates: [10, 15, 24, 30]
     readonly property var projectCleanupOptions: [
         { text: qsTr("Never"), value: 0 },
         { text: qsTr("7 days"), value: 7 },
@@ -36,13 +35,6 @@ Flickable {
             settingsBackend.loadRecordingAudioDevices()
     }
     Component.onCompleted: Qt.callLater(root.loadAudioDevices)
-
-    function frameRateToIndex(fps) {
-        for (var i = 0; i < frameRates.length; i++) {
-            if (frameRates[i] === fps) return i
-        }
-        return 3 // default to 30
-    }
 
     function buildAudioDeviceOptions() {
         var options = [{ text: qsTr("System Default"), value: "" }]
@@ -102,9 +94,11 @@ Flickable {
                 { text: qsTr("24 FPS"), value: 24 },
                 { text: qsTr("30 FPS"), value: 30 }
             ]
-            currentIndex: root.frameRateToIndex(settingsBackend.recordingFrameRate)
+            customValue: settingsBackend.recordingFrameRate
+            customText: customValue + " FPS"
+            currentIndex: model.findIndex(option => option.value === customValue)
             onActivated: function(index) {
-                settingsBackend.recordingFrameRate = root.frameRates[index]
+                settingsBackend.recordingFrameRate = model[index].value
             }
         }
 

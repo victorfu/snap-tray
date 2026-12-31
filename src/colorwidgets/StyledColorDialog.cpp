@@ -138,24 +138,24 @@ void StyledColorDialog::setupCustomTitleBar()
     const SnapTray::DialogTheme::Palette palette = SnapTray::DialogTheme::paletteForToolbarStyle();
 
     // Create a custom title bar widget
-    auto* titleBar = new QWidget(this);
-    titleBar->setFixedHeight(32);
-    titleBar->setStyleSheet(QStringLiteral(
+    m_titleBar = new QWidget(this);
+    m_titleBar->setFixedHeight(32);
+    m_titleBar->setStyleSheet(QStringLiteral(
         "background-color: %1; border-top-left-radius: 8px; border-top-right-radius: 8px;")
         .arg(SnapTray::DialogTheme::toCssColor(palette.titleBarBackground)));
 
-    auto* titleLayout = new QHBoxLayout(titleBar);
+    auto* titleLayout = new QHBoxLayout(m_titleBar);
     titleLayout->setContentsMargins(12, 0, 8, 0);
     titleLayout->setSpacing(0);
 
-    m_titleLabel = new QLabel(windowTitle(), titleBar);
-    m_titleLabel->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;")
+    auto* titleLabel = new QLabel(windowTitle(), m_titleBar);
+    titleLabel->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;")
         .arg(SnapTray::DialogTheme::toCssColor(palette.textPrimary)));
-    titleLayout->addWidget(m_titleLabel);
+    titleLayout->addWidget(titleLabel);
 
     titleLayout->addStretch();
 
-    m_closeButton = new QPushButton(titleBar);
+    m_closeButton = new QPushButton(m_titleBar);
     m_closeButton->setFixedSize(20, 20);
     m_closeButton->setStyleSheet(QStringLiteral(R"(
         QPushButton {
@@ -179,7 +179,7 @@ void StyledColorDialog::setupCustomTitleBar()
     // Insert title bar at the top
     auto* mainLayout = qobject_cast<QVBoxLayout*>(layout());
     if (mainLayout) {
-        mainLayout->insertWidget(0, titleBar);
+        mainLayout->insertWidget(0, m_titleBar);
     }
 }
 
@@ -210,14 +210,12 @@ void StyledColorDialog::paintEvent(QPaintEvent* event)
 
 void StyledColorDialog::mousePressEvent(QMouseEvent* event)
 {
-    if (m_customTitleBar && event->button() == Qt::LeftButton) {
-        // Check if in title bar area (top 32 pixels)
-        if (event->position().y() < 32) {
-            m_dragging = true;
-            m_dragStartPos = event->globalPosition().toPoint() - frameGeometry().topLeft();
-            event->accept();
-            return;
-        }
+    if (m_titleBar && event->button() == Qt::LeftButton &&
+        m_titleBar->geometry().contains(event->position().toPoint())) {
+        m_dragging = true;
+        m_dragStartPos = event->globalPosition().toPoint() - frameGeometry().topLeft();
+        event->accept();
+        return;
     }
     ColorDialog::mousePressEvent(event);
 }

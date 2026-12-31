@@ -165,6 +165,11 @@ private slots:
     void colorPickSamplesFrozenScreenshot();
     void pickedColorEditsSelectionUndoably();
     void arrowEndpointDragIsUndoable();
+    void annotationDragAcrossScreens_data();
+    void annotationDragAcrossScreens();
+    void hotkeyLeavesHistoryReplay();
+    void hotkeyPreservesInlineText_data();
+    void hotkeyPreservesInlineText();
     void mKeyPreservesCaptureSelection();
     void multiSelectionGroupEditsAreSingleSteps();
     void groupDragOwnsArrowKeys();
@@ -1743,6 +1748,198 @@ void TestRegionSelectorStyleSync::polylineVertexDragIsUndoable()
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));   // the edit, not the add
     QCOMPARE(item()->points().at(1), QPoint(110, 70));
+}
+
+void TestRegionSelectorStyleSync::hotkeyLeavesHistoryReplay()
+{
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
+        QSKIP("Requires two virtual screens");
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    prepareLiveTextSelector(selector, kSelectionRect);
+    selector.m_screenSwitchTimer->stop();
+    const int liveRadius = selector.m_cornerRadius;
+    selector.snapshotLiveReplaySlot();
+    selector.m_historyReplayEntries.append(SnapTray::HistoryEntry{});
+    selector.m_historyReplayBeautify.emplace();
+    selector.m_cornerRadius = liveRadius == 0 ? 8 : 0;
+    selector.setHistoryReplayIndex(0);
+
+    selector.applyScreenSwitch(screens.last(), {}, true);
+    QVERIFY(selector.m_historyReplayActive);
+    QPixmap background(screens.last()->size());
+    background.fill(Qt::yellow);
+    selector.applyScreenSwitch(screens.last(), background, true);
+    QCOMPARE(selector.m_currentScreen.data(), screens.last());
+    QVERIFY(selector.m_preservedHistorySnapshot);
+    QVERIFY(selector.m_preservedHistorySnapshot->origin.beautify);
+    QVERIFY(!selector.m_historyReplayActive);
+    QVERIFY(!selector.historyReplayBeautify());
+    QVERIFY(!selector.m_historyLiveSlot.valid);
+    QVERIFY(selector.m_historyReplayEntries.isEmpty());
+    QCOMPARE(selector.m_historyReplayIndex, -1);
+    QCOMPARE(selector.m_cornerRadius, liveRadius);
+    QTest::keyClick(&selector, Qt::Key_Period);
+    QCOMPARE(selector.m_backgroundPixmap.toImage().pixelColor(0, 0), QColor(Qt::yellow));
+}
+
+void TestRegionSelectorStyleSync::hotkeyPreservesInlineText_data()
+{
+    QTest::addColumn<bool>("reedit");
+    QTest::newRow("new") << false;
+    QTest::newRow("existing") << true;
+}
+
+void TestRegionSelectorStyleSync::hotkeyPreservesInlineText()
+{
+    QFETCH(bool, reedit);
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
+        QSKIP("Requires two virtual screens");
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    prepareLiveTextSelector(selector, kSelectionRect);
+    selector.m_screenSwitchTimer->stop();
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Text));
+    selector.m_inputState.annotationColor = Qt::black;
+    selector.m_textAnnotationEditor->startEditing({70, 70}, kSelectionRect, Qt::black);
+    if (reedit) {
+        selector.m_textEditor->textEdit()->setPlainText(QStringLiteral("Before"));
+        selector.finishPendingTextEdit();
+        selector.m_textAnnotationEditor->startReEditing(0, Qt::black);
+    }
+    selector.m_textEditor->textEdit()->setPlainText(QStringLiteral("After"));
+    selector.applyScreenSwitch(screens.last(), {}, true);
+    QVERIFY(selector.m_textEditor->isEditing());
+    QPixmap background(screens.last()->size());
+    background.fill(Qt::yellow);
+    selector.applyScreenSwitch(screens.last(), background, true);
+    QVERIFY(selector.m_preservedHistorySnapshot);
+    const auto& annotations = selector.m_preservedHistorySnapshot->annotationsJson;
+    QVERIFY(annotations.contains("After"));
+    QVERIFY(!annotations.contains("Before"));
+    QVERIFY(!selector.m_textEditor->isEditing());
+    QVERIFY(!selector.m_textAnnotationEditor->isEditing());
+    QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(0));
+    const QImage image = selector.m_preservedSelectionPixmap.toImage().copy(20, 20, 100, 80);
+    QVERIFY(!image.isNull());
+    QImage blank = image;
+    blank.fill(Qt::white);
+    QVERIFY(image != blank);
+}
+
+void TestRegionSelectorStyleSync::annotationDragAcrossScreens_data()
+{
+    QTest::addColumn<QString>("gesture");
+    for (const auto* name : {"sticker", "pencil", "select", "resize", "move", "escape-filter", "escape-widget", "window-click", "focus-click"})
+        QTest::newRow(name) << QString::fromLatin1(name);
+}
+
+void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
+{
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
+        QSKIP("Requires two virtual screens");
+    QCursor::setPos(screens.first()->geometry().center());
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    prepareLiveTextSelector(selector, kSelectionRect);
+    selector.m_screenSwitchTimer->stop();
+    auto* layer = selector.m_annotationLayer;
+    const QPoint original(100, 100);
+    layer->addItem(std::make_unique<EmojiStickerAnnotation>(original, QStringLiteral("🙂"), 1.0));
+    auto item = [&] { return static_cast<EmojiStickerAnnotation*>(layer->itemAt(0)); };
+    const QPoint start = item()->center().toPoint();
+    QFETCH(QString, gesture);
+    auto* selection = selector.m_selectionManager;
+    const QPoint pencilStart(60, 60);
+    if (gesture.startsWith("escape")) {
+        selector.handleToolbarClick(ToolId::Arrow);
+        mouse(selector, QEvent::MouseButtonPress, pencilStart);
+        mouse(selector, QEvent::MouseButtonRelease, pencilStart);
+        QVERIFY(selector.m_inputState.isDrawing);
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        if (gesture == "escape-filter") QVERIFY(selector.eventFilter(&selector, &escape));
+        else selector.keyPressEvent(&escape);
+        QVERIFY(!selector.m_toolManager->isDrawing());
+        QSignalSpy resumed(&selector, &RegionSelector::captureResumed);
+        selector.returnToCapture(screens.at(1));
+        QCOMPARE(resumed.count(), 1);
+        QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
+        return;
+    } else if (gesture == "focus-click") {
+        selection->clearSelection();
+        prepareSmartFocus(selector);
+        const QPoint target = kSelectionRect.center();
+        selector.m_focusLevels = {kSelectionRect};
+        selector.m_focusLevel = 0;
+        selector.m_focusWindowRegion = QRegion(kSelectionRect);
+        mouse(selector, QEvent::MouseButtonPress, target);
+        QVERIFY(selector.m_inputHandler->hasPendingFocusClick());
+    } else if (gesture == "window-click") {
+        selection->clearSelection();
+        selector.m_inputState.hasDetectedWindow = true;
+        selector.m_inputState.highlightedWindowRect = kSelectionRect;
+        mouse(selector, QEvent::MouseButtonPress, pencilStart);
+        QVERIFY(selector.m_inputHandler->hasPendingWindowClick());
+    } else if (gesture == "pencil") {
+        selector.handleToolbarClick(ToolId::Pencil);
+        mouse(selector, QEvent::MouseButtonPress, pencilStart);
+        mouse(selector, QEvent::MouseMove, pencilStart + QPoint(10, 0));
+        QVERIFY(selector.m_inputState.isDrawing);
+    } else if (gesture == "select") {
+        selection->startSelection(QPoint(15, 15));
+        QVERIFY(selection->isSelecting());
+    } else if (gesture == "resize") {
+        selection->startResize(kSelectionRect.topLeft(), SelectionStateManager::ResizeHandle::TopLeft);
+        QVERIFY(selection->isResizing());
+    } else if (gesture == "move") {
+        selection->startMove(kSelectionRect.center());
+        QVERIFY(selection->isMoving());
+    } else {
+        layer->setSelectedIndex(0);
+        mouse(selector, QEvent::MouseButtonPress, start);
+        mouse(selector, QEvent::MouseMove, start + QPoint(10, 0));
+        QVERIFY(selector.hasActiveAnnotationInteraction());
+    }
+    const auto area = selection->selectionRect();
+    QCursor::setPos(screens.at(1)->geometry().center());
+    QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), screens.at(1));
+    selector.handleCursorScreenSwitch();
+    QCOMPARE(selector.m_currentScreen.data(), screens.first());
+    QSignalSpy resumed(&selector, &RegionSelector::captureResumed);
+    selector.returnToCapture(screens.at(1));
+    QCOMPARE(resumed.count(), 0);
+    QCOMPARE(selector.m_currentScreen.data(), screens.first());
+    QCOMPARE(selection->selectionRect(), area);
+    QCOMPARE(layer->itemCount(), size_t(1));
+    if (gesture == "pencil") {
+        mouse(selector, QEvent::MouseButtonRelease, pencilStart + QPoint(20, 0));
+        QCOMPARE(layer->itemCount(), size_t(2));
+        selector.returnToCapture(screens.at(1));
+        QCOMPARE(resumed.count(), 1);
+        QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
+        return;
+    }
+    if (gesture == "focus-click") {
+        QVERIFY(selector.m_inputHandler->hasPendingFocusClick());
+        detachToolbarWhenOffscreen(selector);
+        mouse(selector, QEvent::MouseButtonRelease, kSelectionRect.center());
+        QCOMPARE(selection->selectionRect(), kSelectionRect);
+        QVERIFY(!selector.m_inputHandler->hasPendingFocusClick());
+        return;
+    }
+    if (gesture != "sticker") return;
+    const QPoint delta(20, 5);
+    mouse(selector, QEvent::MouseMove, start + delta);
+    mouse(selector, QEvent::MouseButtonRelease, start + delta);
+    QCOMPARE(item()->position(), original + delta);
+    emit selector.m_toolbarHandler->undoRequested();
+    QCOMPARE(layer->itemCount(), size_t(1));
+    QCOMPARE(item()->position(), original);
+    selector.handleCursorScreenSwitch();
+    QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
 }
 
 void TestRegionSelectorStyleSync::emojiMoveIsUndoable()

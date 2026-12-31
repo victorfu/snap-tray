@@ -34,6 +34,11 @@ public:
     qint64 totalBytes() const { return m_cumulativeBytes.empty() ? 0 : m_cumulativeBytes.back(); }
     // Where the last sample ends: how far the table covers the recording.
     qint64 endMs() const;
+    // Fastest observed presentation cadence, or zero without distinct times.
+    double peakFrameRate() const;
+    // Worker thread only. Prefer the capture rate from the session, then
+    // use the sample table for recordings without a session manifest.
+    static double exportFrameRate(const QString& path, double nominal);
     // Shorthands for rangeBytes().
     qint64 bytesBetween(qint64 startMs, qint64 endMs) const;
     qint64 bytesToEncode(qint64 startMs, qint64 endMs) const;

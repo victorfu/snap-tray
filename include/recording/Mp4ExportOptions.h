@@ -43,6 +43,7 @@ struct Mp4ExportOptions {
     // True when, for this source, the options change the picture or stream:
     // smaller size, lower frame rate or another codec. Quality alone does not
     // (it is judged by the smart-save bitrate rule, as before).
+    bool reducesFrameRate(double sourceFps) const;
     bool changesStream(const QSize& sourceSize, double sourceFps, const QString& sourceCodec) const;
     // Without knowing the source: false when the options can change nothing
     // (original size and rate, H.264), so the source need not be probed.

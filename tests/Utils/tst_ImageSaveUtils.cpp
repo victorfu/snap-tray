@@ -30,6 +30,7 @@ class tst_ImageSaveUtils : public QObject
 
 private slots:
     void testSavePngSuccess();
+    void testLongManualSaveSuggestion();
     void testSaveWithoutExtensionDefaultsToPng();
     void testUnsupportedExtensionFails();
     void testOpenFailureReportsError();
@@ -69,6 +70,29 @@ void writeSentinel(const QString& path)
     QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::NewOnly));
     QCOMPARE(file.write("sentinel"), qint64(8));
 }
+}
+
+void tst_ImageSaveUtils::testLongManualSaveSuggestion()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    FilenameTemplateEngine::Context context;
+    context.windowTitle = QString(251, 'a');
+    const QString pattern = QStringLiteral("{windowTitle}.{ext}");
+    QCOMPARE(FilenameTemplateEngine::renderFilename(pattern, context).filename.size(), 255);
+    context.reserveSaveFileSuffix = true;
+    QCOMPARE(FilenameTemplateEngine::renderFilename(pattern, context).filename.size(), 248);
+    const auto path = FilenameTemplateEngine::buildUniqueFilePath(dir.path(), pattern, context, 1);
+    QVERIFY(!path.isEmpty());
+    QVERIFY(ImageSaveUtils::saveImageAtomically(solidImage(Qt::green), path));
+    const auto numbered = FilenameTemplateEngine::buildUniqueFilePath(dir.path(), pattern, context, 1);
+    QVERIFY(numbered.endsWith("_1.png"));
+    QVERIFY(QFileInfo(numbered).fileName().size() <= 248);
+    QVERIFY(ImageSaveUtils::saveImageAtomically(solidImage(Qt::red), numbered));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QVERIFY(ImageSaveUtils::saveEncodedAtomically(file.readAll(), numbered));
+    QCOMPARE(QImage(numbered).pixelColor(0, 0), QColor(Qt::green));
 }
 
 void tst_ImageSaveUtils::testUniqueConcurrentThreads()

@@ -1,6 +1,7 @@
 #include "video/NativeEditExport.h"
 #include "recording/AudioSegmentReader.h"
 #include "video/IVideoFrameReader.h"
+#include "video/Mp4VideoSamples.h"
 #include "encoding/VideoBitrate.h"
 
 #include <QFile>
@@ -94,7 +95,11 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
     format.size = request.outputSize.isEmpty() ? filtered : request.outputSize.boundedTo(filtered);
     format.size = QSize(format.size.width() & ~1, format.size.height() & ~1);
     if (format.size.width() < 2 || format.size.height() < 2) return fail(QStringLiteral("Invalid output size."));
-    const double sourceRate = std::isfinite(source.frameRate) && source.frameRate > 0 ? source.frameRate : 30.0;
+    double sourceRate = std::isfinite(source.frameRate) && source.frameRate > 0 ? source.frameRate : 30.0;
+#ifdef Q_OS_WIN
+    sourceRate = Mp4VideoSamples::exportFrameRate(request.inputPath, sourceRate);
+#endif
+    const bool reducingFrameRate = request.frameRate > 0 && request.frameRate < qRound(sourceRate);
     format.fps = qBound(1.0, request.frameRate > 0 ? qMin(double(request.frameRate), sourceRate) : sourceRate, 240.0);
     format.bitrate = request.videoBitrate > 0 ? request.videoBitrate
         : VideoBitrate::forQuality(format.size, qRound(format.fps), kDefaultTranscodeQuality);
@@ -218,21 +223,30 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
             const qint64 nextOut = nextSourceUs < 0 || nextSourceUs >= part.endMs * 1000
                 ? outEnd : qMin(outEnd, *map.sourceToOutputMicroseconds(nextSourceUs));
             constexpr qint64 kTimestampToleranceUs = 1000; // millisecond-timestamp capture sources
-            // Native readers can report a VFR file's average rate. That is
-            // only a cadence hint: without an explicit fps reduction, do not
-            // discard the last visible picture just because a cut leaves it
-            // shorter than that average interval.
-            const bool terminalPicture = request.frameRate <= 0 && nextOut == outEnd;
-            const bool keep = first || terminalPicture || pendingTime < 0 || nextOut - outUs >= intervalUs
-                || outUs + kTimestampToleranceUs >= nextDueUs;
+            // At source rate, normal and slowed parts retain every transition
+            // even if the container supplies only an average cadence.
+            const bool preserveTransitions = part.speed <= 1.0 && !reducingFrameRate;
+            const bool terminalPicture = !reducingFrameRate && nextOut == outEnd;
+            const bool keep = first || preserveTransitions || terminalPicture || pendingTime < 0
+                || nextOut - outUs >= intervalUs || outUs + kTimestampToleranceUs >= nextDueUs;
             if (keep && outUs > pendingTime) {
-                const bool onSchedule = outUs + kTimestampToleranceUs >= nextDueUs
-                    && outUs - nextDueUs <= exactIntervalUs;
-                nextDueUs = onSchedule ? nextDueUs + exactIntervalUs : outUs + exactIntervalUs;
+                // A mandatory cut starts a fresh cadence. Within a part, count
+                // source transitions and effect updates together, even at the
+                // original rate. Dense bursts must not delay the next effect.
+                if (request.frameFilter) {
+                    const double latest = outUs + exactIntervalUs / 2;
+                    nextDueUs = (first ? double(outUs) : qMin(nextDueUs, latest)) + exactIntervalUs;
+                } else {
+                    const bool onSchedule = outUs + kTimestampToleranceUs >= nextDueUs
+                        && outUs - nextDueUs <= exactIntervalUs;
+                    nextDueUs = (onSchedule ? nextDueUs : double(outUs)) + exactIntervalUs;
+                }
                 const QImage cropped = sourceFrame.copy(crop).convertToFormat(QImage::Format_RGB32);
                 if (!queueFrame(cropped, outUs, sourceUs)) return fail(frameError.isEmpty() ? media.error() : frameError);
                 if (request.frameFilter) {
-                    for (qint64 at = outUs + intervalUs; nextOut - at >= intervalUs / 2; at += intervalUs) {
+                    while (nextOut - qRound64(nextDueUs) >= intervalUs / 2) {
+                        const qint64 at = qRound64(nextDueUs);
+                        nextDueUs += exactIntervalUs;
                         if (progress && !progress(int(at * 90 / durationUs))) return fail(QStringLiteral("Export cancelled."));
                         if (!queueFrame(cropped, at, map.outputToSourceMicroseconds(at)))
                             return fail(frameError.isEmpty() ? media.error() : frameError);
@@ -244,6 +258,18 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
             sourceUs = nextSourceUs;
         }
     }
+#ifdef Q_OS_WIN
+    // Media Foundation can shorten the last sample to one nominal frame.
+    // Without an audio track to carry the duration, anchor a long still at
+    // the end, as in the plain trim path. Animated effects already fill holds.
+    constexpr qint64 kTimestampSlackUs = 1000;
+    const qint64 holdUs = durationUs - intervalUs;
+    if (!format.audio && !request.frameFilter && pendingTime >= 0
+        && holdUs > pendingTime + kTimestampSlackUs
+        && !queueFrame(pendingFrame, holdUs, map.outputToSourceMicroseconds(holdUs))) {
+        return fail(frameError.isEmpty() ? media.error() : frameError);
+    }
+#endif
     if (pendingTime < 0 || !flushFrame(durationUs)) return fail(frameError.isEmpty() ? media.error() : frameError);
     if (audioWorker) {
         audioWorker->wait();

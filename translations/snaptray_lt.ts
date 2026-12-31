@@ -1905,6 +1905,18 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Negalima keisti proporcijų. Pasislinktų vaizdo arba jo istorijos mozaikos.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Tiesioginis atnaujinimas sustabdytas. Vaizdo arba jo istorijos mozaika kerta juostos ribą.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Vaizdas per didelis nuskaityti</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Atšaukti</translation>
     </message>
@@ -3032,6 +3044,10 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Mikrofonas nepasiekiamas. Įrašomas tik sistemos garsas. Patikrinkite mikrofono leidimą ir pasirinktą įvesties įrenginį.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Garsas atjungtas. Nuo šiol įrašymas tęsiamas be garso.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5849,6 +5865,78 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Srities fiksavimas</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Fiksuoti pasirinktą ekrano sritį</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Greitas teksto atpažinimas</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Pasirinkite sritį, kurios tekstą norite kopijuoti arba redaguoti</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Ekrano drobė</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anotuoti tiesiai ekrane</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Įklijuoti</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Prisegti turinį iš iškarpinės</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Greitas prisegimas</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Pasirinkti ir prisegti sritį tiesiogiai</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Prisegti iš vaizdo</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Prisegti vaizdą iš failo</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteka</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Atverti ekrano kopijų ir įrašų biblioteką</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Slėpti arba rodyti visus smeigtukus</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Perjungti visų prisegtų langų matomumą</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Įrašyti ekraną</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Pradėti ekrano įrašymą</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Vėl parodyti įrašymo valdymo juostą</translation>
     </message>
@@ -5919,42 +6007,6 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Fiksavimas slenkant (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Srities fiksavimas</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Ekrano drobė</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Įklijuoti</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Biblioteka</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Įrašyti ekraną</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Prisegti iš vaizdo</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Greitas teksto atpažinimas</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Greitas prisegimas</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Slėpti/rodyti visus prisegtus langus</translation>
     </message>
 </context>
 <context>

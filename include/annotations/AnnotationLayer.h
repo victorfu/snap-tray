@@ -82,7 +82,13 @@ public:
     // A stable (command generation, annotation id) identifies each owned slot;
     // Modify undo/redo may replace its snapshot object without changing it.
     using LayoutItemKey = QPair<quint64, quint64>;
+    // Snapshot for a single layout pass. Only the keys survive history edits.
+    QHash<const AnnotationItem*, LayoutItemKey> historyItemKeys() const;
+    // IDs are allocated once and follow items through undo and redo.
+    AnnotationId latestAnnotationId() const { return m_nextAnnotationId - 1; }
     HistoryStateToken latestHistoryGeneration() const { return m_nextHistoryState - 1; }
+    // Discard only commands created on a canvas that can no longer be redone.
+    void discardRedoAfter(HistoryStateToken ceiling);
     void translateLayoutOwnedItems(HistoryStateToken ceiling,
         const std::function<QPointF(LayoutItemKey, const AnnotationItem&)>& deltaForItem);
     void forEachItem(const std::function<void(AnnotationItem*)>& visitor,
@@ -291,6 +297,8 @@ public:
 signals:
     void changed();
     void selectionChanged();
+    // Undo/redo transferred geometry between a scene item and a stored snapshot.
+    void historyGeometrySwapped(quint64 commandState, quint64 itemId);
 
 private:
     void registerBindingItem(AnnotationItem& item, std::size_t order);
@@ -343,6 +351,7 @@ private:
     void pushAppliedCommand(HistoryCommand command);
     bool m_blockMosaicRestore = false;
     bool blocksRestore(const HistoryCommand& command) const;
+    void notifyGeometrySwap(const HistoryCommand& command);
     bool undoCommand(HistoryCommand& command);
     bool swapModifiedParts(HistoryCommand& command);
     bool moveSceneItem(AnnotationId id, std::size_t toIndex);

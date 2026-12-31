@@ -388,7 +388,12 @@ Item {
     // Masks (#162): style names in RedactionMask::Style order.
     readonly property var maskStyleLabels: [qsTr("Solid"), qsTr("Pixelate"), qsTr("Blur")]
     readonly property var selectedMaskData: backend.selectedMask >= 0 ? backend.masks[backend.selectedMask] : null
-    readonly property int newMaskRangeMs: 3000
+    readonly property int defaultEffectRangeMs: 3000
+    function defaultEffectRange() {
+        const duration = Math.min(timelineArea.dur, defaultEffectRangeMs)
+        const start = Math.min(videoPlayer.position, timelineArea.dur - duration)
+        return { start: start, end: start + duration }
+    }
     // A point on the stage, through the zoom, in unzoomed stage coordinates.
     function unzoomPoint(x, y) {
         return Qt.point(zoomView.x + (x - zoomTarget.x) / zoomFactor, zoomView.y + (y - zoomTarget.y) / zoomFactor)
@@ -397,6 +402,14 @@ Item {
     // A text field has keyboard focus: playback shortcuts must not steal its keys.
     readonly property bool textEntryActive: !!Window.activeFocusItem
                                             && Window.activeFocusItem.selectedText !== undefined
+    // Hiding an inspector does not release its text field's keyboard focus.
+    Connections {
+        target: root.textEntryActive ? root.Window.activeFocusItem : null
+        function onVisibleChanged() {
+            if (target && !target.visible)
+                root.forceActiveFocus(Qt.OtherFocusReason)
+        }
+    }
     // Legal (exported) crop of the current draft, in video pixels.
     readonly property rect draftVideoRect: cropOverlay.editing && cropOverlay.hasShownRect
                                            ? backend.legalCropForView(cropOverlay.draftRect, videoPlayer.contentRect)
@@ -1290,9 +1303,13 @@ Item {
                     void backend.masks
                     return dragging ? draft : backend.maskRectInView(backend.selectedMask, videoPlayer.contentRect)
                 }
-                function commit() {
+                function commit(resize) {
                     dragging = false
-                    backend.setMaskRectFromView(backend.selectedMask, draft, videoPlayer.contentRect)
+                    if (draft == shown) return
+                    if (resize)
+                        backend.setMaskRectFromView(backend.selectedMask, draft, videoPlayer.contentRect)
+                    else
+                        backend.moveMaskFromView(backend.selectedMask, Qt.point(draft.x, draft.y), videoPlayer.contentRect)
                 }
 
                 Rectangle {
@@ -1322,8 +1339,8 @@ Item {
                             const ny = Math.max(c.y, Math.min(c.y + c.height - d.height, d.y + mouse.y - origin.y))
                             maskEditor.draft = Qt.rect(nx, ny, d.width, d.height)
                         }
-                        onReleased: maskEditor.commit()
-                        onCanceled: maskEditor.commit()
+                        onReleased: maskEditor.commit(false)
+                        onCanceled: maskEditor.commit(false)
                     }
 
                     Rectangle {
@@ -1350,8 +1367,8 @@ Item {
                                 const h = Math.max(8, Math.min(c.y + c.height, p.y) - d.y)
                                 maskEditor.draft = Qt.rect(d.x, d.y, w, h)
                             }
-                            onReleased: maskEditor.commit()
-                            onCanceled: maskEditor.commit()
+                            onReleased: maskEditor.commit(true)
+                            onCanceled: maskEditor.commit(true)
                         }
                     }
                 }
@@ -1381,6 +1398,10 @@ Item {
                     return backend.hasCrop ? backend.cropRectInView(videoPlayer.contentRect) : Qt.rect(0, 0, 0, 0)
                 }
                 onHoverChanged: root.refreshWindowHover()
+                onCancelRequested: {
+                    for (let i = 0; i < cropFieldRepeater.count; ++i)
+                        cropFieldRepeater.itemAt(i).field.discardEdit()
+                }
                 onApplyRequested: function(viewRect) {
                     if (!backend.isProcessing)
                         backend.setCropFromView(viewRect, videoPlayer.contentRect)
@@ -1501,10 +1522,11 @@ Item {
                 }
 
                 IconButton {
+                    id: compareButton
                     objectName: "previewCompareButton"
                     iconSource: root.iconUrl("compare")
                     Accessible.name: qsTr("Compare with Original")
-                    enabled: backend.hasCrop
+                    enabled: backend.hasCrop && !cropOverlay.editing
                     opacity: enabled ? 1.0 : root.disabledControlOpacity
                     highlighted: root.comparingOriginal
                     // The shortcut goes in through %1: lupdate drops a "\\" inside qsTr().
@@ -2315,7 +2337,8 @@ Item {
                     z: 2
                     openEnded: modelData.end < 0
                     startMs: modelData.start
-                    endMs: modelData.end < 0 ? timelineArea.dur : modelData.end
+                    // Older projects may contain an end beyond the last frame.
+                    endMs: openEnded ? timelineArea.dur : Math.min(modelData.end, timelineArea.dur)
                     exported: root.rangeExported(modelData.start, modelData.end)
                     lowerMs: 0
                     upperMs: timelineArea.dur
@@ -2353,7 +2376,7 @@ Item {
                     z: 2
                     openEnded: modelData.end < 0
                     startMs: modelData.start
-                    endMs: modelData.end < 0 ? timelineArea.dur : modelData.end
+                    endMs: openEnded ? timelineArea.dur : Math.min(modelData.end, timelineArea.dur)
                     exported: root.rangeExported(modelData.start, modelData.end)
                     lowerMs: 0
                     upperMs: timelineArea.dur
@@ -2803,9 +2826,8 @@ Item {
                         on: maskPanel.wholeRecording
                         onClicked: {
                             if (maskPanel.wholeRecording) {
-                                const start = videoPlayer.position
-                                backend.setMaskRange(backend.selectedMask, start,
-                                                     Math.min(timelineArea.dur, start + root.newMaskRangeMs))
+                                const range = root.defaultEffectRange()
+                                backend.setMaskRange(backend.selectedMask, range.start, range.end)
                             } else {
                                 backend.setMaskRange(backend.selectedMask, 0, -1)
                             }
@@ -3199,8 +3221,8 @@ Item {
                         on: overlayPanel.wholeRecording
                         onClicked: {
                             if (overlayPanel.wholeRecording) {
-                                const start = Math.min(videoPlayer.position, Math.max(0, timelineArea.dur - 3000))
-                                backend.setOverlayRange(backend.selectedOverlay, start, Math.min(timelineArea.dur, start + 3000))
+                                const range = root.defaultEffectRange()
+                                backend.setOverlayRange(backend.selectedOverlay, range.start, range.end)
                             } else {
                                 backend.setOverlayRange(backend.selectedOverlay, 0, -1)
                             }
@@ -4368,7 +4390,9 @@ Item {
                             accessibleName: qsTr("Crop %1 in pixels").arg(modelData.label)
                             value: root.draftVideoRect[modelData.key]
                             onCommitted: function(v) {
-                                const r = root.draftVideoRect
+                                // Before the first drag, use the frame for the other three values.
+                                const r = cropOverlay.hasShownRect ? root.draftVideoRect
+                                    : Qt.rect(0, 0, backend.videoSize.width, backend.videoSize.height)
                                 let w = modelData.key === "width" ? v : r.width
                                 let h = modelData.key === "height" ? v : r.height
                                 // Locked ratio: the other side follows, so W or H can
@@ -5021,8 +5045,8 @@ Item {
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_Backslash && backend.hasCrop) {
-            root.comparingOriginal = !root.comparingOriginal
+        if (event.key === Qt.Key_Backslash && compareButton.enabled) {
+            compareButton.clicked()
             event.accepted = true
             return
         }
@@ -5214,6 +5238,10 @@ Item {
         function hasPendingInput() {
             return edited
         }
+        function discardEdit() {
+            edited = false
+            text = Qt.binding(function() { return numberField.value })
+        }
         // Applies typed digits; false when they are not a valid number.
         function commitText() {
             if (!edited)
@@ -5231,8 +5259,7 @@ Item {
         onEditingFinished: if (!backend.discardConfirmationPending) commitText()
         Keys.onEscapePressed: function(event) {
             if (root.cancelTimelineDragOnEscape(event)) return
-            edited = false
-            text = Qt.binding(function() { return numberField.value })
+            discardEdit()
             if (exportPanel.opened) exportPanel.contentItem.forceActiveFocus()
             else root.forceActiveFocus()
             event.accepted = true
@@ -5314,6 +5341,7 @@ Item {
 
     component IconButton: Rectangle {
         property url iconSource: ""
+        readonly property bool hasIcon: iconSource.toString().length > 0
         property string iconText: ""
         property string tooltipText: ""
         property bool tooltipPreferredAbove: true
@@ -5348,7 +5376,7 @@ Item {
         }
 
         width: Math.max(ComponentTokens.recordingPreviewControlButtonSize,
-                        iconSource !== "" ? ComponentTokens.recordingPreviewControlButtonSize : label.implicitWidth + 16)
+                        hasIcon ? ComponentTokens.recordingPreviewControlButtonSize : label.implicitWidth + 16)
         height: ComponentTokens.recordingPreviewControlButtonHeight
         radius: SemanticTokens.radiusSmall
 
@@ -5377,7 +5405,7 @@ Item {
         Text {
             id: label
             anchors.centerIn: parent
-            visible: parent.iconSource === ""
+            visible: !parent.hasIcon
             text: parent.iconText
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
@@ -5388,7 +5416,7 @@ Item {
 
         SvgIcon {
             anchors.centerIn: parent
-            visible: parent.iconSource !== ""
+            visible: parent.hasIcon
             source: parent.iconSource
             iconSize: parent.iconSize
             color: parent.primary ? ComponentTokens.recordingPreviewPrimaryButtonIcon

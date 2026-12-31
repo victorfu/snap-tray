@@ -29,6 +29,9 @@ namespace {
 constexpr int kIoBufferSize = 32768;
 constexpr int kMillisecondsPerSecond = 1000;
 constexpr int kMaximumFrameRate = 240;
+constexpr int kHdWidth = 1280;
+constexpr int kHdHeight = 720;
+constexpr int kSwsUnity = 1 << 16;
 
 const AVCodec* softwareEncoder()
 {
@@ -279,6 +282,11 @@ bool FFmpegEncoder::start(const QString& path, const QSize& size, int frameRate)
         if (!s.codec) return false;
         s.codec->width = size.width();
         s.codec->height = size.height();
+        const bool hd = size.width() >= kHdWidth || size.height() >= kHdHeight;
+        s.codec->colorspace = hd ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M;
+        s.codec->color_primaries = AVCOL_PRI_BT709;
+        s.codec->color_trc = AVCOL_TRC_BT709;
+        s.codec->color_range = AVCOL_RANGE_MPEG;
         s.codec->pix_fmt = device ? AV_PIX_FMT_VAAPI : AV_PIX_FMT_YUV420P;
         s.codec->time_base = AVRational{1, kMillisecondsPerSecond};
         s.codec->framerate = AVRational{frameRate, 1};
@@ -346,6 +354,10 @@ bool FFmpegEncoder::start(const QString& path, const QSize& size, int frameRate)
         return false;
     }
     s.frame->format = s.device ? AV_PIX_FMT_NV12 : s.codec->pix_fmt;
+    s.frame->colorspace = s.codec->colorspace;
+    s.frame->color_primaries = s.codec->color_primaries;
+    s.frame->color_trc = s.codec->color_trc;
+    s.frame->color_range = s.codec->color_range;
     if (s.device) {
         s.hardwareFrame = av_frame_alloc();
         if (!s.hardwareFrame) { fail(QStringLiteral("Cannot allocate GPU frame.")); return false; }
@@ -475,6 +487,12 @@ void FFmpegEncoder::writeFrame(const QImage& image, qint64 timestampMs)
         fail(QStringLiteral("Cannot prepare video frame buffers."));
         return;
     }
+    const auto* matrix = sws_getCoefficients(
+        s.codec->colorspace == AVCOL_SPC_BT709 ? SWS_CS_ITU709 : SWS_CS_ITU601);
+    if (sws_setColorspaceDetails(s.scaler, matrix, 1, matrix, 0, 0, kSwsUnity, kSwsUnity) < 0) {
+        fail(QStringLiteral("Cannot configure video color conversion."));
+        return;
+    }
     const uint8_t* planes[] = {rgba.constBits(), nullptr, nullptr, nullptr};
     const int strides[] = {static_cast<int>(rgba.bytesPerLine()), 0, 0, 0};
     if (sws_scale(s.scaler, planes, strides, 0, s.size.height(), s.frame->data,
@@ -502,6 +520,7 @@ void FFmpegEncoder::writeFrame(const QImage& image, qint64 timestampMs)
         av_frame_unref(s.hardwareFrame);
         result = av_hwframe_get_buffer(s.codec->hw_frames_ctx, s.hardwareFrame, 0);
         if (result >= 0) result = av_hwframe_transfer_data(s.hardwareFrame, s.frame, 0);
+        if (result >= 0) result = av_frame_copy_props(s.hardwareFrame, s.frame);
         if (result < 0) { fail(QStringLiteral("Cannot upload frame to GPU: %1").arg(ffmpegError(result))); return; }
         s.hardwareFrame->pts = pts; submitted = s.hardwareFrame;
     }

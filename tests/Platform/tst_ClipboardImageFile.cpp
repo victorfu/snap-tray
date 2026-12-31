@@ -253,9 +253,18 @@ private slots:
         QCOMPARE(pasted.convertToFormat(QImage::Format_RGB888), image.convertToFormat(QImage::Format_RGB888));
     }
 
-    void persistentPixelsReportClipboardContention()
+    void imageOnlyContention_data()
+    {
+        QTest::addColumn<QString>("path");
+        QTest::newRow("persistent") << QStringLiteral("persistent");
+        QTest::newRow("gui") << QStringLiteral("gui");
+        QTest::newRow("gui-async") << QStringLiteral("gui-async");
+    }
+
+    void imageOnlyContention()
     {
         REQUIRE_DISPOSABLE_CLIPBOARD();
+        QFETCH(QString, path);
         auto& settings = FileSettingsManager::instance();
         const auto oldMode = settings.clipboardImageMode();
         const auto restore = qScopeGuard([&] { settings.setClipboardImageMode(oldMode); });
@@ -280,6 +289,18 @@ private slots:
         bool locked = false;
         QImage image(8, 5, QImage::Format_RGB32);
         image.fill(Qt::blue);
+        const auto copy = [&] {
+            const auto& platform = PlatformFeatures::instance();
+            if (path == "persistent")
+                return platform.copyImageToClipboardPersistently(image) ? Result::Success : Result::Failed;
+            if (path == "gui")
+                return platform.copyImageToClipboardForGui(image) ? Result::Success : Result::Failed;
+            std::optional<Result> result;
+            QObject context;
+            platform.copyImageToClipboardForGuiAsync(image, &context, [&](Result value) { result = value; });
+            QCoreApplication::sendPostedEvents(&context, QEvent::MetaCall);
+            return result.value_or(Result::Superseded);
+        };
         {
             std::thread holder([&] {
                 locked = openClipboard();
@@ -291,10 +312,10 @@ private slots:
             const auto join = qScopeGuard([&] { release.release(); holder.join(); });
             ready.acquire();
             QVERIFY(locked);
-            QVERIFY(!PlatformFeatures::instance().copyImageToClipboardPersistently(image));
+            QCOMPARE(copy(), Result::Failed);
         }
         QCOMPARE(clipboard->text(), original);
-        QVERIFY(PlatformFeatures::instance().copyImageToClipboardPersistently(image));
+        QCOMPARE(copy(), Result::Success);
         QCOMPARE(clipboard->image().convertToFormat(image.format()), image);
     }
 

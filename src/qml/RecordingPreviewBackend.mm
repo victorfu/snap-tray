@@ -71,6 +71,16 @@ namespace {
 constexpr int kVideoLoadTimeoutMs = 5000;
 // How long an animated export waits for each extracted frame to arrive.
 constexpr int kFrameExtractionTimeoutMs = 5000;
+
+double workerFrameRate(const QString& path, double nominal)
+{
+#ifdef Q_OS_WIN
+    return SnapTray::Mp4VideoSamples::exportFrameRate(path, nominal);
+#else
+    Q_UNUSED(path)
+    return nominal;
+#endif
+}
 }
 
 struct RecordingPreviewBackend::PreviewAudio {
@@ -507,7 +517,8 @@ const VideoFileProbe& RecordingPreviewBackend::sourceProbe() const
         const QPointer<RecordingPreviewBackend> weakThis(const_cast<RecordingPreviewBackend*>(this));
         (void)QtConcurrent::run([factory, path, weakThis]() {
             const auto transcoder = factory ? factory() : nullptr;
-            const VideoFileProbe probe = transcoder ? transcoder->probe(path) : VideoFileProbe();
+            VideoFileProbe probe = transcoder ? transcoder->probe(path) : VideoFileProbe();
+            if (probe.valid) probe.frameRate = workerFrameRate(path, probe.frameRate);
             if (QCoreApplication* app = QCoreApplication::instance()) {
                 QMetaObject::invokeMethod(app, [weakThis, probe]() {
                     if (!weakThis) return;
@@ -1097,6 +1108,23 @@ void RecordingPreviewBackend::setMaskRectFromView(int index, const QRectF& viewR
     });
 }
 
+void RecordingPreviewBackend::moveMaskFromView(int index, const QPointF& topLeft, const QRectF& contentRect)
+{
+    if (index < 0 || index >= int(m_redaction.masks.size()) || m_videoSize.isEmpty() || contentRect.isEmpty())
+        return;
+    const QSize travel = m_videoSize - m_redaction.masks[index].rect.size();
+    if (!travel.isValid()) return;
+    // Round the origin once. Rounding both edges outwards on every move
+    // would grow the mask whenever the view maps to fractional video pixels.
+    const QPointF offset = topLeft - contentRect.topLeft();
+    const int x = qRound(offset.x() * m_videoSize.width() / contentRect.width());
+    const int y = qRound(offset.y() * m_videoSize.height() / contentRect.height());
+    const QPoint origin(qBound(0, x, travel.width()), qBound(0, y, travel.height()));
+    editRedaction([index, origin](SnapTray::RedactionTrack& track) {
+        track.masks[index].rect.moveTo(origin);
+    });
+}
+
 QRectF RecordingPreviewBackend::maskRectInView(int index, const QRectF& contentRect) const
 {
     if (index < 0 || index >= int(m_redaction.masks.size()) || m_videoSize.isEmpty()) return {};
@@ -1117,7 +1145,12 @@ void RecordingPreviewBackend::setMaskStyle(int index, int style)
 bool RecordingPreviewBackend::setMaskRange(int index, qint64 startMs, qint64 endMs)
 {
     if (isProcessing() || index < 0 || index >= int(m_redaction.masks.size())) return false;
-    if (startMs < 0 || (endMs >= 0 && endMs <= startMs) || (m_duration > 0 && startMs >= m_duration)) return false;
+    // A start-only edit carries the old end, which may predate a shorter source.
+    const auto& saved = m_redaction.masks[index];
+    if (m_duration > 0 && startMs != saved.startMs && endMs == saved.endMs)
+        endMs = qMin(endMs, m_duration);
+    if (startMs < 0 || (endMs >= 0 && endMs <= startMs)
+        || (m_duration > 0 && (startMs >= m_duration || endMs > m_duration))) return false;
     editRedaction([index, startMs, endMs](SnapTray::RedactionTrack& r) {
         r.masks[index].startMs = startMs;
         r.masks[index].endMs = endMs;
@@ -1131,6 +1164,7 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
         ? m_view->rootObject()->findChild<VideoPlaybackItem*>(QStringLiteral("previewVideoPlayer"))
         : nullptr;
     if (!player) return;
+    m_previewPlayer = player;
     // The preview shows masks burned into the real pixels, with the same
     // function as the exports, never a lookalike drawn on top.
     QPointer<RecordingPreviewBackend> weakThis(this);
@@ -1639,11 +1673,18 @@ void RecordingPreviewBackend::ensureView()
 
 bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == m_view && event && event->type() == QEvent::Close && isProcessing()
-        && !(m_applicationQuitting && m_importingAudio && !m_isProcessing)) {
-        static_cast<QCloseEvent*>(event)->ignore();
+    const bool quitting = watched == qApp && event && event->type() == QEvent::Quit;
+    const bool closingPreview = watched == m_view && event && event->type() == QEvent::Close;
+    if ((quitting && m_isProcessing && !m_awaitingSave) ||
+        (closingPreview && isProcessing() && !(m_applicationQuitting && m_importingAudio && !m_isProcessing))) {
+        event->ignore();
+        if (quitting && m_view) {
+            if (m_view->visibility() == QWindow::Minimized) m_view->showNormal();
+            m_view->raise();
+            m_view->requestActivate();
+        }
         // Never drop an export silently: let the user choose to keep or cancel it.
-        if (canCancelExport() && !m_applicationQuitting && !m_exportCloseQuestionPending) {
+        if (canCancelExport() && !m_exportCloseQuestionPending) {
             m_exportCloseQuestionPending = true;
             emit exportCloseQuestionChanged();
         }
@@ -1652,7 +1693,7 @@ bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
     // QCoreApplication::quit() closes every window and gives up if one refuses.
     // Let that close through so Exit keeps working; the flag only covers the
     // quit being handled right now.
-    if (watched == qApp && event && event->type() == QEvent::Quit) {
+    if (quitting) {
         if (!flushDraft()) {
             event->ignore();
             return true;
@@ -2273,23 +2314,30 @@ void RecordingPreviewBackend::setSelectedShape(int index)
     if (m_selectedShape == index) return;
     m_selectedShape = index; emit selectedShapeChanged();
 }
+qint64 RecordingPreviewBackend::shapeFramePosition() const
+{
+    // The playhead notification can lag behind the frame visible when paused.
+    return m_previewPlayer ? m_previewPlayer->framePosition() : m_position;
+}
+
+QRectF RecordingPreviewBackend::shapeViewport() const
+{
+    return zoomViewportInView(shapeFramePosition(), QRectF(QPointF(), QSizeF(m_videoSize)));
+}
+
 QPointF RecordingPreviewBackend::shapePointFromView(const QPointF& point, const QRectF& picture, int space) const
 {
     if (picture.isEmpty()) return {};
     const QPointF fraction((point.x() - picture.x()) / picture.width(), (point.y() - picture.y()) / picture.height());
     if (space == SnapTray::ShapeSegment::Screen) return fraction;
-    const auto zoom = preparedZoom();
-    const QRectF viewport = zoomAvailable() && zoom ? zoom->loopViewportAt(m_position, zoomBounds(), timelineMap(),
-        renderedCursorEffects().loopBack, effectsClipEnd()) : zoomBounds();
+    const QRectF viewport = shapeViewport();
     return {viewport.x() + fraction.x() * viewport.width(), viewport.y() + fraction.y() * viewport.height()};
 }
 QVariantMap RecordingPreviewBackend::shapePointsInView(int index, const QRectF& picture) const
 {
     if (index < 0 || index >= int(m_shapes.segments.size()) || picture.isEmpty()) return {};
     const auto& segment = m_shapes.segments[size_t(index)];
-    const auto zoom = preparedZoom();
-    const QRectF viewport = zoomAvailable() && zoom ? zoom->loopViewportAt(m_position, zoomBounds(), timelineMap(),
-        renderedCursorEffects().loopBack, effectsClipEnd()) : zoomBounds();
+    const QRectF viewport = shapeViewport();
     if (viewport.isEmpty()) return {};
     auto map = [&](QPointF p) {
         if (segment.space == SnapTray::ShapeSegment::Content)
@@ -2307,7 +2355,10 @@ int RecordingPreviewBackend::addShapeFromView(int kind, const QPointF& from, con
     segment.shape.kind = ShapeParameters::Kind(kind);
     segment.shape.from = shapePointFromView(from, picture, segment.space);
     segment.shape.to = shapePointFromView(to, picture, segment.space);
-    segment.startMs = qBound<qint64>(0, m_position, qMax<qint64>(0, m_duration - 100));
+    // The displayed frame determines geometry, but a still can span seconds
+    // and the final pause position need not emit a playhead notification.
+    const qint64 playhead = m_previewPlayer ? m_previewPlayer->position() : m_position;
+    segment.startMs = qBound<qint64>(0, playhead, qMax<qint64>(0, m_duration - 100));
     segment.endMs = qMin(m_duration, segment.startMs + 3000);
     if (kind == ShapeParameters::Step) {
         for (const auto& existing : m_shapes.segments)
@@ -2690,8 +2741,11 @@ void RecordingPreviewBackend::setOverlayOpacity(int index, qreal opacity)
 bool RecordingPreviewBackend::setOverlayRange(int index, qint64 startMs, qint64 endMs)
 {
     if (isProcessing() || index < 0 || index >= int(m_overlays.segments.size())) return false;
+    const auto& saved = m_overlays.segments[index];
+    if (m_duration > 0 && startMs != saved.startMs && endMs == saved.endMs)
+        endMs = qMin(endMs, m_duration);
     if (startMs < 0 || (endMs >= 0 && endMs - startMs < SnapTray::OverlaySegment::kMinRangeMs)
-        || (m_duration > 0 && startMs >= m_duration)) {
+        || (m_duration > 0 && (startMs >= m_duration || endMs > m_duration))) {
         return false;
     }
     editOverlays([&](SnapTray::OverlayTrack& t) {
@@ -3874,8 +3928,8 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
         }
 
         const QSize vidSize = frameReader ? frameReader->videoSize() : player->videoSize();
-        int frameRateInt = static_cast<int>(frameReader ? frameReader->frameRate() : player->frameRate());
-        frameRateInt = animatedOptions.outputFrameRate(frameRateInt);
+        const double nominal = frameReader ? frameReader->frameRate() : player->frameRate();
+        const int frameRateInt = animatedOptions.outputFrameRate(workerFrameRate(videoPath, nominal));
         const qint64 dur = frameReader ? frameReader->duration() : player->duration();
         const qint64 startMs = qMax<qint64>(0, requestedStartMs);
         const qint64 endMs = requestedEndMs < 0 ? dur : qMin(requestedEndMs, dur);
@@ -4232,6 +4286,8 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             moveReason = "not an intermediate: recorded at the selected quality; saving as recorded";
         } else {
             sourceProbe = transcoder->probe(request.inputPath);
+            if (sourceProbe.valid)
+                sourceProbe.frameRate = workerFrameRate(request.inputPath, sourceProbe.frameRate);
             if (!sourceProbe.valid && mp4Options.mayChangeStream()) {
                 // Without stream metadata we cannot establish that moving the
                 // original would honor the requested size, frame rate or codec.
@@ -4340,7 +4396,7 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             const QSize outputSize = mp4Options.outputSize(baseSize);
             if (outputSize != baseSize) request.outputSize = outputSize;
             const int outputFps = mp4Options.outputFrameRate(sourceProbe.frameRate);
-            if (mp4Options.frameRate > 0) request.frameRate = outputFps;
+            if (mp4Options.reducesFrameRate(sourceProbe.frameRate)) request.frameRate = outputFps;
             if (mp4Options.codec != SnapTray::Mp4ExportOptions::Codec::H264) request.videoCodec = mp4Options.codecId();
             request.videoBitrate = mp4Options.videoBitrate(outputSize, outputFps, outputQuality);
             // The file name's {w}x{h} is the picture's real size.

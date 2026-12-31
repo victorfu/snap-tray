@@ -308,7 +308,8 @@ void TestCoreAudioCaptureEngineSafety::requestedSourceFailurePreventsFalseStartS
                 .contains("m_running = false"));
     QVERIFY(start.mid(noSources, success - noSources)
                 .contains("m_running = false"));
-    QVERIFY(start.contains("m_mixer->setSourceEnabled("));
+    QVERIFY(start.mid(sourcePolicy, noSources - sourcePolicy)
+                .contains("deliverMixerOutput(m_mixer->setSourceEnabled("));
 }
 
 QTEST_GUILESS_MAIN(TestCoreAudioCaptureEngineSafety)

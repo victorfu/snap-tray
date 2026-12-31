@@ -1905,6 +1905,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Није могуће променити пропорције. Мозаици на слици или у историји би се померили.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Ажурирање уживо је заустављено. Мозаик на слици или у историји измена прелази границу траке.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>Слика је превелика за скенирање</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Откажи</translation>
     </message>
@@ -3032,6 +3044,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Микрофон није доступан. Снимаће се само системски звук. Проверите дозволу за микрофон и изабрани улазни уређај.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Звук је прекинут. Снимање се од сада наставља без звука.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5849,6 +5865,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Снимање области</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Сними изабрану област екрана</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Брзо препознавање текста</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Изаберите област да бисте копирали или уредили текст</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Платно екрана</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Анотирај директно на екрану</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Налепи</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Закачи садржај из привремене меморије</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Брза закачка</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Изабери и закачи област директно</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Закачи из слике</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Закачи слику из датотеке</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Отвори библиотеку снимака екрана и видео-записа</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Сакриј или прикажи све закачке</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Промени видљивост свих закачених прозора</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Сними екран</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Покрени снимање екрана</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Врати траку контрола снимања у видокруг</translation>
     </message>
@@ -5919,42 +6007,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Снимање са померањем (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Снимање области</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Платно екрана</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Налепи</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Библиотека</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Сними екран</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Закачи из слике</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Брзо препознавање текста</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Брзо качење</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Сакриј/прикажи све закачке</translation>
     </message>
 </context>
 <context>

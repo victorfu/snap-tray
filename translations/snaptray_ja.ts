@@ -1903,6 +1903,18 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>縦横比を変更できません。画像または履歴内のモザイクの位置がずれてしまいます。</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>ライブ更新を停止しました。画像または編集履歴のモザイクが帯の境界をまたいでいます。</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>画像が大きすぎるためスキャンできません</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
@@ -3030,6 +3042,10 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>マイクを利用できません。システム音声のみを録音します。マイクの許可と選択した入力デバイスを確認してください。</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>音声の接続が切れました。ここからは無音で録画を続けます。</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5841,6 +5857,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>範囲キャプチャ</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>画面の選択した範囲をキャプチャ</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>クイック OCR</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>範囲を選択してテキストをコピーまたは編集</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>スクリーンキャンバス</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>画面に直接注釈</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼り付け</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>クリップボードの内容をピン留め</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>クイックピン</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>範囲を選択して直接ピン留め</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>画像からピン留め</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>ファイルから画像をピン留め</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>ライブラリ</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>スクリーンショットと録画のライブラリを開く</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>すべてのピンの表示切替</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>ピン留めしたすべてのウィンドウの表示と非表示を切り替えます</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>画面を録画</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>画面録画を開始</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>録画コントロールバーを再表示</translation>
     </message>
@@ -5911,42 +5999,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>スクロール撮影 (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>範囲キャプチャ</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>スクリーンキャンバス</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>貼り付け</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>ライブラリ</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>画面を録画</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>画像からピン留め</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>クイックテキスト認識</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>クイックピン留め</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>すべてのピンの表示/非表示</translation>
     </message>
 </context>
 <context>

@@ -9,6 +9,8 @@
 #include <QRegularExpression>
 #include <QStringList>
 #include <QTranslator>
+#include <QXmlStreamReader>
+#include "../../include/hotkey/HotkeyTypes.h"
 
 #include <functional>
 
@@ -96,6 +98,7 @@ private slots:
     void testBorrowedQmlTextsTranslatedForAllLocales();
     void testHotkeyCategoryNamesTranslatedForAllLocales();
     void testHotkeyNamesTranslatedForAllLocales();
+    void uniqueHotkeyMessages();
     void testMacKeyRecordingHintTranslatedForAllLocales();
 
 private:
@@ -462,6 +465,8 @@ void tst_QmlTranslations::testCropDraftControlsTranslatedForAllLocales()
         {"PinWindow", "Stop Live Update before cutting out a strip"},
         {"PinWindow", "This strip cannot be applied"},
         {"PinWindow", "Annotations cross this strip. Move or delete them first."},
+        {"PinWindow", "Live Update stopped. A mosaic in the image or its history crosses a strip boundary."},
+        {"PinWindow", "Cannot change proportions. Mosaics in the image or its history would move."},
         {"PinWindow", "The image would become too large"},
         {"PinWindow", "Reset zoom to 100% to cut out a strip"},
         {"PinToolOptionsViewModel", "Reset zoom to 100% to cut out a strip"},
@@ -574,6 +579,7 @@ void tst_QmlTranslations::testRecordingAudioWarningsTranslatedForAllLocales()
     const Messages messages = {
         {"RecordingManager",
             "Audio capture encountered a problem. This recording may contain missing audio."},
+        {"RecordingManager", "Audio disconnected. Recording continues without sound from this point."},
         {"RecordingManager",
             "System audio is unavailable. Recording microphone only. "
             "Check Screen Recording permission in System Settings."},
@@ -687,6 +693,37 @@ void tst_QmlTranslations::testBorrowedQmlTextsTranslatedForAllLocales()
     verifyTranslatedInAllLocales(messages, SameAsEnglish::Allowed);
 }
 
+void tst_QmlTranslations::uniqueHotkeyMessages()
+{
+    const QDir dir(QString::fromUtf8(SNAPTRAY_QML_SOURCE_DIR) + "/../../translations");
+    const auto files = dir.entryList({"snaptray_*.ts"}, QDir::Files);
+    QVERIFY(!files.isEmpty());
+    for (const auto& name : files) {
+        QFile file(dir.filePath(name));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QXmlStreamReader xml(&file);
+        QSet<QPair<QString, QString>> keys;
+        QString context;
+        while (!xml.atEnd()) {
+            xml.readNext();
+            if (!xml.isStartElement()) continue;
+            if (xml.name() == u"name") context = xml.readElementText();
+            if (xml.name() != u"message" || context != "SnapTray::HotkeyManager") continue;
+            QString source, comment;
+            while (xml.readNextStartElement()) {
+                if (xml.name() == u"source") source = xml.readElementText();
+                else if (xml.name() == u"comment") comment = xml.readElementText();
+                else xml.skipCurrentElement();
+            }
+            const auto key = qMakePair(source, comment);
+            QVERIFY2(!keys.contains(key), qPrintable(name + " / " + source));
+            keys.insert(key);
+        }
+        QVERIFY2(!xml.hasError(), qPrintable(xml.errorString()));
+        QVERIFY2(!keys.isEmpty(), qPrintable(name));
+    }
+}
+
 // The Hotkeys page headers come from getCategoryDisplayName(), which
 // translates in the QObject context.
 void tst_QmlTranslations::testHotkeyNamesTranslatedForAllLocales()
@@ -700,9 +737,13 @@ void tst_QmlTranslations::testHotkeyNamesTranslatedForAllLocales()
 
 void tst_QmlTranslations::testHotkeyCategoryNamesTranslatedForAllLocales()
 {
-    verifyTranslatedInAllLocales({{"QObject", "Capture"}, {"QObject", "Canvas"}, {"QObject", "Clipboard"},
-                                  {"QObject", "Pin"}, {"QObject", "Recording"}},
-                                 SameAsEnglish::Allowed);
+    Messages messages = {{"QObject", "Capture"}, {"QObject", "Canvas"}, {"QObject", "Clipboard"},
+                         {"QObject", "Pin"}, {"QObject", "Recording"}};
+    for (const auto& hotkey : SnapTray::kDefaultHotkeys) {
+        messages.emplaceBack("SnapTray::HotkeyManager", hotkey.displayName);
+        messages.emplaceBack("SnapTray::HotkeyManager", hotkey.description);
+    }
+    verifyTranslatedInAllLocales(messages, SameAsEnglish::Allowed);
 }
 
 // The macOS wording of the recording setup's key hint.

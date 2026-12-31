@@ -1904,6 +1904,18 @@ L'inglese è sempre incluso e non può essere rimosso.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
+        <translation>Impossibile cambiare le proporzioni. I mosaici nell’immagine o nella cronologia si sposterebbero.</translation>
+    </message>
+    <message>
+        <source>Live Update stopped. A mosaic in the image or its history crosses a strip boundary.</source>
+        <translation>Aggiornamento in tempo reale interrotto. Un mosaico nell’immagine o nella cronologia supera il bordo di una striscia.</translation>
+    </message>
+    <message>
+        <source>The image is too large to scan</source>
+        <translation>L’immagine è troppo grande per la scansione</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
@@ -3031,6 +3043,10 @@ L'inglese è sempre incluso e non può essere rimosso.</translation>
     <message>
         <source>Microphone is unavailable. Recording system audio only. Check microphone permission and the selected input device.</source>
         <translation>Il microfono non è disponibile. Verrà registrato solo l’audio di sistema. Controlla l’autorizzazione del microfono e il dispositivo di ingresso selezionato.</translation>
+    </message>
+    <message>
+        <source>Audio disconnected. Recording continues without sound from this point.</source>
+        <translation>Audio disconnesso. Da questo momento la registrazione continua senza audio.</translation>
     </message>
     <message>
         <source>Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device.</source>
@@ -5845,6 +5861,78 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Cattura area</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Cattura un'area selezionata dello schermo</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>OCR rapido</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Seleziona un’area per copiarne o modificarne il testo</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Lavagna su schermo</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Annota direttamente sullo schermo</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Incolla</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Fissa il contenuto dagli appunti</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Fissaggio rapido</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Seleziona e fissa un'area direttamente</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Fissa da immagine</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Fissa un'immagine da file</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Libreria</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Apri la libreria di schermate e registrazioni</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Mostra o nascondi tutte le puntine</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Mostra o nascondi tutte le finestre fissate</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Registra schermo</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Avvia la registrazione dello schermo</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Riporta in vista la barra di controllo della registrazione</translation>
     </message>
@@ -5915,42 +6003,6 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>Cattura a scorrimento (Beta)</translation>
-    </message>
-    <message>
-        <source>Region Capture</source>
-        <translation>Cattura area</translation>
-    </message>
-    <message>
-        <source>Screen Canvas</source>
-        <translation>Lavagna su schermo</translation>
-    </message>
-    <message>
-        <source>Paste</source>
-        <translation>Incolla</translation>
-    </message>
-    <message>
-        <source>Library</source>
-        <translation>Libreria</translation>
-    </message>
-    <message>
-        <source>Record Screen</source>
-        <translation>Registra schermo</translation>
-    </message>
-    <message>
-        <source>Pin from Image</source>
-        <translation>Fissa da immagine</translation>
-    </message>
-    <message>
-        <source>Quick OCR</source>
-        <translation>Riconoscimento rapido del testo</translation>
-    </message>
-    <message>
-        <source>Quick Pin</source>
-        <translation>Fissaggio rapido</translation>
-    </message>
-    <message>
-        <source>Toggle Hide/Show All Pins</source>
-        <translation>Nascondi/mostra tutti i pin</translation>
     </message>
 </context>
 <context>

@@ -1505,14 +1505,7 @@ void RegionSelector::initializeForScreen(QScreen* screen, const QPixmap& preCapt
     if (snaptray::region::CapturePerfRecorder::enabled()) {
         m_firstPaintTimer.start();
     }
-    setSelectionWindowMetadata({}, {});
-    m_historyReplayEntries.clear();
-    m_historyLiveSlot = {};
-    m_historyReplayIndex = -1;
-    m_historyReplayActive = false;
-    syncCutoutTools();
-    m_historyReplayBeautify.reset();
-    m_lastScreenshotOrigin = {};
+    resetHistoryForNewCapture();
     resetInitialRevealState();
     clearPreservedSelection();
     hideSelectionPreviewOverlays();
@@ -1584,14 +1577,7 @@ void RegionSelector::initializeWithRegion(QScreen* screen,
                                           const QRect& region,
                                           const QPixmap& preCapture)
 {
-    setSelectionWindowMetadata({}, {});
-    m_historyReplayEntries.clear();
-    m_historyLiveSlot = {};
-    m_historyReplayIndex = -1;
-    m_historyReplayActive = false;
-    syncCutoutTools();
-    m_historyReplayBeautify.reset();
-    m_lastScreenshotOrigin = {};
+    resetHistoryForNewCapture();
     resetInitialRevealState();
     clearPreservedSelection();
     hideSelectionPreviewOverlays();
@@ -1845,6 +1831,23 @@ bool RegionSelector::loadHistoryReplayIndex(int index)
 
     setHistoryReplayIndex(index);
     return true;
+}
+
+void RegionSelector::resetHistoryForNewCapture()
+{
+    if (m_historyReplayActive && m_historyLiveSlot.valid) {
+        m_cornerRadius = m_historyLiveSlot.cornerRadius;
+        m_regionControlViewModel->restoreRadius(m_cornerRadius);
+        m_painter->setCornerRadius(m_cornerRadius);
+    }
+    setSelectionWindowMetadata({}, {});
+    m_historyReplayEntries.clear();
+    m_historyLiveSlot = {};
+    m_historyReplayIndex = -1;
+    m_historyReplayActive = false;
+    syncCutoutTools();
+    m_historyReplayBeautify.reset();
+    m_lastScreenshotOrigin = {};
 }
 
 void RegionSelector::setHistoryReplayIndex(int index)
@@ -2321,7 +2324,14 @@ void RegionSelector::returnToCapture(QScreen* target)
 
 bool RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelection)
 {
-    if (rejectFrozenChange()) return false;
+    if (rejectFrozenChange() || hasActiveAnnotationInteraction() || m_inputHandler->hasPendingWindowClick())
+        return false;
+    if (m_selectionManager->isSelecting() ||
+        m_selectionManager->isResizing() ||
+        m_selectionManager->isMoving() ||
+        m_inputState.isDrawing) {
+        return false;
+    }
     if (m_exportInProgress || m_isClosing || (m_quickOCRMode && m_selectionManager->isComplete())) {
         return false;
     }
@@ -2342,6 +2352,7 @@ bool RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& new
         qWarning() << "RegionSelector: Failed to capture target screen";
         return false;
     }
+    finishPendingTextEdit();
     if (preserveCompletedSelection && m_selectionManager->isComplete()
         && !preserveCompletedSelectionSnapshot()) {
         return false;
@@ -2379,6 +2390,7 @@ bool RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& new
 
     setGeometry(targetGeometry);
 
+    resetHistoryForNewCapture();
     applyCaptureContext({newBackground, m_devicePixelRatio, m_currentScreen});
 
     m_annotationLayer->clear();
@@ -2417,12 +2429,6 @@ void RegionSelector::handleCursorScreenSwitch()
     }
     if (m_textEditor->isEditing() ||
         (m_textAnnotationEditor && m_textAnnotationEditor->isEditing())) {
-        return;
-    }
-    if (m_selectionManager->isSelecting() ||
-        m_selectionManager->isResizing() ||
-        m_selectionManager->isMoving() ||
-        m_inputState.isDrawing) {
         return;
     }
 
@@ -3462,6 +3468,7 @@ void RegionSelector::syncCaptureChromeWindow()
         m_selectionManager && m_selectionManager->hasActiveSelection(),
         smartFocusEnabled() ? QRect() : m_inputState.highlightedWindowRect,
         m_devicePixelRatio,
+        m_backgroundPixmap.size(),
         m_cornerRadius,
         static_cast<int>(m_inputState.currentTool),
         m_shortcutHintsVisible,
@@ -5184,6 +5191,7 @@ void RegionSelector::keyPressEvent(QKeyEvent* event)
 
         // Try to handle escape in tool first (e.g. finish polyline)
         if (m_toolManager && m_toolManager->handleEscape()) {
+            m_inputState.isDrawing = m_toolManager->isDrawing();
             event->accept();
             return;
         }
@@ -5514,6 +5522,7 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
             // Try to handle escape in tool first (e.g. finish polyline)
             // Note: eventFilter sees keys before keyPressEvent
             if (m_toolManager && m_toolManager->handleEscape()) {
+                m_inputState.isDrawing = m_toolManager->isDrawing();
                 return true; // Event handled, don't close
             }
 

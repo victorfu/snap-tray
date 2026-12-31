@@ -1,4 +1,5 @@
 #include "video/Mp4VideoSamples.h"
+#include "recording/RecordingProject.h"
 
 #include <QFile>
 #include <QtEndian>
@@ -385,6 +386,30 @@ qint64 Mp4VideoSamples::bytesToEncode(qint64 startMs, qint64 endMs) const
 qint64 Mp4VideoSamples::leadingKeyframeBytes(qint64 startMs, qint64 endMs) const
 {
     return rangeBytes(startMs, endMs).leadingKeyframe;
+}
+
+double Mp4VideoSamples::peakFrameRate() const
+{
+    qint64 shortestUs = 0;
+    for (size_t i = 1; i < m_startUs.size(); ++i) {
+        const qint64 gapUs = m_startUs[i] - m_startUs[i - 1];
+        if (gapUs > 0 && (!shortestUs || gapUs < shortestUs)) shortestUs = gapUs;
+    }
+    return shortestUs ? double(kUsPerSecond) / shortestUs : 0.0;
+}
+
+double Mp4VideoSamples::exportFrameRate(const QString& path, double nominal)
+{
+    constexpr int kMaxCaptureFps = 120;
+    const int recorded = RecordingProjects::recordedFrameRate(path);
+    if (recorded > 0 && recorded <= kMaxCaptureFps) return recorded;
+
+    const double peak = read(path).peakFrameRate();
+    // Millisecond capture timestamps alternate between e.g. 33 and 34 ms
+    // for a 30 fps source. Keep that nominal cadence when it fits.
+    if (peak <= 0 || (nominal > 0 && kUsPerSecond / nominal <= kUsPerSecond / peak + kUsPerMs))
+        return nominal;
+    return qMax(nominal, qMin(peak, double(kMaxCaptureFps)));
 }
 
 qint64 Mp4VideoSamples::endMs() const

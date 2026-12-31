@@ -116,6 +116,10 @@ public:
     // active source. Return false if the whole engine must be disposed.
     virtual bool continueAfterStartTimeout() { return false; }
 
+    // Freeze the recording-time limit before draining buffered audio. Called
+    // under the duration lock, so implementations must not block or emit.
+    virtual void setEndTimestampNs(qint64) {}
+
     /**
      * @brief Stop audio capture
      */
@@ -131,8 +135,10 @@ public:
      */
     virtual void disposeAsync()
     {
-        QObject::disconnect(this, nullptr, nullptr, nullptr);
+        // Synchronous engines may deliver buffered PCM during stop(). Keep
+        // both mixed and separate track consumers connected until it returns.
         stop();
+        QObject::disconnect(this, nullptr, nullptr, nullptr);
         deleteLater();
     }
 
@@ -197,6 +203,9 @@ public:
 
 signals:
     void startCompleted(bool success);
+
+    // The microphone can start before an asynchronous system stream is ready.
+    void microphoneStarted();
     void diagnosticsReady(const SnapTray::AudioCaptureDiagnostics& diagnostics);
     /**
      * @brief Emitted when audio data is available
