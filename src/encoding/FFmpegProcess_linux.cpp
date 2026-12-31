@@ -1,6 +1,8 @@
 #include "encoding/FFmpegProcess.h"
 #include <QCoreApplication>
 #include <QStandardPaths>
+#include <QFileInfo>
+#include <QDateTime>
 
 namespace SnapTray::FFmpeg {
 namespace {
@@ -12,6 +14,21 @@ constexpr int kDiagnosticBytes = 4096;
 QString executable(const QString& name)
 {
     return QStandardPaths::findExecutable(name);
+}
+
+QStringList passthroughTiming()
+{
+    // Probe the option parser once per worker and executable revision. Ubuntu
+    // 22.04's FFmpeg predates fps_mode, while newer builds can reject vsync.
+    const QFileInfo binary(executable());
+    const auto revision = std::make_pair(binary.filePath(), binary.lastModified());
+    static thread_local std::pair<QString, QDateTime> checked;
+    static thread_local bool modern = false;
+    if (checked != revision) {
+        modern = !query("ffmpeg", {"-fps_mode", "passthrough", "-version"}).isEmpty();
+        checked = revision;
+    }
+    return modern ? QStringList{"-fps_mode", "passthrough"} : QStringList{"-vsync", "0"};
 }
 
 QString installationHint()

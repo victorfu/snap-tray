@@ -45,6 +45,38 @@ private slots:
         }
     }
 
+    void seekAfterDecoderTimeout() {
+        QTemporaryDir dir;
+        const auto file = dir.filePath("seek.mp4");
+        FFmpegEncoder encoder;
+        QImage frame(128, 96, QImage::Format_RGB32);
+        frame.fill(Qt::red);
+        QVERIFY(encoder.start(file, frame.size(), 30));
+        encoder.writeFrame(frame, 0);
+        encoder.writeFrame(frame, 10000);
+        encoder.finish();
+        auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
+        QVERIFY(player->load(file));
+        QSignalSpy errors(player.get(), &IVideoPlayer::error);
+        QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
+        QFile script(dir.filePath("ffmpeg"));
+        QVERIFY(script.open(QIODevice::WriteOnly));
+        script.write("#!/bin/sh\ncase \" $* \" in *' -version '*) exit 1 ;; esac\nexec /bin/sleep 15\n");
+        script.close();
+        QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+        const auto path = qgetenv("PATH");
+        const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+        qputenv("PATH", dir.path().toUtf8() + ':' + path);
+        player->seek(8000);
+        QTRY_COMPARE_WITH_TIMEOUT(errors.size(), 1, 10000);
+        QVERIFY(errors.first().first().toString().contains("timed out"));
+        qputenv("PATH", path);
+        player->seek(0);
+        QTRY_VERIFY(!frames.isEmpty() || errors.size() > 1);
+        QCOMPARE(errors.size(), 1);
+        QCOMPARE(frames.last().last().toLongLong(), 0);
+    }
+
     void stalledPlaybackServer() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;

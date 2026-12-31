@@ -98,6 +98,14 @@ VideoFileProbe probeFile(const QString& path) { return inspect(path); }
 
 FrameReader::~FrameReader() { attach(decoder); decoder.reset(); }
 
+void FrameReader::resetAfterError()
+{
+    if (error.isEmpty()) return;
+    attach(decoder);
+    decoder.reset();
+    error.clear();
+}
+
 bool FrameReader::load(const QString& path)
 {
     attach(decoder);
@@ -170,7 +178,7 @@ QImage FrameReader::frameAt(qint64 ms)
             args << "-noaccurate_seek" << "-ss" << QString::number((ms - kSeekThresholdMs) / 1000.0, 'f', 3);
         }
         args << "-i" << input << "-map" << "0:v:0" << "-vf" << "settb=1/1000,showinfo=checksum=0"
-             << "-vsync" << "0" << "-threads" << "1" << "-pix_fmt" << "bgra" << "-f" << "rawvideo" << "pipe:1";
+             << passthroughTiming() << "-threads" << "1" << "-pix_fmt" << "bgra" << "-f" << "rawvideo" << "pipe:1";
         if (!decoder->launch(args)) { error = decoder->failure(); return {}; }
         if (!advance()) return {};
     }
@@ -183,6 +191,14 @@ QImage FrameReader::frameAt(qint64 ms)
 }
 
 AudioReader::~AudioReader() { attach(decoder); }
+
+void AudioReader::resetAfterError()
+{
+    if (message.isEmpty()) return;
+    attach(decoder);
+    decoder.reset();
+    message.clear();
+}
 
 bool AudioReader::load(const QString& path, const VideoFileProbe* knownMedia)
 {

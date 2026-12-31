@@ -1,4 +1,5 @@
 #include "encoding/FFmpegEncoder.h"
+#include "encoding/EncoderFactory.h"
 #include "video/IVideoFrameReader.h"
 #include "video/IVideoTranscoder.h"
 #include <QFileInfo>
@@ -24,6 +25,8 @@ class TestFFmpegEncoder : public QObject
     Q_OBJECT
 private slots:
     void cliLifecycle();
+    void missingAacFallsBackToVideo();
+    void modernFrameTiming();
     void unresponsiveProcess();
     void roundTrip_data();
     void roundTrip();
@@ -38,6 +41,82 @@ private slots:
     void audioPacketsMatchAcrossChunkSizes();
     void audioAbortFailureAndReuse();
 };
+
+void TestFFmpegEncoder::missingAacFallsBackToVideo()
+{
+    QTemporaryDir dir;
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write(R"(#!/bin/sh
+case " $* " in
+    *" -encoders "*) echo " V..... libx264 H.264"; exit 0 ;;
+    *" -c:a aac "*) exit 1 ;;
+esac
+PATH=${PATH#*:}
+exec ffmpeg "$@"
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + path);
+    EncoderFactory::EncoderConfig config;
+    config.enableAudio = true;
+    config.frameSize = QSize(128, 96);
+    config.outputPath = dir.filePath("silent.mp4");
+    auto result = EncoderFactory::create(config, nullptr);
+    std::unique_ptr<IVideoEncoder> encoder(result.nativeEncoder);
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QVERIFY(!result.audioEnabled);
+    QVERIFY(!result.audioWarning.isEmpty());
+    QImage frame(config.frameSize, QImage::Format_RGB32);
+    frame.fill(Qt::green);
+    encoder->writeFrame(frame, 0);
+    encoder->finish();
+    QVERIFY2(encoder->lastError().isEmpty(), qPrintable(encoder->lastError()));
+    QCOMPARE(probe(config.outputPath)["streams"].toArray().size(), 1);
+}
+
+void TestFFmpegEncoder::modernFrameTiming()
+{
+    QTemporaryDir dir;
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    // Emulate a tool that requires fps_mode even on a legacy test host.
+    script.write(R"(#!/bin/bash
+PATH=${PATH#*:}
+case " $* " in
+    *" -vsync "*) exit 8 ;;
+    *" -fps_mode passthrough "*) ;;
+    *" -f matroska "*|*" -f rawvideo "*) exit 9 ;;
+esac
+args=()
+for arg in "$@"; do
+    case "$arg" in
+        -fps_mode) args+=(-vsync) ;;
+        passthrough) args+=(0) ;;
+        *) args+=("$arg") ;;
+    esac
+done
+exec ffmpeg "${args[@]}"
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + path);
+    FFmpegEncoder encoder;
+    const auto file = dir.filePath("modern.mp4");
+    QImage frame(128, 96, QImage::Format_RGB32);
+    frame.fill(Qt::blue);
+    QVERIFY(encoder.start(file, frame.size(), 30));
+    encoder.writeFrame(frame, 0);
+    encoder.finish();
+    QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+    auto reader = IVideoFrameReader::create();
+    QVERIFY(reader->load(file));
+    QVERIFY2(!reader->frameAt(0).isNull(), qPrintable(reader->lastError()));
+}
 
 void TestFFmpegEncoder::cliLifecycle()
 {
@@ -155,8 +234,8 @@ void TestFFmpegEncoder::roundTrip()
     QCOMPARE(stream["color_range"].toString(), "tv");
     const double duration = info["format"].toObject()["duration"].toString().toDouble();
     QVERIFY(duration >= 0.3 && duration <= 0.4);
-    const auto frames = query("ffmpeg", {"-v", "error", "-i", path, "-vsync", "0",
-        "-f", "rawvideo", "-pix_fmt", "yuv420p", "pipe:1"});
+    const auto frames = query("ffmpeg", QStringList{"-v", "error", "-i", path}
+        + passthroughTiming() + QStringList{"-f", "rawvideo", "-pix_fmt", "yuv420p", "pipe:1"});
     const int plane = size.width() * size.height();
     QCOMPARE(frames.size(), timestamps.size() * plane * 3 / 2);
     const auto pts = query("ffprobe", {"-v", "error", "-show_entries", "packet=pts", "-of", "csv=p=0", path}).trimmed().split('\n');
@@ -260,10 +339,12 @@ bool hasStreamInfo(const QString& path)
 void TestFFmpegEncoder::fragmentedCrashLeavesPlayablePrefix_data()
 {
     QTest::addColumn<QSize>("size");
-    QTest::newRow("small (software)") << QSize(128, 96);
+    QTest::addColumn<bool>("missingPcm");
+    QTest::newRow("small (software)") << QSize(128, 96) << false;
+    QTest::newRow("audio startup failed") << QSize(128, 96) << true;
     // Large enough for the hardware (VAAPI) path where available: its SPS/PPS
     // arrive with the first packet, after an empty moov would be written.
-    QTest::newRow("1080p") << QSize(1920, 1080);
+    QTest::newRow("1080p") << QSize(1920, 1080) << false;
 }
 
 void TestFFmpegEncoder::fragmentedCrashLeavesPlayablePrefix()
@@ -275,6 +356,8 @@ void TestFFmpegEncoder::fragmentedCrashLeavesPlayablePrefix()
     QVERIFY(encoder.isAvailable());
     QVERIFY(encoder.setFragmentedOutput(true));
     QVERIFY(encoder.isFragmentedOutput());
+    QFETCH(bool, missingPcm);
+    if (missingPcm) encoder.setAudioFormat(48000, 2, 16);
     const QString path = dir.filePath(QStringLiteral("SnapTray_Recording_crash.mp4"));
     QVERIFY2(encoder.start(path, size, 30), qPrintable(encoder.lastError()));
     // The file is written where it belongs from the start.

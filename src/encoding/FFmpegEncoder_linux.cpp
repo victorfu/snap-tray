@@ -19,6 +19,8 @@ constexpr int kHdHeight = 720;
 constexpr int kProbeTimeoutMs = 2000;
 constexpr int kWriteTimeoutMs = 5000;
 constexpr int kAudioRate = 48000;
+constexpr int kAudioGraceMs = 1000;
+constexpr int kSilenceFrames = kAudioRate / 10;
 constexpr int kMaxPacket = 256 * 1024 * 1024;
 
 // A streaming Matroska input lets a single pipe carry both tracks, including
@@ -116,8 +118,8 @@ QStringList codecOptions(QSize size, bool hevc, const QString& codec)
     filter += vaapi ? ",format=nv12,hwupload" : ",format=yuv420p";
     QStringList args{"-vf", filter, "-colorspace", hd ? "bt709" : "smpte170m",
         "-color_range", "tv", "-color_primaries", "bt709", "-color_trc", "bt709",
-        "-c:v", codec, "-bf", "0", "-threads", QString::number(qBound(1, QThread::idealThreadCount(), 8)),
-        "-vsync", "0", "-enc_time_base:v", "1:1000"};
+        "-c:v", codec, "-bf", "0", "-threads", QString::number(qBound(1, QThread::idealThreadCount(), 8))};
+    args << passthroughTiming() << "-enc_time_base:v" << "1:1000";
     if (codec == "libx264" || codec == "libx265") args << "-preset" << "ultrafast" << "-tune" << "zerolatency";
     if (codec == "libx265") args << "-x265-params" << "log-level=error:pools=4";
     if (hevc) args << "-tag:v" << "hvc1";
@@ -295,6 +297,16 @@ void FFmpegEncoder::writeFrame(const QImage& image, qint64 timestampMs)
         return;
     }
     s.last = pts;
+    // A declared but empty audio stream can hold every fragment until EOF.
+    // Leave room for delayed capture, then advance silence on the video clock.
+    if (m_fragmented && m_audioRate && pts > kAudioGraceMs) {
+        const qint64 until = (pts - kAudioGraceMs) * kAudioRate / 1000;
+        while (until - qMax<qint64>(0, s.audioEnd) >= kSilenceFrames) {
+            const qint64 first = qMax<qint64>(0, s.audioEnd);
+            writeAudioSamples(QByteArray(kSilenceFrames * m_audioChannels * 2, '\0'), first);
+            if (!m_state) return;
+        }
+    }
     m_writtenBytes->store(s.output->size());
     emit progress(++m_framesWritten);
 }
@@ -340,7 +352,10 @@ void FFmpegEncoder::setAudioFormat(int rate, int channels, int bits)
     m_audioRate = (rate == kAudioRate && (channels == 1 || channels == 2) && bits == 16) ? rate : 0;
     m_audioChannels = m_audioRate ? channels : 0;
 }
-bool FFmpegEncoder::isAudioSupported() const { return isAvailable(); }
+bool FFmpegEncoder::isAudioSupported() const
+{
+    return query("ffmpeg", {"-hide_banner", "-encoders"}).contains(" aac ");
+}
 bool FFmpegEncoder::isAudioEnabled() const { return m_state && m_audioRate; }
 
 void FFmpegEncoder::writeAudioSamples(const QByteArray& pcm, qint64 startFrame)

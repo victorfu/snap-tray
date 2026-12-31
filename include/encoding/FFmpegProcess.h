@@ -6,6 +6,7 @@
 namespace SnapTray::FFmpeg {
 QString executable(const QString& name = QStringLiteral("ffmpeg"));
 QString installationHint();
+QStringList passthroughTiming();
 class Process final : public QProcess
 {
 public:

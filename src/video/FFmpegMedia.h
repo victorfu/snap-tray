@@ -6,11 +6,14 @@
 
 namespace SnapTray::FFmpeg {
 VideoFileProbe probeFile(const QString& path);
+QString waitForMux(Process& mux, const QString& output,
+                   const IVideoTranscoder::ProgressCallback& progress, int idleMs);
 
 class FrameReader final : public IVideoFrameReader {
 public:
     explicit FrameReader(bool allowSeeking = false) : allowSeeking(allowSeeking) {}
     ~FrameReader() override;
+    void resetAfterError();
     bool load(const QString& path) override;
     QImage frameAt(qint64 ms) override;
     QImage sampleAt(qint64 ms) override;
@@ -38,6 +41,7 @@ private:
 class AudioReader {
 public:
     ~AudioReader();
+    void resetAfterError();
     bool load(const QString& path, const VideoFileProbe* knownMedia = nullptr);
     QByteArray read(qint64 startFrame, int frames);
     QString error() const { return message; }

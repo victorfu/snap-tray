@@ -15,7 +15,7 @@
 
 namespace {
 using namespace SnapTray::FFmpeg;
-constexpr int kMuxTimeoutMs = 60000;
+constexpr int kMuxIdleTimeoutMs = 60000;
 constexpr int kMuxPollMs = 100;
 constexpr int kMuxProgress = 90;
 bool sameFile(const QString& a, const QString& b) {
@@ -183,12 +183,8 @@ public:
         if (!mux.launch(args)) return fail(mux.failure());
         if (copyAudio && fault == VideoTranscodeFault::AudioRetimeFailure)
             return fail(QStringLiteral("Cannot retime audio packet."));
-        QDeadlineTimer deadline(kMuxTimeoutMs);
-        while (!mux.complete(int(qMin<qint64>(kMuxPollMs, deadline.remainingTime())))) {
-            if (mux.state() == QProcess::NotRunning || mux.error() != QProcess::Timedout || deadline.hasExpired())
-                return fail(mux.failure());
-            if (progress && !progress(kMuxProgress)) return fail(QStringLiteral("Export cancelled."));
-        }
+        const auto muxError = waitForMux(mux, muxed, progress, kMuxIdleTimeoutMs);
+        if (!muxError.isEmpty()) return fail(muxError);
         if (copyAudio && fault == VideoTranscodeFault::AudioAppendFailure)
             return fail(QStringLiteral("Cannot append audio packet."));
         const auto verified = probe(muxed);
@@ -424,3 +420,23 @@ private:
 };
 }
 std::unique_ptr<IVideoTranscoder> createFFmpegTranscoder() { return std::make_unique<FFmpegTranscoder>(); }
+
+QString SnapTray::FFmpeg::waitForMux(Process& mux, const QString& output,
+                                    const IVideoTranscoder::ProgressCallback& progress, int idleMs)
+{
+    QDeadlineTimer deadline(idleMs);
+    qint64 written = 0;
+    while (!mux.complete(int(qMin<qint64>(kMuxPollMs, deadline.remainingTime())))) {
+        if (mux.state() == QProcess::NotRunning || mux.error() != QProcess::Timedout)
+            return mux.failure();
+        const auto size = QFileInfo(output).size();
+        if (size > written) {
+            written = size;
+            deadline.setRemainingTime(idleMs);
+        } else if (deadline.hasExpired()) {
+            return mux.failure();
+        }
+        if (progress && !progress(kMuxProgress)) return QStringLiteral("Export cancelled.");
+    }
+    return {};
+}

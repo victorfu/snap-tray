@@ -286,7 +286,9 @@ private:
         });
     }
     bool audioOpening = false;
+    bool seekPending = false;
     void seekTo(qint64 ms) {
+        seekPending = true;
         positionBase = qBound<qint64>(0, ms, duration()); requestedPosition = positionBase;
         clock.restart(); audioCursor = positionBase*48; ++generation;
         output.reset(m_state == State::Playing, rate); emit positionChanged(positionBase); dispatch();
@@ -324,7 +326,13 @@ private:
         const float playbackRate = rate;
         const int audioCount = withAudio ? int(qBound<qint64>(qint64(0),
             qRound64(((target + qRound(100 * rate)) * 48 - audioStart) / double(rate)), qint64(output.writableFrames()))) : 0;
-        watcher.setFuture(QtConcurrent::run([this, token, target, audioStart, audioCount, playbackRate] {
+        const bool seeking = std::exchange(seekPending, false);
+        watcher.setFuture(QtConcurrent::run([this, token, target, audioStart, audioCount, playbackRate, seeking] {
+            // Reset failed processes on the serialized reader worker only.
+            if (seeking) {
+                video->resetAfterError();
+                audio->resetAfterError();
+            }
             Decoded result; result.generation = token; result.position = target;
             result.audioEnd = audioStart;
             result.image = video->frameAt(target); result.error = video->lastError();
