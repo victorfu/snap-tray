@@ -5932,6 +5932,42 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Scrolling Capture (Beta)</source>
         <translation>التقاط بالتمرير (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>التقاط منطقة</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>لوحة الشاشة</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>لصق</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>المكتبة</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>تسجيل الشاشة</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>تثبيت من صورة</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>التعرف السريع على النص</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>تثبيت سريع</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>إخفاء/إظهار كل النوافذ المثبّتة</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

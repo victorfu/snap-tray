@@ -4882,8 +4882,7 @@ Item {
                     DialogButton {
                         objectName: "discardConfirmButton"
                         text: backend.isProject ? qsTr("Close") : qsTr("Discard")
-                        style: "primary"
-                        color: ComponentTokens.recordingPreviewDangerPressed
+                        style: "danger"
                         border.width: discardConfirmation.focusIndex === 1 ? 2 : 0
                         border.color: root.textPrimary
                         Accessible.role: Accessible.Button

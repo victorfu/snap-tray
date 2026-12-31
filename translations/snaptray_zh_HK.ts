@@ -5992,6 +5992,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Select a window and scroll its content automatically</source>
         <translation>選取視窗並自動捲動內容</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>區域截圖</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>屏幕畫布</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼上</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>素材庫</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>錄製螢幕</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>從圖片釘選</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>快速釘選</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>隱藏/顯示所有釘選</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

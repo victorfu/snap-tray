@@ -5916,6 +5916,42 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <source>Scrolling Capture (Beta)</source>
         <translation>Scrollopname (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Gebiedsopname</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Schermcanvas</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Plakken</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliotheek</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Scherm opnemen</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Vastmaken vanuit afbeelding</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Snelle tekstherkenning</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Snel vastmaken</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Alle pins verbergen/tonen</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

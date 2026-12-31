@@ -321,6 +321,10 @@ class DesignSystem : public QObject
     Q_PROPERTY(QColor buttonPrimaryBackgroundHover READ buttonPrimaryBackgroundHover CONSTANT)
     Q_PROPERTY(QColor buttonPrimaryBackgroundPressed READ buttonPrimaryBackgroundPressed CONSTANT)
     Q_PROPERTY(QColor buttonPrimaryText READ buttonPrimaryText CONSTANT)
+    Q_PROPERTY(QColor buttonDangerBackground READ buttonDangerBackground CONSTANT)
+    Q_PROPERTY(QColor buttonDangerBackgroundHover READ buttonDangerBackgroundHover CONSTANT)
+    Q_PROPERTY(QColor buttonDangerBackgroundPressed READ buttonDangerBackgroundPressed CONSTANT)
+    Q_PROPERTY(QColor buttonDangerText READ buttonDangerText CONSTANT)
     Q_PROPERTY(int buttonPrimaryRadius READ buttonPrimaryRadius CONSTANT)
 
     // ====================================================================
@@ -867,6 +871,10 @@ public:
     QColor buttonPrimaryBackgroundHover() const;
     QColor buttonPrimaryBackgroundPressed() const;
     QColor buttonPrimaryText() const;
+    QColor buttonDangerBackground() const;
+    QColor buttonDangerBackgroundHover() const;
+    QColor buttonDangerBackgroundPressed() const;
+    QColor buttonDangerText() const;
     int buttonPrimaryRadius() const;
 
     // -- Component: Button Secondary (theme-dependent) --------------------

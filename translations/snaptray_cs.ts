@@ -5920,6 +5920,42 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <source>Scrolling Capture (Beta)</source>
         <translation>Snímání s posouváním (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Zachycení oblasti</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Plátno obrazovky</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Vložit</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Knihovna</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Nahrát obrazovku</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Připnout z obrázku</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Rychlé rozpoznání textu</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Rychlé připnutí</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Skrýt/zobrazit všechny piny</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

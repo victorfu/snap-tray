@@ -179,6 +179,7 @@ private slots:
     void testApplicationDeactivateIgnoredWhileExportInProgress();
     void testDetachedWindowDeactivateGuardIgnoresSyntheticDeactivate();
     void testApplicationDeactivateCancelsWithoutGuard();
+    void testApplicationDeactivateDuringPaintCancelsAfterwards();
     void testWidgetEscapeIgnoredWhenBlockingUiOpen();
     void testEmojiPickerIsNotBlockingTransientUi();
     void testOCRResultCloseKeepsCaptureSession();
@@ -366,6 +367,24 @@ void tst_RegionSelectorTransientUiCancelGuard::testApplicationDeactivateCancelsW
 
     QVERIFY(!outcome.handled);
     QCOMPARE(outcome.cancelledCount, 1);
+}
+
+void tst_RegionSelectorTransientUiCancelGuard::testApplicationDeactivateDuringPaintCancelsAfterwards()
+{
+    // Showing the toolbar while painting can deliver a pending deactivation.
+    // Closing at once would destroy the window that is being painted.
+    HeadlessRegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.m_activationCount = 1;
+    QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+
+    selector.setAttribute(Qt::WA_WState_InPaintEvent, true);
+    QEvent deactivate(QEvent::ApplicationDeactivate);
+    selector.eventFilter(qApp, &deactivate);
+    selector.setAttribute(Qt::WA_WState_InPaintEvent, false);
+    QCOMPARE(cancelled.count(), 0);
+
+    QTRY_COMPARE(cancelled.count(), 1);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testWidgetEscapeIgnoredWhenBlockingUiOpen()

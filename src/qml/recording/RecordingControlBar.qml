@@ -369,14 +369,19 @@ Item {
 
             onClicked: control.activated()
 
-            onContainsMouseChanged: {
-                if (containsMouse) {
-                    var mapped = control.mapToItem(root, 0, 0)
-                    root.buttonHovered(control.buttonId, mapped.x, mapped.y,
-                                       control.width, control.height)
-                } else {
-                    root.buttonUnhovered()
-                }
+            onContainsMouseChanged: control.updateTooltip()
+        }
+
+        // Pausing or resuming renames the button under the pointer.
+        onAccessibleNameChanged: if (controlMouseArea.containsMouse) updateTooltip()
+
+        function updateTooltip() {
+            if (controlMouseArea.containsMouse) {
+                const mapped = control.mapToItem(root, 0, 0)
+                root.buttonHovered(control.buttonId, mapped.x, mapped.y,
+                                   control.width, control.height)
+            } else {
+                root.buttonUnhovered()
             }
         }
     }

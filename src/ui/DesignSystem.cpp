@@ -395,6 +395,11 @@ QColor DesignSystem::buttonPrimaryBackground() const        { return accentDefau
 QColor DesignSystem::buttonPrimaryBackgroundHover() const   { return accentHover(); }
 QColor DesignSystem::buttonPrimaryBackgroundPressed() const { return accentPressed(); }
 QColor DesignSystem::buttonPrimaryText() const              { return white(); }
+// Darker than red500 so that white text keeps at least 4.5:1 contrast in both themes.
+QColor DesignSystem::buttonDangerBackground() const        { return QColor(0xDC, 0x26, 0x26); }
+QColor DesignSystem::buttonDangerBackgroundHover() const   { return QColor(0xB9, 0x1C, 0x1C); }
+QColor DesignSystem::buttonDangerBackgroundPressed() const { return QColor(0x99, 0x1B, 0x1B); }
+QColor DesignSystem::buttonDangerText() const              { return white(); }
 int    DesignSystem::buttonPrimaryRadius() const            { return radiusMedium(); }
 
 // ============================================================================

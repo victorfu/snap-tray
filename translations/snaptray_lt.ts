@@ -5920,6 +5920,42 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <source>Scrolling Capture (Beta)</source>
         <translation>Fiksavimas slenkant (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Srities fiksavimas</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Ekrano drobė</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Įklijuoti</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteka</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Įrašyti ekraną</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Prisegti iš vaizdo</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Greitas teksto atpažinimas</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Greitas prisegimas</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Slėpti/rodyti visus prisegtus langus</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

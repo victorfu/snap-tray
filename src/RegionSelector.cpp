@@ -5538,6 +5538,17 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
 
             return false;
         }
+        if (testAttribute(Qt::WA_WState_InPaintEvent)) {
+            // Showing the toolbar while painting can deliver this event.
+            // Closing now would destroy the window that is being painted.
+            QTimer::singleShot(0, this, [this]() {
+                if (!m_isClosing && !m_exportInProgress && !hasBlockingTransientUiOpen()) {
+                    emit selectionCancelled();
+                    close();
+                }
+            });
+            return false;
+        }
         emit selectionCancelled();
         close();
         return false;

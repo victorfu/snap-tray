@@ -5709,7 +5709,7 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <source>Record Screen</source>
-        <translation>บันทึกเต็มหน้าจอ</translation>
+        <translation>บันทึกหน้าจอ</translation>
     </message>
     <message>
         <source>Full Screen Capture</source>
@@ -5758,6 +5758,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Scrolling Capture (Beta)</source>
         <translation>จับภาพแบบเลื่อน (Beta)</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>คลัง</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>รู้จำข้อความด่วน</translation>
     </message>
 </context>
 <context>

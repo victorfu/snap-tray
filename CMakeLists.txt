@@ -629,6 +629,7 @@ add_library(snaptray_platform STATIC
         src/ImageColorSpaceHelper_mac.mm
         src/platform/WindowLevel_mac.mm
         src/platform/MacDockPresence_mac.mm
+        src/platform/PreviousAppFocus_mac.mm
         src/platform/MacTrayActivationGuard_mac.mm
         src/platform/MacTrayAccessibility_mac.mm
         src/platform/PlatformFeatures_mac.mm

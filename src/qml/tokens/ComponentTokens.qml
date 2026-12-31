@@ -14,6 +14,10 @@ QtObject {
     readonly property color buttonPrimaryBackgroundHover: DesignSystem.buttonPrimaryBackgroundHover
     readonly property color buttonPrimaryBackgroundPressed: DesignSystem.buttonPrimaryBackgroundPressed
     readonly property color buttonPrimaryText: DesignSystem.buttonPrimaryText
+    readonly property color buttonDangerBackground: DesignSystem.buttonDangerBackground
+    readonly property color buttonDangerBackgroundHover: DesignSystem.buttonDangerBackgroundHover
+    readonly property color buttonDangerBackgroundPressed: DesignSystem.buttonDangerBackgroundPressed
+    readonly property color buttonDangerText: DesignSystem.buttonDangerText
     readonly property int buttonPrimaryRadius: DesignSystem.buttonPrimaryRadius
 
     // ========================================================================

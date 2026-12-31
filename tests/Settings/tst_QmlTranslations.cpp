@@ -12,6 +12,8 @@
 
 #include <functional>
 
+#include "hotkey/HotkeyTypes.h"
+
 namespace {
 
 QString translationFilePath()
@@ -93,6 +95,7 @@ private slots:
     void testDeviceSyncTranslatedForAllLocales();
     void testBorrowedQmlTextsTranslatedForAllLocales();
     void testHotkeyCategoryNamesTranslatedForAllLocales();
+    void testHotkeyNamesTranslatedForAllLocales();
     void testMacKeyRecordingHintTranslatedForAllLocales();
 
 private:
@@ -686,6 +689,15 @@ void tst_QmlTranslations::testBorrowedQmlTextsTranslatedForAllLocales()
 
 // The Hotkeys page headers come from getCategoryDisplayName(), which
 // translates in the QObject context.
+void tst_QmlTranslations::testHotkeyNamesTranslatedForAllLocales()
+{
+    // The shortcut page lists every action by this name.
+    Messages names;
+    for (const auto& hotkey : SnapTray::kDefaultHotkeys)
+        names.append(qMakePair(QByteArray("SnapTray::HotkeyManager"), QByteArray(hotkey.displayName)));
+    verifyTranslatedInAllLocales(names, SameAsEnglish::Allowed);
+}
+
 void tst_QmlTranslations::testHotkeyCategoryNamesTranslatedForAllLocales()
 {
     verifyTranslatedInAllLocales({{"QObject", "Capture"}, {"QObject", "Canvas"}, {"QObject", "Clipboard"},
