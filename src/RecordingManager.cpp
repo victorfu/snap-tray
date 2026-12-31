@@ -1554,7 +1554,12 @@ void RecordingManager::returnToPreviousApp()
 {
     // Wait for the setup or countdown window to go away.
     QTimer::singleShot(0, this, [this] {
-        if (m_state != State::Preparing && m_state != State::Countdown) m_previousAppFocus.giveBack();
+        if (m_state == State::Preparing || m_state == State::Countdown) return;
+        // macOS may pick one of these once the setup or countdown closes.
+        QList<WId> ownWindows;
+        if (m_controlBar) ownWindows.append(m_controlBar->winId());
+        if (m_areaBoundary) ownWindows.append(m_areaBoundary->winId());
+        m_previousAppFocus.giveBack(ownWindows);
     });
 }
 
