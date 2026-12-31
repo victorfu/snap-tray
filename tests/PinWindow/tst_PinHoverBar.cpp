@@ -29,6 +29,7 @@ private slots:
     void followsOwnerWindowPolicy();
     void leavingOntoBarKeepsIt();
     void leavingAwayHides();
+    void hidesWithoutLeaveEvent();
     void followsPin();
     void keepsItsHeightWhenTheWindowWasResized();
 #ifdef Q_OS_WIN
@@ -162,6 +163,20 @@ void tst_PinHoverBar::showsAfterDelayOnly()
     QVERIFY(pinRect().contains(bar));
     QCOMPARE(bar.center().x(), pinRect().center().x());
     QCOMPARE(pinRect().bottom() - bar.bottom(), PinHoverBar::kBottomInset);
+}
+
+// macOS sends an inactive app no leave events (#532).
+void tst_PinHoverBar::hidesWithoutLeaveEvent()
+{
+    QSignalSpy hidden(m_bar.get(), &PinHoverBar::barHidden);
+    m_bar->pointerEntered();
+    QTRY_VERIFY(m_bar->isBarVisible());
+    QTest::qWait(PinHoverBar::kHideDelayMs + 300);
+    QVERIFY(m_bar->isBarVisible());
+    m_bar->pointerEntered(); // Back from the bar onto the pin.
+    m_cursor = pinRect().bottomRight() + QPoint(200, 200);
+    QTRY_COMPARE_WITH_TIMEOUT(hidden.count(), 1, 2 * PinHoverBar::kHideDelayMs);
+    QVERIFY(!m_bar->isBarVisible());
 }
 
 // The pin gets a leave event when the pointer moves onto the bar's window.

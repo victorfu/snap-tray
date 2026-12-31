@@ -208,7 +208,6 @@ void PinHoverBar::positionPanel()
 
 void PinHoverBar::pointerEntered()
 {
-    m_hideTimer.stop();
     if (m_suppressed || isBarVisible()) return;
     m_showTimer.start();
 }
@@ -223,6 +222,8 @@ void PinHoverBar::onShowTimeout()
 {
     if (m_suppressed || !m_pinVisible || !containsGlobal(cursorPos())) return;
     showNow();
+    // Watch the pointer from here on: macOS sends an inactive app no leave events.
+    if (isBarVisible()) m_hideTimer.start();
 }
 
 void PinHoverBar::onHideTimeout()
