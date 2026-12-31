@@ -323,9 +323,9 @@ void tst_PassiveWindowFocus::pinHoverBarHoverWhileInactive()
     QTRY_VERIFY(isHovered(zoom));
     postMouse(kCGEventMouseMoved, screenCenter(annotate));
     QTRY_VERIFY(bar.tooltipWindow() && bar.tooltipWindow()->isVisible());
+    const QRect annotateTooltip = bar.tooltipWindow()->geometry();
     postMouse(kCGEventMouseMoved, screenCenter(more));
-    QTest::qWait(kActivationSettleMs);
-    QVERIFY(bar.tooltipWindow()->isVisible());
+    QTRY_VERIFY(bar.tooltipWindow()->isVisible() && bar.tooltipWindow()->geometry() != annotateTooltip);
     postMouse(kCGEventMouseMoved, m_pin->geometry().center());
     QTRY_VERIFY(!bar.tooltipWindow()->isVisible());
     QTRY_VERIFY(!isHovered(zoom));
