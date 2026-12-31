@@ -8,8 +8,8 @@
 
 namespace SnapTray {
 
-// Notices when the user leaves SnapTray, or clicks or types in a window that was
-// open before the capture. A slow save can keep focus pending while they do.
+// Notices when the user leaves SnapTray, or clicks, types or scrolls in a window
+// that was open before the capture. A slow save can keep focus pending while they do.
 struct PreviousAppFocus::UserChoiceWatch
 {
     explicit UserChoiceWatch(const QList<qint64>& windowsBefore)
@@ -24,9 +24,9 @@ struct PreviousAppFocus::UserChoiceWatch
         const QList<qint64> windows = windowsBefore;
         eventMonitor = [NSEvent
             addLocalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown
-                                                 | NSEventMaskKeyDown
+                                                 | NSEventMaskKeyDown | NSEventMaskScrollWheel
                                          handler:^NSEvent*(NSEvent* event) {
-                                             if (windows.contains(event.windowNumber)) {
+                                             if (windows.contains(event.windowNumber) && !isPassiveScroll(event)) {
                                                  *chosen = true;
                                              }
                                              return event;
@@ -39,6 +39,14 @@ struct PreviousAppFocus::UserChoiceWatch
         if (eventMonitor) {
             [NSEvent removeMonitor:eventMonitor];
         }
+    }
+
+    // macOS scrolls a window under the pointer without focusing it, and keeps
+    // sending momentum after the fingers have left the trackpad.
+    static bool isPassiveScroll(NSEvent* event)
+    {
+        return event.type == NSEventTypeScrollWheel
+            && (!event.window.isKeyWindow || event.momentumPhase != NSEventPhaseNone);
     }
 
     UserChoiceWatch(const UserChoiceWatch&) = delete;
@@ -71,6 +79,13 @@ void PreviousAppFocus::remember()
             }
         }
         m_watch = std::make_unique<UserChoiceWatch>(m_windowsBefore);
+    }
+}
+
+void PreviousAppFocus::noteUserChoice()
+{
+    if (m_watch) {
+        m_watch->userChoseWindow = true;
     }
 }
 

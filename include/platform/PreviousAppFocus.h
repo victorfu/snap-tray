@@ -19,9 +19,12 @@ public:
     ~PreviousAppFocus();
     void remember();
     void giveBack();
+    // The user asked for a SnapTray window that may already be open.
+    void noteUserChoice();
 #else
     void remember() {}
     void giveBack() {}
+    void noteUserChoice() {}
 #endif
 
     // Focus stays put when the user already left, or when a window that was not

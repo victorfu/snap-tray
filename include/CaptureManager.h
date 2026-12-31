@@ -58,6 +58,9 @@ public:
     bool isDelayedCapturePending() const;
     int delayedCaptureRemainingSeconds() const;
     void cancelDelayedCapture();
+    // Call when the user opens another SnapTray window, so that a capture still
+    // saving in the background does not take focus away from it.
+    void keepFocusOnChosenWindow() { m_previousAppFocus.noteUserChoice(); }
 
     // A region capture started by `snaptray gui` with script options. When
     // reportResult is set the capture ends with scriptedCaptureFinished or

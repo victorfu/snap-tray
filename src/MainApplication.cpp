@@ -1144,6 +1144,9 @@ void MainApplication::loadImageForPin(const QStringList& filePaths, std::optiona
 
 void MainApplication::onHistoryWindow()
 {
+    if (m_captureManager) {
+        m_captureManager->keepFocusOnChosenWindow();
+    }
     if (m_historyWindow) {
         if (m_historyWindow->isMinimized()) {
             m_historyWindow->showNormal();
@@ -1347,6 +1350,9 @@ void MainApplication::onCheckForUpdates()
 
 SnapTray::QmlSettingsWindow* MainApplication::ensureSettingsWindow()
 {
+    if (m_captureManager) {
+        m_captureManager->keepFocusOnChosenWindow();
+    }
     if (m_settingsWindow) {
         return m_settingsWindow;
     }
