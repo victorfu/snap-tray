@@ -230,11 +230,17 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
             const bool keep = first || preserveTransitions || terminalPicture || pendingTime < 0
                 || nextOut - outUs >= intervalUs || outUs + kTimestampToleranceUs >= nextDueUs;
             if (keep && outUs > pendingTime) {
-                // Count both source transitions and effect updates on the same
-                // output clock. A forced transition can be early after a fill.
-                const bool onSchedule = (request.frameFilter && reducingFrameRate)
-                    || (outUs + kTimestampToleranceUs >= nextDueUs && outUs - nextDueUs <= exactIntervalUs);
-                nextDueUs = (onSchedule ? nextDueUs : double(outUs)) + exactIntervalUs;
+                // A mandatory cut starts a fresh cadence. Within a part, count
+                // source transitions and effect updates together, even at the
+                // original rate. Dense bursts must not delay the next effect.
+                if (request.frameFilter) {
+                    const double latest = outUs + exactIntervalUs / 2;
+                    nextDueUs = (first ? double(outUs) : qMin(nextDueUs, latest)) + exactIntervalUs;
+                } else {
+                    const bool onSchedule = outUs + kTimestampToleranceUs >= nextDueUs
+                        && outUs - nextDueUs <= exactIntervalUs;
+                    nextDueUs = (onSchedule ? nextDueUs : double(outUs)) + exactIntervalUs;
+                }
                 const QImage cropped = sourceFrame.copy(crop).convertToFormat(QImage::Format_RGB32);
                 if (!queueFrame(cropped, outUs, sourceUs)) return fail(frameError.isEmpty() ? media.error() : frameError);
                 if (request.frameFilter) {
