@@ -96,16 +96,21 @@ void PreviousAppFocus::clearUserChoice()
     }
 }
 
-void PreviousAppFocus::giveBack()
+void PreviousAppFocus::giveBack(const QList<WId>& ownWindows)
 {
     const qint64 processId = std::exchange(m_processId, 0);
-    const QList<qint64> windowsBefore = std::exchange(m_windowsBefore, {});
+    QList<qint64> windowsBefore = std::exchange(m_windowsBefore, {});
     const bool userChoseWindow = m_watch && m_watch->userChoseWindow;
     m_watch.reset();
     if (processId == 0) {
         return;
     }
     @autoreleasepool {
+        for (const WId id : ownWindows) {
+            if (NSWindow* window = [reinterpret_cast<NSView*>(id) window]) {
+                windowsBefore.append(window.windowNumber);
+            }
+        }
         NSWindow* key = NSApp.keyWindow;
         const qint64 keyWindow = key.isVisible ? key.windowNumber : kNoWindow;
         if (NSApp.modalWindow || !mayGiveBack(NSApp.isActive, keyWindow, windowsBefore, userChoseWindow)) {

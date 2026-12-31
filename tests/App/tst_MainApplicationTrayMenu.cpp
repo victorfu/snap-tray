@@ -56,6 +56,8 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "qml/ScreenPickerViewModel.h"
 #include "qml/QmlSettingsWindow.h"
 #include "RecordingManager.h"
+#include "qml/QmlRecordingBoundary.h"
+#include "qml/QmlRecordingControlBar.h"
 #include "CaptureManager.h"
 #include "qml/QmlHistoryWindow.h"
 #include "PinWindowManager.h"
@@ -6327,8 +6329,19 @@ void tst_MainApplicationTrayMenu::recordingSetupReturnsFocus()
         // Preparation runs without the setup's windows, and the countdown is off.
         manager->m_targetScreen = screen;
         manager->setState(RecordingManager::State::Preparing);
+        manager->m_preselectedArea = QRect(screen->geometry().center(), QSize(200, 200));
+        manager->showAreaBoundary();
+        manager->m_controlBar = new SnapTray::QmlRecordingControlBar(manager);
+        manager->m_controlBar->show();
         QTest::qWait(100);
         QVERIFY(active());
+        // macOS gives the keyboard to the recording's own window once the
+        // countdown closes.
+        const WId bar = manager->m_controlBar->winId();
+        for (QWindow* window : QGuiApplication::topLevelWindows()) {
+            if (window->handle() && window->winId() == bar) window->requestActivate();
+        }
+        QTRY_VERIFY(QGuiApplication::focusWindow() && QGuiApplication::focusWindow()->winId() == bar);
         manager->startRecordingAfterCountdown();
         QCOMPARE(manager->state(), RecordingManager::State::Recording);
     }

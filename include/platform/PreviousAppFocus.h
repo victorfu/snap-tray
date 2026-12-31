@@ -2,6 +2,7 @@
 
 #include <QList>
 #include <QtGlobal>
+#include <qwindowdefs.h>
 
 #include <memory>
 
@@ -18,14 +19,16 @@ public:
     PreviousAppFocus();
     ~PreviousAppFocus();
     void remember();
-    void giveBack();
+    // `ownWindows` opened as part of the task, so having the keyboard does not
+    // mean the user chose them.
+    void giveBack(const QList<WId>& ownWindows = {});
     // The user asked for a SnapTray window that may already be open.
     void noteUserChoice();
     // The user is back in the capture, so earlier choices no longer count.
     void clearUserChoice();
 #else
     void remember() {}
-    void giveBack() {}
+    void giveBack(const QList<WId>& = {}) {}
     void noteUserChoice() {}
     void clearUserChoice() {}
 #endif
