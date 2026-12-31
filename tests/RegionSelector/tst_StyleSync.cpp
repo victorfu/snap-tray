@@ -1832,7 +1832,7 @@ void TestRegionSelectorStyleSync::hotkeyPreservesInlineText()
 void TestRegionSelectorStyleSync::annotationDragAcrossScreens_data()
 {
     QTest::addColumn<QString>("gesture");
-    for (const auto* name : {"sticker", "pencil", "select", "resize", "move"})
+    for (const auto* name : {"sticker", "pencil", "select", "resize", "move", "escape-filter", "escape-widget", "window-click"})
         QTest::newRow(name) << QString::fromLatin1(name);
 }
 
@@ -1854,7 +1854,27 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
     QFETCH(QString, gesture);
     auto* selection = selector.m_selectionManager;
     const QPoint pencilStart(60, 60);
-    if (gesture == "pencil") {
+    if (gesture.startsWith("escape")) {
+        selector.handleToolbarClick(ToolId::Arrow);
+        mouse(selector, QEvent::MouseButtonPress, pencilStart);
+        mouse(selector, QEvent::MouseButtonRelease, pencilStart);
+        QVERIFY(selector.m_inputState.isDrawing);
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        if (gesture == "escape-filter") QVERIFY(selector.eventFilter(&selector, &escape));
+        else selector.keyPressEvent(&escape);
+        QVERIFY(!selector.m_toolManager->isDrawing());
+        QSignalSpy resumed(&selector, &RegionSelector::captureResumed);
+        selector.returnToCapture(screens.at(1));
+        QCOMPARE(resumed.count(), 1);
+        QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
+        return;
+    } else if (gesture == "window-click") {
+        selection->clearSelection();
+        selector.m_inputState.hasDetectedWindow = true;
+        selector.m_inputState.highlightedWindowRect = kSelectionRect;
+        mouse(selector, QEvent::MouseButtonPress, pencilStart);
+        QVERIFY(selector.m_inputHandler->hasPendingWindowClick());
+    } else if (gesture == "pencil") {
         selector.handleToolbarClick(ToolId::Pencil);
         mouse(selector, QEvent::MouseButtonPress, pencilStart);
         mouse(selector, QEvent::MouseMove, pencilStart + QPoint(10, 0));

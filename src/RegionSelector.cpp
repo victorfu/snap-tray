@@ -2324,7 +2324,8 @@ void RegionSelector::returnToCapture(QScreen* target)
 
 bool RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelection)
 {
-    if (rejectFrozenChange() || hasActiveAnnotationInteraction()) return false;
+    if (rejectFrozenChange() || hasActiveAnnotationInteraction() || m_inputHandler->hasPendingWindowClick())
+        return false;
     if (m_selectionManager->isSelecting() ||
         m_selectionManager->isResizing() ||
         m_selectionManager->isMoving() ||
@@ -5190,6 +5191,7 @@ void RegionSelector::keyPressEvent(QKeyEvent* event)
 
         // Try to handle escape in tool first (e.g. finish polyline)
         if (m_toolManager && m_toolManager->handleEscape()) {
+            m_inputState.isDrawing = m_toolManager->isDrawing();
             event->accept();
             return;
         }
@@ -5520,6 +5522,7 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
             // Try to handle escape in tool first (e.g. finish polyline)
             // Note: eventFilter sees keys before keyPressEvent
             if (m_toolManager && m_toolManager->handleEscape()) {
+                m_inputState.isDrawing = m_toolManager->isDrawing();
                 return true; // Event handled, don't close
             }
 
