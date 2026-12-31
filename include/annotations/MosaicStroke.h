@@ -47,7 +47,7 @@ public:
     // All pending additions since the last draw, including a conservative full
     // invalidation when the legacy fractional-DPR mapping changes.
     QRect previewAffectedBoundingRect() const;
-    void setSourcePixmap(SharedPixmap pixmap);
+    void setSourcePixmap(SharedPixmap pixmap, QSizeF scale = QSizeF(1, 1));
 
     void addPoint(const QPoint &point);
     QVector<QPoint> points() const { return m_points; }
@@ -60,6 +60,14 @@ public:
     QPainterPath strokePath() const;
 
 private:
+    // Keep the original integer samples across zooms. Only the projection used
+    // for painting and hit testing rounds to whole tool coordinates.
+    QVector<QPoint> m_zoomOrigin;
+    QPointF m_zoomTranslation;
+    QSizeF m_zoomScale{1, 1};
+    int m_originalWidth = 0;
+    int m_originalBlockSize = 0;
+    void projectStroke();
     QVector<QPoint> m_points;
     SharedPixmap m_sourcePixmap;  // Shared to avoid memory duplication
     int m_width;      // Brush width

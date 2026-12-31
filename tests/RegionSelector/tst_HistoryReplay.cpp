@@ -195,6 +195,8 @@ class tst_RegionSelectorHistoryReplay : public QObject
 private slots:
     void initTestCase();
     void testBoundarySnapCaptureRoundTrip();
+    void annotatedExportSurvivesReplay_data();
+    void annotatedExportSurvivesReplay();
     void testBoundarySnapHistoryAndCloseLifecycle();
     void testResizeEscapeDoesNotAcceptQuickPin_data();
     void testResizeEscapeDoesNotAcceptQuickPin();
@@ -222,6 +224,58 @@ void tst_RegionSelectorHistoryReplay::initTestCase()
     if (QGuiApplication::screens().isEmpty()) {
         QSKIP("No screens available for RegionSelector history replay tests.");
     }
+}
+
+void tst_RegionSelectorHistoryReplay::annotatedExportSurvivesReplay_data()
+{
+    QTest::addColumn<qreal>("dpr");
+    for (qreal dpr : {1.0, 1.25, 1.5, 2.0})
+        QTest::addRow("dpr-%.2f", dpr) << dpr;
+}
+
+void tst_RegionSelectorHistoryReplay::annotatedExportSurvivesReplay()
+{
+    QFETCH(qreal, dpr);
+    ScopedHistoryDir history;
+    QVERIFY(history.isValid());
+    QVERIFY(QGuiApplication::primaryScreen());
+    const QSize canvas(320, 240);
+    const QRect selection(20, 16, 240, 180);
+    const QRect mask(140, 80, 64, 48);
+    QImage stripes(canvas * dpr, QImage::Format_RGB32);
+    for (int x = 0; x < stripes.width(); ++x) {
+        for (int y = 0; y < stripes.height(); ++y)
+            stripes.setPixel(x, y, x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0));
+    }
+    QPixmap source = QPixmap::fromImage(stripes);
+    source.setDevicePixelRatio(dpr);
+    RegionSelector selector;
+    initializeWithCapture(selector, canvas, Qt::gray);
+    RegionSelectorTestAccess::replaceCanvasAfterPreservingSelection(selector, source);
+    RegionSelectorTestAccess::setSelectionRect(selector, selection);
+    auto* layer = RegionSelectorTestAccess::annotationLayer(selector);
+    layer->addItem(std::make_unique<ShapeAnnotation>(
+        QRect(40, 40, 48, 32), ShapeType::Rectangle, Qt::red, 3, true));
+    layer->addItem(std::make_unique<MosaicRectAnnotation>(
+        mask, std::make_shared<const QPixmap>(source), 12, MosaicBlurType::Pixelate));
+    const auto render = [&] {
+        return RegionSelectorTestAccess::exportSelection(selector).toImage()
+            .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    };
+    const QImage before = render();
+    QCOMPARE(before.size(), selection.size() * dpr);
+    QCOMPARE(before.pixelColor((QPoint(60, 56) - selection.topLeft()) * dpr), QColor(Qt::red));
+    const int gray = before.pixelColor((mask.center() - selection.topLeft()) * dpr).red();
+    QVERIFY(gray > 0 && gray < 255);
+    auto request = RegionSelectorTestAccess::currentHistoryRequest(selector);
+    QVERIFY(request);
+    request->resultImage = before;
+    const auto entry = SnapTray::HistoryStore::writeCaptureSession(*request);
+    QVERIFY(entry);
+    layer->clear();
+    QVERIFY(RegionSelectorTestAccess::invokeApplyHistoryReplayEntry(selector, *entry));
+    QCOMPARE(layer->itemCount(), size_t(2));
+    QCOMPARE(render(), before);
 }
 
 void tst_RegionSelectorHistoryReplay::testBoundarySnapCaptureRoundTrip()

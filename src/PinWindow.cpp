@@ -483,30 +483,35 @@ namespace {
         return found ? best : TextCompensation{};
     }
 
-    void refreshMosaicSourceForItem(AnnotationItem* item, const SharedPixmap& sourcePixmap)
+    bool isMosaic(const AnnotationItem& item)
     {
-        if (!item) {
-            return;
-        }
-
-        if (auto* mosaic = dynamic_cast<MosaicStroke*>(item)) {
-            mosaic->setSourcePixmap(sourcePixmap);
-            return;
-        }
-        if (auto* mosaicRect = dynamic_cast<MosaicRectAnnotation*>(item)) {
-            mosaicRect->setSourcePixmap(sourcePixmap);
-            return;
-        }
+        return dynamic_cast<const MosaicStroke*>(&item) || dynamic_cast<const MosaicRectAnnotation*>(&item);
     }
 
-    void refreshAllMosaicSources(AnnotationLayer* layer, const SharedPixmap& sourcePixmap)
+    // Only mosaic geometry follows zoom. Other annotations keep tool units.
+    qreal mosaicOffsetScale(const AnnotationItem& item, qreal from, qreal to)
+    {
+        return isMosaic(item) ? to / from : 1.0;
+    }
+
+    QSizeF mosaicResizeScale(const SharedPixmap& source, const QSize& target)
+    {
+        const QSize previous = source ? source->deviceIndependentSize().toSize() : QSize();
+        if (previous.isEmpty() || target.isEmpty()) return QSizeF(1, 1);
+        return QSizeF(qreal(target.width()) / previous.width(), qreal(target.height()) / previous.height());
+    }
+
+    void refreshAllMosaicSources(AnnotationLayer* layer, const SharedPixmap& sourcePixmap, QSizeF scale)
     {
         if (!layer) {
             return;
         }
 
-        layer->forEachOwnedItem([&sourcePixmap](AnnotationItem* item) {
-            refreshMosaicSourceForItem(item, sourcePixmap);
+        layer->forEachOwnedItem([&sourcePixmap, scale](AnnotationItem* item) {
+            if (auto* stroke = dynamic_cast<MosaicStroke*>(item))
+                stroke->setSourcePixmap(sourcePixmap, scale);
+            else if (auto* rect = dynamic_cast<MosaicRectAnnotation*>(item))
+                rect->setSourcePixmap(sourcePixmap, scale);
         });
     }
 
@@ -747,6 +752,9 @@ bool PinWindow::rejectStretchedMosaics()
 
 void PinWindow::setZoomLevel(qreal zoom)
 {
+    // An unfinished stroke still belongs to the tool, outside the layer's history.
+    if (m_toolManager && m_toolManager->currentTool() == ToolId::Mosaic && m_toolManager->isDrawing())
+        return;
     if (rejectStretchedMosaics()) return;
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
@@ -762,8 +770,7 @@ void PinWindow::setZoomLevel(qreal zoom)
 
     const auto previousZoom = m_zoomLevel;
     m_zoomLevel = qBound(minimumPinWindowZoom(transformedContentLogicalSize()), zoom, 5.0);
-    // Annotations are in view coordinates, so a zoom can move a mask
-    // relative to the native source. A plain image retains its OCR geometry.
+    // Resampling annotations changes the image used for recognition.
     if (!qFuzzyCompare(previousZoom, m_zoomLevel) && m_annotationLayer && !m_annotationLayer->isEmpty())
         recognitionSourceChanged();
     if (m_currentZoomAction) {
@@ -1330,8 +1337,28 @@ void PinWindow::drawAnnotationsForExport(QPainter& painter, const QSize& logical
             pixmapRect, m_rotationAngle, m_flipHorizontal, m_flipVertical);
         painter.setTransform(transform, true);
     }
-    m_annotationLayer->draw(painter);
+    drawPinAnnotations(painter);
     painter.restore();
+}
+
+void PinWindow::drawPinAnnotations(QPainter& painter) const
+{
+    if (!m_pendingHighQualityUpdate || !m_hasVisibleMosaicAnnotations) {
+        m_annotationLayer->draw(painter);
+        return;
+    }
+    // During a drag the mosaic source and caches still have the pre-drag size.
+    // Project just those items until release commits the new geometry.
+    const QSize target = m_rotationAngle % 180 ? size().transposed() : size();
+    const QSizeF scale = mosaicResizeScale(m_sharedSourcePixmap, target);
+    for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
+        const auto* item = m_annotationLayer->itemAt(int(i));
+        if (!item || !item->isVisible()) continue;
+        painter.save();
+        if (isMosaic(*item)) painter.scale(scale.width(), scale.height());
+        item->draw(painter);
+        painter.restore();
+    }
 }
 
 void PinWindow::createContextMenu()
@@ -2980,7 +3007,7 @@ void PinWindow::paintEvent(QPaintEvent* event)
             m_annotationLayer->drawWithDirtyRegion(painter, annotationSize,
                 devicePixelRatioF(), m_annotationLayer->selectedIndex());
         } else {
-            m_annotationLayer->draw(painter);
+            drawPinAnnotations(painter);
         }
         m_annotationLayer->snapController().draw(painter);
         m_annotationLayer->drawBindingHint(painter);
@@ -4471,11 +4498,16 @@ void PinWindow::refreshMosaicSources(bool liveFrame)
         source = buildUnorientedDisplaySource(
             m_displayPixmap, m_rotationAngle, m_flipHorizontal, m_flipVertical);
     }
+    const qreal zoomRatio = m_zoomLevel / m_mosaicZoom;
+    const QSizeF scale = m_pendingHighQualityUpdate
+        ? mosaicResizeScale(m_sharedSourcePixmap, source.deviceIndependentSize().toSize())
+        : QSizeF(zoomRatio, zoomRatio);
     m_sharedSourcePixmap = std::make_shared<const QPixmap>(source);
     m_toolManager->setSourcePixmap(m_sharedSourcePixmap);
     m_mosaicSourceDirty = false;
     if (!liveFrame || m_hasVisibleMosaicAnnotations) {
-        refreshAllMosaicSources(m_annotationLayer, m_sharedSourcePixmap);
+        refreshAllMosaicSources(m_annotationLayer, m_sharedSourcePixmap, scale);
+        m_mosaicZoom = m_zoomLevel;
         if (m_annotationLayer) {
             m_annotationLayer->invalidateCache();
         }
@@ -5707,7 +5739,8 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         entry.liveStrip = {cropOffset, gridExtent / dpr, (gridExtent + signedLengthForScale) / dpr,
                            request.start / dpr + gap / 2,
                            ImageStrip::shiftAfter(request.axis, request.operation, sourceLength),
-                           entry.layoutHistoryCeiling, {}};
+                           entry.layoutHistoryCeiling, {}, m_zoomLevel};
+        entry.layoutViewScale = m_zoomLevel;
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;
         m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
@@ -6171,12 +6204,15 @@ void PinWindow::undoCrop()
     if (m_annotationLayer) {
         if (entry.isLayout || entry.isStrip) {
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
-                [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
-                    return -entry.layoutAnnotationOffsets.value(key);
+                [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
+                    return -entry.layoutAnnotationOffsets.value(key)
+                        * mosaicOffsetScale(item, entry.layoutViewScale, m_zoomLevel);
                 });
         } else if (entry.liveCrop) {
             if (!m_liveCrops.isEmpty()) m_liveCrops.removeLast();
-            m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
+            m_annotationLayer->translateOwnedItems([this, &entry](const AnnotationItem& item) {
+                return entry.annotationOffsetDisplay * mosaicOffsetScale(item, entry.liveCrop->zoom, m_zoomLevel);
+            });
         }
     }
     m_cropRedoStack.append(entry);
@@ -6217,21 +6253,25 @@ void PinWindow::redoCrop()
             // The same per-item shifts the strip applied the first time.
             m_liveStrips.append(entry.liveStrip);
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
-                [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
-                    return entry.layoutAnnotationOffsets.value(key);
+                [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
+                    return entry.layoutAnnotationOffsets.value(key)
+                        * mosaicOffsetScale(item, entry.layoutViewScale, m_zoomLevel);
                 });
         } else if (entry.isLayout) {
             entry.layoutAnnotationOffsets.clear();
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
-                [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
+                [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
+                    const qreal scale = mosaicOffsetScale(item, entry.layoutViewScale, m_zoomLevel);
                     const QPointF delta = RegionLayoutManager::annotationTranslationBetween(
-                        item, entry.storedRegions, entry.croppedStoredRegions, entry.layoutViewScale);
-                    entry.layoutAnnotationOffsets.insert(key, delta);
+                        item, entry.storedRegions, entry.croppedStoredRegions, entry.layoutViewScale * scale);
+                    entry.layoutAnnotationOffsets.insert(key, delta / scale);
                     return delta;
                 });
         } else if (entry.liveCrop) {
             m_liveCrops.append(*entry.liveCrop);
-            m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
+            m_annotationLayer->translateOwnedItems([this, &entry](const AnnotationItem& item) {
+                return -entry.annotationOffsetDisplay * mosaicOffsetScale(item, entry.liveCrop->zoom, m_zoomLevel);
+            });
         }
     }
 
@@ -7572,13 +7612,14 @@ void PinWindow::updateLiveFrame()
                     const auto id = key == historyKeys.cend() ? sceneIds.value(&item) : key->second;
                     const bool existing = id && id <= crop.lastId && qFuzzyCompare(crop.zoom, m_zoomLevel);
                     delta += existing || predates(crop.historyCeiling)
-                        ? crop.displayOffset : crop.offset * m_zoomLevel;
+                        ? crop.displayOffset * mosaicOffsetScale(item, crop.zoom, m_zoomLevel)
+                        : crop.offset * m_zoomLevel;
                 }
                 for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
                     if (predates(it->historyCeiling)) {
                         const auto shift = it->historyShifts.constFind(*key);
                         if (shift != it->historyShifts.cend()) {
-                            delta -= *shift;
+                            delta -= *shift * mosaicOffsetScale(item, it->zoom, m_zoomLevel);
                             continue;
                         }
                     }

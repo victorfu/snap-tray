@@ -34,13 +34,16 @@ public:
     {
         return sizeof(MosaicRectAnnotation) + estimatedPixmapBytes(m_renderedCache);
     }
-    void setSourcePixmap(SharedPixmap pixmap);
+    void setSourcePixmap(SharedPixmap pixmap, QSizeF scale = QSizeF(1, 1));
 
     QRect rect() const { return m_rect; }
     int blockSize() const { return m_blockSize; }
     BlurType blurType() const { return m_blurType; }
 
 private:
+    QRectF m_exactRect;
+    qreal m_exactBlockSize;
+    void projectRect();
     QRect m_rect;           // Rectangle in logical coordinates
     SharedPixmap m_sourcePixmap; // Shared to avoid memory duplication
     int m_blockSize;        // Pixelation block size

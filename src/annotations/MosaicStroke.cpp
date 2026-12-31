@@ -368,7 +368,13 @@ QRect MosaicStroke::boundingRect() const
 std::unique_ptr<AnnotationItem> MosaicStroke::clone() const
 {
     // SharedPixmap copy is cheap - just increments reference count
-    return std::make_unique<MosaicStroke>(m_points, m_sourcePixmap, m_width, m_blockSize, m_blurType);
+    auto copy = std::make_unique<MosaicStroke>(m_points, m_sourcePixmap, m_width, m_blockSize, m_blurType);
+    copy->m_zoomOrigin = m_zoomOrigin;
+    copy->m_zoomTranslation = m_zoomTranslation;
+    copy->m_zoomScale = m_zoomScale;
+    copy->m_originalWidth = m_originalWidth;
+    copy->m_originalBlockSize = m_originalBlockSize;
+    return copy;
 }
 
 void MosaicStroke::addPoint(const QPoint &point)
@@ -382,6 +388,11 @@ void MosaicStroke::addPoint(const QPoint &point)
 
 void MosaicStroke::translate(const QPointF& delta)
 {
+    if (!m_zoomOrigin.isEmpty()) {
+        m_zoomTranslation += delta;
+        projectStroke();
+        return;
+    }
     QPoint d = delta.toPoint();
     if (d.isNull()) return;
     m_pointBounds.translate(d);
@@ -392,8 +403,42 @@ void MosaicStroke::translate(const QPointF& delta)
     }
 }
 
-void MosaicStroke::setSourcePixmap(SharedPixmap pixmap)
+void MosaicStroke::projectStroke()
 {
+    m_pointBounds = {};
+    qreal rounding = 0;
+    const auto scale = QTransform::fromScale(m_zoomScale.width(), m_zoomScale.height());
+    for (qsizetype i = 0; i < m_zoomOrigin.size(); ++i) {
+        const QPointF exact = scale.map(QPointF(m_zoomOrigin.at(i))) + m_zoomTranslation;
+        m_points[i] = exact.toPoint();
+        const QPointF error = exact - m_points.at(i);
+        rounding = qMax(rounding, qMax(qAbs(error.x()), qAbs(error.y())));
+        m_pointBounds |= QRect(m_points.at(i), QSize(1, 1));
+    }
+    // Square stamps must cover both axes even when an edge drag stretches one.
+    const qreal largest = qMax(m_zoomScale.width(), m_zoomScale.height());
+    const qreal radius = m_originalWidth * largest + rounding;
+    m_width = qMax(1, qFuzzyCompare(radius, qreal(qRound(radius))) ? qRound(radius) : qCeil(radius));
+    m_blockSize = qMax(1, qRound(m_originalBlockSize * largest));
+    resetPixelateMask();
+    m_tileBudgetExceeded = false;
+    m_renderedCache = {};
+}
+
+void MosaicStroke::setSourcePixmap(SharedPixmap pixmap, QSizeF scale)
+{
+    if (scale != QSizeF(1, 1) && !m_points.isEmpty()) {
+        if (m_zoomOrigin.isEmpty()) {
+            m_zoomOrigin = m_points;
+            m_originalWidth = m_width;
+            m_originalBlockSize = m_blockSize;
+        }
+        m_zoomScale.rwidth() *= scale.width();
+        m_zoomScale.rheight() *= scale.height();
+        m_zoomTranslation.rx() *= scale.width();
+        m_zoomTranslation.ry() *= scale.height();
+        projectStroke();
+    }
     resetPixelateMask();
     m_blockColors.clear();
     m_tileBudgetExceeded = false;
@@ -464,7 +509,7 @@ std::size_t MosaicStroke::pixelateCacheBytes() const
 
 std::size_t MosaicStroke::estimatedRetainedBytes() const
 {
-    return sizeof(MosaicStroke) + std::size_t(m_points.capacity()) * sizeof(QPoint)
+    return sizeof(MosaicStroke) + std::size_t(m_points.capacity() + m_zoomOrigin.capacity()) * sizeof(QPoint)
         + estimatedPixmapBytes(m_renderedCache) + pixelateCacheBytes();
 }
 

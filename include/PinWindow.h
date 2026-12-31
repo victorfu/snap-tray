@@ -349,6 +349,7 @@ private:
     void hideToolbarPreservingToolState();
     void initializeAnnotationComponents();
     void refreshMosaicSources(bool liveFrame = false);
+    void drawPinAnnotations(QPainter& painter) const;
     void dismissBeautifyPanelIfVisible();
     void clearSelectedToolForBeautify();
     void syncToolbarActiveButtonForVisibleState();
@@ -579,6 +580,7 @@ private:
     QSize m_contentLogicalSize;
     QRectF m_sourceSampleRect;
     qreal m_zoomLevel;
+    qreal m_mosaicZoom = 1.0;
     QRect m_lastAnnotationInteractionVisualRect;
     QPoint m_dragStartPos;
     QPoint m_initialPosition;
@@ -718,6 +720,7 @@ private:
         QPointF shift;
         quint64 historyCeiling = 0;
         QHash<QPair<quint64, quint64>, QPointF> historyShifts;
+        qreal zoom = 1.0;
     };
     struct CropUndoEntry {
         QPixmap pixmap;

@@ -970,7 +970,7 @@ private slots:
         QVERIFY(window.isLiveMode());
         window.handleToolbarRedo();
         QCOMPARE(layer->itemCount(), size_t(1));
-        QCOMPARE(layer->itemAt(0)->boundingRect().top(), 20);
+        QCOMPARE(layer->itemAt(0)->boundingRect().top(), qRound(20 * window.zoomLevel()));
         QVERIFY(!window.canRedoCrop());
         QVERIFY(!layer->canRedo());
         window.stopLiveCapture();
@@ -1006,6 +1006,8 @@ private slots:
         const int y = crossing ? 80 : 120;
         tools->handleMousePress(QPoint(40, y));
         QVERIFY(tools->isDrawing());
+        window.setZoomLevel(2.0);
+        QCOMPARE(window.zoomLevel(), 1.0);
         auto* capture = new PinFrameFixture(&window);
         window.m_captureEngine = capture;
         window.m_isLiveMode = true;
@@ -1538,8 +1540,184 @@ private slots:
         QVERIFY(!window.m_resizeFinishTimer->isActive());
         QVERIFY(window.m_sharedSourcePixmap != originalSource);
         QCOMPARE(window.m_sharedSourcePixmap->deviceIndependentSize().toSize(), logicalSize * 2);
-        // This existing stroke must sample the newly enlarged canvas immediately.
-        QCOMPARE(render().pixelColor(sample * dpr), QColor(Qt::red));
+        // The mask follows its blue source, including rotated and flipped pins.
+        QCOMPARE(render().pixelColor(sample * 2 * dpr), QColor(Qt::blue));
+    }
+
+    void mosaicExportCoverage_data()
+    {
+        QTest::addColumn<qreal>("initialZoom");
+        QTest::addColumn<qreal>("exportZoom");
+        QTest::addColumn<bool>("rotate");
+        QTest::addColumn<bool>("stroke");
+        for (bool stroke : {true, false}) {
+            const char* kind = stroke ? "stroke" : "legacy-rect";
+            QTest::addRow("%s-normal", kind) << 1.0 << 1.0 << false << stroke;
+            QTest::addRow("%s-rotated", kind) << 1.0 << 1.0 << true << stroke;
+            QTest::addRow("%s-draw-at-2x", kind) << 2.0 << 2.0 << false << stroke;
+            QTest::addRow("%s-zoom", kind) << 1.0 << 2.0 << false << stroke;
+            QTest::addRow("%s-reset", kind) << 2.0 << 1.0 << false << stroke;
+            QTest::addRow("%s-zoom-rotate", kind) << 1.0 << 2.0 << true << stroke;
+        }
+    }
+
+    void mosaicExportCoverage()
+    {
+        QFETCH(qreal, initialZoom);
+        QFETCH(qreal, exportZoom);
+        QFETCH(bool, rotate);
+        QFETCH(bool, stroke);
+        const QSize canvas(320, 240);
+        const QRect mask(112, 84, 48, 48);
+        QPixmap source(canvas);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            for (int x = 0; x < canvas.width(); x += 4)
+                painter.fillRect(x, 0, 2, canvas.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.setZoomLevel(initialZoom);
+        window.initializeAnnotationComponents();
+        if (stroke) {
+            const QPoint start = mask.center() * initialZoom;
+            window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+                QVector<QPoint>{start, start + QPoint(2, 0)}, window.m_sharedSourcePixmap,
+                qRound(16 * initialZoom), 12, MosaicBlurType::Pixelate));
+        } else {
+            window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(mask.topLeft() * initialZoom, mask.size() * initialZoom),
+                window.m_sharedSourcePixmap, 12, MosaicBlurType::Pixelate));
+        }
+        if (exportZoom != initialZoom) window.setZoomLevel(exportZoom);
+        if (rotate) window.rotateRight();
+        const auto result = window.getExportPixmapWithAnnotations().toImage();
+        const QSize oriented = rotate ? canvas.transposed() : canvas;
+        QCOMPARE(result.size(), oriented * exportZoom);
+        // Locate the original stripes independently of the annotation transform.
+        const QPoint center = mask.center();
+        const QPoint target = rotate ? QPoint(canvas.height() - 1 - center.y(), center.x()) : center;
+        const auto covered = [&](const QImage& image, qreal scale) {
+            const QRect interior(target * scale - QPoint(4, 4), QSize(9, 9));
+            if (!image.rect().contains(interior)) return false;
+            for (int y = interior.top(); y <= interior.bottom(); ++y) {
+                for (int x = interior.left(); x <= interior.right(); ++x) {
+                    const int value = qRed(image.pixel(x, y));
+                    if (value == 0 || value == 255) return false;
+                }
+            }
+            return true;
+        };
+        const auto merged = window.exportPixmapForMerge().toImage();
+        QCOMPARE(merged.size(), oriented);
+        QVERIFY(covered(result, exportZoom));
+        QVERIFY(covered(merged, 1.0));
+        if (rotate || initialZoom != 1.0 || exportZoom != 1.0) return;
+
+        // Drag the right edge. While the source cache is deferred, the visible
+        // mask and the exported mask must both follow the horizontal stretch.
+        const QPoint edge(canvas.width() - 1, canvas.height() / 2);
+        const QPoint global = window.mapToGlobal(edge);
+        QMouseEvent press(QEvent::MouseButtonPress, QPointF(edge), QPointF(global),
+                          Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        window.mousePressEvent(&press);
+        QVERIFY(window.m_isResizing);
+        const QPoint delta(canvas.width(), 0);
+        QMouseEvent move(QEvent::MouseMove, QPointF(edge + delta), QPointF(global + delta),
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        window.mouseMoveEvent(&move);
+        QCOMPARE(window.size(), QSize(640, 240));
+        const auto verify = [&] {
+            const QPoint stretched(center.x() * 2, center.y());
+            QImage view(window.size(), QImage::Format_ARGB32_Premultiplied);
+            view.fill(Qt::transparent);
+            window.render(&view);
+            for (const auto& image : {view, window.getExportPixmapWithAnnotations().toImage()}) {
+                for (int x = stretched.x() - 4; x <= stretched.x() + 4; ++x) {
+                    const int gray = image.pixelColor(x, stretched.y()).red();
+                    QVERIFY(gray > 0 && gray < 255);
+                }
+            }
+        };
+        verify();
+        QMouseEvent release(QEvent::MouseButtonRelease, QPointF(edge + delta), QPointF(global + delta),
+                            Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        window.mouseReleaseEvent(&release);
+        QVERIFY(!window.m_isResizing);
+        verify();
+    }
+
+    void mosaicZoomHistory_data()
+    {
+        QTest::addColumn<qreal>("dpr");
+        for (qreal dpr : {1.0, 1.25, 1.5, 2.0})
+            QTest::addRow("dpr-%.2f", dpr) << dpr;
+    }
+
+    void mosaicZoomHistory()
+    {
+        QFETCH(qreal, dpr);
+        const QSize canvas(320, 240);
+        QPixmap source(canvas * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            for (int x = 0; x < canvas.width(); x += 4)
+                painter.fillRect(x, 0, 2, canvas.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        const QRect rect(81, 65, 40, 32);
+        const QVector<QPoint> points{{181, 121}, {201, 141}};
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(rect, window.m_sharedSourcePixmap));
+        layer->addItem(std::make_unique<MosaicStroke>(points, window.m_sharedSourcePixmap, 9));
+        const auto original = window.getExportPixmapWithAnnotations().toImage();
+        window.setZoomLevel(1.25);
+        const auto* projected = dynamic_cast<const MosaicRectAnnotation*>(layer->itemAt(0));
+        QVERIFY(projected);
+        QCOMPARE(projected->rect(), QRectF(QPointF(rect.topLeft()) * 1.25,
+                                           QSizeF(rect.size()) * 1.25).toAlignedRect());
+        const auto* projectedLine = dynamic_cast<const MosaicStroke*>(layer->itemAt(1));
+        QVERIFY(projectedLine);
+        QVERIFY(projectedLine->width() >= 9 * 1.25);
+        window.resetZoom();
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), original);
+        const auto check = [&](qreal zoom, QPoint offset) {
+            QCOMPARE(layer->itemCount(), size_t(2));
+            const auto* box = dynamic_cast<const MosaicRectAnnotation*>(layer->itemAt(0));
+            const auto* line = dynamic_cast<const MosaicStroke*>(layer->itemAt(1));
+            QVERIFY(box && line);
+            QCOMPARE(box->rect(), QRect((rect.topLeft() - offset) * zoom, rect.size() * zoom));
+            QCOMPARE(line->points().first(), (points.first() - offset) * zoom);
+            QCOMPARE(line->points().last(), (points.last() - offset) * zoom);
+            QCOMPARE(line->width(), qRound(9 * zoom));
+        };
+        window.handleToolbarUndo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        window.setZoomLevel(2.0);
+        window.handleToolbarRedo();
+        check(2.0, {});
+        const QRect crop(32, 24, 240, 176);
+        window.applyCrop(QRect(crop.topLeft() * 2, crop.size() * 2));
+        QCOMPARE(window.size(), crop.size() * 2);
+        window.setZoomLevel(1.0);
+        check(1.0, crop.topLeft());
+        window.handleToolbarUndo();
+        check(1.0, {});
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), original);
+        window.setZoomLevel(0.75);
+        window.handleToolbarRedo();
+        window.setZoomLevel(2.0);
+        check(2.0, crop.topLeft());
+        window.handleToolbarUndo();
+        for (qreal zoom : {0.35, 1.15, 0.65, 2.25, 1.0})
+            window.setZoomLevel(zoom);
+        check(1.0, {});
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), original);
     }
 
     void testManualMosaicSamplesZoomedCanvas_data() {
@@ -1590,7 +1768,7 @@ private slots:
         replayed.setDevicePixelRatio(dpr);
         replayed.fill(Qt::transparent);
         { QPainter painter(&replayed); window.m_annotationLayer->draw(painter); }
-        QCOMPARE(replayed.pixelColor(start * dpr), QColor(zoom < 1.0 ? Qt::red : Qt::blue));
+        QCOMPARE(replayed.pixelColor(start * (2.0 / zoom) * dpr), QColor(Qt::blue));
     }
 
     void testMosaicCanvasFollowsZoomedCrop() {
