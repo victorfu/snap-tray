@@ -656,6 +656,11 @@ if(UNIX AND NOT APPLE)
     set_tests_properties(Platform_LinuxDesktopEnvironment PROPERTIES TIMEOUT 60 LABELS "unit")
 endif()
 
+add_executable(Platform_PreviousAppFocus Platform/tst_PreviousAppFocus.cpp)
+target_link_libraries(Platform_PreviousAppFocus PRIVATE snaptray_platform Qt6::Test)
+add_test(NAME Platform_PreviousAppFocus COMMAND Platform_PreviousAppFocus)
+set_tests_properties(Platform_PreviousAppFocus PROPERTIES TIMEOUT 30 LABELS "unit")
+
 if(APPLE)
     add_executable(Platform_MacTrayActivationGuard Platform/tst_MacTrayActivationGuard.mm)
     target_link_libraries(Platform_MacTrayActivationGuard PRIVATE snaptray_platform Qt6::Test)
@@ -1717,6 +1722,7 @@ add_test(NAME Settings_SettingsBackend COMMAND Settings_SettingsBackend)
 set_tests_properties(Settings_SettingsBackend PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(Settings_QmlTranslations Settings/tst_QmlTranslations.cpp)
+target_include_directories(Settings_QmlTranslations PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(Settings_QmlTranslations PRIVATE Qt6::Core Qt6::Test)
 target_compile_definitions(Settings_QmlTranslations PRIVATE
     SNAPTRAY_TEST_TRANSLATION_DIR="${CMAKE_BINARY_DIR}"

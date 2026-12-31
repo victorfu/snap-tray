@@ -933,6 +933,7 @@ void CaptureManager::showPreparedRegionSelector(QScreen *targetScreen)
         return;
     }
 
+    returnFocusWhenSelectorCloses();
     m_regionSelector->setGeometry(targetScreen->geometry());
 #ifdef Q_OS_LINUX
     // Keep the window manager in control on GNOME/X11; bypass windows can render
@@ -953,6 +954,20 @@ void CaptureManager::showPreparedRegionSelector(QScreen *targetScreen)
     // Ensure cursor is set AFTER show/activate to fix race condition where
     // cursor was set before widget visibility, then Qt reset it to ArrowCursor
     m_regionSelector->ensureCrossCursor();
+}
+
+void CaptureManager::returnFocusWhenSelectorCloses()
+{
+    m_previousAppFocus.remember();
+    // Wait for the event loop, so a pin or result window opened by this capture
+    // has taken focus and is left alone.
+    connect(m_regionSelector, &QObject::destroyed, this, [this] {
+        QTimer::singleShot(0, this, [this] {
+            if (!m_regionSelector) {
+                m_previousAppFocus.giveBack();
+            }
+        });
+    });
 }
 
 void CaptureManager::prewarmWindowDetector()

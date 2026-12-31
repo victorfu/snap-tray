@@ -14,6 +14,7 @@
 #include "settings/RegionCaptureSettingsManager.h"
 #include "PlatformFeatures.h"
 #include "capture/ScreenshotOrigin.h"
+#include "platform/PreviousAppFocus.h"
 #include "region/CapturePerfRecorder.h"
 
 class PostCaptureCard;
@@ -121,6 +122,7 @@ private:
                                   CaptureEntryMode mode,
                                   snaptray::region::CaptureTimeline timeline = {});
     void showPreparedRegionSelector(QScreen *targetScreen);
+    void returnFocusWhenSelectorCloses();
     void refreshWindowDetectorForCapture(QScreen *screen);
     void refreshWindowDetectorAsync(QScreen *screen);
     RegionSelector *createRegionSelector(bool showShortcutHintsOnEntry);
@@ -152,6 +154,7 @@ private:
     void clearDelayedCaptureState();
 
     QPointer<RegionSelector> m_regionSelector;
+    SnapTray::PreviousAppFocus m_previousAppFocus;
     QPointer<RegionExportManager> m_fullScreenExport;
     std::unique_ptr<snaptray::capture::OwnWindowCaptureHider> m_ownWindowHider;
     bool m_fullScreenCapturePending = false;
