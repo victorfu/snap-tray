@@ -394,6 +394,7 @@ private slots:
     void plainTrimEndsDuringStillFrame();
     void silentEditEndsDuringStillFrame();
     void nonReducingFrameRateKeepsTail();
+    void sparseRecordingWithFilterKeepsOutputCadence();
     void reopenedProjectKeepsTransitionTime();
     void plainTrimDropsAudioBeforeStartDuringStillFrame();
     void editedExportKeepsMotionBursts_data();
@@ -863,6 +864,11 @@ void tst_VideoTranscoder::plainTrimDropsAudioBeforeStartDuringStillFrame()
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QVERIFY(result.audioCopied);
     verifyAudioPulses(request.outputPath, request.startMs, request.endMs, request.inputPath);
+    DecodedAudio audio;
+    QString audioError;
+    QVERIFY2(decodeAudioTrack(request.outputPath, kAudioSampleRate, &audio, &audioError), qPrintable(audioError));
+    QVERIFY2(qAbs(decodedEndMs(audio) - (request.endMs - request.startMs)) <= kAudioRangeToleranceMs,
+             qPrintable(QString::number(decodedEndMs(audio))));
     const auto videoEnd = SnapTray::Mp4VideoSamples::read(request.outputPath).endMs();
     QVERIFY2(qAbs(videoEnd - (request.endMs - request.startMs)) <= kFrameIntervalMs,
              qPrintable(QString::number(videoEnd)));
@@ -936,6 +942,33 @@ void tst_VideoTranscoder::reopenedProjectKeepsTransitionTime()
         QCOMPARE(qRound(frames[1].timeMs), 25);
         const QColor color(frames[1].color);
         QVERIFY(color.green() > color.red() && color.green() > color.blue());
+    }
+}
+
+void tst_VideoTranscoder::sparseRecordingWithFilterKeepsOutputCadence()
+{
+    constexpr int kSeconds = 2;
+    const QString input = m_dir.filePath(QStringLiteral("sparse-recording.mp4"));
+    recordConstantRateVideo(input, 10, kSeconds);
+    if (QTest::currentTestFailed()) return;
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = input;
+    session.frameRate = 30;
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    auto request = requestFor(input, QStringLiteral("sparse-filtered.mp4"));
+    request.frameRate = 15;
+    QVector<qint64> starts;
+    request.frameFilter = [&](QImage&, qint64 start, qint64) { starts.append(start); };
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    QCOMPARE(starts.size(), kSeconds * request.frameRate);
+    // Each 200 ms contains two source transitions and one effect update.
+    for (int i = 0; i < starts.size(); i += 3) {
+        const qint64 base = (i / 3) * 200;
+        QCOMPARE(starts[i], base);
+        QVERIFY(starts[i + 1] > base && starts[i + 1] < base + 200);
+        QVERIFY(starts[i + 2] > starts[i + 1] && starts[i + 2] < base + 200);
+        QVERIFY(starts[i + 1] == base + 100 || starts[i + 2] == base + 100);
     }
 }
 

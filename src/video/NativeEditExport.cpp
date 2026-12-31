@@ -230,13 +230,17 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
             const bool keep = first || preserveTransitions || terminalPicture || pendingTime < 0
                 || nextOut - outUs >= intervalUs || outUs + kTimestampToleranceUs >= nextDueUs;
             if (keep && outUs > pendingTime) {
-                const bool onSchedule = outUs + kTimestampToleranceUs >= nextDueUs
-                    && outUs - nextDueUs <= exactIntervalUs;
-                nextDueUs = onSchedule ? nextDueUs + exactIntervalUs : outUs + exactIntervalUs;
+                // Count both source transitions and effect updates on the same
+                // output clock. A forced transition can be early after a fill.
+                const bool onSchedule = (request.frameFilter && reducingFrameRate)
+                    || (outUs + kTimestampToleranceUs >= nextDueUs && outUs - nextDueUs <= exactIntervalUs);
+                nextDueUs = (onSchedule ? nextDueUs : double(outUs)) + exactIntervalUs;
                 const QImage cropped = sourceFrame.copy(crop).convertToFormat(QImage::Format_RGB32);
                 if (!queueFrame(cropped, outUs, sourceUs)) return fail(frameError.isEmpty() ? media.error() : frameError);
                 if (request.frameFilter) {
-                    for (qint64 at = outUs + intervalUs; nextOut - at >= intervalUs / 2; at += intervalUs) {
+                    while (nextOut - qRound64(nextDueUs) >= intervalUs / 2) {
+                        const qint64 at = qRound64(nextDueUs);
+                        nextDueUs += exactIntervalUs;
                         if (progress && !progress(int(at * 90 / durationUs))) return fail(QStringLiteral("Export cancelled."));
                         if (!queueFrame(cropped, at, map.outputToSourceMicroseconds(at)))
                             return fail(frameError.isEmpty() ? media.error() : frameError);

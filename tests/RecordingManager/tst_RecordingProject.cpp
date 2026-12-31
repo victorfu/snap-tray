@@ -12,6 +12,7 @@
 #include "recording/AudioTracks.h"
 #include "recording/CursorTimeline.h"
 #include "recording/RecordingProject.h"
+#include "recording/RecordingSession.h"
 
 using namespace SnapTray;
 
@@ -490,8 +491,11 @@ void tst_RecordingProject::loadRejectsDamagedProjects()
 
 void tst_RecordingProject::manifestBackupRecovery()
 {
-    auto project = RecordingProjects::create(writeRecording(QStringLiteral("backup.mp4"), false),
-        false, {}, {}, 1000, QStringLiteral("first.mp4"));
+    RecordingSessionInfo session;
+    session.videoPath = writeRecording(QStringLiteral("backup.mp4"), false);
+    session.frameRate = 30;
+    QVERIFY(RecordingSession::write(session));
+    auto project = RecordingProjects::create(session.videoPath, false, {}, {}, 1000, QStringLiteral("first.mp4"));
     QVERIFY(project);
     QVERIFY(RecordingProjects::update(*project, {}, QStringLiteral("second.mp4")));
     const auto corrupt = [](const QString& path) {
@@ -503,6 +507,8 @@ void tst_RecordingProject::manifestBackupRecovery()
     const auto recovered = RecordingProjects::load(project->dir);
     QVERIFY(recovered);
     QVERIFY(recovered->recoveredFromBackup);
+    QCOMPARE(recovered->frameRate, session.frameRate);
+    QCOMPARE(RecordingProjects::recordedFrameRate(recovered->videoPath()), session.frameRate);
     QCOMPARE(RecordingProjects::removeOlderThan(30, recovered->modified.addDays(31)), 0);
     QVERIFY(QFileInfo::exists(recovered->videoPath()));
     QCOMPARE(recovered->savedPath, QStringLiteral("first.mp4"));
