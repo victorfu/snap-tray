@@ -3713,18 +3713,22 @@ void tst_RecordingPreviewExport::pausedShapeUsesDisplayedFrame()
     QVERIFY(root);
     auto* player = root->findChild<VideoPlaybackItem*>("previewVideoPlayer");
     QVERIFY(player);
-    QTRY_VERIFY(!player->contentRect().isEmpty());
+    // AVFoundation can deliver a frame before ReadyToPlay publishes the
+    // duration. A seek during that window would be clamped to zero.
+    constexpr qint64 kSeekMs = 300;
+    QTRY_VERIFY(player->duration() > kSeekMs && !player->contentRect().isEmpty());
     player->pause();
     backend.editZoom([](SnapTray::ZoomTrack& zoom) {
         zoom.setSegments({{600, 1200, 2.0, QPointF(32, 24), true}});
     });
-    player->seek(300);
+    player->seek(kSeekMs);
+    QCOMPARE(player->position(), kSeekMs);
     // Deliver the held source frame directly. A paused native decoder may
     // have no new pixel buffer when the seek completes.
     QImage held(kFrameSize, QImage::Format_ARGB32);
     held.fill(Qt::red);
     QVERIFY(QMetaObject::invokeMethod(player, "onFrameReady", Q_ARG(QImage, held), Q_ARG(qint64, 0)));
-    QCOMPARE(player->framePosition(), 300);
+    QCOMPARE(player->framePosition(), kSeekMs);
     backend.updatePosition(200); // Simulate a delayed playhead notification.
     const QRectF sourceRect{QPointF(), QSizeF(kFrameSize)};
     const auto shown = backend.zoomViewportInView(player->framePosition(), sourceRect);
@@ -3735,14 +3739,14 @@ void tst_RecordingPreviewExport::pausedShapeUsesDisplayedFrame()
     QCOMPARE(segment.shape.from, shown.topLeft());
     QCOMPARE(segment.shape.to, shown.bottomRight());
     QCOMPARE(segment.startMs, player->framePosition());
-    backend.updatePosition(300);
+    backend.updatePosition(kSeekMs);
     QCOMPARE(backend.shapePointsInView(0, picture)["from"].toPointF(), picture.topLeft());
 
     // During normal playback the picture timestamp and playhead can differ.
     player->play();
     player->pause();
     const qint64 pausedAt = player->position();
-    const qint64 pictureAt = pausedAt > 0 ? 0 : 300;
+    const qint64 pictureAt = pausedAt > 0 ? 0 : kSeekMs;
     QVERIFY(QMetaObject::invokeMethod(player, "onFrameReady", Q_ARG(QImage, held), Q_ARG(qint64, pictureAt)));
     QCOMPARE(player->framePosition(), pictureAt);
     backend.updatePosition(pictureAt);
