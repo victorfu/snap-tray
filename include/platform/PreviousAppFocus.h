@@ -3,6 +3,8 @@
 #include <QList>
 #include <QtGlobal>
 
+#include <memory>
+
 namespace SnapTray {
 
 // Remembers which app was in front before a SnapTray window takes the keyboard,
@@ -13,6 +15,8 @@ class PreviousAppFocus
 {
 public:
 #ifdef Q_OS_MACOS
+    PreviousAppFocus();
+    ~PreviousAppFocus();
     void remember();
     void giveBack();
 #else
@@ -21,15 +25,22 @@ public:
 #endif
 
     // Focus stays put when the user already left, or when a window that was not
-    // there before (a new pin or result window) now has the keyboard.
-    static bool mayGiveBack(bool appActive, qint64 keyWindow, const QList<qint64>& windowsBefore)
+    // there before (a new pin or result window) now has the keyboard. An older
+    // window loses it only if macOS picked that window, not the user.
+    static bool mayGiveBack(bool appActive, qint64 keyWindow, const QList<qint64>& windowsBefore,
+                            bool userChoseWindow)
     {
-        return appActive && (keyWindow == kNoWindow || windowsBefore.contains(keyWindow));
+        return appActive
+            && (keyWindow == kNoWindow || (!userChoseWindow && windowsBefore.contains(keyWindow)));
     }
 
     static constexpr qint64 kNoWindow = 0;
 
 private:
+#ifdef Q_OS_MACOS
+    struct UserChoiceWatch;
+    std::unique_ptr<UserChoiceWatch> m_watch;
+#endif
     qint64 m_processId = 0;
     QList<qint64> m_windowsBefore;
 };
