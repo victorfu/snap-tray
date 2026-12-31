@@ -140,10 +140,13 @@ public:
     void setShowShortcutHintsOnEntry(bool enabled);
 
 #ifdef Q_OS_MACOS
-    void restoreCaptureWindow();
+    bool restoreCaptureWindow();
 #endif
+    // The capture hotkey was pressed while the selector is open: bring it back on this screen.
+    void returnToCapture(QScreen* screen);
     // Switch capture context to another screen while selector is active.
-    void switchToScreen(QScreen *screen, bool preserveCompletedSelection = true);
+    // Returns false when the selector stays where it was.
+    bool switchToScreen(QScreen *screen, bool preserveCompletedSelection = true);
     void deferScreenSwitchUntilCursorReturns() { m_waitForCursorOnCaptureScreen = true; }
     bool beginHistoryReplay(const QString& entryId);
     // For the pin made from this selection (#344): the history entry holding
@@ -170,6 +173,8 @@ public:
 signals:
     void regionSelected(const QPixmap &screenshot, const QPoint &globalPosition, const QRect &globalRect);
     void selectionCancelled();
+    // The user is back in the capture after a dialog, Settings, a failed export or the hotkey.
+    void captureResumed();
     void delayedCaptureRequested(int seconds, QScreen* screen, const QRect& localRegion);
     void saveRequested(const QPixmap &screenshot);
     void saveCompleted(const QPixmap &screenshot, const QString &filePath);
@@ -335,7 +340,7 @@ private:
     // Initialization helpers
     void setupScreenGeometry(QScreen* screen);
     void handleCursorScreenSwitch();
-    void applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground, bool preserveCompletedSelection);
+    bool applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground, bool preserveCompletedSelection);
     bool preserveCompletedSelectionSnapshot();
     void clearPreservedSelection();
     void finishPreservedSelection();

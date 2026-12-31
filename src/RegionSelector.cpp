@@ -2290,42 +2290,61 @@ void RegionSelector::setWindowDetector(WindowDetector* detector)
 }
 
 #ifdef Q_OS_MACOS
-void RegionSelector::restoreCaptureWindow()
+bool RegionSelector::restoreCaptureWindow()
 {
     if (!isVisible() || m_isClosing || m_awaitingFrame || hasPendingExport() ||
         hasBlockingTransientUiOpen()) {
-        return;
+        return false;
     }
     restoreNativeToolWindow(this);
+    return true;
 }
 #endif
 
-void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelection)
+void RegionSelector::returnToCapture(QScreen* target)
 {
-    if (rejectFrozenChange()) return;
+    // A dialog or a running export still has the user, even if the screen changes.
+    const bool blocked = hasPendingExport() || hasBlockingTransientUiOpen();
+    bool returned = false;
+    if (screen() != target) {
+        returned = switchToScreen(target, true);
+    }
+#ifdef Q_OS_MACOS
+    else {
+        returned = restoreCaptureWindow();
+    }
+#endif
+    if (returned && !blocked) {
+        emit captureResumed();
+    }
+}
+
+bool RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelection)
+{
+    if (rejectFrozenChange()) return false;
     if (m_exportInProgress || m_isClosing || (m_quickOCRMode && m_selectionManager->isComplete())) {
-        return;
+        return false;
     }
 
     QScreen* targetScreen = screen ? screen : QGuiApplication::primaryScreen();
-    if (!targetScreen || m_currentScreen == targetScreen) return;
+    if (!targetScreen || m_currentScreen == targetScreen) return false;
 
     SnapTray::QmlToast::keepScreenToastOutOfCapture();
-    applyScreenSwitch(targetScreen, targetScreen->grabWindow(0), preserveCompletedSelection);
+    return applyScreenSwitch(targetScreen, targetScreen->grabWindow(0), preserveCompletedSelection);
 }
 
-void RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground,
+bool RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground,
                                        bool preserveCompletedSelection)
 {
     // Keep the current preview, recognition and editable selection intact
     // until both the new capture and the requested fallback are available.
     if (newBackground.isNull()) {
         qWarning() << "RegionSelector: Failed to capture target screen";
-        return;
+        return false;
     }
     if (preserveCompletedSelection && m_selectionManager->isComplete()
         && !preserveCompletedSelectionSnapshot()) {
-        return;
+        return false;
     }
     resetInitialRevealState();
     hideSelectionPreviewOverlays();
@@ -2355,7 +2374,7 @@ void RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& new
         qWarning() << "RegionSelector: Screen switch failed, no valid screen";
         setUpdatesEnabled(true);
         setWindowOpacity(1.0);
-        return;
+        return false;
     }
 
     setGeometry(targetGeometry);
@@ -2385,6 +2404,7 @@ void RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& new
     activateWindow();
     raise();
     ensureCrossCursor();
+    return true;
 }
 
 void RegionSelector::handleCursorScreenSwitch()
@@ -4025,6 +4045,7 @@ void RegionSelector::hideDetachedFloatingUi()
 
 void RegionSelector::restoreAfterDialogCancelled()
 {
+    emit captureResumed();
     if (m_restoreAfterDialogCancelledHook) {
         m_restoreAfterDialogCancelledHook();
         return;

@@ -892,6 +892,12 @@ target_link_libraries(App_DelayedCapture PRIVATE
 )
 add_test(NAME App_DelayedCapture COMMAND App_DelayedCapture)
 set_tests_properties(App_DelayedCapture PROPERTIES TIMEOUT 60 LABELS "unit")
+add_test(NAME App_HotkeyReturnToCapture
+    COMMAND App_DelayedCapture -platform offscreen:configfile=two-screens.json
+        hotkeyReportsReturnToCapture
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(App_HotkeyReturnToCapture PROPERTIES TIMEOUT 60 LABELS "integration"
+    FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 
 if(WIN32)
     add_executable(Qml_QtQuickBackendWin Qml/tst_QtQuickBackendWin.cpp)
