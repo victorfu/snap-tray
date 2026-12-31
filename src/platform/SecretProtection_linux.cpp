@@ -36,6 +36,15 @@ void logFailure(const char* what, GError* error)
                << (error && error->message ? QString::fromUtf8(error->message) : QString());
 }
 
+// Use the same Secret Service for search, lookup, store and clear. The
+// password API can select a separate file backend when a launcher (e.g.
+// tmux installed via snap) passes SNAP_NAME to a native desktop process.
+GHashTable* keyAttributes(const QString& account)
+{
+    return secret_attributes_build(schema(), kAttrApplication, account.toUtf8().constData(),
+                                   kAttrPurpose, kPurpose, nullptr);
+}
+
 enum class ItemPresence { Absent, Present, Unknown };
 
 // Whether the key item exists at all, readable or not. A lookup alone cannot
@@ -43,13 +52,10 @@ enum class ItemPresence { Absent, Present, Unknown };
 // when the item sits in a collection that stayed locked (the unlock prompt
 // was dismissed). This search neither unlocks nor reads secrets, so it shows
 // locked items too and never prompts.
-ItemPresence findItem(const QByteArray& application)
+ItemPresence findItem(GHashTable* attributes)
 {
-    GHashTable* attributes = secret_attributes_build(schema(), kAttrApplication, application.constData(),
-                                                     kAttrPurpose, kPurpose, nullptr);
     GError* error = nullptr;
     GList* items = secret_service_search_sync(nullptr, schema(), attributes, SECRET_SEARCH_ALL, nullptr, &error);
-    g_hash_table_unref(attributes);
     if (error) {
         logFailure("search", error);
         g_error_free(error);
@@ -61,14 +67,12 @@ ItemPresence findItem(const QByteArray& application)
 }
 } // namespace
 
-// The key is binary; the Secret Service password API stores text, so it is
-// kept base64-encoded.
+// Keep the original base64 text format for existing keyring entries.
 Sync::KeyVault::Status loadPlatformKey(const QString& account, QByteArray* key)
 {
-    const QByteArray application = account.toUtf8();
+    g_autoptr(GHashTable) attributes = keyAttributes(account);
     GError* error = nullptr;
-    gchar* secret = secret_password_lookup_sync(schema(), nullptr, &error, kAttrApplication,
-                                                application.constData(), kAttrPurpose, kPurpose, nullptr);
+    g_autoptr(SecretValue) secret = secret_service_lookup_sync(nullptr, schema(), attributes, nullptr, &error);
     if (error) {
         // No keyring daemon, D-Bus unavailable, or unlocking was refused.
         logFailure("read", error);
@@ -78,25 +82,34 @@ Sync::KeyVault::Status loadPlatformKey(const QString& account, QByteArray* key)
     if (!secret) {
         // Only "no such item" may read as NotFound: the files this key
         // protects are given up when it is gone, and a new key replaces it.
-        if (findItem(application) != ItemPresence::Absent) {
+        if (findItem(attributes) != ItemPresence::Absent) {
             qWarning() << "DeviceSync: the key in the Secret Service is locked";
             return Sync::KeyVault::Status::Unavailable;
         }
-        return Sync::KeyVault::Status::NotFound;
+        // Older builds may have stored the only copy in libsecret's portal
+        // backend. Check it only after ruling out a locked service item.
+        secret = secret_password_lookupv_binary_sync(schema(), attributes, nullptr, &error);
+        if (error) {
+            logFailure("legacy read", error);
+            g_error_free(error);
+            return Sync::KeyVault::Status::Unavailable;
+        }
+        if (!secret) {
+            return Sync::KeyVault::Status::NotFound;
+        }
     }
-    *key = QByteArray::fromBase64(QByteArray(secret));
-    secret_password_free(secret);
+    *key = QByteArray::fromBase64(QByteArray(secret_value_get_text(secret)));
     return Sync::KeyVault::Status::Ok;
 }
 
 Sync::KeyVault::Status storePlatformKey(const QString& account, const QByteArray& key)
 {
-    const QByteArray application = account.toUtf8();
+    g_autoptr(GHashTable) attributes = keyAttributes(account);
     const QByteArray label = QStringLiteral("SnapTray Device Sync (%1)").arg(account).toUtf8();
     // Storing replaces an item with the same attributes. Never replace one:
     // it may be the key of files already saved (stored by another instance,
     // or locked just now). The caller reads back whichever key is kept.
-    switch (findItem(application)) {
+    switch (findItem(attributes)) {
     case ItemPresence::Present:
         return Sync::KeyVault::Status::Ok;
     case ItemPresence::Unknown:
@@ -106,9 +119,9 @@ Sync::KeyVault::Status storePlatformKey(const QString& account, const QByteArray
     }
     QByteArray encoded = key.toBase64();
     GError* error = nullptr;
-    const gboolean stored = secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, label.constData(),
-                                                       encoded.constData(), nullptr, &error, kAttrApplication,
-                                                       application.constData(), kAttrPurpose, kPurpose, nullptr);
+    g_autoptr(SecretValue) value = secret_value_new(encoded.constData(), encoded.size(), "text/plain");
+    const gboolean stored = secret_service_store_sync(nullptr, schema(), attributes, SECRET_COLLECTION_DEFAULT,
+                                                       label.constData(), value, nullptr, &error);
     encoded.fill('\0');
     if (error || !stored) {
         logFailure("write", error);
@@ -122,10 +135,9 @@ Sync::KeyVault::Status storePlatformKey(const QString& account, const QByteArray
 
 bool removePlatformKey(const QString& account)
 {
-    const QByteArray application = account.toUtf8();
+    g_autoptr(GHashTable) attributes = keyAttributes(account);
     GError* error = nullptr;
-    secret_password_clear_sync(schema(), nullptr, &error, kAttrApplication, application.constData(), kAttrPurpose,
-                               kPurpose, nullptr);
+    secret_service_clear_sync(nullptr, schema(), attributes, nullptr, &error);
     if (error) {
         g_error_free(error);
         return false;
