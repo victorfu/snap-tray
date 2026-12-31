@@ -157,6 +157,13 @@ void CaptureManager::setRegionPausedForSettings(bool paused)
         if (!paused && m_regionSelector->isPausedForSettings()) {
             m_previousAppFocus.clearUserChoice();
         }
+#ifdef Q_OS_MACOS
+        // Leaving the Dock when Settings closes deactivates the app, which would
+        // cancel the capture. Stay there until the capture ends.
+        if (paused && !m_dockPresence) {
+            m_dockPresence.emplace();
+        }
+#endif
         m_regionSelector->setPausedForSettings(paused);
     }
 }
@@ -968,6 +975,9 @@ void CaptureManager::returnFocusWhenSelectorCloses()
         QTimer::singleShot(0, this, [this] {
             if (!m_regionSelector) {
                 m_previousAppFocus.giveBack();
+#ifdef Q_OS_MACOS
+                m_dockPresence.reset();
+#endif
             }
         });
     });
