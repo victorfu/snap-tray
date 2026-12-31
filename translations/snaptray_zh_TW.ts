@@ -5048,6 +5048,14 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingRecoveryDialog</name>
     <message>
+        <source>Retry</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>Retry checking %1</source>
+        <translation>重新檢查 %1</translation>
+    </message>
+    <message>
         <source>Later</source>
         <translation>稍後</translation>
     </message>
@@ -6272,6 +6280,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking this recording timed out. The file is still saved.</source>
+        <translation>檢查錄影逾時。檔案仍保留。</translation>
+    </message>
+    <message>
+        <source>Checking recording…</source>
+        <translation>正在檢查錄影…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>已在另一個 SnapTray 視窗中開啟。請先在那裡關閉，然後再試一次。</translation>
@@ -8208,6 +8224,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>FFmpeg</name>
+    <message>
+        <source>Checking the recording timed out. Try again.</source>
+        <translation>檢查錄影逾時，請再試一次。</translation>
+    </message>
+    <message>
+        <source>Cannot read the recording.</source>
+        <translation>無法讀取錄影檔。</translation>
+    </message>
+    <message>
+        <source>Cannot decode the recording.</source>
+        <translation>無法解碼錄影檔。</translation>
+    </message>
+    <message>
+        <source>FFmpeg decoder timed out.</source>
+        <translation>FFmpeg 解碼逾時。</translation>
+    </message>
     <message>
         <source>FFmpeg stopped responding.</source>
         <translation>FFmpeg 已停止回應。</translation>

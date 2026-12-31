@@ -572,20 +572,46 @@ void TestRecordingSetup::recoveryDialogLists()
     }
     QVERIFY(view);
     // Recover only where something can be played; Discard on every row.
-    int recoverVisible = 0;
+    QList<QQuickItem*> actions;
     int discardButtons = 0;
     std::function<void(QQuickItem*)> walk = [&](QQuickItem* item) {
-        if (item->objectName() == QLatin1String("recoveryRecoverButton") && item->isVisible()) ++recoverVisible;
+        if (item->objectName() == QLatin1String("recoveryRecoverButton") && item->isVisible()) actions.append(item);
         if (item->objectName() == QLatin1String("recoveryDiscardButton")) ++discardButtons;
         for (QQuickItem* child : item->childItems()) walk(child);
     };
     walk(qobject_cast<QQuickItem*>(view->rootObject()));
-    QCOMPARE(recoverVisible, 1);
+    QCOMPARE(actions.size(), 1);
     QCOMPARE(discardButtons, 2);
     QSignalSpy recover(viewModel, &SnapTray::RecordingRecoveryViewModel::recoverRequested);
     viewModel->recover(0);
     QCOMPARE(recover.count(), 1);
     QCOMPARE(recover.first().first().toString(), video);
+
+    auto pending = broken;
+    pending.probeTimedOut = true;
+    viewModel->setRecoveries({pending});
+    QVERIFY(viewModel->recordings().first().toMap().value("status").toString().contains("timed out"));
+    QSignalSpy retry(viewModel, &SnapTray::RecordingRecoveryViewModel::retryRequested);
+    const auto action = [&]() -> QQuickItem* {
+        actions.clear();
+        walk(qobject_cast<QQuickItem*>(view->rootObject()));
+        return actions.value(0);
+    };
+    QVERIFY(QTest::qWaitForWindowExposed(view));
+    QTRY_VERIFY(action() && action()->parentItem()->x() > 0 && action()->parentItem()->parentItem()->height() > 0);
+    QCOMPARE(action()->property("text").toString(), QStringLiteral("Retry"));
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      action()->mapToScene(action()->boundingRect().center()).toPoint());
+    QTRY_COMPARE(retry.count(), 1);
+    QVERIFY(action() && !action()->isEnabled());
+    viewModel->recover(0);
+    QCOMPARE(retry.count(), 1);
+    QCOMPARE(recover.count(), 1);
+    viewModel->setRecoveries({playable});
+    QTRY_VERIFY(action() && action()->isEnabled());
+    QCOMPARE(action()->property("text").toString(), QStringLiteral("Recover"));
+    viewModel->recover(0);
+    QCOMPARE(recover.count(), 2);
 }
 
 void TestRecordingSetup::recoveryDialogScrollsManyRecordings()

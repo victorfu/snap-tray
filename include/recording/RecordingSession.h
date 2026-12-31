@@ -79,6 +79,7 @@ struct ProbeResult {
     // The file holds no reliable duration (a finished animation): use the
     // manifest's recorded duration.
     bool durationFromManifest = false;
+    bool probeTimedOut = false;
 };
 using Probe = std::function<ProbeResult(const QString& videoPath)>;
 
@@ -104,6 +105,7 @@ struct Recoverable {
     bool complete = false;       // finished normally (Finished state)
     bool accessBlocked = false;  // could not acquire lock for reasons other than contention
     QString problem;             // why it cannot be recovered, if not
+    bool probeTimedOut = false;
 };
 
 // Finds left-behind sessions in `directory`, holding each session lock while

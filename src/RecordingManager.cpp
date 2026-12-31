@@ -1892,6 +1892,7 @@ void RecordingManager::scanForRecoveries()
             SnapTray::RecordingSession::ProbeResult result;
             if (!transcoder) return result;
             const VideoFileProbe info = transcoder->probe(path);
+            result.probeTimedOut = info.probeTimedOut;
             result.decodable = info.valid;
             result.durationMs = info.durationMs;
             result.hasAudio = info.hasAudio;

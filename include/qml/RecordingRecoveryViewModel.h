@@ -35,6 +35,7 @@ public:
 
 signals:
     void recordingsChanged();
+    void retryRequested();
     void recoverRequested(const QString& videoPath);
     void discarded(const QString& videoPath);
     void closeRequested();
@@ -44,6 +45,7 @@ private:
 
     QList<RecordingSession::Recoverable> m_items;
     QVariantList m_rows;
+    bool m_retrying = false;
     QSet<QString> m_busy;
     QHash<QString, QString> m_discardErrors;
 };

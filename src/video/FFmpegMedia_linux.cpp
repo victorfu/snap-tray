@@ -1,6 +1,8 @@
 #include "FFmpegMedia.h"
 #include "video/AudioFileDecoder.h"
+#include <QCoreApplication>
 #include <QDeadlineTimer>
+#include <QDebug>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -19,10 +21,20 @@ constexpr int kMaxFrameBytes = 256 * 1024 * 1024;
 VideoFileProbe inspect(const QString& path, bool* transformed = nullptr, QString* error = nullptr)
 {
     VideoFileProbe media;
-    const auto data = query("ffprobe", {"-v", "error", "-show_streams", "-show_entries",
-        "format=duration",
-        "-of", "json", "-i", QFileInfo(path).absoluteFilePath()}, error);
-    const auto doc = QJsonDocument::fromJson(data).object();
+    Process probe;
+    if (!probe.launch({"-v", "error", "-show_streams", "-show_entries", "format=duration",
+                       "-of", "json", "-i", QFileInfo(path).absoluteFilePath()}, "ffprobe")
+        || !probe.complete(kReadTimeoutMs)) {
+        media.probeTimedOut = probe.error() == QProcess::Timedout;
+        qWarning().noquote() << "FFmpeg metadata probe:" << probe.failure();
+        if (error) {
+            *error = media.probeTimedOut
+                ? QCoreApplication::translate("FFmpeg", "Checking the recording timed out. Try again.")
+                : QCoreApplication::translate("FFmpeg", "Cannot read the recording.");
+        }
+        return media;
+    }
+    const auto doc = QJsonDocument::fromJson(probe.readAllStandardOutput()).object();
     media.durationMs = qRound64(doc["format"].toObject()["duration"].toString().toDouble() * 1000);
     for (const auto& value : doc["streams"].toArray()) {
         const auto stream = value.toObject();
@@ -62,6 +74,12 @@ void attach(const std::unique_ptr<Process>& process)
     if (process) process->moveToThread(QThread::currentThread());
 }
 
+QString decoderFailure(const Process& process)
+{
+    qWarning().noquote() << "FFmpeg decoder:" << process.failure();
+    return QCoreApplication::translate("FFmpeg", "Cannot decode the recording.");
+}
+
 qsizetype receive(Process& process, char* bytes, qsizetype count, QString& error)
 {
     QDeadlineTimer deadline(kReadTimeoutMs);
@@ -69,13 +87,13 @@ qsizetype receive(Process& process, char* bytes, qsizetype count, QString& error
     while (total < count) {
         if (process.bytesAvailable()) {
             const auto n = process.read(bytes + total, count - total);
-            if (n <= 0) { error = process.failure(); break; }
+            if (n <= 0) { error = decoderFailure(process); break; }
             total += n;
         } else if (process.state() == QProcess::NotRunning) {
-            if (process.exitStatus() != QProcess::NormalExit || process.exitCode()) error = process.failure();
+            if (process.exitStatus() != QProcess::NormalExit || process.exitCode()) error = decoderFailure(process);
             break;
         } else if (deadline.hasExpired()) {
-            error = QStringLiteral("FFmpeg decoder timed out.");
+            error = QCoreApplication::translate("FFmpeg", "FFmpeg decoder timed out.");
             break;
         } else {
             process.waitForReadyRead(deadline.remainingTime());
@@ -130,8 +148,9 @@ bool FrameReader::advance()
     QImage image(media.videoSize, QImage::Format_RGB32);
     if (image.isNull()) { error = QStringLiteral("Cannot allocate decoded frame."); return false; }
     const auto n = receive(*decoder, reinterpret_cast<char*>(image.bits()), image.sizeInBytes(), error);
+    if (!error.isEmpty()) return false;
     if (!n) {
-        if (current.isNull() && error.isEmpty()) error = QStringLiteral("No video frames were decoded.");
+        if (current.isNull()) error = QStringLiteral("No video frames were decoded.");
         return false;
     }
     if (n != image.sizeInBytes() || timestamps.isEmpty()) {
@@ -179,7 +198,7 @@ QImage FrameReader::frameAt(qint64 ms)
         }
         args << "-i" << input << "-map" << "0:v:0" << "-vf" << "settb=1/1000,showinfo=checksum=0"
              << passthroughTiming() << "-threads" << "1" << "-pix_fmt" << "bgra" << "-f" << "rawvideo" << "pipe:1";
-        if (!decoder->launch(args)) { error = decoder->failure(); return {}; }
+        if (!decoder->launch(args)) { error = decoderFailure(*decoder); return {}; }
         if (!advance()) return {};
     }
     lastRequest = ms;
@@ -219,7 +238,7 @@ QByteArray AudioReader::read(qint64 start, int count)
     const auto detach = qScopeGuard([&] { if (decoder) decoder->moveToThread(nullptr); });
     if (!decoder || start != nextFrame) {
         decoder = std::make_unique<Process>();
-        if (!decoder->launch(audioArgs(input, start))) { message = decoder->failure(); return {}; }
+        if (!decoder->launch(audioArgs(input, start))) { message = decoderFailure(*decoder); return {}; }
     }
     nextFrame = start + count;
     QByteArray pcm(count * kStereoBytes, '\0');
@@ -234,7 +253,7 @@ bool decodeAudioFile(const QString& path, const AudioPcmSink& sink, QString& err
     using namespace FFmpeg;
     Process decoder;
     error.clear();
-    if (!decoder.launch(audioArgs(path, 0))) { error = decoder.failure(); return false; }
+    if (!decoder.launch(audioArgs(path, 0))) { error = decoderFailure(decoder); return false; }
     qint64 position = 0;
     constexpr int kFramesPerChunk = 4096;
     QByteArray data(kFramesPerChunk * kStereoBytes, Qt::Uninitialized);

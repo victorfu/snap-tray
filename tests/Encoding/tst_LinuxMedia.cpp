@@ -45,6 +45,32 @@ private slots:
         }
     }
 
+    void previewHidesDecoderLog() {
+        QTemporaryDir dir;
+        const auto file = dir.filePath("broken.mp4");
+        FFmpegEncoder encoder;
+        QImage frame(128, 96, QImage::Format_RGB32);
+        frame.fill(Qt::blue);
+        QVERIFY(encoder.start(file, frame.size(), 30));
+        encoder.writeFrame(frame, 0);
+        encoder.finish();
+        QFile script(dir.filePath("ffmpeg"));
+        QVERIFY(script.open(QIODevice::WriteOnly));
+        script.write("#!/bin/sh\necho '[Parsed_showinfo_1] internal diagnostics' >&2\nexit 1\n");
+        script.close();
+        QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+        const auto path = qgetenv("PATH");
+        const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+        qputenv("PATH", dir.path().toUtf8() + ':' + path);
+        auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
+        QSignalSpy errors(player.get(), &IVideoPlayer::error);
+        QVERIFY(!player->load(file));
+        QCOMPARE(errors.count(), 1);
+        const auto message = errors.first().first().toString();
+        QVERIFY(!message.isEmpty());
+        QVERIFY(!message.contains("showinfo"));
+    }
+
     void seekAfterDecoderTimeout() {
         QTemporaryDir dir;
         const auto file = dir.filePath("seek.mp4");

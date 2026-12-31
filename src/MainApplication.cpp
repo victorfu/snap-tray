@@ -1791,13 +1791,10 @@ void MainApplication::showRecoveryDialog()
     viewModel->setParent(dialog);
     m_recoveryDialog = dialog;
     connect(dialog, &SnapTray::QmlDialog::closed, dialog, &QObject::deleteLater);
-    const QPointer<SnapTray::RecordingRecoveryViewModel> model(viewModel);
-    auto connection = std::make_shared<QMetaObject::Connection>();
-    *connection = connect(m_recordingManager, &RecordingManager::recoveriesFound, dialog,
-        [model, connection](const QList<SnapTray::RecordingSession::Recoverable>& found) {
-            if (model) model->setRecoveries(found);
-            QObject::disconnect(*connection);
-        });
+    connect(m_recordingManager, &RecordingManager::recoveriesFound,
+            viewModel, &SnapTray::RecordingRecoveryViewModel::setRecoveries);
+    connect(viewModel, &SnapTray::RecordingRecoveryViewModel::retryRequested,
+            m_recordingManager, &RecordingManager::scanForRecoveries);
     connect(viewModel, &SnapTray::RecordingRecoveryViewModel::recoverRequested, this,
         [this](const QString& path) {
             if (!canOpenRecordingEditor()) return;

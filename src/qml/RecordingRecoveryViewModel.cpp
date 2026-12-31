@@ -19,6 +19,7 @@ RecordingRecoveryViewModel::RecordingRecoveryViewModel(QObject* parent)
 
 void RecordingRecoveryViewModel::setRecoveries(const QList<RecordingSession::Recoverable>& recoveries)
 {
+    m_retrying = false;
     m_items = recoveries;
     m_busy.clear();
     m_discardErrors.clear();
@@ -39,6 +40,9 @@ QString RecordingRecoveryViewModel::statusText(const RecordingSession::Recoverab
     }
     if (item.info.cleanupPending) {
         return tr("Discard is incomplete. Choose Discard to retry cleanup.");
+    }
+    if (item.probeTimedOut) {
+        return tr("Checking this recording timed out. The file is still saved.");
     }
     if (!item.decodable) {
         return tr("Cannot be recovered: the recording was interrupted before any playable part was saved.");
@@ -71,6 +75,10 @@ void RecordingRecoveryViewModel::rebuildRows()
         row[QStringLiteral("status")] = busy
             ? tr("Open in another SnapTray window. Close it there, then try again.")
             : m_discardErrors.value(item.info.videoPath, statusText(item));
+        const bool canRetry = item.probeTimedOut && !item.info.cleanupPending;
+        row[QStringLiteral("canRetry")] = canRetry;
+        row[QStringLiteral("retrying")] = m_retrying;
+        if (canRetry && m_retrying) row[QStringLiteral("status")] = tr("Checking recording…");
         row[QStringLiteral("canRecover")] = item.decodable && !item.info.cleanupPending;
         row[QStringLiteral("busy")] = busy;
         m_rows.append(row);
@@ -80,16 +88,21 @@ void RecordingRecoveryViewModel::rebuildRows()
 
 void RecordingRecoveryViewModel::recover(int index)
 {
-    if (index < 0 || index >= m_items.size() || !m_items.at(index).decodable
-        || m_items.at(index).info.cleanupPending) {
-        return;
+    if (m_retrying || index < 0 || index >= m_items.size()) return;
+    const auto& item = m_items.at(index);
+    if (item.info.cleanupPending) return;
+    if (item.probeTimedOut) {
+        m_retrying = true;
+        rebuildRows();
+        emit retryRequested();
+    } else if (item.decodable) {
+        emit recoverRequested(item.info.videoPath);
     }
-    emit recoverRequested(m_items.at(index).info.videoPath);
 }
 
 void RecordingRecoveryViewModel::discard(int index)
 {
-    if (index < 0 || index >= m_items.size()) {
+    if (m_retrying || index < 0 || index >= m_items.size()) {
         return;
     }
     const QString path = m_items.at(index).info.videoPath;

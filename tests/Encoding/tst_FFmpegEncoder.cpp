@@ -27,6 +27,7 @@ private slots:
     void cliLifecycle();
     void missingAacFallsBackToVideo();
     void modernFrameTiming();
+    void slowMetadataProbe();
     void unresponsiveProcess();
     void roundTrip_data();
     void roundTrip();
@@ -77,6 +78,35 @@ exec ffmpeg "$@"
     QCOMPARE(probe(config.outputPath)["streams"].toArray().size(), 1);
 }
 
+void TestFFmpegEncoder::slowMetadataProbe()
+{
+    QTemporaryDir dir;
+    QFile script(dir.filePath("ffprobe"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write(R"(#!/bin/sh
+if [ ! -f "$0.attempted" ]; then
+    : > "$0.attempted"
+    exec sleep 15
+fi
+sleep 3.2
+echo '{"format":{"duration":"1.5"},"streams":[{"codec_type":"video","width":128,"height":96}]}'
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + path);
+    auto transcoder = IVideoTranscoder::create();
+    const auto recording = dir.filePath("slow.mp4");
+    const auto stalled = transcoder->probe(recording);
+    QVERIFY(!stalled.valid);
+    QVERIFY(stalled.probeTimedOut);
+    const auto result = transcoder->probe(recording);
+    QVERIFY(!result.probeTimedOut);
+    QVERIFY(result.valid);
+    QCOMPARE(result.durationMs, 1500);
+}
+
 void TestFFmpegEncoder::modernFrameTiming()
 {
     QTemporaryDir dir;
@@ -90,6 +120,9 @@ case " $* " in
     *" -fps_mode passthrough "*) ;;
     *" -f matroska "*|*" -f rawvideo "*) exit 9 ;;
 esac
+if ffmpeg -fps_mode passthrough -version >/dev/null 2>&1; then
+    exec ffmpeg "$@"
+fi
 args=()
 for arg in "$@"; do
     case "$arg" in

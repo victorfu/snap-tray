@@ -87,16 +87,19 @@ DialogBase {
 
                                 Row {
                                     id: buttons
+                                    enabled: !modelData.retrying
                                     anchors.verticalCenter: parent.verticalCenter
                                     spacing: 6
                                     DialogButton {
                                         objectName: "recoveryRecoverButton"
-                                        visible: modelData.canRecover
+                                        visible: modelData.canRecover || modelData.canRetry
                                         height: 30
-                                        text: qsTr("Recover")
+                                        text: modelData.canRetry ? qsTr("Retry") : qsTr("Recover")
                                         style: "primary"
                                         Accessible.role: Accessible.Button
-                                        Accessible.name: qsTr("Recover %1").arg(modelData.title)
+                                        Accessible.name: modelData.canRetry
+                                            ? qsTr("Retry checking %1").arg(modelData.title)
+                                            : qsTr("Recover %1").arg(modelData.title)
                                         onClicked: root.viewModel.recover(index)
                                     }
                                     DialogButton {
