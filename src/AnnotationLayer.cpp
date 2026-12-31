@@ -590,6 +590,13 @@ void AnnotationLayer::adjustHistoryBytes(std::size_t before, std::size_t after)
     adjustRetainedByteCounter(m_historyOwnedBytes, before, after);
 }
 
+void AnnotationLayer::discardRedoAfter(HistoryStateToken ceiling)
+{
+    // Undo appends at the back, so the newest commands are at the front.
+    while (!m_redoStack.empty() && m_redoStack.front().afterState > ceiling)
+        evictRedoFront();
+}
+
 void AnnotationLayer::clearRedoHistory()
 {
     adjustHistoryBytes(m_redoOwnedBytes, 0);

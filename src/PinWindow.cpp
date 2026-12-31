@@ -2320,7 +2320,7 @@ bool PinWindow::applyForegroundCutout(const QImage& image)
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
     }
 
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     m_cropUndoStack.append(std::move(entry));
     if (m_cropUndoStack.size() > kMaxCropUndoSize) {
         m_cropUndoStack.removeFirst();
@@ -5692,7 +5692,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         m_liveStrips.append(entry.liveStrip);
     }
 
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     m_cropUndoStack.append(std::move(entry));
     if (m_cropUndoStack.size() > kMaxCropUndoSize) {
         m_cropUndoStack.removeFirst();
@@ -5938,7 +5938,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     m_cropUndoStack.append(std::move(entry));
     if (m_cropUndoStack.size() > kMaxCropUndoSize) {
         m_cropUndoStack.removeFirst();
@@ -6228,6 +6228,19 @@ bool PinWindow::canRedoCrop()
     return matchesCropAnnotationBoundary(m_cropRedoStack.constLast());
 }
 
+void PinWindow::clearCropRedoHistory()
+{
+    // Undoing a strip leaves later redo snapshots in the stripped canvas.
+    // Once the strip itself cannot be redone, those coordinates are invalid.
+    if (m_annotationLayer) {
+        for (const auto& entry : std::as_const(m_cropRedoStack)) {
+            if (entry.isStrip)
+                m_annotationLayer->discardRedoAfter(entry.layoutHistoryCeiling);
+        }
+    }
+    m_cropRedoStack.clear();
+}
+
 void PinWindow::clearCropUndoHistory()
 {
     if (m_cropUndoStack.isEmpty() && m_cropRedoStack.isEmpty()) {
@@ -6235,7 +6248,7 @@ void PinWindow::clearCropUndoHistory()
     }
 
     m_cropUndoStack.clear();
-    m_cropRedoStack.clear();
+    clearCropRedoHistory();
     updateUndoRedoState();
 }
 
@@ -7990,7 +8003,7 @@ void PinWindow::exitRegionLayoutMode(bool apply)
                     return delta;
                 });
         }
-        m_cropRedoStack.clear();
+        clearCropRedoHistory();
         m_cropUndoStack.append(std::move(entry));
         if (m_cropUndoStack.size() > kMaxCropUndoSize) m_cropUndoStack.removeFirst();
 

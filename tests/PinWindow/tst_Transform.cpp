@@ -922,6 +922,46 @@ private slots:
         window.stopLiveCapture();
     }
 
+    void liveFrameDropsRedoDependentOnUndoneStrip()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        const auto addMask = [&](int y) {
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(40, y, 40, 20), window.m_sharedSourcePixmap, 12));
+        };
+        addMask(20);
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        addMask(120);
+        window.handleToolbarUndo(); // post-strip mask
+        window.handleToolbarUndo(); // strip
+        window.handleToolbarUndo(); // independent mask
+        QCOMPARE(layer->itemCount(), size_t(0));
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        window.handleToolbarRedo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(layer->itemAt(0)->boundingRect().top(), 20);
+        QVERIFY(!window.canRedoCrop());
+        QVERIFY(!layer->canRedo());
+        window.stopLiveCapture();
+    }
+
     void liveFrameAfterZoomedCut_data()
     {
         QTest::addColumn<bool>("crossing");

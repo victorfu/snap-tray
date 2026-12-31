@@ -85,6 +85,8 @@ public:
     // Snapshot for a single layout pass. Only the keys survive history edits.
     QHash<const AnnotationItem*, LayoutItemKey> historyItemKeys() const;
     HistoryStateToken latestHistoryGeneration() const { return m_nextHistoryState - 1; }
+    // Discard only commands created on a canvas that can no longer be redone.
+    void discardRedoAfter(HistoryStateToken ceiling);
     void translateLayoutOwnedItems(HistoryStateToken ceiling,
         const std::function<QPointF(LayoutItemKey, const AnnotationItem&)>& deltaForItem);
     void forEachItem(const std::function<void(AnnotationItem*)>& visitor,

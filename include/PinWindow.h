@@ -448,6 +448,7 @@ private:
     void redoCrop();
     bool canUndoCrop();
     bool canRedoCrop();
+    void clearCropRedoHistory();
     void clearCropUndoHistory();
     bool matchesCropAnnotationBoundary(const CropUndoEntry& entry) const;
     void pruneInvalidCropHistory();
