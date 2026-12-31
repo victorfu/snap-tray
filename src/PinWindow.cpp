@@ -2353,11 +2353,7 @@ bool PinWindow::applyForegroundCutout(const QImage& image)
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
     }
 
-    clearCropRedoHistory();
-    m_cropUndoStack.append(std::move(entry));
-    if (m_cropUndoStack.size() > kMaxCropUndoSize) {
-        m_cropUndoStack.removeFirst();
-    }
+    recordImageEdit(std::move(entry));
 
     m_cachedRotation = -1;
     updateSize();
@@ -5728,11 +5724,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         m_liveStrips.append(entry.liveStrip);
     }
 
-    clearCropRedoHistory();
-    m_cropUndoStack.append(std::move(entry));
-    if (m_cropUndoStack.size() > kMaxCropUndoSize) {
-        m_cropUndoStack.removeFirst();
-    }
+    recordImageEdit(std::move(entry));
 
     m_cachedRotation = -1;
     leaveCropTool();
@@ -5976,11 +5968,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
-    clearCropRedoHistory();
-    m_cropUndoStack.append(std::move(entry));
-    if (m_cropUndoStack.size() > kMaxCropUndoSize) {
-        m_cropUndoStack.removeFirst();
-    }
+    recordImageEdit(std::move(entry));
 
     leaveCropTool();
 
@@ -6149,6 +6137,44 @@ bool PinWindow::commitCutOutDraft()
     return cutOutHandler->commitDraft();
 }
 
+void PinWindow::recordImageEdit(CropUndoEntry&& entry)
+{
+    // A new edit is the only operation that grows the joint Undo/Redo history.
+    // Undo and Redo transfer the same snapshots, including the active canvas.
+    clearCropRedoHistory();
+    m_cropUndoStack.append(std::move(entry));
+
+    // Adjacent edits share their boundary pixmap. Layouts also share region
+    // images across snapshots. Count physical pixels without reading them back.
+    QSet<qint64> pixmaps;
+    QSet<qint64> images;
+    qint64 bytes = 0;
+    const auto charge = [&](const QPixmap& pixmap, const QVector<LayoutRegion>& regions) {
+        if (!pixmap.isNull() && !pixmaps.contains(pixmap.cacheKey())) {
+            pixmaps.insert(pixmap.cacheKey());
+            bytes += qint64(pixmap.width()) * pixmap.height() * pixmap.depth() / 8;
+        }
+        for (const auto& region : regions) {
+            const auto& image = region.image;
+            if (image.isNull() || images.contains(image.cacheKey())) continue;
+            images.insert(image.cacheKey());
+            bytes += image.sizeInBytes();
+        }
+    };
+
+    // Keep a contiguous suffix. Even a single oversized edit must be undoable.
+    qsizetype keep = 0;
+    for (auto it = m_cropUndoStack.crbegin(); it != m_cropUndoStack.crend(); ++it) {
+        if (keep == kMaxCropUndoSize) break;
+        charge(it->croppedPixmap, it->croppedStoredRegions);
+        charge(it->pixmap, it->storedRegions);
+        if (bytes > m_imageHistoryBudget && keep > 0) break;
+        ++keep;
+    }
+    if (keep < m_cropUndoStack.size())
+        m_cropUndoStack.remove(0, m_cropUndoStack.size() - keep);
+}
+
 void PinWindow::undoCrop()
 {
     if (rejectStretchedMosaics()) return;
@@ -6179,10 +6205,7 @@ void PinWindow::undoCrop()
             m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
         }
     }
-    m_cropRedoStack.append(entry);
-    if (m_cropRedoStack.size() > kMaxCropUndoSize) {
-        m_cropRedoStack.removeFirst();
-    }
+    m_cropRedoStack.append(std::move(entry));
 
     // Invalidate transform cache
     m_cachedRotation = -1;
@@ -6235,10 +6258,7 @@ void PinWindow::redoCrop()
         }
     }
 
-    m_cropUndoStack.append(entry);
-    if (m_cropUndoStack.size() > kMaxCropUndoSize) {
-        m_cropUndoStack.removeFirst();
-    }
+    m_cropUndoStack.append(std::move(entry));
 
     m_cachedRotation = -1;
 
@@ -8087,9 +8107,7 @@ void PinWindow::exitRegionLayoutMode(bool apply)
                     return delta;
                 });
         }
-        clearCropRedoHistory();
-        m_cropUndoStack.append(std::move(entry));
-        if (m_cropUndoStack.size() > kMaxCropUndoSize) m_cropUndoStack.removeFirst();
+        recordImageEdit(std::move(entry));
 
         // Invalidate transform cache
         m_cachedRotation = -1;
