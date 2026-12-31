@@ -5996,6 +5996,42 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Scrolling Capture (Beta)</source>
         <translation>Λήψη με κύλιση (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Καταγραφή περιοχής</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Καμβάς οθόνης</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Επικόλληση</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Βιβλιοθήκη</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Εγγραφή οθόνης</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Καρφίτσωμα από εικόνα</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Γρήγορη αναγνώριση κειμένου</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Γρήγορο καρφίτσωμα</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Απόκρυψη/εμφάνιση όλων των pin</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

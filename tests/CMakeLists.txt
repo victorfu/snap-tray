@@ -656,6 +656,11 @@ if(UNIX AND NOT APPLE)
     set_tests_properties(Platform_LinuxDesktopEnvironment PROPERTIES TIMEOUT 60 LABELS "unit")
 endif()
 
+add_executable(Platform_PreviousAppFocus Platform/tst_PreviousAppFocus.cpp)
+target_link_libraries(Platform_PreviousAppFocus PRIVATE snaptray_platform Qt6::Test)
+add_test(NAME Platform_PreviousAppFocus COMMAND Platform_PreviousAppFocus)
+set_tests_properties(Platform_PreviousAppFocus PROPERTIES TIMEOUT 30 LABELS "unit")
+
 if(APPLE)
     add_executable(Platform_MacTrayActivationGuard Platform/tst_MacTrayActivationGuard.mm)
     target_link_libraries(Platform_MacTrayActivationGuard PRIVATE snaptray_platform Qt6::Test)
@@ -887,6 +892,12 @@ target_link_libraries(App_DelayedCapture PRIVATE
 )
 add_test(NAME App_DelayedCapture COMMAND App_DelayedCapture)
 set_tests_properties(App_DelayedCapture PROPERTIES TIMEOUT 60 LABELS "unit")
+add_test(NAME App_HotkeyReturnToCapture
+    COMMAND App_DelayedCapture -platform offscreen:configfile=two-screens.json
+        hotkeyReportsReturnToCapture
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(App_HotkeyReturnToCapture PROPERTIES TIMEOUT 60 LABELS "integration"
+    FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 
 if(WIN32)
     add_executable(Qml_QtQuickBackendWin Qml/tst_QtQuickBackendWin.cpp)
@@ -914,6 +925,13 @@ target_link_libraries(PinWindow_PinHoverBar PRIVATE snaptray_ui snaptray_qmlplug
 target_sources(PinWindow_PinHoverBar PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME PinWindow_PinHoverBar COMMAND PinWindow_PinHoverBar)
 set_tests_properties(PinWindow_PinHoverBar PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+if(APPLE)
+    add_executable(PinWindow_PinHoverBarFocus PinWindow/tst_PinHoverBarFocus.mm)
+    target_link_libraries(PinWindow_PinHoverBarFocus PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test "-framework AppKit")
+    target_sources(PinWindow_PinHoverBarFocus PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+    add_test(NAME PinWindow_PinHoverBarFocus COMMAND PinWindow_PinHoverBarFocus)
+    set_tests_properties(PinWindow_PinHoverBarFocus PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+endif()
 
 add_executable(PinWindow_PinHoverIntegration PinWindow/tst_PinHoverIntegration.cpp)
 target_link_libraries(PinWindow_PinHoverIntegration PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test)
@@ -1744,6 +1762,7 @@ add_test(NAME Settings_SettingsBackend COMMAND Settings_SettingsBackend)
 set_tests_properties(Settings_SettingsBackend PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(Settings_QmlTranslations Settings/tst_QmlTranslations.cpp)
+target_include_directories(Settings_QmlTranslations PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(Settings_QmlTranslations PRIVATE Qt6::Core Qt6::Test)
 target_compile_definitions(Settings_QmlTranslations PRIVATE
     SNAPTRAY_TEST_TRANSLATION_DIR="${CMAKE_BINARY_DIR}"

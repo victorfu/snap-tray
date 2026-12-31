@@ -5992,6 +5992,42 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Scrolling Capture (Beta)</source>
         <translation>スクロール撮影 (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>範囲キャプチャ</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>スクリーンキャンバス</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼り付け</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>ライブラリ</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>画面を録画</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>画像からピン留め</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>クイックテキスト認識</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>クイックピン留め</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>すべてのピンの表示/非表示</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

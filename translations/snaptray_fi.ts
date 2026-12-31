@@ -5996,6 +5996,42 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <source>Scrolling Capture (Beta)</source>
         <translation>Vierityskaappaus (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Alueen kaappaus</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Näytön piirtoalue</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Liitä</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Kirjasto</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Tallenna näyttö</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Kiinnitä kuvasta</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Pikatekstintunnistus</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Pikakiinnitys</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Piilota/näytä kaikki kiinnitykset</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

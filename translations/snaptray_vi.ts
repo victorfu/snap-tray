@@ -5992,6 +5992,42 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <source>Scrolling Capture (Beta)</source>
         <translation>Chụp cuộn (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Chụp vùng</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Bảng vẽ màn hình</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Dán</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Thư viện</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Ghi màn hình</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Ghim từ hình ảnh</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Nhận dạng văn bản nhanh</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Ghim nhanh</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Ẩn/hiện tất cả ghim</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

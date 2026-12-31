@@ -8,6 +8,7 @@
 #include <QQmlEngine>
 #include <QQuickStyle>
 #include <QQuickView>
+#include <QScreen>
 #include <QWidget>
 
 #ifdef Q_OS_MACOS
@@ -17,6 +18,28 @@
 namespace SnapTray {
 
 namespace {
+
+constexpr QSize kSettingsPreferredMinimum(860, 560);
+
+void fitSettingsWindow(QQuickView* view)
+{
+    if (!view->screen() || view->visibility() != QWindow::Windowed)
+        return;
+
+    // Qt sizes the client area. Leave room for the native title bar and borders.
+    const QRect available = view->screen()->availableGeometry().marginsRemoved(view->frameMargins());
+    if (available.isEmpty())
+        return;
+
+    const QSize minimum = kSettingsPreferredMinimum.boundedTo(available.size());
+    view->setMinimumSize(minimum);
+    QRect geometry = view->geometry();
+    geometry.setSize(geometry.size().expandedTo(minimum).boundedTo(available.size()));
+    geometry.moveLeft(qBound(available.left(), geometry.left(), available.right() - geometry.width() + 1));
+    geometry.moveTop(qBound(available.top(), geometry.top(), available.bottom() - geometry.height() + 1));
+    if (geometry != view->geometry())
+        view->setGeometry(geometry);
+}
 
 enum class WindowPolicyKind {
     Overlay,
@@ -164,7 +187,20 @@ QQuickView* QmlOverlayManager::createSettingsWindow()
 
     auto* view = new QQuickView(m_engine, nullptr);
     view->setFlags(Qt::Window);
-    view->setMinimumSize(QSize(860, 560));
+    view->setMinimumSize(kSettingsPreferredMinimum);
+    // The native frame is known after show and can change when restoring or switching screens.
+    const auto fit = [view] { fitSettingsWindow(view); };
+    connect(view, &QWindow::visibilityChanged, view, fit, Qt::QueuedConnection);
+    auto watchScreen = [view, fit, connection = QMetaObject::Connection{}]() mutable {
+        QObject::disconnect(connection);
+        if (auto* screen = view->screen()) {
+            connection = QObject::connect(screen, &QScreen::availableGeometryChanged,
+                                          view, fit, Qt::QueuedConnection);
+        }
+        fit();
+    };
+    watchScreen();
+    connect(view, &QWindow::screenChanged, view, watchScreen, Qt::QueuedConnection);
     view->setResizeMode(QQuickView::SizeRootObjectToView);
     attachShownWindowPolicy(view, WindowPolicyKind::Standard);
     // Note: setSource() is NOT called here. The caller (QmlSettingsWindow::ensureView)

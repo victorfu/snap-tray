@@ -6000,6 +6000,42 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Scrolling Capture (Beta)</source>
         <translation>Захват с прокруткой (Beta)</translation>
     </message>
+    <message>
+        <source>Region Capture</source>
+        <translation>Захват области</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Холст экрана</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Вставить</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Запись экрана</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Закрепить из изображения</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Быстрое распознавание текста</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Быстрое закрепление</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Скрыть/показать все закрепления</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>

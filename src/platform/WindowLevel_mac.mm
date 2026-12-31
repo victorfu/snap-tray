@@ -189,6 +189,15 @@ void raiseWindowAboveMenuBar(QWindow *window)
     }
 }
 
+void raiseWithoutActivating(QWindow *window)
+{
+    if (NSView *view = nsViewForWindow(window)) {
+        [[view window] orderFrontRegardless];
+    } else if (window) {
+        window->raise();
+    }
+}
+
 bool SnapTray::windowAcceptsPointerInput(QWindow* window)
 {
     if (!window || window->flags().testFlag(Qt::WindowTransparentForInput)) return false;

@@ -1879,14 +1879,17 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
     QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), screens.at(1));
     selector.handleCursorScreenSwitch();
     QCOMPARE(selector.m_currentScreen.data(), screens.first());
-    selector.switchToScreen(screens.at(1), true); // CaptureManager's hotkey path.
+    QSignalSpy resumed(&selector, &RegionSelector::captureResumed);
+    selector.returnToCapture(screens.at(1));
+    QCOMPARE(resumed.count(), 0);
     QCOMPARE(selector.m_currentScreen.data(), screens.first());
     QCOMPARE(selection->selectionRect(), area);
     QCOMPARE(layer->itemCount(), size_t(1));
     if (gesture == "pencil") {
         mouse(selector, QEvent::MouseButtonRelease, pencilStart + QPoint(20, 0));
         QCOMPARE(layer->itemCount(), size_t(2));
-        selector.switchToScreen(screens.at(1), true);
+        selector.returnToCapture(screens.at(1));
+        QCOMPARE(resumed.count(), 1);
         QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
         return;
     }

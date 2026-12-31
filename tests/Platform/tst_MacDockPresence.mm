@@ -1,7 +1,9 @@
 #include "platform/MacDockPresence.h"
 
 #include <QtTest>
+#include <QWindow>
 
+#include <memory>
 #include <optional>
 
 #import <AppKit/AppKit.h>
@@ -26,6 +28,8 @@ private slots:
     void init();
     void claimKeepsAppInDockWhileAlive();
     void overlappingClaimsKeepAppInDock();
+    void releaseWaitsForFocusedWindow();
+    void releaseIsImmediateWithoutFocusedWindow();
 };
 
 void tst_MacDockPresence::init()
@@ -53,6 +57,36 @@ void tst_MacDockPresence::overlappingClaimsKeepAppInDock()
         settings.reset(); // Settings closes first
         QCOMPARE(activationPolicy(), kRegular);
     }
+    QCOMPARE(activationPolicy(), kAccessory);
+}
+
+void tst_MacDockPresence::releaseWaitsForFocusedWindow()
+{
+    auto claim = std::make_unique<SnapTray::DockPresenceClaim>();
+    QWindow pin;
+    pin.resize(120, 80);
+    pin.show();
+    pin.requestActivate();
+    QTRY_VERIFY(NSApp.isActive && NSApp.keyWindow.isVisible);
+
+    // Leaving the Dock now would hand the keyboard to another app.
+    SnapTray::releaseDockPresenceWhenUnfocused(std::move(claim));
+    QCOMPARE(activationPolicy(), kRegular);
+    QTest::qWait(200);
+    if (!NSApp.isActive) {
+        QSKIP("Another app took focus during the test");
+    }
+    QCOMPARE(activationPolicy(), kRegular);
+
+    pin.close();
+    QTRY_COMPARE(activationPolicy(), kAccessory);
+}
+
+void tst_MacDockPresence::releaseIsImmediateWithoutFocusedWindow()
+{
+    auto claim = std::make_unique<SnapTray::DockPresenceClaim>();
+    QVERIFY(!NSApp.keyWindow.isVisible);
+    SnapTray::releaseDockPresenceWhenUnfocused(std::move(claim));
     QCOMPARE(activationPolicy(), kAccessory);
 }
 
