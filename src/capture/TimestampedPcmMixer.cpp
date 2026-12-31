@@ -504,13 +504,14 @@ public:
             return outcome;
         }
 
-        // Only the first buffer's pre-resume prefix is intentional. Any
-        // additional lag behind the live output cursor still counts as loss.
+        // The intentional pre-resume prefix can span several callbacks.
+        // Once a sample survives it, further lag counts as loss.
         if (source.resumeBoundaryFrame > 0) {
             if (segment.startFrame < source.resumeBoundaryFrame) {
                 trimSegmentPrefix(segment, qMin(segment.frameCount(),
                                                 source.resumeBoundaryFrame - segment.startFrame));
             }
+            if (segment.pcm.isEmpty()) return outcome;
             source.resumeBoundaryFrame = 0;
         }
         const qint64 earliestAcceptedFrame = qMax(outputCursor, source.enabledFromFrame);

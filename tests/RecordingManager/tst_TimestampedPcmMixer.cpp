@@ -813,6 +813,11 @@ void tst_TimestampedPcmMixer::resumeAfterBufferedOutput()
              TimestampedPcmMixer::ResultCode::Accepted);
     mixer.pause(boundary);
     mixer.resume(boundary);
+    // A contiguous callback can fall entirely in the buffered prefix.
+    const InputChunk prefix{QByteArray(144 * 2, '\1'), 0, format(48000, 1)};
+    const auto overlap = mixer.push(Source::Microphone, prefix, boundary);
+    QCOMPARE(overlap.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QVERIFY(overlap.output.isEmpty());
     const InputChunk after{QByteArray(480 * 2, '\1'), nsForFrames(144, 48000), format(48000, 1)};
     const auto result = mixer.push(Source::Microphone, after, nsForFrames(624, 48000));
     QCOMPARE(result.code, TimestampedPcmMixer::ResultCode::Accepted);
