@@ -154,6 +154,9 @@ void CaptureManager::triggerFinishSelection()
 void CaptureManager::setRegionPausedForSettings(bool paused)
 {
     if (m_regionSelector && (!paused || hasCompleteSelection())) {
+        if (!paused && m_regionSelector->isPausedForSettings()) {
+            m_previousAppFocus.clearUserChoice();
+        }
         m_regionSelector->setPausedForSettings(paused);
     }
 }

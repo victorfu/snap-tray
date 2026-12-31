@@ -89,6 +89,13 @@ void PreviousAppFocus::noteUserChoice()
     }
 }
 
+void PreviousAppFocus::clearUserChoice()
+{
+    if (m_watch) {
+        m_watch->userChoseWindow = false;
+    }
+}
+
 void PreviousAppFocus::giveBack()
 {
     const qint64 processId = std::exchange(m_processId, 0);

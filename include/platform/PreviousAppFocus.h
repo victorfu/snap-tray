@@ -21,10 +21,13 @@ public:
     void giveBack();
     // The user asked for a SnapTray window that may already be open.
     void noteUserChoice();
+    // The user is back in the capture, so earlier choices no longer count.
+    void clearUserChoice();
 #else
     void remember() {}
     void giveBack() {}
     void noteUserChoice() {}
+    void clearUserChoice() {}
 #endif
 
     // Focus stays put when the user already left, or when a window that was not
