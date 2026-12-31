@@ -30,6 +30,7 @@
 #include <QtQml/qqmlextensionplugin.h>
 
 #include <memory>
+#include <optional>
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
@@ -52,6 +53,60 @@ QQuickItem* findItem(QQuickItem* node, const QString& name)
             return found;
     }
     return nullptr;
+}
+
+// Creates a settings page without a window. Errors go to the log.
+std::unique_ptr<QObject> createPage(QQmlEngine& engine, SnapTray::SettingsBackend& backend, const QString& name)
+{
+    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
+    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/%1.qml").arg(name)));
+    std::unique_ptr<QObject> root(component.create());
+    if (!root)
+        qWarning().noquote() << component.errorString();
+    return root;
+}
+
+// Shows a settings page and waits for the window. QQuickView logs QML errors.
+bool showPage(QQuickView& view, SnapTray::SettingsBackend& backend, const QString& name, QSize size)
+{
+    view.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/%1.qml").arg(name)));
+    if (view.status() != QQuickView::Ready)
+        return false;
+    view.resize(size);
+    view.show();
+    return QTest::qWaitForWindowExposed(&view);
+}
+
+// Whether the settings window opened the page; no value if the call itself failed.
+std::optional<bool> selectPage(QObject* root, const QString& key)
+{
+    QVariant opened;
+    if (!QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, key)))
+        return std::nullopt;
+    return opened.toBool();
+}
+
+// On Windows the Hotkeys page may ask about the Print Screen shortcut in a
+// modal box, which would block the test; answer "don't ask again" for it.
+[[nodiscard]] auto suppressPrintScreenPrompt()
+{
+    const QString promptKey = QStringLiteral("hotkeys/ignorePrintScreenSnippingPrompt");
+    const QVariant savedPrompt = SnapTray::getSettings().value(promptKey);
+    {
+        auto settings = SnapTray::getSettings();
+        settings.setValue(promptKey, true);
+        settings.sync();
+    }
+    return qScopeGuard([promptKey, savedPrompt] {
+        auto settings = SnapTray::getSettings();
+        if (savedPrompt.isValid())
+            settings.setValue(promptKey, savedPrompt);
+        else
+            settings.remove(promptKey);
+        settings.sync();
+    });
 }
 
 } // namespace
@@ -268,13 +323,7 @@ private slots:
     {
         SnapTray::SettingsBackend backend;
         QQuickView view;
-        view.rootContext()->setContextProperty("settingsBackend", &backend);
-        view.setResizeMode(QQuickView::SizeRootObjectToView);
-        view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
-        QCOMPARE(view.status(), QQuickView::Ready);
-        view.resize(860, 560);
-        view.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(860, 560)));
         auto* root = view.rootObject();
         QVERIFY(QMetaObject::invokeMethod(root, "selectPage", Q_ARG(QVariant, "pins")));
         auto* editor = root->findChild<QObject*>("toolbarEditor");
@@ -356,11 +405,8 @@ void tst_SettingsWindowFeatureGating::sidebarModelHidesUnsupportedPages()
 {
     QQmlEngine engine;
     SnapTray::SettingsBackend backend;
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsSidebar.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SettingsSidebar"));
+    QVERIFY(root);
 
     const QVariant pages = root->property("pages");
     QVERIFY(pages.isValid());
@@ -381,10 +427,8 @@ void tst_SettingsWindowFeatureGating::sidebarGroupsPagesByTask()
     // former Advanced, Files and Watermark pages are gone.
     QQmlEngine engine;
     SnapTray::SettingsBackend backend;
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsSidebar.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SettingsSidebar"));
+    QVERIFY(root);
 
     QStringList expected = {QStringLiteral("general"), QStringLiteral("capture"), QStringLiteral("pins")};
     if (backend.recordingSupported()) expected << QStringLiteral("recording");
@@ -438,10 +482,8 @@ void tst_SettingsWindowFeatureGating::taskPagesHoldTheFormerSettings()
     QFETCH(QStringList, controls);
     QQmlEngine engine;
     SnapTray::SettingsBackend backend;
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/%1.qml").arg(page)));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, page);
+    QVERIFY(root);
     auto* title = root->findChild<QObject*>(QStringLiteral("settingsPageTitle"));
     QVERIFY2(title && !title->property("text").toString().isEmpty(), "every task page starts with a title");
     if (page == "SavingSettings") {
@@ -465,10 +507,8 @@ void tst_SettingsWindowFeatureGating::libraryLimitStepperFollowsTheBackend()
     SnapTray::SettingsBackend backend;
     const int saved = backend.pinMaxCacheFiles();
     auto restore = qScopeGuard([&backend, saved] { backend.setPinMaxCacheFiles(saved); });
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SavingSettings.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SavingSettings"));
+    QVERIFY(root);
     auto* row = root->findChild<QObject*>(QStringLiteral("libraryMaxScreenshotsSlider"));
     QVERIFY(row);
     QCOMPARE(row->property("label").toString(), QStringLiteral("Screenshots kept in Library"));
@@ -485,10 +525,8 @@ void tst_SettingsWindowFeatureGating::settingsWindowOpensPagesByKey()
 {
     QQmlEngine engine;
     SnapTray::SettingsBackend backend;
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SettingsWindow"));
+    QVERIFY(root);
 
     const auto loader = [&root](const QString& key) {
         return root->findChild<QObject*>(QStringLiteral("settingsPageLoader_") + key);
@@ -516,31 +554,20 @@ void tst_SettingsWindowFeatureGating::settingsWindowOpensPagesByKey()
     if (backend.ocrSettingsVisible())
         offered << QStringLiteral("ocr");
     for (const QString& key : offered) {
-        QVariant opened;
-        QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                          Q_ARG(QVariant, key)));
-        QVERIFY2(opened.toBool(), qPrintable(key));
+        QVERIFY2(selectPage(root.get(), key) == true, qPrintable(key));
         QTRY_VERIFY2(loader(key)->property("item").value<QObject*>() != nullptr, qPrintable(key));
         QTRY_VERIFY2(onlyVisible(key), qPrintable(key));
     }
 
     for (const QString& removed : {QStringLiteral("advanced"), QStringLiteral("files"), QStringLiteral("watermark")}) {
-        QVariant opened;
-        QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                          Q_ARG(QVariant, removed)));
-        QVERIFY2(!opened.toBool(), qPrintable(removed));
+        QVERIFY2(selectPage(root.get(), removed) == false, qPrintable(removed));
     }
 
-    QVariant opened;
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                      Q_ARG(QVariant, QStringLiteral("recording"))));
-    QCOMPARE(opened.toBool(), backend.recordingSupported());
+    QVERIFY(selectPage(root.get(), QStringLiteral("recording")) == backend.recordingSupported());
     QCOMPARE(loader(QStringLiteral("recording"))->property("active").toBool(), backend.recordingSupported());
 
     // Text Recognition is hidden on Linux beta; it must not load there either.
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                      Q_ARG(QVariant, QStringLiteral("ocr"))));
-    QCOMPARE(opened.toBool(), backend.ocrSettingsVisible());
+    QVERIFY(selectPage(root.get(), QStringLiteral("ocr")) == backend.ocrSettingsVisible());
     QCOMPARE(loader(QStringLiteral("ocr"))->property("active").toBool(), backend.ocrSettingsVisible());
 }
 
@@ -745,28 +772,18 @@ void tst_SettingsWindowFeatureGating::deviceSyncPageFollowsRegistration()
     SnapTray::SettingsBackend::registerDeviceSync(nullptr);
     {
         SnapTray::SettingsBackend backend;
-        engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
-        std::unique_ptr<QObject> root(component.create());
-        QVERIFY2(root != nullptr, qPrintable(component.errorString()));
-        QVariant opened;
-        QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                          Q_ARG(QVariant, QStringLiteral("devicesync"))));
-        QVERIFY(!opened.toBool());
+        const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SettingsWindow"));
+        QVERIFY(root);
+        QVERIFY(selectPage(root.get(), QStringLiteral("devicesync")) == false);
     }
 
     auto& controller = SnapTray::DeviceSyncController::instance();
     SnapTray::SettingsBackend::registerDeviceSync(&controller);
     const auto unregister = qScopeGuard([] { SnapTray::SettingsBackend::registerDeviceSync(nullptr); });
     SnapTray::SettingsBackend backend;
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
-    QVariant opened;
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                      Q_ARG(QVariant, QStringLiteral("devicesync"))));
-    QVERIFY(opened.toBool());
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SettingsWindow"));
+    QVERIFY(root);
+    QVERIFY(selectPage(root.get(), QStringLiteral("devicesync")) == true);
     QObject* loader = root->findChild<QObject*>(QStringLiteral("settingsPageLoader_devicesync"));
     QVERIFY(loader);
     QTRY_VERIFY(loader->property("item").value<QObject*>() != nullptr);
@@ -829,10 +846,8 @@ void tst_SettingsWindowFeatureGating::resetButtonShowsOnlyWhenChanged()
     const int saved = backend.pinOpacityStep();
     auto restore = qScopeGuard([&backend, saved] { backend.setPinOpacityStep(saved); });
     backend.resetSetting(QStringLiteral("pinOpacityStep"));
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/PinWindowSettings.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("PinWindowSettings"));
+    QVERIFY(root);
     auto* row = root->findChild<QQuickItem*>(QStringLiteral("pinOpacityStepSlider"));
     QVERIFY(row);
     auto* reset = findItem(row, QStringLiteral("settingsResetButton"));
@@ -855,10 +870,8 @@ void tst_SettingsWindowFeatureGating::searchFindsSettingsSectionsAndHotkeys()
 {
     QQmlEngine engine;
     SnapTray::SettingsBackend backend;
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsSidebar.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SettingsSidebar"));
+    QVERIFY(root);
     auto* input = root->findChild<QObject*>(QStringLiteral("settingsSearchInput"));
     QVERIFY(input);
 
@@ -934,13 +947,7 @@ void tst_SettingsWindowFeatureGating::searchFindsInputDeviceBeforeRecordingLoads
     backend.setRecordingShowPreview(true);
     backend.setRecordingAudioSource(1); // system audio only
     QQuickView view;
-    view.rootContext()->setContextProperty("settingsBackend", &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.resize(900, 560);
-    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(900, 560)));
     auto* root = view.rootObject();
     auto* input = root->findChild<QQuickItem*>("settingsSearchInput");
     auto* results = root->findChild<QQuickItem*>("settingsSearchResults");
@@ -970,13 +977,7 @@ void tst_SettingsWindowFeatureGating::accessibleSearchKeepsSelectionInSync()
 {
     SnapTray::SettingsBackend backend;
     QQuickView view;
-    view.rootContext()->setContextProperty("settingsBackend", &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.resize(900, 560);
-    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(900, 560)));
     auto* root = view.rootObject();
     auto* input = root->findChild<QQuickItem*>("settingsSearchInput");
     auto* results = root->findChild<QQuickItem*>("settingsSearchResults");
@@ -1015,13 +1016,7 @@ void tst_SettingsWindowFeatureGating::searchRespectsCompositionAndFocus()
     backend.setShortcutHintsEnabled(!RegionCaptureSettingsManager::kDefaultShortcutHintsEnabled);
     const bool before = backend.shortcutHintsEnabled();
     QQuickView view;
-    view.rootContext()->setContextProperty("settingsBackend", &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.resize(900, 560);
-    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(900, 560)));
     auto* root = view.rootObject();
     auto* input = root->findChild<QQuickItem*>("settingsSearchInput");
     auto* loader = root->findChild<QQuickItem*>("settingsPageLoader_capture");
@@ -1105,13 +1100,7 @@ void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch()
     backend.setWatermarkImagePath(path);
     backend.setWatermarkScale(50);
     QQuickView view;
-    view.rootContext()->setContextProperty("settingsBackend", &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.resize(1000, 680);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(1000, 680)));
     auto* root = view.rootObject();
     const auto reveal = [root](const QString& target) {
         return QMetaObject::invokeMethod(root, "revealSetting", Q_ARG(QVariant, QStringLiteral("saving")),
@@ -1172,13 +1161,7 @@ void tst_SettingsWindowFeatureGating::pinSampleAndStepLimits()
         backend.setPinShowHoverControls(hover);
     });
     QQuickView view;
-    view.rootContext()->setContextProperty("settingsBackend", &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.setSource(QUrl("qrc:/SnapTrayQml/settings/PinWindowSettings.qml"));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.resize(640, 560);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("PinWindowSettings"), QSize(640, 560)));
     auto* sample = view.rootObject()->findChild<QQuickItem*>("pinSample");
     auto* row = view.rootObject()->findChild<QQuickItem*>("pinOpacityStepSlider");
     QVERIFY(sample && row);
@@ -1236,13 +1219,7 @@ void tst_SettingsWindowFeatureGating::searchResultRevealsTheRow()
 {
     SnapTray::SettingsBackend backend;
     QQuickView view;
-    view.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.resize(900, 560);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(900, 560)));
     QObject* root = view.rootObject();
 
     QVariant ok;
@@ -1346,11 +1323,8 @@ void tst_SettingsWindowFeatureGating::filesPageShowsRememberLastFolderOnAllPlatf
     QQmlEngine engine;
     SnapTray::SettingsBackend backend;
     backend.setUseLastScreenshotSaveLocation(true);
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SavingSettings.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("SavingSettings"));
+    QVERIFY(root);
 
     auto* toggle = root->findChild<QQuickItem*>(QStringLiteral("rememberLastFolderToggle"));
     QVERIFY(toggle != nullptr);
@@ -1470,32 +1444,10 @@ void tst_SettingsWindowFeatureGating::recordingModeFollowsTheSetup()
 void tst_SettingsWindowFeatureGating::sidebarArrowKeysCrossTheDivider()
 {
     // Down from Hotkeys opens Updates past the divider; Up comes back.
-    // On Windows the Hotkeys page may ask about the Print Screen shortcut in a
-    // modal box, which would block the test; answer "don't ask again" for it.
-    const QString promptKey = QStringLiteral("hotkeys/ignorePrintScreenSnippingPrompt");
-    const QVariant savedPrompt = SnapTray::getSettings().value(promptKey);
-    {
-        auto settings = SnapTray::getSettings();
-        settings.setValue(promptKey, true);
-        settings.sync();
-    }
-    auto restorePrompt = qScopeGuard([promptKey, savedPrompt] {
-        auto settings = SnapTray::getSettings();
-        if (savedPrompt.isValid())
-            settings.setValue(promptKey, savedPrompt);
-        else
-            settings.remove(promptKey);
-        settings.sync();
-    });
+    const auto restorePrompt = suppressPrintScreenPrompt();
     SnapTray::SettingsBackend backend;
     QQuickView view;
-    view.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.resize(900, 560);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(900, 560)));
     view.requestActivate();
     QTest::qWaitForWindowActive(&view);
     QQuickItem* root = view.rootObject();
@@ -1504,10 +1456,7 @@ void tst_SettingsWindowFeatureGating::sidebarArrowKeysCrossTheDivider()
         auto* loader = root->findChild<QObject*>(QStringLiteral("settingsPageLoader_") + key);
         return loader && loader->property("visible").toBool();
     };
-    QVariant opened;
-    QVERIFY(QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                      Q_ARG(QVariant, QStringLiteral("hotkeys"))));
-    QVERIFY(opened.toBool());
+    QVERIFY(selectPage(root, QStringLiteral("hotkeys")) == true);
     QQuickItem* hotkeys = nullptr;
     QTRY_VERIFY((hotkeys = findItem(root, QStringLiteral("settingsSidebarItem_hotkeys"))) != nullptr);
     hotkeys->forceActiveFocus();
@@ -1555,21 +1504,13 @@ void tst_SettingsWindowFeatureGating::sidebarPagesArePageTabsForScreenReaders()
 {
     SnapTray::SettingsBackend backend;
     QQuickView view;
-    view.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.resize(900, 560);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(900, 560)));
     QQuickItem* root = view.rootObject();
     const auto pageShown = [root](const QString& key) {
         auto* loader = root->findChild<QObject*>(QStringLiteral("settingsPageLoader_") + key);
         return loader && loader->property("visible").toBool();
     };
-    QVariant opened;
-    QVERIFY(QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                      Q_ARG(QVariant, QStringLiteral("general"))));
+    QVERIFY(selectPage(root, QStringLiteral("general")).has_value());
     QQuickItem* general = nullptr;
     QQuickItem* capture = nullptr;
     QTRY_VERIFY((general = findItem(root, QStringLiteral("settingsSidebarItem_general"))) != nullptr);
@@ -1596,31 +1537,10 @@ void tst_SettingsWindowFeatureGating::sidebarPagesArePageTabsForScreenReaders()
 // is not initialised here, so the hotkey rows are checked in the AX audit.)
 void tst_SettingsWindowFeatureGating::settingsControlsHaveDistinctNames()
 {
-    // Hotkeys may ask about Print Screen on Windows in a modal box.
-    const QString promptKey = QStringLiteral("hotkeys/ignorePrintScreenSnippingPrompt");
-    const QVariant savedPrompt = SnapTray::getSettings().value(promptKey);
-    {
-        auto settings = SnapTray::getSettings();
-        settings.setValue(promptKey, true);
-        settings.sync();
-    }
-    auto restorePrompt = qScopeGuard([promptKey, savedPrompt] {
-        auto settings = SnapTray::getSettings();
-        if (savedPrompt.isValid())
-            settings.setValue(promptKey, savedPrompt);
-        else
-            settings.remove(promptKey);
-        settings.sync();
-    });
+    const auto restorePrompt = suppressPrintScreenPrompt();
     SnapTray::SettingsBackend backend;
     QQuickView view;
-    view.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    view.setResizeMode(QQuickView::SizeRootObjectToView);
-    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
-    QCOMPARE(view.status(), QQuickView::Ready);
-    view.resize(900, 560);
-    view.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(900, 560)));
     QQuickItem* root = view.rootObject();
 
     QStringList duplicates;
@@ -1628,10 +1548,9 @@ void tst_SettingsWindowFeatureGating::settingsControlsHaveDistinctNames()
                                QStringLiteral("pins"), QStringLiteral("recording"),
                                QStringLiteral("saving"), QStringLiteral("ocr"),
                                QStringLiteral("hotkeys"), QStringLiteral("updates")}) {
-        QVariant opened;
-        QVERIFY(QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened),
-                                          Q_ARG(QVariant, key)));
-        if (!opened.toBool()) continue; // a page this platform does not show
+        const auto opened = selectPage(root, key);
+        QVERIFY(opened.has_value());
+        if (!*opened) continue; // a page this platform does not show
         auto* loader = root->findChild<QQuickItem*>(QStringLiteral("settingsPageLoader_") + key);
         QVERIFY(loader);
         QTRY_VERIFY(loader->isVisible() && !loader->childItems().isEmpty());
@@ -1660,10 +1579,8 @@ void tst_SettingsWindowFeatureGating::cliOperationCompletionRestoresControls()
 {
     QQmlEngine engine;
     SnapTray::SettingsBackend backend;
-    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
-    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/GeneralSettings.qml")));
-    std::unique_ptr<QObject> root(component.create());
-    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    const std::unique_ptr<QObject> root = createPage(engine, backend, QStringLiteral("GeneralSettings"));
+    QVERIFY(root);
     auto* row = root->findChild<QObject*>(QStringLiteral("cliInstallationRow"));
     auto* error = root->findChild<QObject*>(QStringLiteral("cliInstallationError"));
     QVERIFY(row && error);

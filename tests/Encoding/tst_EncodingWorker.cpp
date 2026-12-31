@@ -27,27 +27,46 @@ QImage createTestFrame()
 }
 }
 
-class ThrowingVideoEncoder final : public IVideoEncoder
+// The state every fake below shares; each one adds how it takes frames.
+class FakeVideoEncoder : public IVideoEncoder
 {
 public:
-    explicit ThrowingVideoEncoder(bool throwOnFrame, bool throwOnAudio, QObject* parent = nullptr)
-        : IVideoEncoder(parent)
-        , m_throwOnFrame(throwOnFrame)
-        , m_throwOnAudio(throwOnAudio)
-    {
-    }
-
     bool isAvailable() const override { return true; }
-    QString encoderName() const override { return QStringLiteral("ThrowingVideoEncoder"); }
-
-    bool start(const QString& outputPath, const QSize& frameSize, int frameRate) override
+    bool start(const QString& outputPath, const QSize&, int) override
     {
-        Q_UNUSED(frameSize);
-        Q_UNUSED(frameRate);
         m_outputPath = outputPath;
         m_running = true;
         return true;
     }
+    void finish() override
+    {
+        m_running = false;
+        emit finished(true, m_outputPath);
+    }
+    void abort() override { m_running = false; }
+    bool isRunning() const override { return m_running; }
+    QString lastError() const override { return {}; }
+    qint64 framesWritten() const override { return m_framesWritten.load(); }
+    QString outputPath() const override { return m_outputPath; }
+
+protected:
+    std::atomic<qint64> m_framesWritten{0};
+
+private:
+    bool m_running = true;
+    QString m_outputPath;
+};
+
+class ThrowingVideoEncoder final : public FakeVideoEncoder
+{
+public:
+    explicit ThrowingVideoEncoder(bool throwOnFrame, bool throwOnAudio)
+        : m_throwOnFrame(throwOnFrame)
+        , m_throwOnAudio(throwOnAudio)
+    {
+    }
+
+    QString encoderName() const override { return QStringLiteral("ThrowingVideoEncoder"); }
 
     void writeFrame(const QImage& frame, qint64 timestampMs) override
     {
@@ -62,19 +81,9 @@ public:
     void finish() override
     {
         ++m_finishCalls;
-        m_running = false;
-        emit finished(true, m_outputPath);
+        FakeVideoEncoder::finish();
     }
 
-    void abort() override
-    {
-        m_running = false;
-    }
-
-    bool isRunning() const override { return m_running; }
-    QString lastError() const override { return QString(); }
-    qint64 framesWritten() const override { return m_framesWritten; }
-    QString outputPath() const override { return m_outputPath; }
     int finishCallCount() const { return m_finishCalls.load(); }
 
     void writeAudioSamples(const QByteArray& pcmData, qint64 startFrame) override
@@ -91,32 +100,14 @@ public:
 private:
     const bool m_throwOnFrame;
     const bool m_throwOnAudio;
-    bool m_running = true;
-    qint64 m_framesWritten = 0;
     std::atomic<int> m_finishCalls{0};
     std::atomic<qint64> m_lastAudioStartFrame{-1};
-    QString m_outputPath;
 };
 
-class BlockingVideoEncoder final : public IVideoEncoder
+class BlockingVideoEncoder final : public FakeVideoEncoder
 {
 public:
-    explicit BlockingVideoEncoder(QObject* parent = nullptr)
-        : IVideoEncoder(parent)
-    {
-    }
-
-    bool isAvailable() const override { return true; }
     QString encoderName() const override { return QStringLiteral("BlockingVideoEncoder"); }
-
-    bool start(const QString& outputPath, const QSize& frameSize, int frameRate) override
-    {
-        Q_UNUSED(frameSize);
-        Q_UNUSED(frameRate);
-        m_outputPath = outputPath;
-        m_running = true;
-        return true;
-    }
 
     void writeFrame(const QImage& frame, qint64 timestampMs) override
     {
@@ -129,25 +120,14 @@ public:
         while (!m_releaseWrite) {
             m_releaseCondition.wait(&m_mutex);
         }
-        ++m_writeCount;
-    }
-
-    void finish() override
-    {
-        m_running = false;
-        emit finished(true, m_outputPath);
+        ++m_framesWritten;
     }
 
     void abort() override
     {
-        m_running = false;
+        FakeVideoEncoder::abort();
         releaseWrite();
     }
-
-    bool isRunning() const override { return m_running; }
-    QString lastError() const override { return QString(); }
-    qint64 framesWritten() const override { return m_writeCount.load(); }
-    QString outputPath() const override { return m_outputPath; }
 
     bool waitUntilWriteEntered(int timeoutMs)
     {
@@ -174,40 +154,26 @@ public:
 
     int writeCount() const
     {
-        return m_writeCount.load();
+        return static_cast<int>(framesWritten());
     }
 
 private:
-    bool m_running = true;
-    QString m_outputPath;
     mutable QMutex m_mutex;
     QWaitCondition m_enteredCondition;
     QWaitCondition m_releaseCondition;
     bool m_writeEntered = false;
     bool m_releaseWrite = false;
-    std::atomic<int> m_writeCount{0};
 };
 
-class SlowFinishVideoEncoder final : public IVideoEncoder
+class SlowFinishVideoEncoder final : public FakeVideoEncoder
 {
 public:
-    explicit SlowFinishVideoEncoder(int finishDelayMs, QObject* parent = nullptr)
-        : IVideoEncoder(parent)
-        , m_finishDelayMs(finishDelayMs)
+    explicit SlowFinishVideoEncoder(int finishDelayMs)
+        : m_finishDelayMs(finishDelayMs)
     {
     }
 
-    bool isAvailable() const override { return true; }
     QString encoderName() const override { return QStringLiteral("SlowFinishVideoEncoder"); }
-
-    bool start(const QString& outputPath, const QSize& frameSize, int frameRate) override
-    {
-        Q_UNUSED(frameSize);
-        Q_UNUSED(frameRate);
-        m_outputPath = outputPath;
-        m_running = true;
-        return true;
-    }
 
     void writeFrame(const QImage& frame, qint64 timestampMs) override
     {
@@ -221,40 +187,25 @@ public:
         ++m_finishCalls;
         m_finishThreadId.store(reinterpret_cast<quintptr>(QThread::currentThreadId()));
         QThread::msleep(static_cast<unsigned long>(m_finishDelayMs));
-        m_running = false;
-        emit finished(true, m_outputPath);
+        FakeVideoEncoder::finish();
     }
 
-    void abort() override
-    {
-        m_running = false;
-    }
-
-    bool isRunning() const override { return m_running; }
-    QString lastError() const override { return QString(); }
-    qint64 framesWritten() const override { return m_framesWritten.load(); }
-    QString outputPath() const override { return m_outputPath; }
     int finishCallCount() const { return m_finishCalls.load(); }
     quintptr finishThreadId() const { return m_finishThreadId.load(); }
 
 private:
     const int m_finishDelayMs;
-    bool m_running = true;
-    std::atomic<qint64> m_framesWritten{0};
     std::atomic<int> m_finishCalls{0};
     std::atomic<quintptr> m_finishThreadId{0};
-    QString m_outputPath;
 };
 
 // Takes `delayMs` per frame and, optionally, rejects every other frame, like
 // a busy hardware encoder. Frame counting is synchronous, as in the real ones.
-class SlowRejectingVideoEncoder final : public IVideoEncoder
+class SlowRejectingVideoEncoder final : public FakeVideoEncoder
 {
 public:
     SlowRejectingVideoEncoder(int delayMs, bool rejectOdd) : m_delayMs(delayMs), m_rejectOdd(rejectOdd) {}
-    bool isAvailable() const override { return true; }
     QString encoderName() const override { return QStringLiteral("SlowRejectingVideoEncoder"); }
-    bool start(const QString& outputPath, const QSize&, int) override { m_outputPath = outputPath; m_running = true; return true; }
     void writeFrame(const QImage&, qint64) override
     {
         QThread::msleep(m_delayMs);
@@ -262,32 +213,21 @@ public:
         ++m_framesWritten;
     }
     void writeAudioSamples(const QByteArray&, qint64) override { ++m_audioPackets; }
-    void finish() override { m_running = false; emit finished(true, m_outputPath); }
-    void abort() override { m_running = false; }
-    bool isRunning() const override { return m_running; }
-    QString lastError() const override { return {}; }
-    qint64 framesWritten() const override { return m_framesWritten; }
-    QString outputPath() const override { return m_outputPath; }
     std::atomic<int> m_audioPackets{0};
 
 private:
     int m_delayMs;
     bool m_rejectOdd;
     int m_calls = 0;
-    std::atomic<qint64> m_framesWritten{0};
-    bool m_running = false;
-    QString m_outputPath;
 };
 
 // Takes native buffers when `acceptNative`, like AVFoundationEncoder with a
 // matching surface, and records which path every frame came in by.
-class NativeFrameVideoEncoder final : public IVideoEncoder
+class NativeFrameVideoEncoder final : public FakeVideoEncoder
 {
 public:
     explicit NativeFrameVideoEncoder(bool acceptNative) : m_acceptNative(acceptNative) {}
-    bool isAvailable() const override { return true; }
     QString encoderName() const override { return QStringLiteral("NativeFrameVideoEncoder"); }
-    bool start(const QString& outputPath, const QSize&, int) override { m_outputPath = outputPath; m_running = true; return true; }
     void writeFrame(const QImage& frame, qint64) override
     {
         m_lastImageColor = frame.pixel(0, 0);
@@ -306,12 +246,6 @@ public:
     bool writeNativeFrameNs(const std::shared_ptr<void>& buffer, qint64 ns) override { m_nativeNs = ns; return writeNativeFrame(buffer, 0); }
     void finishAtNs(qint64 ns) override { m_endNs = ns; finish(); }
     std::atomic<qint64> m_imageNs{-1}, m_nativeNs{-1}, m_endNs{-1};
-    void finish() override { m_running = false; emit finished(true, m_outputPath); }
-    void abort() override { m_running = false; }
-    bool isRunning() const override { return m_running; }
-    QString lastError() const override { return {}; }
-    qint64 framesWritten() const override { return m_framesWritten; }
-    QString outputPath() const override { return m_outputPath; }
 
     std::atomic<int> m_nativeOffers{0};
     std::atomic<int> m_nativeFrames{0};
@@ -320,9 +254,6 @@ public:
 
 private:
     bool m_acceptNative;
-    std::atomic<qint64> m_framesWritten{0};
-    bool m_running = false;
-    QString m_outputPath;
 };
 
 // Runs a worker on its own thread and joins it, as RecordingManager does.
@@ -414,9 +345,7 @@ void TestEncodingWorker::testFrameExceptionStopsWorker()
     QSignalSpy errorSpy(&worker, &EncodingWorker::error);
     QSignalSpy finishedSpy(&worker, &EncodingWorker::finished);
 
-    EncodingWorker::FrameData frameData;
-    frameData.frame = createTestFrame();
-    frameData.timestampMs = 10;
+    const EncodingWorker::FrameData frameData{createTestFrame(), 10};
     QVERIFY(worker.enqueueFrame(frameData));
 
     QTRY_VERIFY_WITH_TIMEOUT(errorSpy.count() == 1, 3000);
@@ -478,9 +407,7 @@ void TestEncodingWorker::testRequestFinishAfterFailureDoesNotEmitFinished()
     QSignalSpy errorSpy(&worker, &EncodingWorker::error);
     QSignalSpy finishedSpy(&worker, &EncodingWorker::finished);
 
-    EncodingWorker::FrameData frameData;
-    frameData.frame = createTestFrame();
-    frameData.timestampMs = 25;
+    const EncodingWorker::FrameData frameData{createTestFrame(), 25};
     QVERIFY(worker.enqueueFrame(frameData));
 
     QTRY_VERIFY_WITH_TIMEOUT(errorSpy.count() == 1, 3000);
@@ -510,9 +437,7 @@ void TestEncodingWorker::testRequestFinishIsAsyncAndRunsOnWorkerThread()
 
     QSignalSpy finishedSpy(&worker, &EncodingWorker::finished);
 
-    EncodingWorker::FrameData frameData;
-    frameData.frame = createTestFrame();
-    frameData.timestampMs = 12;
+    const EncodingWorker::FrameData frameData{createTestFrame(), 12};
     QVERIFY(worker.enqueueFrame(frameData));
 
     QElapsedTimer timer;
@@ -534,9 +459,7 @@ void TestEncodingWorker::testStopDuringFrameProcessingResetsProcessingState()
     const auto unblock = qScopeGuard([encoder] { encoder->releaseWrite(); });
     QVERIFY(worker.start());
 
-    EncodingWorker::FrameData frameData;
-    frameData.frame = createTestFrame();
-    frameData.timestampMs = 42;
+    EncodingWorker::FrameData frameData{createTestFrame(), 42};
     QVERIFY(worker.enqueueFrame(frameData));
     QVERIFY(encoder->waitUntilWriteEntered(3000));
 

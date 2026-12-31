@@ -90,6 +90,48 @@ void verifyMoveCursor(const QCursor& cursor)
 #endif
 }
 
+void hoverAt(QWidget& widget, const QPoint& pos)
+{
+    QMouseEvent event(QEvent::MouseMove, pos, widget.mapToGlobal(pos),
+                      Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&widget, &event);
+}
+
+LayoutRegion makeRegion(const QRect& rect, const QColor& fill, int index)
+{
+    LayoutRegion region;
+    region.rect = rect;
+    region.originalRect = rect;
+    region.image = QImage(rect.size(), QImage::Format_ARGB32_Premultiplied);
+    region.image.fill(fill);
+    region.index = index;
+    return region;
+}
+
+void addSelectedArrow(AnnotationLayer& layer, const QColor& color = Qt::red)
+{
+    layer.addItem(std::make_unique<ArrowAnnotation>(QPoint(20, 20), QPoint(120, 20), color, 3));
+    layer.setSelectedIndex(0);
+}
+
+void enableAutoSave(const QString& path, const QString& filenameTemplate = {})
+{
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(path);
+    settings.saveAutoSaveScreenshots(true);
+    if (!filenameTemplate.isEmpty()) {
+        settings.saveFilenameTemplate(filenameTemplate);
+    }
+}
+
+// Rows for the tests that save through savePin().
+void addSaveRouteRows()
+{
+    QTest::addColumn<bool>("beautify");
+    QTest::newRow("pin") << false;
+    QTest::newRow("beautify") << true;
+}
+
 }  // namespace
 
 class TestPinWindowStyleSync : public QObject
@@ -99,6 +141,11 @@ class TestPinWindowStyleSync : public QObject
 private:
     static std::unique_ptr<PinWindow> arrowPin(QPixmap pixmap);
     static void drawPendingPolyline(PinWindow* pin);
+    static void ensureAnnotationTools(PinWindow& window);
+    static void enterAnnotationTool(PinWindow& window, ToolId tool);
+    static void openHeadlessEmojiPicker(PinWindow& window);
+    static void savePin(PinWindow& window, bool beautify);
+    static void verifyShortcutDismissesBeautifyPanel(Qt::Key key);
 
 private slots:
     void testOversizedRecognitionFeedback()
@@ -318,6 +365,41 @@ void TestPinWindowStyleSync::initTestCase()
     }
 }
 
+void TestPinWindowStyleSync::ensureAnnotationTools(PinWindow& window)
+{
+    if (!window.m_toolManager) {
+        window.initializeAnnotationComponents();
+    }
+}
+
+void TestPinWindowStyleSync::enterAnnotationTool(PinWindow& window, ToolId tool)
+{
+    window.enterAnnotationMode();
+    window.m_currentToolId = tool;
+    window.m_toolManager->setCurrentTool(tool);
+}
+
+void TestPinWindowStyleSync::openHeadlessEmojiPicker(PinWindow& window)
+{
+    ensureAnnotationTools(window);
+    window.m_emojiPickerPopup = new HeadlessEmojiPickerPopup(&window);
+    window.showToolbar();
+    window.handleToolbarToolSelected(static_cast<int>(ToolId::EmojiSticker));
+}
+
+void TestPinWindowStyleSync::savePin(PinWindow& window, bool beautify)
+{
+    if (beautify) {
+        BeautifySettings style;
+        style.padding = 0;
+        style.cornerRadius = 0;
+        style.shadowEnabled = false;
+        window.onBeautifySave(style);
+    } else {
+        window.saveToFile();
+    }
+}
+
 void TestPinWindowStyleSync::testUsesAuthorityModeByDefault()
 {
     PinWindow window(createTestPixmap(), QPoint(0, 0));
@@ -327,9 +409,7 @@ void TestPinWindowStyleSync::testUsesAuthorityModeByDefault()
 void TestPinWindowStyleSync::testAnnotationToolUsesWindowDevicePixelRatio()
 {
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
     QVERIFY(window.m_toolManager != nullptr);
     QCOMPARE(window.m_toolManager->context()->devicePixelRatio, window.devicePixelRatioF());
@@ -343,9 +423,7 @@ void TestPinWindowStyleSync::testStrokeAndMosaicWidthsRestoreIndependently()
     settings.saveWidthForTool(ToolId::Mosaic, 18);
 
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
     QVERIFY(window.m_subToolbar);
     auto* optionsVM = window.m_subToolbar->viewModel();
@@ -393,9 +471,7 @@ void TestPinWindowStyleSync::testMosaicPresetsUpdateCursorWithoutChangingStrokeW
     settings.saveWidthForTool(ToolId::Mosaic, 18);
 
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
     QVERIFY(window.m_subToolbar);
     auto* optionsVM = window.m_subToolbar->viewModel();
@@ -444,21 +520,15 @@ void TestPinWindowStyleSync::testNonAnnotationEdgeHoverUsesCorrectResizeCursor()
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
 
     const QPoint leftPos(0, window.height() / 2);
-    QMouseEvent leftMove(QEvent::MouseMove, leftPos, window.mapToGlobal(leftPos),
-                         Qt::NoButton, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &leftMove);
+    hoverAt(window, leftPos);
     QCOMPARE(window.cursor().shape(), Qt::SizeHorCursor);
 
     const QPoint topPos(window.width() / 2, 0);
-    QMouseEvent topMove(QEvent::MouseMove, topPos, window.mapToGlobal(topPos),
-                        Qt::NoButton, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &topMove);
+    hoverAt(window, topPos);
     QCOMPARE(window.cursor().shape(), Qt::SizeVerCursor);
 
     const QPoint cornerPos(0, 0);
-    QMouseEvent cornerMove(QEvent::MouseMove, cornerPos, window.mapToGlobal(cornerPos),
-                           Qt::NoButton, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &cornerMove);
+    hoverAt(window, cornerPos);
     QCOMPARE(window.cursor().shape(), Qt::SizeFDiagCursor);
 }
 
@@ -468,13 +538,9 @@ void TestPinWindowStyleSync::testOverlayRestoreReturnsArrowToolCursor()
     auto& authority = CursorAuthority::instance();
     auto& cursorManager = CursorManager::instance();
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
-    window.enterAnnotationMode();
-    window.m_currentToolId = ToolId::Arrow;
-    window.m_toolManager->setCurrentTool(ToolId::Arrow);
+    enterAnnotationTool(window, ToolId::Arrow);
 
     const QPoint bodyPos(70, 40);
     window.restoreAnnotationCursorAt(bodyPos);
@@ -495,13 +561,9 @@ void TestPinWindowStyleSync::testPolylineReleaseRecomputesHoverCursor()
 {
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
-    window.enterAnnotationMode();
-    window.m_currentToolId = ToolId::Arrow;
-    window.m_toolManager->setCurrentTool(ToolId::Arrow);
+    enterAnnotationTool(window, ToolId::Arrow);
 
     auto polyline = std::make_unique<PolylineAnnotation>(
         QVector<QPoint>{QPoint(40, 40), QPoint(100, 40), QPoint(120, 80)},
@@ -542,9 +604,7 @@ void TestPinWindowStyleSync::testReleaseOverFloatingToolbarFinishesWindowDrag()
 
 void TestPinWindowStyleSync::testAutomaticSavesPreserveEarlierImage_data()
 {
-    QTest::addColumn<bool>("beautify");
-    QTest::newRow("pin") << false;
-    QTest::newRow("beautify") << true;
+    addSaveRouteRows();
 }
 
 void TestPinWindowStyleSync::testAutomaticSavesPreserveEarlierImage()
@@ -552,26 +612,14 @@ void TestPinWindowStyleSync::testAutomaticSavesPreserveEarlierImage()
     QFETCH(bool, beautify);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(dir.path());
-    settings.saveAutoSaveScreenshots(true);
-    settings.saveFilenameTemplate("same.png");
+    enableAutoSave(dir.path(), "same.png");
     QPixmap red(24, 24), blue(24, 24);
     red.fill(Qt::red);
     blue.fill(Qt::blue);
     PinWindow first(red, QPoint(0, 0)), second(blue, QPoint(0, 0));
     QSignalSpy a(&first, &PinWindow::saveCompleted), b(&second, &PinWindow::saveCompleted);
-    BeautifySettings style;
-    style.padding = 0;
-    style.cornerRadius = 0;
-    style.shadowEnabled = false;
-    if (beautify) {
-        first.onBeautifySave(style);
-        second.onBeautifySave(style);
-    } else {
-        first.saveToFile();
-        second.saveToFile();
-    }
+    savePin(first, beautify);
+    savePin(second, beautify);
     // Saves finish off the GUI thread (#353).
     QTRY_COMPARE(a.count(), 1);
     QTRY_COMPARE(b.count(), 1);
@@ -640,7 +688,7 @@ void TestPinWindowStyleSync::closeProtectsPendingPolyline()
     ScopedCloseProtection guard;
     PinWindowManager manager;
     auto* pin = manager.createPinWindow(createTestPixmap(), {}, false);
-    if (!pin->m_toolManager) pin->initializeAnnotationComponents();
+    ensureAnnotationTools(*pin);
     pin->handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
     for (QPoint point : {QPoint(10, 10), QPoint(60, 40)}) {
         pin->m_toolManager->handleMousePress(point);
@@ -749,21 +797,12 @@ void TestPinWindowStyleSync::closeAllWithPendingRegionLayout()
     ScopedCloseProtection guard;
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(dir.path());
-    settings.saveAutoSaveScreenshots(true);
+    enableAutoSave(dir.path());
     PinWindowManager manager;
     auto* pin = manager.createPinWindow(createTestPixmap(160, 40), {}, false);
     manager.createPinWindow(createTestPixmap(), {}, false);
-    LayoutRegion left;
-    left.index = 1;
-    left.rect = left.originalRect = QRect(0, 0, 80, 40);
-    left.image = createTestPixmap(80, 40).toImage();
-    auto right = left;
-    right.index = 2;
-    right.rect = right.originalRect = left.rect.translated(80, 0);
-    right.image.fill(Qt::blue);
-    pin->setMultiRegionData({left, right});
+    pin->setMultiRegionData({makeRegion(QRect(0, 0, 80, 40), Qt::red, 1),
+                             makeRegion(QRect(80, 0, 80, 40), Qt::blue, 2)});
     pin->showRegionLayoutDialog();
     QVERIFY(pin->isRegionLayoutMode());
     auto* layout = pin->m_regionLayoutManager;
@@ -821,14 +860,8 @@ void TestPinWindowStyleSync::mergeInheritsUnsavedEdits()
         second->applyCrop(QRect(0, 0, 40, 40));
     }
     if (draftLayout) {
-        LayoutRegion left;
-        left.index = 1;
-        left.rect = left.originalRect = QRect(0, 0, 80, 40);
-        left.image = createTestPixmap(80, 40).toImage();
-        auto right = left;
-        right.index = 2;
-        right.rect = right.originalRect = left.rect.translated(80, 0);
-        second->setMultiRegionData({left, right});
+        second->setMultiRegionData({makeRegion(QRect(0, 0, 80, 40), Qt::red, 1),
+                                    makeRegion(QRect(80, 0, 80, 40), Qt::red, 2)});
         second->enterRegionLayoutMode();
         second->m_regionLayoutManager->setArrangementMode(3);
     }
@@ -981,9 +1014,7 @@ void TestPinWindowStyleSync::closeDuringFailedSaveOrClipboardRender()
     QVERIFY(dir.isValid());
     QFile blocker(dir.filePath("file"));
     QVERIFY(blocker.open(QIODevice::WriteOnly));
-    auto& settings = FileSettingsManager::instance();
-    settings.saveAutoSaveScreenshots(true);
-    settings.saveScreenshotPath(blocker.fileName() + "/sub");
+    enableAutoSave(blocker.fileName() + "/sub");
     window.saveToFile();
     QVERIFY(window.m_exportRunner->isBusy());
     QVERIFY(!window.close());
@@ -1101,9 +1132,7 @@ void TestPinWindowStyleSync::lateTextEditSurvivesCloseDuringSave()
     window.initializeAnnotationComponents();
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(dir.path());
-    settings.saveAutoSaveScreenshots(true);
+    enableAutoSave(dir.path());
     connect(&window, &PinWindow::saveCompleted, &window, [&] {
         window.m_textAnnotationEditor->startEditing({10, 10}, window.rect(), Qt::blue);
         window.m_textEditor->textEdit()->setPlainText("Late edit");
@@ -1116,9 +1145,7 @@ void TestPinWindowStyleSync::lateTextEditSurvivesCloseDuringSave()
 
 void TestPinWindowStyleSync::testSaveIsWrittenOffTheGuiThreadFromItsSnapshot_data()
 {
-    QTest::addColumn<bool>("beautify");
-    QTest::newRow("pin") << false;
-    QTest::newRow("beautify") << true;
+    addSaveRouteRows();
 }
 
 // #353: a pin's save returns before the save is reported, writes the picture
@@ -1128,35 +1155,19 @@ void TestPinWindowStyleSync::testSaveIsWrittenOffTheGuiThreadFromItsSnapshot()
     QFETCH(bool, beautify);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(dir.path());
-    settings.saveAutoSaveScreenshots(true);
-    settings.saveFilenameTemplate("snapshot.png");
-    QPixmap red(64, 64);
-    red.fill(Qt::red);
-    PinWindow window(red, QPoint(0, 0));
+    enableAutoSave(dir.path(), "snapshot.png");
+    PinWindow window(createTestPixmap(64, 64), QPoint(0, 0));
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
     QSignalSpy saved(&window, &PinWindow::saveCompleted);
     QSignalSpy failed(&window, &PinWindow::saveFailed);
-    BeautifySettings style;
-    style.padding = 0;
-    style.cornerRadius = 0;
-    style.shadowEnabled = false;
-    const auto save = [&] {
-        if (beautify) {
-            window.onBeautifySave(style);
-        } else {
-            window.saveToFile();
-        }
-    };
 
-    save();
+    savePin(window, beautify);
     QCOMPARE(saved.count(), 0);
     // An edit made while the file is written, and a second press.
     window.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
         QRect(0, 0, 64, 64), ShapeType::Rectangle, QColor(Qt::blue), 4, true));
-    save();
+    savePin(window, beautify);
 
     QTRY_COMPARE(saved.count(), 1);
     QCOMPARE(failed.count(), 0);
@@ -1170,7 +1181,7 @@ void TestPinWindowStyleSync::testSaveIsWrittenOffTheGuiThreadFromItsSnapshot()
     QVERIFY(window.hasUnsavedEdits());
 
     // Once it has finished, the next save takes the edited picture.
-    save();
+    savePin(window, beautify);
     QTRY_COMPARE(saved.count(), 2);
     QVERIFY(!window.hasUnsavedEdits());
     QCOMPARE(failed.count(), 0);
@@ -1179,9 +1190,7 @@ void TestPinWindowStyleSync::testSaveIsWrittenOffTheGuiThreadFromItsSnapshot()
 
 void TestPinWindowStyleSync::testClosingAPinMidSaveStillReportsIt_data()
 {
-    QTest::addColumn<bool>("beautify");
-    QTest::newRow("pin") << false;
-    QTest::newRow("beautify") << true;
+    addSaveRouteRows();
 }
 
 // #353: a pin closed while its save is written waits for it and reports it
@@ -1191,24 +1200,11 @@ void TestPinWindowStyleSync::testClosingAPinMidSaveStillReportsIt()
     QFETCH(bool, beautify);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(dir.path());
-    settings.saveAutoSaveScreenshots(true);
-    settings.saveFilenameTemplate("closing.png");
-    QPixmap red(1600, 1200);
-    red.fill(Qt::red);
-    auto* window = new PinWindow(red, QPoint(0, 0));
+    enableAutoSave(dir.path(), "closing.png");
+    auto* window = new PinWindow(createTestPixmap(1600, 1200), QPoint(0, 0));
     QSignalSpy saved(window, &PinWindow::saveCompleted);
     QSignalSpy failed(window, &PinWindow::saveFailed);
-    BeautifySettings style;
-    style.padding = 0;
-    style.cornerRadius = 0;
-    style.shadowEnabled = false;
-    if (beautify) {
-        window->onBeautifySave(style);
-    } else {
-        window->saveToFile();
-    }
+    savePin(*window, beautify);
     QCOMPARE(saved.count(), 0);
 
     delete window;
@@ -1221,9 +1217,7 @@ void TestPinWindowStyleSync::testClosingAPinMidSaveStillReportsIt()
 
 void TestPinWindowStyleSync::testFailedSaveIsReported_data()
 {
-    QTest::addColumn<bool>("beautify");
-    QTest::newRow("pin") << false;
-    QTest::newRow("beautify") << true;
+    addSaveRouteRows();
 }
 
 // #353: a save that cannot be written is reported as failed, never as saved,
@@ -1238,32 +1232,16 @@ void TestPinWindowStyleSync::testFailedSaveIsReported()
         QFile file(blocker);
         QVERIFY(file.open(QIODevice::WriteOnly));
     }
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(blocker + QStringLiteral("/sub"));
-    settings.saveAutoSaveScreenshots(true);
-    settings.saveFilenameTemplate("failed.png");
-    QPixmap red(32, 32);
-    red.fill(Qt::red);
-    PinWindow window(red, QPoint(0, 0));
+    enableAutoSave(blocker + QStringLiteral("/sub"), "failed.png");
+    PinWindow window(createTestPixmap(32, 32), QPoint(0, 0));
     QSignalSpy saved(&window, &PinWindow::saveCompleted);
     QSignalSpy failed(&window, &PinWindow::saveFailed);
-    BeautifySettings style;
-    style.padding = 0;
-    style.cornerRadius = 0;
-    style.shadowEnabled = false;
-    const auto save = [&] {
-        if (beautify) {
-            window.onBeautifySave(style);
-        } else {
-            window.saveToFile();
-        }
-    };
 
-    save();
+    savePin(window, beautify);
     QTRY_COMPARE(failed.count(), 1);
     QCOMPARE(saved.count(), 0);
     QVERIFY(!window.m_exportRunner->isBusy());
-    save();
+    savePin(window, beautify);
     QTRY_COMPARE(failed.count(), 2);
     QCOMPARE(saved.count(), 0);
 }
@@ -1275,13 +1253,8 @@ void TestPinWindowStyleSync::testBeautifyCopyBlocksSaveAndYieldsToANewerCopy()
     REQUIRE_DISPOSABLE_CLIPBOARD();
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(dir.path());
-    settings.saveAutoSaveScreenshots(true);
-    settings.saveFilenameTemplate("blocked.png");
-    QPixmap red(64, 64);
-    red.fill(Qt::red);
-    PinWindow window(red, QPoint(0, 0));
+    enableAutoSave(dir.path(), "blocked.png");
+    PinWindow window(createTestPixmap(64, 64), QPoint(0, 0));
     QSignalSpy saved(&window, &PinWindow::saveCompleted);
     QSignalSpy failed(&window, &PinWindow::saveFailed);
     const QImage clipboardBefore = QGuiApplication::clipboard()->image();
@@ -1308,14 +1281,10 @@ void TestPinWindowStyleSync::testQuittingFinishesASaveInFlight()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    auto& settings = FileSettingsManager::instance();
-    settings.saveScreenshotPath(dir.path());
-    settings.saveAutoSaveScreenshots(true);
-    settings.saveFilenameTemplate("quit.png");
-    QPixmap red(3000, 2000);
-    red.fill(Qt::red);
+    enableAutoSave(dir.path(), "quit.png");
     auto* manager = new PinWindowManager;
-    QPointer<PinWindow> window = manager->createPinWindow(red, QPoint(0, 0), false);
+    QPointer<PinWindow> window =
+        manager->createPinWindow(createTestPixmap(3000, 2000), QPoint(0, 0), false);
     QVERIFY(window);
     QSignalSpy saved(window.data(), &PinWindow::saveCompleted);
     window->saveToFile();
@@ -1459,9 +1428,7 @@ void TestPinWindowStyleSync::testPopupRestoreReturnsMosaicCursor()
     auto& authority = CursorAuthority::instance();
     auto& cursorManager = CursorManager::instance();
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
     window.m_toolManager->setCurrentTool(ToolId::Mosaic);
     window.m_toolManager->setWidth(20);
@@ -1488,9 +1455,7 @@ void TestPinWindowStyleSync::testTemporaryToolbarHideRestoresEmojiPicker()
 {
     PinWindow window(createTestPixmap(), QPoint(0, 0));
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
     auto* popup = new HeadlessEmojiPickerPopup(&window);
     popup->showAt(QRect(QPoint(10, 10), QSize(1, 1)));
@@ -1499,9 +1464,7 @@ void TestPinWindowStyleSync::testTemporaryToolbarHideRestoresEmojiPicker()
     window.showToolbar();
     QVERIFY(window.isToolbarVisible());
 
-    window.enterAnnotationMode();
-    window.m_currentToolId = ToolId::EmojiSticker;
-    window.m_toolManager->setCurrentTool(ToolId::EmojiSticker);
+    enterAnnotationTool(window, ToolId::EmojiSticker);
 
     QVERIFY(window.m_emojiPickerPopup->isVisible());
 
@@ -1519,18 +1482,14 @@ void TestPinWindowStyleSync::testExplicitToolbarHideClearsEmojiToolState()
 {
     PinWindow window(createTestPixmap(), QPoint(0, 0));
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
     auto* popup = new HeadlessEmojiPickerPopup(&window);
     popup->showAt(QRect(QPoint(10, 10), QSize(1, 1)));
     window.m_emojiPickerPopup = popup;
 
     window.showToolbar();
-    window.enterAnnotationMode();
-    window.m_currentToolId = ToolId::EmojiSticker;
-    window.m_toolManager->setCurrentTool(ToolId::EmojiSticker);
+    enterAnnotationTool(window, ToolId::EmojiSticker);
 
     window.hideToolbar();
     QVERIFY(!window.isToolbarVisible());
@@ -1546,15 +1505,7 @@ void TestPinWindowStyleSync::testOutsideClickHidesEmojiPickerWithToolbar()
 {
     PinWindow window(createTestPixmap(), QPoint(0, 0));
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
-
-    auto* popup = new HeadlessEmojiPickerPopup(&window);
-    window.m_emojiPickerPopup = popup;
-
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::EmojiSticker));
+    openHeadlessEmojiPicker(window);
 
     QVERIFY(window.isToolbarVisible());
     QVERIFY(window.m_annotationMode);
@@ -1587,15 +1538,7 @@ void TestPinWindowStyleSync::testApplicationDeactivateHidesEmojiPickerWithToolba
 {
     PinWindow window(createTestPixmap(), QPoint(0, 0));
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
-
-    auto* popup = new HeadlessEmojiPickerPopup(&window);
-    window.m_emojiPickerPopup = popup;
-
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::EmojiSticker));
+    openHeadlessEmojiPicker(window);
 
     QVERIFY(window.isToolbarVisible());
     QVERIFY(window.m_annotationMode);
@@ -1624,14 +1567,10 @@ void TestPinWindowStyleSync::testSelectingBeautifyClearsPreviousToolSelection()
 {
     PinWindow window(createTestPixmap(), QPoint(0, 0));
 
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
 
     window.showToolbar();
-    window.enterAnnotationMode();
-    window.m_currentToolId = ToolId::Crop;
-    window.m_toolManager->setCurrentTool(ToolId::Crop);
+    enterAnnotationTool(window, ToolId::Crop);
     window.m_toolbar->viewModel()->setActiveTool(static_cast<int>(ToolId::Crop));
 
     window.showBeautifyPanel();
@@ -1678,7 +1617,7 @@ void TestPinWindowStyleSync::testTriggeringToolbarActionDismissesBeautifyPanel()
     QCOMPARE(window.m_toolbar->viewModel()->activeTool(), -1);
 }
 
-void TestPinWindowStyleSync::testSpaceShortcutDismissesBeautifyPanelWithToolbar()
+void TestPinWindowStyleSync::verifyShortcutDismissesBeautifyPanel(Qt::Key key)
 {
     PinWindow window(createTestPixmap(), QPoint(0, 0));
     window.showToolbar();
@@ -1688,28 +1627,21 @@ void TestPinWindowStyleSync::testSpaceShortcutDismissesBeautifyPanelWithToolbar(
     QVERIFY(window.m_beautifyPanel);
     QVERIFY(window.m_beautifyPanel->isVisible());
 
-    QKeyEvent event(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
     QCoreApplication::sendEvent(&window, &event);
 
     QVERIFY(!window.isToolbarVisible());
     QVERIFY(!window.m_beautifyPanel->isVisible());
 }
 
+void TestPinWindowStyleSync::testSpaceShortcutDismissesBeautifyPanelWithToolbar()
+{
+    verifyShortcutDismissesBeautifyPanel(Qt::Key_Space);
+}
+
 void TestPinWindowStyleSync::testEscapeShortcutDismissesBeautifyPanelWithToolbar()
 {
-    PinWindow window(createTestPixmap(), QPoint(0, 0));
-    window.showToolbar();
-    window.showBeautifyPanel();
-
-    QVERIFY(window.isToolbarVisible());
-    QVERIFY(window.m_beautifyPanel);
-    QVERIFY(window.m_beautifyPanel->isVisible());
-
-    QKeyEvent event(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &event);
-
-    QVERIFY(!window.isToolbarVisible());
-    QVERIFY(!window.m_beautifyPanel->isVisible());
+    verifyShortcutDismissesBeautifyPanel(Qt::Key_Escape);
 }
 
 void TestPinWindowStyleSync::testRegionLayoutMoveCursorUsesAuthority()
@@ -1717,12 +1649,7 @@ void TestPinWindowStyleSync::testRegionLayoutMoveCursorUsesAuthority()
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
     auto& authority = CursorAuthority::instance();
 
-    LayoutRegion region;
-    region.rect = QRect(20, 20, 80, 60);
-    region.originalRect = region.rect;
-    region.image = QImage(region.rect.size(), QImage::Format_ARGB32_Premultiplied);
-    region.image.fill(Qt::blue);
-    region.index = 1;
+    LayoutRegion region = makeRegion(QRect(20, 20, 80, 60), Qt::blue, 1);
     region.color = Qt::green;
 
     window.setMultiRegionData({region});
@@ -1730,9 +1657,7 @@ void TestPinWindowStyleSync::testRegionLayoutMoveCursorUsesAuthority()
     QVERIFY(window.isRegionLayoutMode());
 
     const QPoint localPos = region.rect.center();
-    QMouseEvent moveEvent(QEvent::MouseMove, localPos, window.mapToGlobal(localPos),
-                          Qt::NoButton, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &moveEvent);
+    hoverAt(window, localPos);
 
     QCOMPARE(authority.resolvedSourceForWidget(&window), CursorRequestSource::LayoutMode);
     QCOMPARE(authority.resolvedStyleForWidget(&window).styleId, CursorStyleId::Move);
@@ -1744,12 +1669,7 @@ void TestPinWindowStyleSync::testRegionLayoutRotatedHandleUsesVisualCursorDirect
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
     auto& authority = CursorAuthority::instance();
 
-    LayoutRegion region;
-    region.rect = QRect(0, 0, 240, 160);
-    region.originalRect = region.rect;
-    region.image = QImage(region.rect.size(), QImage::Format_ARGB32_Premultiplied);
-    region.image.fill(Qt::blue);
-    region.index = 1;
+    const LayoutRegion region = makeRegion(QRect(0, 0, 240, 160), Qt::blue, 1);
 
     window.rotateRight();
     window.setMultiRegionData({region});
@@ -1761,9 +1681,7 @@ void TestPinWindowStyleSync::testRegionLayoutRotatedHandleUsesVisualCursorDirect
                                .map(QPointF(modelTop)).toPoint();
     QCOMPARE(window.regionLayoutHandleAtWidget(viewTop), ResizeHandler::Edge::Top);
 
-    QMouseEvent moveEvent(QEvent::MouseMove, viewTop, window.mapToGlobal(viewTop),
-                          Qt::NoButton, Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &moveEvent);
+    hoverAt(window, viewTop);
 
     QCOMPARE(authority.resolvedSourceForWidget(&window), CursorRequestSource::LayoutMode);
     QCOMPARE(authority.resolvedStyleForWidget(&window).styleId,
@@ -1869,13 +1787,9 @@ void TestPinWindowStyleSync::selectedArrowStyleIsUndoable()
         settings.saveWidthForTool(ToolId::Arrow, savedWidth);
     });
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    if (!window.m_toolManager) {
-        window.initializeAnnotationComponents();
-    }
+    ensureAnnotationTools(window);
     window.handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
-    window.m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(20, 20), QPoint(120, 20), Qt::red, 3));
-    window.m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*window.m_annotationLayer);
     auto* vm = window.m_subToolbar->viewModel();
     QVERIFY(vm->editingSelection());
     QCOMPARE(vm->targetLabel(), QStringLiteral("Selected: Arrow"));
@@ -1919,7 +1833,7 @@ void TestPinWindowStyleSync::colorPickSamplesPinnedPixelsNotAnnotations()
 {
     const QImage original = uniquePixels(QSize(40, 30));
     PinWindow window(QPixmap::fromImage(original), QPoint(0, 0));
-    if (!window.m_toolManager) window.initializeAnnotationComponents();
+    ensureAnnotationTools(window);
     window.m_annotationLayer->addItem(
         std::make_unique<ArrowAnnotation>(QPoint(0, 15), QPoint(40, 15), Qt::blue, 12));
 
@@ -1952,7 +1866,7 @@ void TestPinWindowStyleSync::pickedColorEditsSelectionUndoably()
     const auto restore = qScopeGuard([&] { settings.saveColor(savedColor); });
     settings.saveColor(Qt::red);
     PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    if (!window.m_toolManager) window.initializeAnnotationComponents();
+    ensureAnnotationTools(window);
     window.handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
     auto* vm = window.m_subToolbar->viewModel();
     const QColor picked(0x1a, 0x73, 0xe8);
@@ -1965,9 +1879,7 @@ void TestPinWindowStyleSync::pickedColorEditsSelectionUndoably()
 
     // A selected annotation takes it as one undoable change.
     settings.saveColor(Qt::red);
-    window.m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(20, 20), QPoint(120, 20), Qt::green, 3));
-    window.m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*window.m_annotationLayer, Qt::green);
     QVERIFY(vm->editingSelection());
     window.applyPickedColor(picked);
     auto arrow = [&] { return static_cast<ArrowAnnotation*>(window.m_annotationLayer->itemAt(0)); };
@@ -1981,7 +1893,7 @@ void TestPinWindowStyleSync::pickedColorEditsSelectionUndoably()
 std::unique_ptr<PinWindow> TestPinWindowStyleSync::arrowPin(QPixmap pixmap)
 {
     auto window = std::make_unique<PinWindow>(pixmap, QPoint(0, 0));
-    if (!window->m_toolManager) window->initializeAnnotationComponents();
+    ensureAnnotationTools(*window);
     window->handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
     return window;
 }
@@ -1990,9 +1902,7 @@ std::unique_ptr<PinWindow> TestPinWindowStyleSync::arrowPin(QPixmap pixmap)
 void TestPinWindowStyleSync::arrowEndpointDragIsUndoable()
 {
     auto window = arrowPin(createTestPixmap(240, 160));
-    window->m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(20, 20), QPoint(120, 20), Qt::red, 3));
-    window->m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*window->m_annotationLayer);
     const auto view = [&](QPoint original) { return window->mapFromOriginalCoords(original); };
     auto arrow = [&] { return static_cast<ArrowAnnotation*>(window->m_annotationLayer->itemAt(0)); };
     QVERIFY(window->handleArrowAnnotationPress(view(QPoint(120, 20))));
@@ -2141,9 +2051,7 @@ void TestPinWindowStyleSync::multiSelectionGroupEditsAreSingleSteps()
 void TestPinWindowStyleSync::escapeMidDragRestores()
 {
     auto window = arrowPin(createTestPixmap(240, 160));
-    window->m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(20, 20), QPoint(120, 20), Qt::red, 3));
-    window->m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*window->m_annotationLayer);
     const auto token = window->m_annotationLayer->historyStateToken();
     const auto view = [&](QPoint original) { return window->mapFromOriginalCoords(original); };
     auto arrow = [&] { return static_cast<ArrowAnnotation*>(window->m_annotationLayer->itemAt(0)); };
@@ -2163,9 +2071,7 @@ void TestPinWindowStyleSync::escapeMidDragRestores()
 void TestPinWindowStyleSync::toolbarUndoDisabledWhileDragging()
 {
     auto window = arrowPin(createTestPixmap(240, 160));
-    window->m_annotationLayer->addItem(
-        std::make_unique<ArrowAnnotation>(QPoint(20, 20), QPoint(120, 20), Qt::red, 3));
-    window->m_annotationLayer->setSelectedIndex(0);
+    addSelectedArrow(*window->m_annotationLayer);
     window->updateUndoRedoState();
     QVERIFY(window->m_toolbar->viewModel()->canUndo());
     const auto view = [&](QPoint original) { return window->mapFromOriginalCoords(original); };

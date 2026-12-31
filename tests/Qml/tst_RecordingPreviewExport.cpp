@@ -80,6 +80,21 @@ constexpr int kAudioFramesPerVideoFrame = kAudioSampleRate / kFrameRate;
 constexpr int kAudioChannels = 2;
 constexpr int kAudioBytesPerSample = 2;
 
+// The recording encoder accepts real-time input and may initially apply
+// backpressure. Retry the same timestamp until this fixture frame lands.
+bool writeFixtureFrame(IVideoEncoder& encoder, const QImage& frame, qint64 timestampMs)
+{
+    const qint64 before = encoder.framesWritten();
+    QElapsedTimer waitTimer;
+    waitTimer.start();
+    do {
+        encoder.writeFrame(frame, timestampMs);
+        if (encoder.framesWritten() != before) break;
+        QTest::qWait(5);
+    } while (waitTimer.elapsed() < 2000);
+    return encoder.framesWritten() == before + 1;
+}
+
 // With audio, only the first `audioFrameCount` video frames get audio; the
 // rest are video only, as when audio capture stops before the recording does.
 QString createRecording(const QString& path, qint64 firstFrameMs, const QSize& frameSize = kFrameSize,
@@ -104,20 +119,7 @@ QString createRecording(const QString& path, qint64 firstFrameMs, const QSize& f
     QImage frame(frameSize, QImage::Format_ARGB32);
     for (int i = 0; i < kFrameCount; ++i) {
         frame.fill(i < 4 ? Qt::red : i < 8 ? Qt::green : Qt::blue);
-        const qint64 before = encoder->framesWritten();
-        QElapsedTimer waitTimer;
-        waitTimer.start();
-        // The recording encoder accepts real-time input and may initially apply
-        // backpressure. Retry the same timestamp until this fixture frame lands.
-        do {
-            encoder->writeFrame(frame, firstFrameMs + i * kFrameIntervalMs);
-            if (encoder->framesWritten() != before) {
-                break;
-            }
-            QTest::qWait(5);
-        } while (waitTimer.elapsed() < 2000);
-
-        if (encoder->framesWritten() != before + 1) {
+        if (!writeFixtureFrame(*encoder, frame, firstFrameMs + i * kFrameIntervalMs)) {
             return QStringLiteral("Native encoder did not accept fixture frame %1: %2")
                 .arg(i).arg(encoder->lastError());
         }
@@ -144,6 +146,72 @@ QString createRecording(const QString& path, qint64 firstFrameMs, const QSize& f
     return {};
 }
 
+// Creates recording.mp4 in the test's directory. A failure is reported on the
+// running test and leaves the returned path empty.
+QString createRecordingIn(const QTemporaryDir& directory, qint64 firstFrameMs = 0, const QSize& frameSize = kFrameSize,
+                          bool withAudio = false, int audioFrameCount = kFrameCount)
+{
+    const QString path = directory.filePath(QStringLiteral("recording.mp4"));
+    const QString error = directory.isValid()
+        ? createRecording(path, firstFrameMs, frameSize, withAudio, audioFrameCount)
+        : directory.errorString();
+    [&] { QVERIFY2(error.isEmpty(), qPrintable(error)); }();
+    return error.isEmpty() ? path : QString();
+}
+
+QByteArray fileBytes(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+bool writeWindowSidecar(const QString& videoPath, const QSize& frameSize)
+{
+    SnapTray::WindowTimeline timeline;
+    timeline.setFrameSize(frameSize);
+    return SnapTray::WindowTimelineSidecar::write(videoPath, timeline);
+}
+
+// Chooses the format and reports what the player would once the media is loaded.
+void loadRecording(RecordingPreviewBackend& backend, int format, const QSize& videoSize,
+                   qint64 durationMs = kFrameCount * kFrameIntervalMs)
+{
+    backend.setSelectedFormat(format);
+    backend.updateVideoSize(videoSize);
+    backend.updateDuration(durationMs);
+}
+
+// Waits for the running export: true when it was handed over once, without an
+// error. The reason for a false is reported on the running test.
+bool exportSucceeded(const RecordingPreviewBackend& backend, const QSignalSpy& savedSpy, int timeoutMs)
+{
+    [&] {
+        WAIT_FOR_EXPORT(backend, savedSpy, timeoutMs);
+        QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
+        QCOMPARE(savedSpy.count(), 1);
+    }();
+    return !QTest::currentTestFailed();
+}
+
+// Exports, then moves the result to `destination` as the save dialog does.
+bool exportTo(RecordingPreviewBackend& backend, const QString& destination)
+{
+    QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
+    backend.save();
+    if (!exportSucceeded(backend, savedSpy, 20000)) return false;
+    if (!QFile::rename(savedSpy.first().at(0).toString(), destination)) return false;
+    backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved, destination);
+    return true;
+}
+
+// Puts a remembered recording setting back when the test ends.
+template <typename Getter, typename Setter>
+[[nodiscard]] auto keepSetting(Getter getter, Setter setter)
+{
+    auto& settings = RecordingSettingsManager::instance();
+    return qScopeGuard([&settings, setter, remembered = (settings.*getter)()] { (settings.*setter)(remembered); });
+}
+
 // A recording the encoder cannot compress: random pixels at quality 100,
 // large enough that its average bitrate sits far above the quality-0 target
 // (1280x720 @ kFrameRate: target 1,000,000 bps after the kMinBitrate floor,
@@ -164,15 +232,8 @@ QString createNoiseRecording(const QString& path)
         auto* pixels = reinterpret_cast<quint32*>(frame.bits());
         const qsizetype count = qsizetype(frame.width()) * frame.height();
         for (qsizetype p = 0; p < count; ++p) pixels[p] = 0xFF000000u | (random.generate() & 0x00FFFFFFu);
-        const qint64 before = encoder->framesWritten();
-        QElapsedTimer waitTimer;
-        waitTimer.start();
-        do {
-            encoder->writeFrame(frame, i * kFrameIntervalMs);
-            if (encoder->framesWritten() != before) break;
-            QTest::qWait(5);
-        } while (waitTimer.elapsed() < 2000);
-        if (encoder->framesWritten() != before + 1) return QStringLiteral("noise frame %1 rejected").arg(i);
+        if (!writeFixtureFrame(*encoder, frame, i * kFrameIntervalMs))
+            return QStringLiteral("noise frame %1 rejected").arg(i);
     }
     QSignalSpy finishedSpy(encoder.get(), &IVideoEncoder::finished);
     encoder->finish();
@@ -294,11 +355,12 @@ private:
 };
 
 // Pointer fixture (#160): a 10x10 magenta pointer, hotspot at its corner, at
-// (40,30) until 500 ms, then at (100,70).
+// (40,30) until 500 ms, then at (100,70) unless a test places it elsewhere.
 const QColor kPointerColor(255, 0, 255);
 constexpr int kPointerSide = 10;
 
-bool writePointerSidecar(const QString& videoPath, const QSize& frameSize)
+bool writePointerSidecar(const QString& videoPath, const QSize& frameSize, const QPoint& start = QPoint(40, 30),
+                         qint64 moveMs = 500, const QPoint& moved = QPoint(100, 70))
 {
     SnapTray::CursorTimelineWriter writer(SnapTray::CursorTimelineSidecar::pathFor(videoPath));
     SnapTray::CursorTimelineInfo info;
@@ -308,22 +370,57 @@ bool writePointerSidecar(const QString& videoPath, const QSize& frameSize)
     QImage shape(kPointerSide, kPointerSide, QImage::Format_ARGB32_Premultiplied);
     shape.fill(kPointerColor);
     writer.addShape({1, QPoint(0, 0), shape});
-    writer.addSample({0, QPoint(40, 30), true, 1});
-    writer.addSample({500, QPoint(100, 70), true, 1});
+    writer.addSample({0, start, true, 1});
+    writer.addSample({moveMs, moved, true, 1});
     return writer.finish();
+}
+
+// The bounding box of the pixels whose color matches.
+template <typename Matches>
+QRect matchingBox(const QImage& image, Matches matches)
+{
+    QRect box;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (matches(image.pixelColor(x, y))) box |= QRect(x, y, 1, 1);
+        }
+    }
+    return box;
 }
 
 // Top-left of the magenta block, or (-1,-1).
 QPoint pointerTopLeft(const QImage& image)
 {
-    QRect found;
-    for (int y = 0; y < image.height(); ++y) {
-        for (int x = 0; x < image.width(); ++x) {
-            const QColor c = image.pixelColor(x, y);
-            if (c.red() > 170 && c.blue() > 170 && c.green() < 100) found |= QRect(x, y, 1, 1);
-        }
-    }
+    const QRect found = matchingBox(image, [](const QColor& c) {
+        return c.red() > 170 && c.blue() > 170 && c.green() < 100;
+    });
     return found.isEmpty() ? QPoint(-1, -1) : found.topLeft();
+}
+
+// #187: a shortcut pressed at 100 ms.
+bool writeShortcutSidecar(const QString& videoPath)
+{
+    SnapTray::KeyTimelineWriter writer(SnapTray::KeyTimelineSidecar::pathFor(videoPath));
+    if (!writer.open({SnapTray::KeyRecordingMode::Shortcuts, false})) return false;
+    writer.add({100, Qt::Key_C, Qt::ControlModifier, {}});
+    return writer.finish();
+}
+
+// Where a key hint is: the bounding box of pixels that are not the red picture.
+QRect hintBox(const QImage& image)
+{
+    return matchingBox(image, [](const QColor& c) { return !(c.red() > 150 && c.green() < 100 && c.blue() < 100); });
+}
+
+// What a preview overlay draws over a plain picture.
+QImage paintOver(QQuickPaintedItem& overlay, const QSize& size, const QColor& picture)
+{
+    QImage image(size, QImage::Format_RGB32);
+    image.fill(picture);
+    QPainter painter(&image);
+    overlay.paint(&painter);
+    painter.end();
+    return image;
 }
 
 // The frame of an animated image shown at `ms`.
@@ -339,6 +436,19 @@ QImage animationFrameAt(const QString& path, qint64 ms)
         start += qMax(delay, 1);
     }
     return frame;
+}
+
+// The frame of an exported file shown at `ms`; null when an MP4 cannot be read.
+QImage outputFrameAt(const QString& path, int format, qint64 ms)
+{
+    if (format != RecordingPreviewBackend::MP4) return animationFrameAt(path, ms);
+    auto reader = IVideoFrameReader::create();
+    if (!reader) return {};
+    if (!reader->load(path)) {
+        qWarning() << "Cannot read the exported MP4:" << reader->lastError();
+        return {};
+    }
+    return reader->frameAt(ms);
 }
 
 QStringList partFiles(const QString& directoryPath)
@@ -490,18 +600,40 @@ private slots:
     void zoomMatchesAcrossPreviewAndOutputs();
 
 private:
-    [[nodiscard]] static auto trackTranscodes(std::shared_ptr<FakeTranscodeLog> log, int quality)
+    [[nodiscard]] static auto useFakeTranscoder(std::shared_ptr<FakeTranscodeLog> log, FakeTranscodeOutcome outcome,
+                                                const QString& silentFixturePath = QString())
     {
-        auto restore = qScopeGuard([factory = RecordingPreviewBackend::transcoderFactoryOverride(),
-                                    previous = RecordingPreviewBackend::outputQualityOverride()] {
+        auto restore = qScopeGuard([factory = RecordingPreviewBackend::transcoderFactoryOverride()] {
             RecordingPreviewBackend::transcoderFactoryOverride() = factory;
+        });
+        RecordingPreviewBackend::transcoderFactoryOverride() = [log, outcome, silentFixturePath] {
+            return std::make_unique<FakeTranscoder>(outcome, silentFixturePath, log);
+        };
+        return restore;
+    }
+
+    [[nodiscard]] static auto trackTranscodes(std::shared_ptr<FakeTranscodeLog> log, int quality,
+                                              FakeTranscodeOutcome outcome = FakeTranscodeOutcome::Real)
+    {
+        auto restore = qScopeGuard([restoreFactory = useFakeTranscoder(log, outcome),
+                                    previous = RecordingPreviewBackend::outputQualityOverride()] {
             RecordingPreviewBackend::outputQualityOverride() = previous;
         });
-        RecordingPreviewBackend::transcoderFactoryOverride() = [log] {
-            return std::make_unique<FakeTranscoder>(FakeTranscodeOutcome::Real, QString(), log);
-        };
         RecordingPreviewBackend::outputQualityOverride() = [quality] { return quality; };
         return restore;
+    }
+
+    // Keeps projects under the test's directory, with an output quality any
+    // recording meets. The test chooses whether projects are kept.
+    [[nodiscard]] static auto useProjectsIn(const QTemporaryDir& directory)
+    {
+        SnapTray::RecordingProjects::setRootForTests(directory.filePath(QStringLiteral("projects")));
+        RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
+        return qScopeGuard([kept = RecordingSettingsManager::instance().keepProjects()] {
+            RecordingSettingsManager::instance().setKeepProjects(kept);
+            SnapTray::RecordingProjects::setRootForTests(QString());
+            RecordingPreviewBackend::outputQualityOverride() = {};
+        });
     }
 };
 
@@ -538,9 +670,7 @@ void tst_RecordingPreviewExport::animatedOptionsReachOutputAndStayIndependent()
         QCOMPARE(reopened.animatedOptions(), backend.animatedOptions());
         QSignalSpy saved(&backend, &RecordingPreviewBackend::saveRequested);
         backend.save();
-        WAIT_FOR_EXPORT(backend, saved, 20000);
-        QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-        QCOMPARE(saved.count(), 1);
+        QVERIFY(exportSucceeded(backend, saved, 20000));
         QCOMPARE(saved.first().at(1).toSize(), QSize(80, 60));
         QImageReader reader(saved.first().at(0).toString());
         QVERIFY(reader.canRead());
@@ -580,13 +710,9 @@ void tst_RecordingPreviewExport::saveAnimation()
     QFETCH(bool, trimmed);
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, firstFrameMs);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    SnapTray::WindowTimeline timeline;
-    timeline.setFrameSize(kFrameSize);
-    QVERIFY(SnapTray::WindowTimelineSidecar::write(inputPath, timeline));
+    const QString inputPath = createRecordingIn(directory, firstFrameMs);
+    QVERIFY(!inputPath.isEmpty());
+    QVERIFY(writeWindowSidecar(inputPath, kFrameSize));
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(format);
@@ -602,9 +728,7 @@ void tst_RecordingPreviewExport::saveAnimation()
     QVERIFY(backend.canCancelExport());
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
     QCOMPARE(backend.selectedFormat(), format);
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     // Handed over for saving: the source stays until the save is committed.
     QVERIFY(backend.isProcessing());
     QVERIFY(!backend.canCancelExport());
@@ -662,7 +786,7 @@ void tst_RecordingPreviewExport::saveAnimation()
     QVERIFY2(qAbs(animationDurationMs - expectedDurationMs) <= durationToleranceMs,
              qPrintable(QStringLiteral("Animation duration %1 ms differs from expected %2 ms")
                             .arg(animationDurationMs).arg(expectedDurationMs)));
-    QVERIFY(QDir(directory.path()).entryList(QStringList(QStringLiteral("*.part-*")), QDir::Files).isEmpty());
+    QVERIFY(partFiles(directory.path()).isEmpty());
     // The source recording and its sidecar are replaced by the export.
     QVERIFY(!QFile::exists(SnapTray::WindowTimelineSidecar::pathFor(inputPath)));
 }
@@ -694,16 +818,13 @@ void tst_RecordingPreviewExport::failedExportPreservesOriginal()
     QTRY_VERIFY_WITH_TIMEOUT(!backend.isProcessing(), 20000);
     QVERIFY(!backend.errorMessage().isEmpty());
     QCOMPARE(savedSpy.count(), 0);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    QCOMPARE(input.readAll(), originalBytes);
+    QCOMPARE(fileBytes(inputPath), originalBytes);
     QCOMPARE(QDir(directory.path()).entryList(QDir::Files), QStringList(QStringLiteral("invalid.mp4")));
 }
 
 void tst_RecordingPreviewExport::saveCroppedAnimation_data()
 {
-    QTest::addColumn<int>("format");
-    QTest::newRow("gif") << int(RecordingPreviewBackend::GIF);
-    QTest::newRow("webp") << int(RecordingPreviewBackend::WebP);
+    failedExportPreservesOriginal_data();
 }
 
 void tst_RecordingPreviewExport::saveCroppedAnimation()
@@ -713,10 +834,8 @@ void tst_RecordingPreviewExport::saveCroppedAnimation()
     const QRect crop(32, 24, 96, 72);
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(format);
@@ -726,9 +845,7 @@ void tst_RecordingPreviewExport::saveCroppedAnimation()
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     // The filename's {w}x{h} must describe the cropped output.
     QCOMPARE(savedSpy.first().at(1).toSize(), crop.size());
 
@@ -737,14 +854,12 @@ void tst_RecordingPreviewExport::saveCroppedAnimation()
     const QImage first = reader.read();
     QCOMPARE(first.size(), crop.size());
     QVERIFY(isRed(first.pixelColor(first.rect().center())));
-    QVERIFY(QDir(directory.path()).entryList(QStringList(QStringLiteral("*.part-*")), QDir::Files).isEmpty());
+    QVERIFY(partFiles(directory.path()).isEmpty());
 }
 
 void tst_RecordingPreviewExport::saveCroppedAnimationExceedsBounds_data()
 {
-    QTest::addColumn<int>("format");
-    QTest::newRow("gif") << int(RecordingPreviewBackend::GIF);
-    QTest::newRow("webp") << int(RecordingPreviewBackend::WebP);
+    failedExportPreservesOriginal_data();
 }
 
 void tst_RecordingPreviewExport::saveCroppedAnimationExceedsBounds()
@@ -755,10 +870,8 @@ void tst_RecordingPreviewExport::saveCroppedAnimationExceedsBounds()
     const QRect crop(80, 60, 96, 72);   // Valid for reported size, exceeds actual
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(format);
@@ -777,7 +890,7 @@ void tst_RecordingPreviewExport::saveCroppedAnimationExceedsBounds()
     // Source file should still exist (not deleted)
     QVERIFY(QFileInfo::exists(inputPath));
     // No partial files should remain
-    QVERIFY(QDir(directory.path()).entryList(QStringList(QStringLiteral("*.part-*")), QDir::Files).isEmpty());
+    QVERIFY(partFiles(directory.path()).isEmpty());
 }
 
 void tst_RecordingPreviewExport::saveMp4Edits_data()
@@ -808,13 +921,9 @@ void tst_RecordingPreviewExport::saveMp4Edits()
     const qint64 trimEndMs = 10 * kFrameIntervalMs;
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize, withAudio, audioFrameCount);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    SnapTray::WindowTimeline timeline;
-    timeline.setFrameSize(sourceSize);
-    QVERIFY(SnapTray::WindowTimelineSidecar::write(inputPath, timeline));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize, withAudio, audioFrameCount);
+    QVERIFY(!inputPath.isEmpty());
+    QVERIFY(writeWindowSidecar(inputPath, sourceSize));
 
     auto transcoder = IVideoTranscoder::create();
     QVERIFY(transcoder);
@@ -827,9 +936,7 @@ void tst_RecordingPreviewExport::saveMp4Edits()
     }
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     if (trim) {
         backend.setTrimStart(trimStartMs);
         backend.setTrimEnd(trimEndMs);
@@ -843,9 +950,7 @@ void tst_RecordingPreviewExport::saveMp4Edits()
     QVERIFY(backend.isProcessing());
     // A second save while the export runs must not start another export.
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     QCOMPARE(backend.processProgress(), 100);
     QVERIFY(QFileInfo::exists(inputPath));
     backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved);
@@ -878,16 +983,14 @@ void tst_RecordingPreviewExport::videoOnlyExportAcceptedWhenRangeHasNoSourceAudi
     const qint64 trimStartMs = 4 * kFrameIntervalMs;
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
     // Audio for the first two frames (200 ms) of a 1.2 s recording.
-    QString fixtureError = createRecording(inputPath, 0, sourceSize, true, 2);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize, true, 2);
+    QVERIFY(!inputPath.isEmpty());
 
     QTemporaryDir fixtureDirectory;
     QVERIFY(fixtureDirectory.isValid());
     const QString silentPath = fixtureDirectory.filePath(QStringLiteral("silent.mp4"));
-    fixtureError = createRecording(silentPath, 0, sourceSize, false);
+    const QString fixtureError = createRecording(silentPath, 0, sourceSize, false);
     QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
 
     auto realTranscoder = IVideoTranscoder::create();
@@ -898,26 +1001,16 @@ void tst_RecordingPreviewExport::videoOnlyExportAcceptedWhenRangeHasNoSourceAudi
     QVERIFY2(sourceProbe.audioEndMs >= 0 && sourceProbe.audioEndMs < trimStartMs,
              qPrintable(QString::number(sourceProbe.audioEndMs)));
 
-    auto restoreFactory = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [silentPath, log]() {
-        return std::unique_ptr<IVideoTranscoder>(
-            new FakeTranscoder(FakeTranscodeOutcome::VideoOnlyRange, silentPath, log));
-    };
+    auto restoreFactory = useFakeTranscoder(log, FakeTranscodeOutcome::VideoOnlyRange, silentPath);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     backend.setTrimStart(trimStartMs);
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     {
         std::lock_guard<std::mutex> lock(log->mutex);
         QCOMPARE(log->calls, 1);
@@ -948,19 +1041,15 @@ void tst_RecordingPreviewExport::invalidTranscodeKeepsSourceAndRetries()
     const QRect cropRect(32, 24, 96, 72);
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    QString fixtureError = createRecording(inputPath, 0, sourceSize, true);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    QFile input(inputPath);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    const QByteArray originalBytes = input.readAll();
-    input.close();
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize, true);
+    QVERIFY(!inputPath.isEmpty());
+    const QByteArray originalBytes = fileBytes(inputPath);
+    QVERIFY(!originalBytes.isEmpty());
 
     QTemporaryDir fixtureDirectory;
     QVERIFY(fixtureDirectory.isValid());
     const QString silentPath = fixtureDirectory.filePath(QStringLiteral("silent.mp4"));
-    fixtureError = createRecording(silentPath, 0, cropRect.size(), false);
+    const QString fixtureError = createRecording(silentPath, 0, cropRect.size(), false);
     QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
 
     auto realTranscoder = IVideoTranscoder::create();
@@ -969,19 +1058,11 @@ void tst_RecordingPreviewExport::invalidTranscodeKeepsSourceAndRetries()
     QVERIFY(realTranscoder->probe(silentPath).valid);
     QVERIFY(!realTranscoder->probe(silentPath).hasAudio);
 
-    auto restoreFactory = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    const auto fakeOutcome = static_cast<FakeTranscodeOutcome>(outcome);
-    RecordingPreviewBackend::transcoderFactoryOverride() = [fakeOutcome, silentPath, log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(fakeOutcome, silentPath, log));
-    };
+    auto restoreFactory = useFakeTranscoder(log, static_cast<FakeTranscodeOutcome>(outcome), silentPath);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     backend.setCropRect(cropRect);
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
@@ -1003,9 +1084,7 @@ void tst_RecordingPreviewExport::invalidTranscodeKeepsSourceAndRetries()
              RecordingPreviewBackend::tr("Export failed; the original recording was kept."));
     QCOMPARE(savedSpy.count(), 0);
     QCOMPARE(closedSpy.count(), 0);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    QCOMPARE(input.readAll(), originalBytes);
-    input.close();
+    QCOMPARE(fileBytes(inputPath), originalBytes);
     QVERIFY(partFiles(directory.path()).isEmpty());
     QCOMPARE(QDir(directory.path()).entryList(QDir::Files), QStringList(QStringLiteral("recording.mp4")));
 
@@ -1014,9 +1093,7 @@ void tst_RecordingPreviewExport::invalidTranscodeKeepsSourceAndRetries()
     QVERIFY(backend.canRetrySave());
     backend.clearError();
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     QCOMPARE(closedSpy.count(), 0);
     backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved);
     QCOMPARE(closedSpy.count(), 1);
@@ -1046,22 +1123,13 @@ void tst_RecordingPreviewExport::destroyWhileExportingKeepsSource()
     const QRect cropRect(32, 24, 96, 72);
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize, true);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    QFile input(inputPath);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    const QByteArray originalBytes = input.readAll();
-    input.close();
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize, true);
+    QVERIFY(!inputPath.isEmpty());
+    const QByteArray originalBytes = fileBytes(inputPath);
+    QVERIFY(!originalBytes.isEmpty());
 
-    auto restoreFactory = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [fakeOutcome, log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(fakeOutcome, QString(), log));
-    };
+    auto restoreFactory = useFakeTranscoder(log, fakeOutcome);
 
     auto backend = std::make_unique<RecordingPreviewBackend>(inputPath);
     backend->setSelectedFormat(RecordingPreviewBackend::MP4);
@@ -1106,8 +1174,7 @@ void tst_RecordingPreviewExport::destroyWhileExportingKeepsSource()
     QTRY_COMPARE_WITH_TIMEOUT(QDir(directory.path()).entryList(QDir::Files),
                               QStringList(QStringLiteral("recording.mp4")), 20000);
     QCOMPARE(savedSpy.count(), 0);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    QCOMPARE(input.readAll(), originalBytes);
+    QCOMPARE(fileBytes(inputPath), originalBytes);
 }
 
 void tst_RecordingPreviewExport::saveMp4EditsUseOutputQuality_data()
@@ -1132,26 +1199,20 @@ void tst_RecordingPreviewExport::saveMp4EditsUseOutputQuality()
     const qint64 trimStartMs = 300;
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize, false);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize, false);
+    QVERIFY(!inputPath.isEmpty());
 
     const auto log = std::make_shared<FakeTranscodeLog>();
     auto restore = trackTranscodes(log, quality);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     if (trim) backend.setTrimStart(trimStartMs);
     if (crop) backend.setCropRect(cropRect);
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     const QSize outputSize = crop ? cropRect.size() : sourceSize;
     const int expectedBitrate = SnapTray::IntermediateQuality::outputBitrateFor(outputSize, kFrameRate, quality);
     std::lock_guard<std::mutex> lock(log->mutex);
@@ -1165,18 +1226,14 @@ void tst_RecordingPreviewExport::smartSaveMovesLowBitrateRecording()
     // Solid-colour frames compress far below any target: the file is moved as is.
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize, true);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize, true);
+    QVERIFY(!inputPath.isEmpty());
 
     const auto log = std::make_shared<FakeTranscodeLog>();
     auto restore = trackTranscodes(log, 0);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     QSignalSpy closedSpy(&backend, &RecordingPreviewBackend::closed);
     backend.save();
@@ -1202,10 +1259,7 @@ void tst_RecordingPreviewExport::smartSaveMovesUnprobeableRecording_data()
 void tst_RecordingPreviewExport::smartSaveMovesUnprobeableRecording()
 {
     QFETCH(bool, resize);
-    const auto options = RecordingSettingsManager::instance().mp4ExportOptions();
-    const auto resetOptions = qScopeGuard([options] {
-        RecordingSettingsManager::instance().setMp4ExportOptions(options);
-    });
+    const auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions, &RecordingSettingsManager::setMp4ExportOptions);
     RecordingSettingsManager::instance().setMp4ExportOptions({});
     class ResizeTranscoder final : public FakeTranscoder {
     public:
@@ -1232,9 +1286,7 @@ void tst_RecordingPreviewExport::smartSaveMovesUnprobeableRecording()
     };
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(QSize(160, 120));
-    backend.updateDuration(2000);
+    loadRecording(backend, RecordingPreviewBackend::MP4, QSize(160, 120), 2000);
     if (resize) {
         if (!backend.mp4OutputOptionsAvailable()) QSKIP("Resize unavailable");
         backend.setMp4Resolution(int(SnapTray::Mp4ExportOptions::Resolution::CustomWidth));
@@ -1277,16 +1329,12 @@ void tst_RecordingPreviewExport::smartSaveReencodesHighBitrateRecording()
     auto restore = trackTranscodes(log, 0);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(kNoiseSize);
-    backend.updateDuration(kNoiseFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kNoiseSize, kNoiseFrameCount * kFrameIntervalMs);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
     QVERIFY(backend.isProcessing());
     QCOMPARE(backend.processStatus(), RecordingPreviewBackend::tr("Exporting video..."));
-    WAIT_FOR_EXPORT(backend, savedSpy, 60000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 60000));
     const QString outputPath = savedSpy.first().at(0).toString();
     QVERIFY(outputPath != inputPath);
     QVERIFY(QFileInfo::exists(inputPath));
@@ -1318,9 +1366,7 @@ void tst_RecordingPreviewExport::smartSaveMovesRecordingNotRecordedAsIntermediat
     auto restore = trackTranscodes(log, 0);
 
     RecordingPreviewBackend backend(noiseInputPath, /*recordedAsIntermediate*/ false);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(kNoiseSize);
-    backend.updateDuration(kNoiseFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kNoiseSize, kNoiseFrameCount * kFrameIntervalMs);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
     WAIT_FOR_EXPORT(backend, savedSpy, 20000);
@@ -1337,10 +1383,7 @@ void tst_RecordingPreviewExport::smartSaveMovesRecordingNotRecordedAsIntermediat
 
     // PR #197 review: an explicit quality is honoured. The noise fixture is
     // above Low's target, so choosing Low re-encodes it.
-    const QJsonObject rememberedOptions = RecordingSettingsManager::instance().mp4ExportOptions();
-    auto restoreOptions = qScopeGuard([rememberedOptions]() {
-        RecordingSettingsManager::instance().setMp4ExportOptions(rememberedOptions);
-    });
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions, &RecordingSettingsManager::setMp4ExportOptions);
     backend.setMp4Quality(int(SnapTray::Mp4ExportOptions::Quality::Low));
     // The estimate agrees with the export: less than the file (PR #197 review).
     QTRY_VERIFY(backend.sourceProbeReady());
@@ -1367,21 +1410,11 @@ void tst_RecordingPreviewExport::failedSmartSaveReencodeSavesOriginal()
     const QString fixtureError = createNoiseRecording(inputPath);
     QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
 
-    auto restore = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(
-            new FakeTranscoder(FakeTranscodeOutcome::MissingOutput, QString(), log));
-    };
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
+    auto restore = trackTranscodes(log, 0, FakeTranscodeOutcome::MissingOutput);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(kNoiseSize);
-    backend.updateDuration(kNoiseFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kNoiseSize, kNoiseFrameCount * kFrameIntervalMs);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
     WAIT_FOR_EXPORT(backend, savedSpy, 20000);
@@ -1401,28 +1434,16 @@ void tst_RecordingPreviewExport::cancelExportKeepsSource()
     const QRect cropRect(32, 24, 96, 72);
 
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize, true);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    QFile input(inputPath);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    const QByteArray originalBytes = input.readAll();
-    input.close();
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize, true);
+    QVERIFY(!inputPath.isEmpty());
+    const QByteArray originalBytes = fileBytes(inputPath);
+    QVERIFY(!originalBytes.isEmpty());
 
-    auto restoreFactory = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(
-            new FakeTranscoder(FakeTranscodeOutcome::WaitForCancel, QString(), log));
-    };
+    auto restoreFactory = useFakeTranscoder(log, FakeTranscodeOutcome::WaitForCancel);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     backend.setCropRect(cropRect);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     QSignalSpy closedSpy(&backend, &RecordingPreviewBackend::closed);
@@ -1439,8 +1460,7 @@ void tst_RecordingPreviewExport::cancelExportKeepsSource()
     QCOMPARE(closedSpy.count(), 0);
     QVERIFY(partFiles(directory.path()).isEmpty());
     QCOMPARE(QDir(directory.path()).entryList(QDir::Files), QStringList(QStringLiteral("recording.mp4")));
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    QCOMPARE(input.readAll(), originalBytes);
+    QCOMPARE(fileBytes(inputPath), originalBytes);
 }
 
 void tst_RecordingPreviewExport::cancelBeforeGuiCommit_data()
@@ -1519,9 +1539,7 @@ void tst_RecordingPreviewExport::cancelBeforeGuiCommit()
     QCOMPARE(discarded.count(), 0);
     QVERIFY(backend.errorMessage().isEmpty());
     QCOMPARE(QDir(directory.path()).entryList(QDir::Files), originalFiles);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    QCOMPARE(input.readAll(), original);
-    input.close();
+    QCOMPARE(fileBytes(inputPath), original);
     const auto keptTimeline = SnapTray::WindowTimelineSidecar::read(inputPath);
     QVERIFY(keptTimeline.has_value());
     QCOMPARE(keptTimeline->toJson(), timeline.toJson());
@@ -1546,10 +1564,8 @@ void tst_RecordingPreviewExport::previewWindowKeepsNativeCaption()
     // WindowStaysOnTopHint as a caption-less WS_POPUP frame unless the caption
     // hints are spelled out. The preview must keep its title bar and buttons.
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
 
     RecordingPreviewBackend backend(inputPath);
     backend.show();
@@ -1597,17 +1613,11 @@ void tst_RecordingPreviewExport::cancelAnimationKeepsSource()
     QFETCH(int, format);
     QFETCH(bool, afterWorker);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    SnapTray::WindowTimeline timeline;
-    timeline.setFrameSize(kFrameSize);
-    QVERIFY(SnapTray::WindowTimelineSidecar::write(inputPath, timeline));
-    QFile input(inputPath);
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    const QByteArray originalBytes = input.readAll();
-    input.close();
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
+    QVERIFY(writeWindowSidecar(inputPath, kFrameSize));
+    const QByteArray originalBytes = fileBytes(inputPath);
+    QVERIFY(!originalBytes.isEmpty());
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(format);
@@ -1645,9 +1655,7 @@ void tst_RecordingPreviewExport::cancelAnimationKeepsSource()
     QTRY_COMPARE(QDir(directory.path()).entryList(QDir::Files),
                  QStringList({QStringLiteral("recording.mp4"),
                               QFileInfo(SnapTray::WindowTimelineSidecar::pathFor(inputPath)).fileName()}));
-    QVERIFY(input.open(QIODevice::ReadOnly));
-    QCOMPARE(input.readAll(), originalBytes);
-    input.close();
+    QCOMPARE(fileBytes(inputPath), originalBytes);
     // Edits survive, so the user can change them and try again right away.
     QCOMPARE(backend.trimStart(), qint64(kFrameIntervalMs));
     backend.save();
@@ -1670,13 +1678,9 @@ void tst_RecordingPreviewExport::saveOutcomeKeepsRecordingUntilCommitted()
     QFETCH(int, outcome);
     const auto result = static_cast<RecordingPreviewBackend::SaveOutcome>(outcome);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    SnapTray::WindowTimeline timeline;
-    timeline.setFrameSize(kFrameSize);
-    QVERIFY(SnapTray::WindowTimelineSidecar::write(inputPath, timeline));
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
+    QVERIFY(writeWindowSidecar(inputPath, kFrameSize));
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(RecordingPreviewBackend::GIF);
@@ -1725,10 +1729,8 @@ void tst_RecordingPreviewExport::saveOutcomeKeepsRecordingUntilCommitted()
 void tst_RecordingPreviewExport::closeDuringExportAsks()
 {
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
 
     RecordingPreviewBackend backend(inputPath);
     backend.show();
@@ -1811,16 +1813,12 @@ void tst_RecordingPreviewExport::pointerMatchesAcrossPreviewAndOutputs()
     constexpr qint64 kTrimStart = 300;
     constexpr qint64 kTrimEnd = 900;
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     QVERIFY(writePointerSidecar(inputPath, sourceSize));
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(format);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, format, sourceSize);
     QVERIFY(backend.hasPointerData());
     if (!backend.cursorEffectsAvailable()) {
         QSKIP("This platform's MP4 transcoder cannot draw pointer effects yet");
@@ -1842,13 +1840,8 @@ void tst_RecordingPreviewExport::pointerMatchesAcrossPreviewAndOutputs()
     overlay.setBackend(&backend);
     overlay.setContentRect(QRectF(QPointF(0, 0), QSizeF(sourceSize)));
     for (const auto& check : checks) {
-        QImage preview(sourceSize, QImage::Format_RGB32);
-        preview.fill(Qt::black);
         overlay.setPosition(check.sourceMs);
-        QPainter painter(&preview);
-        overlay.paint(&painter);
-        painter.end();
-        QCOMPARE(pointerTopLeft(preview), check.sourcePoint);
+        QCOMPARE(pointerTopLeft(paintOver(overlay, sourceSize, Qt::black)), check.sourcePoint);
     }
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
@@ -1856,23 +1849,15 @@ void tst_RecordingPreviewExport::pointerMatchesAcrossPreviewAndOutputs()
     // Changing the look while exporting must not reach the running job.
     backend.setCursorScale(3.0);
     QVERIFY(qFuzzyCompare(backend.cursorScale(), 1.0));
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QString output = savedSpy.first().at(0).toString();
+    if (format == RecordingPreviewBackend::MP4 && !IVideoFrameReader::create())
+        QSKIP("No frame reader to inspect the MP4 on this platform");
 
     // The same source times in the output: geometry through the crop, time through the trim.
     for (const auto& check : checks) {
         const qint64 editedMs = check.sourceMs - kTrimStart;
-        QImage frame;
-        if (format == RecordingPreviewBackend::MP4) {
-            auto reader = IVideoFrameReader::create();
-            if (!reader) QSKIP("No frame reader to inspect the MP4 on this platform");
-            QVERIFY2(reader->load(output), qPrintable(reader->lastError()));
-            frame = reader->frameAt(editedMs);
-        } else {
-            frame = animationFrameAt(output, editedMs);
-        }
+        const QImage frame = outputFrameAt(output, format, editedMs);
         QVERIFY(!frame.isNull());
         QCOMPARE(frame.size(), crop.size());
         const QPoint expected = check.sourcePoint - crop.topLeft();
@@ -1901,16 +1886,12 @@ void tst_RecordingPreviewExport::advancedPointerEffectsMatchAcrossPreviewAndOutp
     constexpr qint64 kTrimStart = 300;
     constexpr qint64 kTrimEnd = 900;
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     QVERIFY(writePointerSidecar(inputPath, sourceSize));
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(format);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, format, sourceSize);
     if (!backend.cursorEffectsAvailable()) {
         QSKIP("This platform's MP4 transcoder cannot draw pointer effects yet");
     }
@@ -1924,10 +1905,7 @@ void tst_RecordingPreviewExport::advancedPointerEffectsMatchAcrossPreviewAndOutp
     backend.setTrimEnd(kTrimEnd);
     // The look is remembered: leave it as the other tests expect it (directly:
     // the backend refuses edits while a save waits for its outcome).
-    const QJsonObject rememberedLook = RecordingSettingsManager::instance().pointerEffects();
-    auto restore = qScopeGuard([rememberedLook]() {
-        RecordingSettingsManager::instance().setPointerEffects(rememberedLook);
-    });
+    auto restore = keepSetting(&RecordingSettingsManager::pointerEffects, &RecordingSettingsManager::setPointerEffects);
     // Held still from 400 ms (trim end 900 minus 500 ms): the move at 500 ms is not shown.
     backend.setCursorStillEnd(500);
     // Covers the source frames at 300 and 400 ms (frames are 100 ms apart).
@@ -1945,32 +1923,19 @@ void tst_RecordingPreviewExport::advancedPointerEffectsMatchAcrossPreviewAndOutp
     overlay.setBackend(&backend);
     overlay.setContentRect(QRectF(QPointF(0, 0), QSizeF(sourceSize)));
     for (const auto& check : checks) {
-        QImage preview(sourceSize, QImage::Format_RGB32);
-        preview.fill(Qt::black);
         overlay.setPosition(check.sourceMs);
-        QPainter painter(&preview);
-        overlay.paint(&painter);
-        painter.end();
-        QCOMPARE(pointerTopLeft(preview), check.sourcePoint);
+        QCOMPARE(pointerTopLeft(paintOver(overlay, sourceSize, Qt::black)), check.sourcePoint);
     }
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QString output = savedSpy.first().at(0).toString();
+    if (format == RecordingPreviewBackend::MP4 && !IVideoFrameReader::create())
+        QSKIP("No frame reader to inspect the MP4 on this platform");
     for (const auto& check : checks) {
         const qint64 editedMs = check.sourceMs - kTrimStart;
-        QImage frame;
-        if (format == RecordingPreviewBackend::MP4) {
-            auto reader = IVideoFrameReader::create();
-            if (!reader) QSKIP("No frame reader to inspect the MP4 on this platform");
-            QVERIFY2(reader->load(output), qPrintable(reader->lastError()));
-            frame = reader->frameAt(editedMs);
-        } else {
-            frame = animationFrameAt(output, editedMs);
-        }
+        const QImage frame = outputFrameAt(output, format, editedMs);
         QVERIFY(!frame.isNull());
         const QPoint actual = pointerTopLeft(frame);
         if (check.sourcePoint == none) {
@@ -1990,10 +1955,8 @@ void tst_RecordingPreviewExport::pointerEffectsOnlyReencodeWhenDrawn()
 {
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     QVERIFY(writePointerSidecar(inputPath, sourceSize));
     auto restore = qScopeGuard([]() { RecordingPreviewBackend::outputQualityOverride() = {}; });
     RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
@@ -2001,9 +1964,7 @@ void tst_RecordingPreviewExport::pointerEffectsOnlyReencodeWhenDrawn()
     // Pointer hidden: an unedited, small recording is still moved as is.
     {
         RecordingPreviewBackend backend(inputPath);
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(sourceSize);
-        backend.updateDuration(kFrameCount * kFrameIntervalMs);
+        loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
         backend.setShowCursor(false);
         backend.setClickStyle(0);
         QVERIFY(!backend.cursorEffectsActive());
@@ -2018,9 +1979,7 @@ void tst_RecordingPreviewExport::pointerEffectsOnlyReencodeWhenDrawn()
     // Pointer shown: drawing it is an edit, so the file is re-encoded.
     {
         RecordingPreviewBackend backend(inputPath);
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(sourceSize);
-        backend.updateDuration(kFrameCount * kFrameIntervalMs);
+        loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
         if (!backend.cursorEffectsAvailable()) {
             QSKIP("This platform's MP4 transcoder cannot draw pointer effects yet");
         }
@@ -2030,9 +1989,7 @@ void tst_RecordingPreviewExport::pointerEffectsOnlyReencodeWhenDrawn()
         QVERIFY(backend.canUndo());
         QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
         backend.save();
-        WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-        QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-        QCOMPARE(savedSpy.count(), 1);
+        QVERIFY(exportSucceeded(backend, savedSpy, 20000));
         QVERIFY(savedSpy.first().at(0).toString() != inputPath);
         backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved);
     }
@@ -2045,22 +2002,13 @@ void tst_RecordingPreviewExport::exportSizeIsTheSavedSize()
 {
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    auto& settings = RecordingSettingsManager::instance();
-    const QJsonObject rememberedOptions = settings.mp4ExportOptions();
-    const QJsonObject rememberedAppearance = settings.appearance();
-    auto restore = qScopeGuard([&settings, rememberedOptions, rememberedAppearance]() {
-        settings.setMp4ExportOptions(rememberedOptions);
-        settings.setAppearance(rememberedAppearance);
-    });
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions, &RecordingSettingsManager::setMp4ExportOptions);
+    auto restoreAppearance = keepSetting(&RecordingSettingsManager::appearance, &RecordingSettingsManager::setAppearance);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     QTRY_VERIFY(backend.sourceProbeReady());
     backend.setAppearanceEnabled(false);
     backend.setMp4Resolution(int(SnapTray::Mp4ExportOptions::Resolution::Original));
@@ -2098,30 +2046,14 @@ void tst_RecordingPreviewExport::projectThumbnailShowsTheMiddle()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
-    SnapTray::RecordingProjects::setRootForTests(directory.filePath(QStringLiteral("projects")));
-    auto& settings = RecordingSettingsManager::instance();
-    const bool keptBefore = settings.keepProjects();
-    auto restore = qScopeGuard([&settings, keptBefore]() {
-        settings.setKeepProjects(keptBefore);
-        SnapTray::RecordingProjects::setRootForTests(QString());
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
-    settings.setKeepProjects(true);
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    auto restore = useProjectsIn(directory);
+    RecordingSettingsManager::instance().setKeepProjects(true);
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
     {
         RecordingPreviewBackend backend(inputPath);
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(kFrameSize);
-        backend.updateDuration(kFrameCount * kFrameIntervalMs);
-        QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
-        backend.save();
-        WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-        const QString saved = directory.filePath(QStringLiteral("saved.mp4"));
-        QVERIFY(QFile::rename(savedSpy.first().at(0).toString(), saved));
-        backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved, saved);
+        loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize);
+        QVERIFY(exportTo(backend, directory.filePath(QStringLiteral("saved.mp4"))));
     }
     const QList<SnapTray::RecordingProject> projects = SnapTray::RecordingProjects::list();
     QCOMPARE(projects.size(), 1);
@@ -2139,37 +2071,20 @@ void tst_RecordingPreviewExport::projectThumbnailAppliesSavedMask()
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
-    SnapTray::RecordingProjects::setRootForTests(directory.filePath(QStringLiteral("projects")));
-    auto& settings = RecordingSettingsManager::instance();
-    const bool keptBefore = settings.keepProjects();
-    const QJsonObject appearanceBefore = settings.appearance();
-    auto restore = qScopeGuard([&settings, keptBefore, appearanceBefore]() {
-        settings.setKeepProjects(keptBefore);
-        settings.setAppearance(appearanceBefore);
-        SnapTray::RecordingProjects::setRootForTests(QString());
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
-    settings.setKeepProjects(true);
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    auto restore = useProjectsIn(directory);
+    auto restoreAppearance = keepSetting(&RecordingSettingsManager::appearance, &RecordingSettingsManager::setAppearance);
+    RecordingSettingsManager::instance().setKeepProjects(true);
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     {
         RecordingPreviewBackend backend(inputPath);
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(sourceSize);
-        backend.updateDuration(kFrameCount * kFrameIntervalMs);
+        loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
         backend.setAppearanceEnabled(false);
         QTRY_VERIFY(backend.sourceProbeReady());
         QCOMPARE(backend.addMask(), 0);
         backend.setMaskRectFromView(0, QRectF(QPointF(), QSizeF(sourceSize)),
                                     QRectF(QPointF(), QSizeF(sourceSize)));
-        QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
-        backend.save();
-        WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-        const QString saved = directory.filePath(QStringLiteral("saved.mp4"));
-        QVERIFY(QFile::rename(savedSpy.first().at(0).toString(), saved));
-        backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved, saved);
+        QVERIFY(exportTo(backend, directory.filePath(QStringLiteral("saved.mp4"))));
     }
     const QList<SnapTray::RecordingProject> projects = SnapTray::RecordingProjects::list();
     QCOMPARE(projects.size(), 1);
@@ -2197,13 +2112,7 @@ void tst_RecordingPreviewExport::projectThumbnailAppliesSavedMask()
         backend.setInitialCrop(QRect(40, 0, 120, 120));
         backend.setTrimStart(400);
         backend.setTrimEnd(800);
-        QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
-        backend.save();
-        WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-        QCOMPARE(savedSpy.count(), 1);
-        const QString saved = directory.filePath(QStringLiteral("resaved.mp4"));
-        QVERIFY(QFile::rename(savedSpy.first().at(0).toString(), saved));
-        backend.completeSave(RecordingPreviewBackend::SaveOutcome::Saved, saved);
+        QVERIFY(exportTo(backend, directory.filePath(QStringLiteral("resaved.mp4"))));
         const auto updated = SnapTray::RecordingProjects::load(project.dir);
         QVERIFY(updated);
         project = *updated;
@@ -2348,17 +2257,11 @@ void tst_RecordingPreviewExport::mp4OptionsReachTheOutput()
 {
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     QVERIFY(writePointerSidecar(inputPath, sourceSize));
-    const QJsonObject rememberedLook = RecordingSettingsManager::instance().pointerEffects();
-    const QJsonObject rememberedOptions = RecordingSettingsManager::instance().mp4ExportOptions();
-    auto restore = qScopeGuard([rememberedLook, rememberedOptions]() {
-        RecordingSettingsManager::instance().setPointerEffects(rememberedLook);
-        RecordingSettingsManager::instance().setMp4ExportOptions(rememberedOptions);
-    });
+    auto restoreLook = keepSetting(&RecordingSettingsManager::pointerEffects, &RecordingSettingsManager::setPointerEffects);
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions, &RecordingSettingsManager::setMp4ExportOptions);
 
 #ifdef Q_OS_WIN
     // A preference saved by an older version (or another platform) must still
@@ -2371,9 +2274,7 @@ void tst_RecordingPreviewExport::mp4OptionsReachTheOutput()
     QCOMPARE(backend.mp4Codec(), int(SnapTray::Mp4ExportOptions::Codec::Hevc));
     QCOMPARE(backend.effectiveMp4Options().codec, SnapTray::Mp4ExportOptions::Codec::H264);
 #endif
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     QTRY_VERIFY(backend.sourceProbeReady()); // probed off the GUI thread
     if (!backend.mp4OutputOptionsAvailable() || !backend.cursorEffectsAvailable()) {
         QSKIP("This platform's MP4 transcoder cannot change size and frame rate yet");
@@ -2401,9 +2302,7 @@ void tst_RecordingPreviewExport::mp4OptionsReachTheOutput()
     // Options changed during the export do not reach it.
     backend.setMp4CustomWidth(40);
     QCOMPARE(backend.mp4CustomWidth(), 80);
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QString output = savedSpy.first().at(0).toString();
     QCOMPARE(savedSpy.first().at(1).toSize(), QSize(80, 60)); // the file name's size
 
@@ -2440,21 +2339,15 @@ void tst_RecordingPreviewExport::estimateCountsTheKeptParts()
     RecordingPreviewBackend::outputQualityOverride() = []() { return kQuality; };
     auto restoreQuality = qScopeGuard([]() { RecordingPreviewBackend::outputQualityOverride() = {}; });
     // The frame turned on below is remembered as the next recording's look.
-    auto& settings = RecordingSettingsManager::instance();
-    const QJsonObject rememberedAppearance = settings.appearance();
-    auto restoreAppearance = qScopeGuard([&settings, rememberedAppearance]() { settings.setAppearance(rememberedAppearance); });
+    auto restoreAppearance = keepSetting(&RecordingSettingsManager::appearance, &RecordingSettingsManager::setAppearance);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, QSize(160, 120));
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, QSize(160, 120));
+    QVERIFY(!inputPath.isEmpty());
     const SnapTray::Mp4VideoSamples samples = SnapTray::Mp4VideoSamples::read(inputPath);
     QCOMPARE(samples.sampleCount(), kFrameCount);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(QSize(160, 120));
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, QSize(160, 120));
     // Read off the GUI thread: nothing until it lands, then the whole file.
     QTRY_COMPARE(backend.keptSourceVideoBytes(), samples.totalBytes());
     QTRY_VERIFY(backend.sourceProbeReady());
@@ -2482,9 +2375,7 @@ void tst_RecordingPreviewExport::estimateCountsTheKeptParts()
     // keyframe. That whole first frame is not sped up either.
     {
         RecordingPreviewBackend fromStart(inputPath);
-        fromStart.setSelectedFormat(RecordingPreviewBackend::MP4);
-        fromStart.updateVideoSize(QSize(160, 120));
-        fromStart.updateDuration(kFrameCount * kFrameIntervalMs);
+        loadRecording(fromStart, RecordingPreviewBackend::MP4, QSize(160, 120));
         fromStart.setPartSpeed(0, 4.0);
         const SnapTray::Mp4VideoSamples::RangeBytes all = samples.rangeBytes(0, kFrameCount * kFrameIntervalMs);
         QVERIFY(all.firstKeyframe > 0);
@@ -2504,9 +2395,7 @@ void tst_RecordingPreviewExport::estimateCountsTheKeptParts()
     };
     {
         RecordingPreviewBackend recordedAtQuality(inputPath, /*recordedAsIntermediate*/ false);
-        recordedAtQuality.setSelectedFormat(RecordingPreviewBackend::MP4);
-        recordedAtQuality.updateVideoSize(QSize(160, 120));
-        recordedAtQuality.updateDuration(kFrameCount * kFrameIntervalMs);
+        loadRecording(recordedAtQuality, RecordingPreviewBackend::MP4, QSize(160, 120));
         recordedAtQuality.setTrimStart(start);
         recordedAtQuality.setTrimEnd(end);
         QTRY_VERIFY(recordedAtQuality.sourceProbeReady());
@@ -2601,11 +2490,10 @@ void tst_RecordingPreviewExport::saveBeforeTheProbeDecidesTheRoomAfterIt()
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(QByteArray(4096, 'v'));
     }
-    const QJsonObject rememberedOptions = RecordingSettingsManager::instance().mp4ExportOptions();
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions, &RecordingSettingsManager::setMp4ExportOptions);
     auto gate = std::make_shared<ExportGate>();
-    auto restore = qScopeGuard([gate, rememberedOptions]() {
+    auto restore = qScopeGuard([gate]() {
         gate->resumeProbe.release();
-        RecordingSettingsManager::instance().setMp4ExportOptions(rememberedOptions);
         RecordingPreviewBackend::transcoderFactoryOverride() = {};
         RecordingPreviewBackend::outputQualityOverride() = {};
         RecordingPreviewBackend::freeBytesForPathOverride() = {};
@@ -2621,9 +2509,7 @@ void tst_RecordingPreviewExport::saveBeforeTheProbeDecidesTheRoomAfterIt()
         gate->firstProbe.store(true);
         gate->blockProbe = true;
         RecordingPreviewBackend backend(inputPath);
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(QSize(160, 120));
-        backend.updateDuration(1000);
+        loadRecording(backend, RecordingPreviewBackend::MP4, QSize(160, 120), 1000);
         if (optionsChangeTheStream) {
             backend.setMp4Resolution(int(SnapTray::Mp4ExportOptions::Resolution::CustomWidth));
             backend.setMp4CustomWidth(80); // smaller than the 160 px source
@@ -2658,13 +2544,10 @@ void tst_RecordingPreviewExport::mp4OptionsMatchingTheSourceKeepTheFastPath()
 {
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    const QJsonObject rememberedOptions = RecordingSettingsManager::instance().mp4ExportOptions();
-    auto restore = qScopeGuard([rememberedOptions]() {
-        RecordingSettingsManager::instance().setMp4ExportOptions(rememberedOptions);
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions, &RecordingSettingsManager::setMp4ExportOptions);
+    auto restore = qScopeGuard([]() {
         RecordingPreviewBackend::outputQualityOverride() = {};
         RecordingPreviewBackend::freeBytesForPathOverride() = {};
     });
@@ -2674,18 +2557,14 @@ void tst_RecordingPreviewExport::mp4OptionsMatchingTheSourceKeepTheFastPath()
     RecordingPreviewBackend::freeBytesForPathOverride() = [](const QString&) { return qint64(1); };
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     backend.setMp4Resolution(int(SnapTray::Mp4ExportOptions::Resolution::P720)); // larger than the source
     backend.setMp4FrameRate(60);                                                  // above the source's rate
     QTRY_VERIFY(backend.sourceProbeReady());
     QVERIFY(!backend.mp4OptionsActive());
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     QCOMPARE(savedSpy.first().at(0).toString(), inputPath);
     QCOMPARE(backend.mp4EstimatedBytes(), QFileInfo(inputPath).size());
     backend.completeSave(RecordingPreviewBackend::SaveOutcome::Cancelled);
@@ -2705,31 +2584,24 @@ void tst_RecordingPreviewExport::mp4OptionsTurnAnUneditedSaveIntoAnExport()
     QFETCH(bool, recordedAsIntermediate);
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    const QJsonObject rememberedOptions = RecordingSettingsManager::instance().mp4ExportOptions();
-    auto restore = qScopeGuard([rememberedOptions]() {
-        RecordingSettingsManager::instance().setMp4ExportOptions(rememberedOptions);
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions, &RecordingSettingsManager::setMp4ExportOptions);
+    auto restore = qScopeGuard([]() {
         RecordingPreviewBackend::outputQualityOverride() = {};
     });
     // Any recording meets quality 0: without the options it would be moved.
     RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
 
     RecordingPreviewBackend backend(inputPath, recordedAsIntermediate);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     if (!backend.mp4OutputOptionsAvailable()) QSKIP("This platform's MP4 transcoder cannot change the size yet");
     backend.setMp4Resolution(int(SnapTray::Mp4ExportOptions::Resolution::CustomWidth));
     backend.setMp4CustomWidth(80);
     QVERIFY(!backend.hasEdits());
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     const QString output = savedSpy.first().at(0).toString();
     QVERIFY(output != inputPath);
     QCOMPARE(IVideoTranscoder::create()->probe(output).videoSize, QSize(80, 60));
@@ -2749,22 +2621,14 @@ void tst_RecordingPreviewExport::appearanceMatchesAcrossPreviewAndOutputs()
     const QSize sourceSize(160, 120);
     const QRect crop(20, 10, 120, 100);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     QVERIFY(writePointerSidecar(inputPath, sourceSize));
-    const QJsonObject rememberedLook = RecordingSettingsManager::instance().pointerEffects();
-    const QJsonObject rememberedFrame = RecordingSettingsManager::instance().appearance();
-    auto restore = qScopeGuard([rememberedLook, rememberedFrame]() {
-        RecordingSettingsManager::instance().setPointerEffects(rememberedLook);
-        RecordingSettingsManager::instance().setAppearance(rememberedFrame);
-    });
+    auto restoreLook = keepSetting(&RecordingSettingsManager::pointerEffects, &RecordingSettingsManager::setPointerEffects);
+    auto restoreFrame = keepSetting(&RecordingSettingsManager::appearance, &RecordingSettingsManager::setAppearance);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(format);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, format, sourceSize);
     if (!backend.appearanceAvailable() || !backend.cursorEffectsAvailable()) {
         QSKIP("This platform's MP4 transcoder cannot draw onto frames yet");
     }
@@ -2804,21 +2668,12 @@ void tst_RecordingPreviewExport::appearanceMatchesAcrossPreviewAndOutputs()
     // Changing the frame while exporting must not reach the running job.
     backend.setAppearancePadding(int(SnapTray::RecordingAppearance::Amount::Large));
     QCOMPARE(backend.appearancePadding(), int(SnapTray::RecordingAppearance::Amount::Medium));
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     QCOMPARE(savedSpy.first().at(1).toSize(), framed);
     const QString output = savedSpy.first().at(0).toString();
-    QImage frame;
-    constexpr qint64 kAtMs = 200; // a red source frame; the pointer at (40,30)
-    if (format == RecordingPreviewBackend::MP4) {
-        auto reader = IVideoFrameReader::create();
-        if (!reader) QSKIP("No frame reader to inspect the MP4 on this platform");
-        QVERIFY2(reader->load(output), qPrintable(reader->lastError()));
-        frame = reader->frameAt(kAtMs);
-    } else {
-        frame = animationFrameAt(output, kAtMs);
-    }
+    if (format == RecordingPreviewBackend::MP4 && !IVideoFrameReader::create())
+        QSKIP("No frame reader to inspect the MP4 on this platform");
+    const QImage frame = outputFrameAt(output, format, 200); // a red source frame; the pointer at (40,30)
     QVERIFY(!frame.isNull());
     QCOMPARE(frame.size(), framed);
     const QColor background = frame.pixelColor(2, 2);
@@ -2839,19 +2694,12 @@ void tst_RecordingPreviewExport::blurredBackgroundNeverShowsMaskedContent()
 {
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    const QJsonObject rememberedFrame = RecordingSettingsManager::instance().appearance();
-    auto restore = qScopeGuard([rememberedFrame]() {
-        RecordingSettingsManager::instance().setAppearance(rememberedFrame);
-    });
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
+    auto restore = keepSetting(&RecordingSettingsManager::appearance, &RecordingSettingsManager::setAppearance);
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::GIF, sourceSize);
     QCOMPARE(backend.addMask(), 0);
     backend.setMaskRectFromView(0, QRectF(QPointF(0, 0), QSizeF(sourceSize)), QRectF(QPointF(0, 0), QSizeF(sourceSize)));
     backend.setAppearanceBackground(int(SnapTray::RecordingAppearance::Background::BlurredVideo));
@@ -2860,9 +2708,7 @@ void tst_RecordingPreviewExport::blurredBackgroundNeverShowsMaskedContent()
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QImage frame = animationFrameAt(savedSpy.first().at(0).toString(), 200); // red underneath
     QVERIFY(!frame.isNull());
     for (const QPoint at : {QPoint(2, 2), QPoint(frame.width() - 3, frame.height() / 2), QPoint(frame.width() / 2, 2)}) {
@@ -2884,15 +2730,11 @@ void tst_RecordingPreviewExport::cutsAndSpeedReachEveryFormat()
     QFETCH(int, format);
     const QSize sourceSize(64, 48);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(format);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, format, sourceSize);
     if (!backend.timelineEditsAvailable()) QSKIP("This platform's MP4 transcoder cannot join parts yet");
     QVERIFY(backend.splitAt(300));
     QVERIFY(backend.splitAt(800));
@@ -2908,21 +2750,11 @@ void tst_RecordingPreviewExport::cutsAndSpeedReachEveryFormat()
     // Edits during the export do not reach it.
     backend.setPartDeleted(1, false);
     QVERIFY(backend.timelineEdit().parts[1].deleted);
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QString output = savedSpy.first().at(0).toString();
-    const auto frameAt = [&](qint64 ms) -> QImage {
-        if (format == RecordingPreviewBackend::MP4) {
-            auto reader = IVideoFrameReader::create();
-            if (!reader || !reader->load(output)) return QImage();
-            return reader->frameAt(ms);
-        }
-        return animationFrameAt(output, ms);
-    };
     if (format == RecordingPreviewBackend::MP4 && !IVideoFrameReader::create()) QSKIP("No MP4 frame reader here");
-    const QColor early = frameAt(100).pixelColor(32, 24);
-    const QColor late = frameAt(400).pixelColor(32, 24);
+    const QColor early = outputFrameAt(output, format, 100).pixelColor(32, 24);
+    const QColor late = outputFrameAt(output, format, 400).pixelColor(32, 24);
     QVERIFY2(early.red() > 170 && early.green() < 90, qPrintable(early.name()));   // red, before the cut
     QVERIFY2(late.blue() > 170 && late.green() < 90, qPrintable(late.name()));     // blue: green was cut out
     qint64 durationMs = 0;
@@ -2944,19 +2776,12 @@ void tst_RecordingPreviewExport::cutsAndSpeedReachEveryFormat()
 void tst_RecordingPreviewExport::cutsRefusedWhereMp4CannotJoin()
 {
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    auto restore = qScopeGuard([]() { RecordingPreviewBackend::transcoderFactoryOverride() = {}; });
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
     auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() -> std::unique_ptr<IVideoTranscoder> {
-        return std::make_unique<FakeTranscoder>(FakeTranscodeOutcome::Real, QString(), log);
-    };
+    auto restore = useFakeTranscoder(log, FakeTranscodeOutcome::Real);
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(kFrameSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize);
     QVERIFY(!backend.timelineEditsAvailable());
     // The edit itself is allowed (GIF/WebP could export it).
     QVERIFY(backend.splitAt(300));
@@ -2981,9 +2806,7 @@ void tst_RecordingPreviewExport::cutsRefusedWhereMp4CannotJoin()
     QVERIFY(backend.hasTimelineEdits());
     QVERIFY(!backend.needsSegments());
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     QVERIFY(savedSpy.first().at(0).toString() != inputPath);
     {
         std::lock_guard<std::mutex> lock(log->mutex);
@@ -3013,72 +2836,35 @@ void tst_RecordingPreviewExport::keyHintsMatchAcrossPreviewAndOutputs()
     QFETCH(int, format);
     const QSize sourceSize(320, 240);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    {
-        SnapTray::KeyTimelineWriter writer(SnapTray::KeyTimelineSidecar::pathFor(inputPath));
-        QVERIFY(writer.open({SnapTray::KeyRecordingMode::Shortcuts, false}));
-        writer.add({100, Qt::Key_C, Qt::ControlModifier, {}});
-        QVERIFY(writer.finish());
-    }
-    const QJsonObject remembered = RecordingSettingsManager::instance().keyOverlay();
-    auto restore = qScopeGuard([remembered]() { RecordingSettingsManager::instance().setKeyOverlay(remembered); });
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
+    QVERIFY(writeShortcutSidecar(inputPath));
+    auto restore = keepSetting(&RecordingSettingsManager::keyOverlay, &RecordingSettingsManager::setKeyOverlay);
     RecordingSettingsManager::instance().setKeyOverlay({});
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(format);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, format, sourceSize);
     QVERIFY(backend.hasKeyData());
     QCOMPARE(backend.recordedKeyCount(), 1);
     if (!backend.keyOverlayAvailable()) QSKIP("This platform's MP4 transcoder cannot draw onto frames yet");
     QVERIFY(backend.keyOverlayActive()); // on by default once keys were recorded
     QVERIFY(backend.effectsActive());
 
-    // Where the hint is: the bounding box of pixels that are not the red picture.
-    const auto hintBox = [](const QImage& image) {
-        QRect box;
-        for (int y = 0; y < image.height(); ++y) {
-            for (int x = 0; x < image.width(); ++x) {
-                const QColor c = image.pixelColor(x, y);
-                if (!(c.red() > 150 && c.green() < 100 && c.blue() < 100)) box |= QRect(x, y, 1, 1);
-            }
-        }
-        return box;
-    };
     RecordingKeyOverlay overlay;
     overlay.setBackend(&backend);
     overlay.setContentRect(QRectF(QPointF(0, 0), QSizeF(sourceSize)));
     overlay.setPosition(200);
-    QImage preview(sourceSize, QImage::Format_RGB32);
-    preview.fill(Qt::red);
-    {
-        QPainter painter(&preview);
-        overlay.paint(&painter);
-    }
-    const QRect expected = hintBox(preview);
+    const QRect expected = hintBox(paintOver(overlay, sourceSize, Qt::red));
     QVERIFY(!expected.isEmpty());
     QVERIFY(expected.top() > sourceSize.height() / 2); // bottom centre by default
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QString output = savedSpy.first().at(0).toString();
-    const auto frameAt = [&](qint64 ms) -> QImage {
-        if (format == RecordingPreviewBackend::MP4) {
-            auto reader = IVideoFrameReader::create();
-            if (!reader || !reader->load(output)) return QImage();
-            return reader->frameAt(ms);
-        }
-        return animationFrameAt(output, ms);
-    };
     if (format == RecordingPreviewBackend::MP4 && !IVideoFrameReader::create()) QSKIP("No MP4 frame reader here");
-    const QImage before = frameAt(0);
-    const QImage during = frameAt(200);
+    const QImage before = outputFrameAt(output, format, 0);
+    const QImage during = outputFrameAt(output, format, 200);
     QVERIFY(!before.isNull() && !during.isNull());
     QVERIFY2(hintBox(before).isEmpty(), "a hint before the key was pressed");
     const QRect actual = hintBox(during);
@@ -3106,19 +2892,15 @@ void tst_RecordingPreviewExport::overlaysMatchAcrossPreviewAndOutputs()
     const QSize sourceSize(320, 240);
     const QRect crop(40, 20, 240, 200);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     const QString logoPath = directory.filePath(QStringLiteral("logo.png"));
     QImage logo(40, 20, QImage::Format_ARGB32);
     logo.fill(Qt::white);
     QVERIFY(logo.save(logoPath));
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(format);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, format, sourceSize);
     if (!backend.overlaysAvailable()) QSKIP("This platform's MP4 transcoder cannot draw onto frames yet");
     backend.setCropRect(crop);
     // A mask over the whole picture: overlays stay on top of it.
@@ -3152,31 +2934,17 @@ void tst_RecordingPreviewExport::overlaysMatchAcrossPreviewAndOutputs()
     item.setBackend(&backend);
     item.setContentRect(QRectF(QPointF(0, 0), QSizeF(picture)));
     item.setPosition(500);
-    QImage preview(picture, QImage::Format_RGB32);
-    preview.fill(Qt::black);
-    {
-        QPainter painter(&preview);
-        item.paint(&painter);
-    }
+    const QImage preview = paintOver(item, picture, Qt::black);
     const QRect expectedText = whiteBox(preview, textArea);
     const QRect expectedLogo = whiteBox(preview, logoArea);
     QVERIFY(!expectedText.isEmpty() && !expectedLogo.isEmpty());
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QString output = savedSpy.first().at(0).toString();
-    QImage frame;
-    if (format == RecordingPreviewBackend::MP4) {
-        auto reader = IVideoFrameReader::create();
-        if (!reader) QSKIP("No MP4 frame reader here");
-        QVERIFY2(reader->load(output), qPrintable(reader->lastError()));
-        frame = reader->frameAt(500);
-    } else {
-        frame = animationFrameAt(output, 500);
-    }
+    if (format == RecordingPreviewBackend::MP4 && !IVideoFrameReader::create()) QSKIP("No MP4 frame reader here");
+    const QImage frame = outputFrameAt(output, format, 500);
     QVERIFY(!frame.isNull());
     QCOMPARE(frame.size(), picture);
     const auto closeTo = [](const QRect& a, const QRect& b) {
@@ -3227,10 +2995,8 @@ private:
 void tst_RecordingPreviewExport::separateTracksAreMixedOnlyWhenChanged()
 {
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
     {
         RecordingPreviewBackend withoutTracks(inputPath);
         QVERIFY(!withoutTracks.hasSeparateTracks());
@@ -3253,9 +3019,7 @@ void tst_RecordingPreviewExport::separateTracksAreMixedOnlyWhenChanged()
     RecordingPreviewBackend::outputQualityOverride() = []() { return 0; }; // any recording meets it
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(kFrameSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize);
     QVERIFY(backend.hasSeparateTracks());
     // Where MP4 cannot mix the tracks, nothing changes: the file is moved.
     if (!backend.audioMixAvailable()) {
@@ -3277,9 +3041,7 @@ void tst_RecordingPreviewExport::separateTracksAreMixedOnlyWhenChanged()
     QVERIFY(backend.audioMixActive());
     savedSpy.clear();
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 20000));
     QVERIFY(savedSpy.first().at(0).toString() != inputPath);
     {
         std::lock_guard<std::mutex> lock(log->mutex);
@@ -3298,18 +3060,10 @@ void tst_RecordingPreviewExport::projectsKeepTheRecordingAndItsEdits()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
-    SnapTray::RecordingProjects::setRootForTests(directory.filePath(QStringLiteral("projects")));
+    auto restoreAppearance = keepSetting(&RecordingSettingsManager::appearance, &RecordingSettingsManager::setAppearance);
+    auto restore = useProjectsIn(directory);
     auto& settings = RecordingSettingsManager::instance();
     const QString backgroundPath = directory.filePath(QStringLiteral("background.png"));
-    const QJsonObject rememberedAppearance = settings.appearance();
-    auto restoreAppearance = qScopeGuard([&settings, rememberedAppearance]() { settings.setAppearance(rememberedAppearance); });
-    const bool keptBefore = settings.keepProjects();
-    auto restore = qScopeGuard([&settings, keptBefore]() {
-        settings.setKeepProjects(keptBefore);
-        SnapTray::RecordingProjects::setRootForTests(QString());
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; }; // any recording meets it
     const qint64 duration = kFrameCount * kFrameIntervalMs;
     // The save dialog moves what it is handed.
     const auto saveAs = [&directory](RecordingPreviewBackend& backend, const QString& handed, const QString& name) {
@@ -3326,9 +3080,7 @@ void tst_RecordingPreviewExport::projectsKeepTheRecordingAndItsEdits()
         QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
         RecordingPreviewBackend backend(inputPath);
         QVERIFY(!backend.keepsProject());
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(kFrameSize);
-        backend.updateDuration(duration);
+        loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize, duration);
         QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
         backend.save();
         WAIT_FOR_EXPORT(backend, savedSpy, 20000);
@@ -3338,9 +3090,8 @@ void tst_RecordingPreviewExport::projectsKeepTheRecordingAndItsEdits()
     }
 
     settings.setKeepProjects(true);
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory);
+    QVERIFY(!inputPath.isEmpty());
     const QString sidecar = inputPath + QLatin1String(SnapTray::KeyTimelineSidecar::kSuffix);
     {
         QFile file(sidecar);
@@ -3351,9 +3102,7 @@ void tst_RecordingPreviewExport::projectsKeepTheRecordingAndItsEdits()
         RecordingPreviewBackend backend(inputPath);
         QVERIFY(backend.keepsProject());
         QVERIFY(!backend.isProject());
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(kFrameSize);
-        backend.updateDuration(duration);
+        loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize, duration);
         backend.setTrimStart(trimStart);
         // A background image of its own, copied into the project (PR #203 review).
         QImage background(16, 16, QImage::Format_RGB32);
@@ -3560,9 +3309,7 @@ void tst_RecordingPreviewExport::projectsKeepTheRecordingAndItsEdits()
     }
     {
         RecordingPreviewBackend backend(plainPath);
-        backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-        backend.updateVideoSize(kFrameSize);
-        backend.updateDuration(duration);
+        loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize, duration);
         QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
         backend.save();
         WAIT_FOR_EXPORT(backend, savedSpy, 30000);
@@ -3584,43 +3331,21 @@ void tst_RecordingPreviewExport::keysBeforeTheTrimStayOut()
 {
     const QSize sourceSize(320, 240);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    {
-        SnapTray::KeyTimelineWriter writer(SnapTray::KeyTimelineSidecar::pathFor(inputPath));
-        QVERIFY(writer.open({SnapTray::KeyRecordingMode::Shortcuts, false}));
-        writer.add({100, Qt::Key_C, Qt::ControlModifier, {}});
-        QVERIFY(writer.finish());
-    }
-    const QJsonObject remembered = RecordingSettingsManager::instance().keyOverlay();
-    auto restore = qScopeGuard([remembered]() { RecordingSettingsManager::instance().setKeyOverlay(remembered); });
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
+    QVERIFY(writeShortcutSidecar(inputPath));
+    auto restore = keepSetting(&RecordingSettingsManager::keyOverlay, &RecordingSettingsManager::setKeyOverlay);
     RecordingSettingsManager::instance().setKeyOverlay({});
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::GIF, sourceSize);
     QVERIFY(backend.keyOverlayActive());
-    const auto hintIn = [](const QImage& image) {
-        for (int y = 0; y < image.height(); ++y)
-            for (int x = 0; x < image.width(); ++x) {
-                const QColor c = image.pixelColor(x, y);
-                if (!(c.red() > 150 && c.green() < 100 && c.blue() < 100)) return true;
-            }
-        return false;
-    };
+    const auto hintIn = [](const QImage& image) { return !hintBox(image).isEmpty(); };
     RecordingKeyOverlay overlay;
     overlay.setBackend(&backend);
     overlay.setContentRect(QRectF(QPointF(0, 0), QSizeF(sourceSize)));
     const auto paintAt = [&](qint64 ms) {
         overlay.setPosition(ms);
-        QImage image(sourceSize, QImage::Format_RGB32);
-        image.fill(Qt::red);
-        QPainter painter(&image);
-        overlay.paint(&painter);
-        painter.end();
-        return image;
+        return paintOver(overlay, sourceSize, Qt::red);
     };
     QVERIFY(hintIn(paintAt(250))); // untrimmed: the hint lasts past 250 ms
     backend.setTrimStart(200);
@@ -3653,37 +3378,14 @@ void tst_RecordingPreviewExport::pointerMovesOverAStillPicture()
         QVERIFY(encoder->start(inputPath, sourceSize, kFrameRate));
         QImage frame(sourceSize, QImage::Format_ARGB32);
         frame.fill(Qt::green);
-        for (const qint64 ms : {0, 100, 200, 300, 1000, 1100}) {
-            const qint64 before = encoder->framesWritten();
-            QElapsedTimer wait;
-            wait.start();
-            do {
-                encoder->writeFrame(frame, ms);
-                if (encoder->framesWritten() != before) break;
-                QTest::qWait(5);
-            } while (wait.elapsed() < 2000);
-        }
+        for (const qint64 ms : {0, 100, 200, 300, 1000, 1100}) writeFixtureFrame(*encoder, frame, ms);
         QSignalSpy finished(encoder.get(), &IVideoEncoder::finished);
         encoder->finish();
         QVERIFY(!finished.isEmpty() || finished.wait(10000));
     }
-    {
-        SnapTray::CursorTimelineWriter writer(SnapTray::CursorTimelineSidecar::pathFor(inputPath));
-        SnapTray::CursorTimelineInfo info;
-        info.frameSize = sourceSize;
-        info.shapesAvailable = true;
-        QVERIFY(writer.open(info));
-        QImage shape(kPointerSide, kPointerSide, QImage::Format_ARGB32_Premultiplied);
-        shape.fill(kPointerColor);
-        writer.addShape({1, QPoint(0, 0), shape});
-        writer.addSample({0, QPoint(20, 20), true, 1});
-        writer.addSample({600, QPoint(110, 80), true, 1});
-        QVERIFY(writer.finish());
-    }
+    QVERIFY(writePointerSidecar(inputPath, sourceSize, QPoint(20, 20), 600, QPoint(110, 80)));
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(1200);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize, 1200);
     if (!backend.cursorEffectsAvailable()) {
         QSKIP("This platform's MP4 transcoder cannot draw pointer effects yet");
     }
@@ -3691,9 +3393,7 @@ void tst_RecordingPreviewExport::pointerMovesOverAStillPicture()
     backend.setCursorSmoothing(0);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     auto reader = IVideoFrameReader::create();
     if (!reader) QSKIP("No frame reader to inspect the MP4 on this platform");
     QVERIFY(reader->load(savedSpy.first().at(0).toString()));
@@ -3708,10 +3408,7 @@ void tst_RecordingPreviewExport::pointerMovesOverAStillPicture()
 
 void tst_RecordingPreviewExport::zoomMatchesAcrossPreviewAndOutputs_data()
 {
-    QTest::addColumn<int>("format");
-    QTest::newRow("mp4") << int(RecordingPreviewBackend::MP4);
-    QTest::newRow("gif") << int(RecordingPreviewBackend::GIF);
-    QTest::newRow("webp") << int(RecordingPreviewBackend::WebP);
+    pointerMatchesAcrossPreviewAndOutputs_data();
 }
 
 void tst_RecordingPreviewExport::zoomMatchesAcrossPreviewAndOutputs()
@@ -3723,16 +3420,12 @@ void tst_RecordingPreviewExport::zoomMatchesAcrossPreviewAndOutputs()
     const QRect crop(20, 10, 120, 100);
     constexpr qint64 kTrimStart = 300;
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
     QVERIFY(writePointerSidecar(inputPath, sourceSize));
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(format);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, format, sourceSize);
     if (!backend.zoomAvailable()) QSKIP("This platform's MP4 transcoder cannot draw zooms yet");
     backend.setShowCursor(true);
     backend.setCursorScale(1.0);
@@ -3755,20 +3448,11 @@ void tst_RecordingPreviewExport::zoomMatchesAcrossPreviewAndOutputs()
 
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 30000));
     const QString output = savedSpy.first().at(0).toString();
-    QImage frame;
-    const qint64 editedMs = 700 - kTrimStart;
-    if (format == RecordingPreviewBackend::MP4) {
-        auto reader = IVideoFrameReader::create();
-        if (!reader) QSKIP("No frame reader to inspect the MP4 on this platform");
-        QVERIFY(reader->load(output));
-        frame = reader->frameAt(editedMs);
-    } else {
-        frame = animationFrameAt(output, editedMs);
-    }
+    if (format == RecordingPreviewBackend::MP4 && !IVideoFrameReader::create())
+        QSKIP("No frame reader to inspect the MP4 on this platform");
+    const QImage frame = outputFrameAt(output, format, 700 - kTrimStart);
     QCOMPARE(frame.size(), crop.size());
     // Source (100,70) in view (50,35,60,50) at 2x: output (100,70); the 10 px pointer is 20 px.
     const QPoint actual = pointerTopLeft(frame);
@@ -3790,15 +3474,11 @@ void tst_RecordingPreviewExport::savingOverTheSourceKeepsTheSavedFile()
     // replaced it with the export, and then the source clean-up deleted it.
     const QSize sourceSize(160, 120);
     QTemporaryDir directory;
-    QVERIFY(directory.isValid());
-    const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
-    const QString fixtureError = createRecording(inputPath, 0, sourceSize);
-    QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
+    const QString inputPath = createRecordingIn(directory, 0, sourceSize);
+    QVERIFY(!inputPath.isEmpty());
 
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(sourceSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, sourceSize);
     backend.setTrimStart(200);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
@@ -3823,29 +3503,18 @@ void tst_RecordingPreviewExport::smartSaveWithoutRoomSavesAsRecorded()
     const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
     const QString fixtureError = createNoiseRecording(inputPath);
     QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
-    auto restore = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-        RecordingPreviewBackend::outputQualityOverride() = {};
-        RecordingPreviewBackend::freeBytesForPathOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(FakeTranscodeOutcome::Real, QString(), log));
-    };
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
+    auto restore = trackTranscodes(log, 0);
+    auto restoreFreeBytes = qScopeGuard([]() { RecordingPreviewBackend::freeBytesForPathOverride() = {}; });
     // Just past the floor: not enough for a second copy of the recording.
     RecordingPreviewBackend::freeBytesForPathOverride() = [](const QString&) {
         return SnapTray::DiskSpaceGuard::kFloorBytes + 1024;
     };
     RecordingPreviewBackend backend(inputPath);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(kNoiseSize);
-    backend.updateDuration(kNoiseFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kNoiseSize, kNoiseFrameCount * kFrameIntervalMs);
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
-    WAIT_FOR_EXPORT(backend, savedSpy, 60000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(savedSpy.count(), 1);
+    QVERIFY(exportSucceeded(backend, savedSpy, 60000));
     // Saved as recorded, without starting an export.
     QCOMPARE(savedSpy.first().at(0).toString(), inputPath);
     QVERIFY(!log->started.load());
@@ -3922,9 +3591,7 @@ void tst_RecordingPreviewExport::importedAudioSurvivesSourceRemovalAndProjectReo
     std::memcpy(header.data() + 36, "data", 4); qToLittleEndian<quint32>(pcm.size(), header.data() + 40);
     { QFile file(wav); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(header); file.write(pcm); }
     RecordingPreviewBackend backend(source);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    backend.updateVideoSize(kFrameSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize);
     QVERIFY(backend.audioClipsAvailable());
     // Block the mixed-audio cache staging path. A retry must not append a
     // second copy of the same audio to the project's imported clip archive.
@@ -3978,9 +3645,7 @@ void tst_RecordingPreviewExport::importedAudioSurvivesSourceRemovalAndProjectReo
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
     backend.splitAt(500); backend.setPartSpeed(1, 2.0);
     QSignalSpy saved(&backend, &RecordingPreviewBackend::saveRequested);
-    backend.save(); WAIT_FOR_EXPORT(backend, saved, 60000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(saved.count(), 1);
+    backend.save(); QVERIFY(exportSucceeded(backend, saved, 60000));
     const QString exported = saved[0][0].toString();
     auto transcoder = IVideoTranscoder::create();
     QVERIFY(transcoder->probe(exported).hasAudio);
@@ -4091,9 +3756,7 @@ void tst_RecordingPreviewExport::shapesMapThroughZoomAndRenderInPreview()
     const QString source = dir.filePath("shapes.mp4");
     QVERIFY(createRecording(source, 0, kFrameSize, false).isEmpty());
     RecordingPreviewBackend backend(source);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    backend.updateVideoSize(kFrameSize);
-    backend.updateDuration(kFrameCount * kFrameIntervalMs);
+    loadRecording(backend, RecordingPreviewBackend::GIF, kFrameSize);
     backend.m_zoom.setSegments({{0, 1000, 2.0, QPointF(kFrameSize.width()/2, kFrameSize.height()/2), true}});
     backend.updatePosition(500);
     const QRectF picture(0, 0, 400, 300);
@@ -4253,23 +3916,13 @@ void tst_RecordingPreviewExport::shapesAndLoopReachEveryOutput_data()
 
 void tst_RecordingPreviewExport::shapesAndLoopReachEveryOutput()
 {
-    const auto remembered = RecordingSettingsManager::instance().pointerEffects();
-    const auto restore = qScopeGuard([remembered] { RecordingSettingsManager::instance().setPointerEffects(remembered); });
+    const auto restore = keepSetting(&RecordingSettingsManager::pointerEffects, &RecordingSettingsManager::setPointerEffects);
     QFETCH(int, format);
     QTemporaryDir dir;
     const QSize size(320, 240);
     const QString source = dir.filePath("shapes-loop.mp4");
     QVERIFY(createRecording(source, 0, size, false).isEmpty());
-    {
-        SnapTray::CursorTimelineWriter writer(SnapTray::CursorTimelineSidecar::pathFor(source));
-        SnapTray::CursorTimelineInfo info; info.frameSize = size; info.shapesAvailable = true;
-        QVERIFY(writer.open(info));
-        QImage pointer(10, 10, QImage::Format_ARGB32_Premultiplied); pointer.fill(Qt::magenta);
-        writer.addShape({1, QPoint(), pointer});
-        writer.addSample({0, {20, 20}, true, 1});
-        writer.addSample({400, {240, 180}, true, 1});
-        QVERIFY(writer.finish());
-    }
+    QVERIFY(writePointerSidecar(source, size, QPoint(20, 20), 400, QPoint(240, 180)));
     RecordingPreviewBackend backend(source);
     backend.setSelectedFormat(format); backend.updateVideoSize(size); backend.updateDuration(1200);
     backend.setShowCursor(true); backend.setCursorSmoothing(0); backend.setClickStyle(0); backend.setLoopBack(true);
@@ -4279,20 +3932,13 @@ void tst_RecordingPreviewExport::shapesAndLoopReachEveryOutput()
     backend.setShapeOption(0, "fadeInMs", 0); backend.setShapeOption(0, "fadeOutMs", 0);
     QVERIFY(backend.setShapeRange(0, 0, 1000));
     QSignalSpy saved(&backend, &RecordingPreviewBackend::saveRequested);
-    backend.save(); WAIT_FOR_EXPORT(backend, saved, 30000);
-    QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
-    QCOMPARE(saved.size(), 1);
+    backend.save(); QVERIFY(exportSucceeded(backend, saved, 30000));
     const QString output = saved[0][0].toString();
     auto reader = IVideoFrameReader::create();
     if (format == RecordingPreviewBackend::MP4) { QVERIFY(reader); QVERIFY(reader->load(output)); }
     const auto frameAt = [&](qint64 ms) { return format == RecordingPreviewBackend::MP4 ? reader->frameAt(ms) : animationFrameAt(output, ms); };
     const auto cyanBox = [](const QImage& frame) {
-        QRect box;
-        for (int y = 0; y < frame.height(); ++y) for (int x = 0; x < frame.width(); ++x) {
-            const auto c = frame.pixelColor(x, y);
-            if (c.red() < 100 && c.green() > 160 && c.blue() > 160) box |= QRect(x, y, 1, 1);
-        }
-        return box;
+        return matchingBox(frame, [](const QColor& c) { return c.red() < 100 && c.green() > 160 && c.blue() > 160; });
     };
     const QRect box = cyanBox(frameAt(300));
     QVERIFY2(!box.isEmpty(), qPrintable(output));

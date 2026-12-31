@@ -41,6 +41,26 @@ QQuickItem* findItem(QQuickItem* node, const QString& name)
     return nullptr;
 }
 
+// Shows the panel; returns null if its QML did not load.
+QQuickView* openPanel(SnapTray::QmlBeautifyPanel& panel,
+                      const BeautifySettings& settings = BeautifySettings{},
+                      const QRect& anchor = QRect(100, 100, 400, 300))
+{
+    panel.setSettings(settings);
+    panel.showNear(anchor);
+    auto* view = qobject_cast<QQuickView*>(panel.window());
+    return view && view->rootObject() ? view : nullptr;
+}
+
+void clearSavedStyles()
+{
+    auto settings = SnapTray::getSettings();
+    settings.remove(QStringLiteral("beautify/customStyles"));
+    settings.remove(QStringLiteral("beautify/frameStyles"));
+    settings.sync();
+    SnapTray::FrameStyleLibrary::instance().reload();
+}
+
 // Counts picks instead of opening the file dialog.
 class PickCountingBackend final : public SnapTray::BeautifyPanelBackend
 {
@@ -98,10 +118,8 @@ void tst_BeautifyPanelQml::testSliderBindingSurvivesReopen()
     saved.cornerRadius = 8;
     saved.shadowBlur = 12;
     saved.shadowEnabled = true;
-    panel.setSettings(saved);
-    panel.showNear(QRect(100, 100, 400, 300));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel, saved);
+    QVERIFY(view);
     auto* backend = panel.findChild<SnapTray::BeautifyPanelBackend*>();
     QVERIFY(backend);
     auto* row = view->rootObject()->findChild<QObject*>(rowName);
@@ -177,10 +195,8 @@ void tst_BeautifyPanelQml::testResultsComeFirst_CustomizeCollapsed()
     // #227: styles and backgrounds are visible; the pixel controls wait under
     // Customize, and opening it grows the panel without moving it off screen.
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(QRect(100, 100, 400, 300));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel);
+    QVERIFY(view);
     QQuickItem* root = view->rootObject();
 
     for (int i = 0; i < 4; ++i) {
@@ -233,10 +249,8 @@ void tst_BeautifyPanelQml::testScreenSizedPanelPosition()
     const QRect available = screen->availableGeometry();
     const QRect anchor(available.center(), QSize(1, 1));
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(anchor);
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel, BeautifySettings{}, anchor);
+    QVERIFY(view);
     QVERIFY(QTest::qWaitForWindowExposed(view));
     panel.hide();
 
@@ -328,10 +342,8 @@ void tst_BeautifyPanelQml::testHoveredPresetTracksTheme()
 void tst_BeautifyPanelQml::testStyleCardAndShadowToggle()
 {
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(QRect(100, 100, 400, 300));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel);
+    QVERIFY(view);
     QVERIFY(QTest::qWaitForWindowExposed(view));
     QQuickItem* root = view->rootObject();
     auto* backend = panel.findChild<SnapTray::BeautifyPanelBackend*>();
@@ -409,10 +421,8 @@ void tst_BeautifyPanelQml::testStyleCardAndShadowToggle()
 void tst_BeautifyPanelQml::testCustomizeAlignmentAndImageExportState()
 {
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(QRect(80, 80, 320, 240));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel, BeautifySettings{}, QRect(80, 80, 320, 240));
+    QVERIFY(view);
     auto* backend = panel.findChild<SnapTray::BeautifyPanelBackend*>();
     QVERIFY(backend);
     auto* root = view->rootObject();
@@ -493,10 +503,8 @@ void tst_BeautifyPanelQml::testTallPanelScrollsOnShortScreen()
     // With Customize open the panel is taller than a 768 px laptop screen.
     // It must stop at the height it is given and scroll, so Copy/Save stay reachable.
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(QRect(100, 100, 400, 300));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel);
+    QVERIFY(view);
     QQuickItem* root = view->rootObject();
     // showNear limits the panel to the anchor screen, less the edge margins.
     if (QScreen* screen = QGuiApplication::screenAt(QPoint(300, 250))) {
@@ -533,10 +541,9 @@ void tst_BeautifyPanelQml::testCustomizeNearScreenBottomStaysOnScreen()
     QVERIFY(screen);
     const QRect available = screen->availableGeometry();
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(QRect(available.left() + 50, available.bottom() - 120, 200, 100));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel, BeautifySettings{},
+                           QRect(available.left() + 50, available.bottom() - 120, 200, 100));
+    QVERIFY(view);
     QVERIFY(QTest::qWaitForWindowExposed(view));
     QQuickItem* root = view->rootObject();
     const qreal collapsed = root->height();
@@ -561,26 +568,14 @@ void tst_BeautifyPanelQml::testSaveStyleByName()
     QTest::failOnWarning(QRegularExpression(".*Binding loop detected for property .height.*"));
     // #227: "Save style…" asks for a name inline; Esc cancels the name without
     // closing the panel; Return saves; the saved card can be deleted by key.
-    auto settings = SnapTray::getSettings();
-    settings.remove(QStringLiteral("beautify/customStyles"));
-    settings.remove(QStringLiteral("beautify/frameStyles"));
-    settings.sync();
-    SnapTray::FrameStyleLibrary::instance().reload();
-    auto cleanup = qScopeGuard([] {
-        auto s = SnapTray::getSettings();
-        s.remove(QStringLiteral("beautify/customStyles"));
-        s.remove(QStringLiteral("beautify/frameStyles"));
-        s.sync();
-        SnapTray::FrameStyleLibrary::instance().reload();
-    });
+    clearSavedStyles();
+    auto cleanup = qScopeGuard([] { clearSavedStyles(); });
 
     SnapTray::QmlBeautifyPanel panel;
     BeautifySettings look;
     look.padding = 101; // no built-in style: "Custom"
-    panel.setSettings(look);
-    panel.showNear(QRect(100, 100, 400, 300));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel, look);
+    QVERIFY(view);
     QVERIFY(QTest::qWaitForWindowExposed(view));
     view->requestActivate();
     QQuickItem* root = view->rootObject();
@@ -676,24 +671,12 @@ void tst_BeautifyPanelQml::testRenameFollowsTheStyleWhenAnotherIsDeleted()
 {
     // Renaming B while A is deleted must still rename B, not the style that
     // moved into B's place; deleting B itself ends the rename.
-    auto settings = SnapTray::getSettings();
-    settings.remove(QStringLiteral("beautify/customStyles"));
-    settings.remove(QStringLiteral("beautify/frameStyles"));
-    settings.sync();
-    SnapTray::FrameStyleLibrary::instance().reload();
-    auto cleanup = qScopeGuard([] {
-        auto s = SnapTray::getSettings();
-        s.remove(QStringLiteral("beautify/customStyles"));
-        s.remove(QStringLiteral("beautify/frameStyles"));
-        s.sync();
-        SnapTray::FrameStyleLibrary::instance().reload();
-    });
+    clearSavedStyles();
+    auto cleanup = qScopeGuard([] { clearSavedStyles(); });
 
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(QRect(100, 100, 400, 300));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel);
+    QVERIFY(view);
     QQuickItem* root = view->rootObject();
     auto* backend = panel.findChild<SnapTray::BeautifyPanelBackend*>();
     QVERIFY(backend);
@@ -729,24 +712,12 @@ void tst_BeautifyPanelQml::testSaveExplainsAFullList()
     QTest::failOnWarning(QRegularExpression(".*Binding loop detected for property .height.*"));
     // The shared list can fill up from another panel or the recording editor
     // while a name is typed here: Save is refused with the reason shown.
-    auto settings = SnapTray::getSettings();
-    settings.remove(QStringLiteral("beautify/customStyles"));
-    settings.remove(QStringLiteral("beautify/frameStyles"));
-    settings.sync();
-    SnapTray::FrameStyleLibrary::instance().reload();
-    auto cleanup = qScopeGuard([] {
-        auto s = SnapTray::getSettings();
-        s.remove(QStringLiteral("beautify/customStyles"));
-        s.remove(QStringLiteral("beautify/frameStyles"));
-        s.sync();
-        SnapTray::FrameStyleLibrary::instance().reload();
-    });
+    clearSavedStyles();
+    auto cleanup = qScopeGuard([] { clearSavedStyles(); });
 
     SnapTray::QmlBeautifyPanel panel;
-    panel.setSettings(BeautifySettings{});
-    panel.showNear(QRect(100, 100, 400, 300));
-    auto* view = qobject_cast<QQuickView*>(panel.window());
-    QVERIFY(view && view->rootObject());
+    auto* view = openPanel(panel);
+    QVERIFY(view);
     QQuickItem* root = view->rootObject();
     auto* input = findItem(root, QStringLiteral("beautifyStyleNameInput"));
     auto* save = findItem(root, QStringLiteral("beautifyStyleNameSave"));

@@ -28,6 +28,26 @@ const QRect kHostRect(0, 0, 420, 320);
 const QRect kSelectionRect(90, 80, 180, 120);
 constexpr int kDetachedAnnotationViewportMargin = 64;
 
+// Paints one frame on a transparent canvas, clipped to dirtyRegion if there is one.
+QImage renderCanvas(RegionPainter& painter,
+                    const QSize& size,
+                    const QPixmap& background,
+                    const QRegion& dirtyRegion = QRegion())
+{
+    QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
+    canvas.fill(Qt::transparent);
+
+    QPainter qp(&canvas);
+    qp.setRenderHint(QPainter::Antialiasing);
+    if (!dirtyRegion.isEmpty()) {
+        qp.setClipRegion(dirtyRegion);
+    }
+    painter.paint(qp, background, dirtyRegion);
+    qp.end();
+
+    return canvas;
+}
+
 QImage paintImage(RegionPainter& painter,
                   SelectionStateManager& selectionManager,
                   QWidget& hostWidget,
@@ -48,13 +68,7 @@ QImage paintImage(RegionPainter& painter,
     QPixmap background(hostWidget.size());
     background.fill(QColor(245, 247, 250));
 
-    QImage canvas(hostWidget.size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-
-    QPainter qp(&canvas);
-    qp.setRenderHint(QPainter::Antialiasing);
-    painter.paint(qp, background);
-    qp.end();
+    const QImage canvas = renderCanvas(painter, hostWidget.size(), background);
 
     if (dimensionRect) {
         *dimensionRect = painter.lastDimensionInfoRect();
@@ -111,18 +125,7 @@ QImage paintFractionalDprImage(RegionPainter& painter,
     painter.setDevicePixelRatio(background.devicePixelRatio());
     painter.setHighlightedWindowRect(QRect());
 
-    QImage canvas(hostWidget.size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-
-    QPainter qp(&canvas);
-    qp.setRenderHint(QPainter::Antialiasing);
-    if (!dirtyRegion.isEmpty()) {
-        qp.setClipRegion(dirtyRegion);
-    }
-    painter.paint(qp, background, dirtyRegion);
-    qp.end();
-
-    return canvas;
+    return renderCanvas(painter, hostWidget.size(), background, dirtyRegion);
 }
 
 QImage applyFractionalTransitionPaint(RegionPainter& painter,
@@ -141,13 +144,7 @@ QImage applyFractionalTransitionPaint(RegionPainter& painter,
     selectionManager.clearSelection();
     painter.setHighlightedWindowRect(previousHighlightRect);
 
-    QImage canvas(hostWidget.size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-    {
-        QPainter previousPainter(&canvas);
-        previousPainter.setRenderHint(QPainter::Antialiasing);
-        painter.paint(previousPainter, background);
-    }
+    QImage canvas = renderCanvas(painter, hostWidget.size(), background);
 
     selectionManager.setSelectionRect(currentSelectionRect);
     painter.setHighlightedWindowRect(QRect());
@@ -160,6 +157,19 @@ QImage applyFractionalTransitionPaint(RegionPainter& painter,
     painter.paint(transitionPainter, background, dirtyRegion);
     transitionPainter.end();
 
+    return canvas;
+}
+
+// QImage always reports 96 logical DPI, but widgets report 72 on macOS.
+// Production paints on a widget, and getWindowHighlightVisualRect() measures
+// the label with screen font metrics, so give the canvas the host's DPI.
+QImage makeHostCanvas(const QWidget& host, qreal dpr)
+{
+    constexpr qreal kInchesPerMeter = 100.0 / 2.54;
+    QImage canvas(host.size() * dpr, QImage::Format_ARGB32_Premultiplied);
+    canvas.setDevicePixelRatio(dpr);
+    canvas.setDotsPerMeterX(qRound(host.logicalDpiX() * kInchesPerMeter));
+    canvas.setDotsPerMeterY(qRound(host.logicalDpiY() * kInchesPerMeter));
     return canvas;
 }
 
@@ -435,19 +445,9 @@ void tst_RegionPainterChrome::testPartialHoverRepaintMatchesFullChrome()
     renderer.setSelectionManager(&selection);
     const QRect first(12, 16, 81, 43);
     const QRect second(281, 221, 113, 65);
-    // QImage always reports 96 logical DPI, but widgets report 72 on macOS.
-    // Production paints on a widget, and getWindowHighlightVisualRect() measures
-    // the label with screen font metrics, so give the canvas the host's DPI.
-    constexpr qreal kInchesPerMeter = 100.0 / 2.54;
-    const auto matchHostDpi = [&](QImage& canvas) {
-        canvas.setDotsPerMeterX(qRound(host.logicalDpiX() * kInchesPerMeter));
-        canvas.setDotsPerMeterY(qRound(host.logicalDpiY() * kInchesPerMeter));
-    };
     for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
         renderer.setDevicePixelRatio(dpr);
-        QImage actual(host.size() * dpr, QImage::Format_ARGB32_Premultiplied);
-        actual.setDevicePixelRatio(dpr);
-        matchHostDpi(actual);
+        QImage actual = makeHostCanvas(host, dpr);
         // Reuse a dirty surface, just like the detached window's backing store.
         actual.fill(Qt::magenta);
         const auto paint = [&](QImage& canvas, const QRect& target, const QRegion& dirty) {
@@ -468,9 +468,7 @@ void tst_RegionPainterChrome::testPartialHoverRepaintMatchesFullChrome()
         const QRegion dirty = QRegion(visual(first)) + visual(second);
         paint(actual, second, dirty.intersected(host.rect()));
         QCOMPARE(actual.pixelColor(first.center() * dpr), idleDim);
-        QImage expected(actual.size(), actual.format());
-        expected.setDevicePixelRatio(dpr);
-        matchHostDpi(expected);
+        QImage expected = makeHostCanvas(host, dpr);
         expected.fill(Qt::transparent);
         paint(expected, second, host.rect());
         if (actual != expected) {
@@ -499,11 +497,7 @@ void tst_RegionPainterChrome::testPartialDragMatchesFullChrome()
     renderer.setCornerRadius(SelectionDirtyRegionPlanner::kSelectionHandleMargin);
     for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
         renderer.setDevicePixelRatio(dpr);
-        QImage actual(host.size() * dpr, QImage::Format_ARGB32_Premultiplied);
-        actual.setDevicePixelRatio(dpr);
-        constexpr qreal kInchesPerMeter = 100.0 / 2.54;
-        actual.setDotsPerMeterX(qRound(host.logicalDpiX() * kInchesPerMeter));
-        actual.setDotsPerMeterY(qRound(host.logicalDpiY() * kInchesPerMeter));
+        QImage actual = makeHostCanvas(host, dpr);
         actual.fill(Qt::magenta);
         const auto paint = [&](QImage& canvas, const QRegion& dirty) {
             QPainter painter(&canvas);
@@ -773,12 +767,7 @@ void tst_RegionPainterChrome::testWindowHighlightVisualRectIncludesHandlesAndPan
     QPixmap background(hostWidget.size());
     background.fill(Qt::white);
 
-    QImage canvas(hostWidget.size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-    QPainter qp(&canvas);
-    qp.setRenderHint(QPainter::Antialiasing);
-    painter.paint(qp, background);
-    qp.end();
+    renderCanvas(painter, hostWidget.size(), background);
 
     const QRect visualRect = painter.getWindowHighlightVisualRect(kSelectionRect);
     const QRect handleBounds = kSelectionRect.adjusted(-4, -4, 4, 4);
@@ -806,12 +795,7 @@ void tst_RegionPainterChrome::testCompactSelectionDimensionLabelStaysOutsideSele
     QPixmap background(hostWidget.size());
     background.fill(Qt::white);
 
-    QImage canvas(hostWidget.size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-    QPainter qp(&canvas);
-    qp.setRenderHint(QPainter::Antialiasing);
-    painter.paint(qp, background);
-    qp.end();
+    renderCanvas(painter, hostWidget.size(), background);
 
     const QRect dimensionRect = painter.lastDimensionInfoRect();
     QVERIFY(dimensionRect.isValid());
@@ -840,12 +824,7 @@ void tst_RegionPainterChrome::testTopEdgeShortSelectionUsesCompactDimensionLabel
     QPixmap background(hostWidget.size());
     background.fill(Qt::white);
 
-    QImage canvas(hostWidget.size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-    QPainter qp(&canvas);
-    qp.setRenderHint(QPainter::Antialiasing);
-    painter.paint(qp, background);
-    qp.end();
+    renderCanvas(painter, hostWidget.size(), background);
 
     const QRect dimensionRect = painter.lastDimensionInfoRect();
     QVERIFY(dimensionRect.isValid());
@@ -1165,13 +1144,7 @@ void tst_RegionPainterChrome::testIdleSelectionDrawsInLayerOrder()
     background.fill(QColor(245, 247, 250));
 
     const auto paintOverlap = [&]() {
-        QImage canvas(hostWidget.size(), QImage::Format_ARGB32_Premultiplied);
-        canvas.fill(Qt::transparent);
-        QPainter qp(&canvas);
-        qp.setRenderHint(QPainter::Antialiasing);
-        painter.paint(qp, background);
-        qp.end();
-        return canvas.pixelColor(kOverlapProbe);
+        return renderCanvas(painter, hostWidget.size(), background).pixelColor(kOverlapProbe);
     };
     const auto isBlue = [](const QColor& c) { return c.blue() > c.red() + 40; };
     const auto isRed = [](const QColor& c) { return c.red() > c.blue() + 40; };

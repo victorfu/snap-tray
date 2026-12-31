@@ -137,6 +137,18 @@ void verifyNativeImage(const QImage& image, const TestScreen& screen)
     QCOMPARE(image.pixelColor(image.width() / 2, image.height() / 2), kFill);
 }
 
+void setFullScreenAction(FullScreenCaptureAction action)
+{
+    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(action);
+}
+
+bool showAndWaitExposed(QWidget& window, const QSize& size)
+{
+    window.resize(size);
+    window.show();
+    return QTest::qWaitForWindowExposed(&window);
+}
+
 } // namespace
 
 class tst_FullScreenCapture : public QObject
@@ -208,6 +220,7 @@ private slots:
 
 private:
     void configure(CaptureManager& manager, std::optional<QImage>* copiedImage);
+    void countGrabs(CaptureManager& manager, int& grabs);
     QTemporaryDir m_historyDirectory;
     QTemporaryDir m_saveDirectory;
     QByteArray m_previousHistoryDirectory;
@@ -259,6 +272,14 @@ void tst_FullScreenCapture::configure(CaptureManager& manager, std::optional<QIm
         };
 }
 
+void tst_FullScreenCapture::countGrabs(CaptureManager& manager, int& grabs)
+{
+    manager.m_snapshotOverride = [&grabs](QScreen* screen) {
+        ++grabs;
+        return nativeSnapshot(screen);
+    };
+}
+
 void tst_FullScreenCapture::offscreenScreensMatchConfiguration()
 {
     QCOMPARE(QGuiApplication::screens().size(), int(std::size(kTestScreens)));
@@ -281,8 +302,7 @@ void tst_FullScreenCapture::copy_outputsNativePixelsPerScreen_data()
 void tst_FullScreenCapture::copy_outputsNativePixelsPerScreen()
 {
     QFETCH(QString, screenName);
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     CaptureManager manager(nullptr);
     std::optional<QImage> copiedImage;
@@ -307,8 +327,7 @@ void tst_FullScreenCapture::save_writesNativePixelsPerScreen_data()
 void tst_FullScreenCapture::save_writesNativePixelsPerScreen()
 {
     QFETCH(QString, screenName);
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::Save);
+    setFullScreenAction(FullScreenCaptureAction::Save);
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
@@ -344,8 +363,7 @@ void tst_FullScreenCapture::edit_opensSelectorWithFullScreenPreset()
     QSKIP("RegionSelector needs the Cocoa platform; this suite runs offscreen.");
 #endif
     QFETCH(QString, screenName);
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::Edit);
+    setFullScreenAction(FullScreenCaptureAction::Edit);
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
@@ -380,8 +398,7 @@ void tst_FullScreenCapture::edit_opensSelectorWithFullScreenPreset()
 
 void tst_FullScreenCapture::ownWindows_areTransparentDuringGrabAndRestoredAfter()
 {
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     QWidget pin;
     pin.setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
@@ -425,9 +442,7 @@ void tst_FullScreenCapture::ownWindows_areTransparentDuringGrabAndRestoredAfter(
 void tst_FullScreenCapture::ownWindows_restoredWhenGrabFails()
 {
     QWidget pin;
-    pin.resize(200, 120);
-    pin.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&pin));
+    QVERIFY(showAndWaitExposed(pin, QSize(200, 120)));
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
@@ -485,21 +500,15 @@ void tst_FullScreenCapture::ownWindowHider_skipsHiddenWindowsAndKeepsCustomOpaci
 
 void tst_FullScreenCapture::secondRequestWhilePending_isIgnored()
 {
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     QWidget pin;
-    pin.resize(100, 100);
-    pin.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&pin));
+    QVERIFY(showAndWaitExposed(pin, QSize(100, 100)));
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
     int grabs = 0;
-    manager.m_snapshotOverride = [&grabs](QScreen* screen) {
-        ++grabs;
-        return nativeSnapshot(screen);
-    };
+    countGrabs(manager, grabs);
     QSignalSpy started(&manager, &CaptureManager::captureStarted);
     QSignalSpy copied(&manager, &CaptureManager::copyCompleted);
 
@@ -517,21 +526,15 @@ void tst_FullScreenCapture::secondRequestWhilePending_isIgnored()
 
 void tst_FullScreenCapture::otherCaptureEntryPoints_rejectedWhilePending()
 {
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     QWidget pin;
-    pin.resize(100, 100);
-    pin.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&pin));
+    QVERIFY(showAndWaitExposed(pin, QSize(100, 100)));
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
     int grabs = 0;
-    manager.m_snapshotOverride = [&grabs](QScreen* screen) {
-        ++grabs;
-        return nativeSnapshot(screen);
-    };
+    countGrabs(manager, grabs);
     QSignalSpy started(&manager, &CaptureManager::captureStarted);
     QSignalSpy copied(&manager, &CaptureManager::copyCompleted);
 
@@ -555,8 +558,7 @@ void tst_FullScreenCapture::otherCaptureEntryPoints_rejectedWhilePending()
 
 void tst_FullScreenCapture::otherCaptureEntryPoints_rejectedDuringExport()
 {
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
@@ -585,18 +587,13 @@ void tst_FullScreenCapture::otherCaptureEntryPoints_rejectedDuringExport()
 void tst_FullScreenCapture::cancelCapture_whilePending_restoresWindowsWithoutGrabbing()
 {
     QWidget pin;
-    pin.resize(100, 100);
     pin.setWindowOpacity(0.7);
-    pin.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&pin));
+    QVERIFY(showAndWaitExposed(pin, QSize(100, 100)));
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
     int grabs = 0;
-    manager.m_snapshotOverride = [&grabs](QScreen* screen) {
-        ++grabs;
-        return nativeSnapshot(screen);
-    };
+    countGrabs(manager, grabs);
     QSignalSpy cancelled(&manager, &CaptureManager::captureCancelled);
 
     manager.startFullScreenCaptureOnScreen(screenNamed(QStringLiteral("Left200")));
@@ -614,13 +611,10 @@ void tst_FullScreenCapture::cancelCapture_whilePending_restoresWindowsWithoutGra
 
 void tst_FullScreenCapture::windowShownDuringSettleDelay_isHiddenBeforeGrab()
 {
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     QWidget pin;
-    pin.resize(100, 100);
-    pin.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&pin));
+    QVERIFY(showAndWaitExposed(pin, QSize(100, 100)));
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
@@ -653,8 +647,7 @@ void tst_FullScreenCapture::windowShownDuringSettleDelay_isHiddenBeforeGrab()
 void tst_FullScreenCapture::recentlyClosedMenu_waitsBeforeGrab()
 {
     using snaptray::capture::OwnWindowCaptureHider;
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     QMenu menu;
     menu.addAction(QStringLiteral("Full Screen Capture"));
@@ -686,8 +679,7 @@ void tst_FullScreenCapture::recentlyClosedMenu_waitsBeforeGrab()
 
 void tst_FullScreenCapture::windowShownAfterCaptureStarts_isHiddenBeforeGrab()
 {
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
@@ -712,21 +704,15 @@ void tst_FullScreenCapture::windowShownAfterCaptureStarts_isHiddenBeforeGrab()
 void tst_FullScreenCapture::windowsKeepAppearing_cancelsInsteadOfGrabbing()
 {
     using snaptray::capture::OwnWindowCaptureHider;
-    RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
-        FullScreenCaptureAction::CopyToClipboard);
+    setFullScreenAction(FullScreenCaptureAction::CopyToClipboard);
 
     QWidget pin;
-    pin.resize(100, 100);
-    pin.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&pin));
+    QVERIFY(showAndWaitExposed(pin, QSize(100, 100)));
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
     int grabs = 0;
-    manager.m_snapshotOverride = [&grabs](QScreen* screen) {
-        ++grabs;
-        return nativeSnapshot(screen);
-    };
+    countGrabs(manager, grabs);
     QSignalSpy cancelled(&manager, &CaptureManager::captureCancelled);
     QSignalSpy copied(&manager, &CaptureManager::copyCompleted);
 

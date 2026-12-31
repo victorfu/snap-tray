@@ -7,8 +7,11 @@
 #include <QList>
 #include <QPair>
 #include <QRegularExpression>
+#include <QStringList>
 #include <QTranslator>
 #include "../../include/hotkey/HotkeyTypes.h"
+
+#include <functional>
 
 namespace {
 
@@ -16,6 +19,49 @@ QString translationFilePath()
 {
     return QDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR))
         .filePath(QStringLiteral("snaptray_zh_TW.qm"));
+}
+
+using Messages = QList<QPair<QByteArray, QByteArray>>;
+
+enum class SameAsEnglish { Rejected, Allowed };
+
+QStringList placeholders(const QString& text)
+{
+    // Match %n and %1 through %99, including localized forms. Turkish %100 is a percentage.
+    static const QRegularExpression token(QStringLiteral("%L?(?:n|[1-9][0-9]?(?![0-9]))"));
+    QStringList result;
+    auto matches = token.globalMatch(text);
+    while (matches.hasNext()) result.append(matches.next().captured());
+    result.sort(); // Translations can reorder arguments but must keep each occurrence.
+    return result;
+}
+
+// Checks every locale's catalog directly: each message is present, translated
+// and keeps its placeholders. Some languages spell a word as English does, so
+// those lists pass SameAsEnglish::Allowed and only a missing entry fails.
+void verifyTranslatedInAllLocales(const Messages& messages, SameAsEnglish same = SameAsEnglish::Rejected,
+                                  const std::function<void(const QTranslator&, const QString&)>& verifyMore = {})
+{
+    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
+    QCOMPARE(files.size(), 24);
+    for (const auto& file : files) {
+        QTranslator translator;
+        QVERIFY2(translator.load(directory.filePath(file)), qPrintable(file));
+        for (const auto& [context, source] : messages) {
+            const auto original = QString::fromUtf8(source);
+            const auto translated = translator.translate(context.constData(), source.constData());
+            const auto label = QStringLiteral("%1: %2 / ").arg(file, QString::fromUtf8(context)) + original;
+            QVERIFY2(!translated.isEmpty(), qPrintable(label));
+            QVERIFY2(same == SameAsEnglish::Allowed || translated != original, qPrintable(label));
+            QVERIFY2(placeholders(translated) == placeholders(original),
+                     qPrintable(label + QStringLiteral(" -> ") + translated));
+        }
+        if (verifyMore) {
+            verifyMore(translator, file);
+            if (QTest::currentTestFailed()) return;
+        }
+    }
 }
 
 } // namespace
@@ -111,7 +157,7 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
     QTranslator translator;
     QVERIFY(translator.load(catalog));
     QVERIFY(QCoreApplication::installTranslator(&translator));
-    QList<QPair<QByteArray, QByteArray>> messages = {
+    Messages messages = {
         {"MainApplication", "Cancel Scrolling Capture"},
         {"SnapTray::HotkeyManager", "Select a window and scroll its content automatically"},
     };
@@ -137,14 +183,6 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
             messages.emplaceBack(context, matches.next().captured(1).toUtf8());
     }
 
-    const QRegularExpression token(QStringLiteral("%(?:n|[1-9][0-9]*)"));
-    const auto placeholders = [&](const QString& text) {
-        QStringList result;
-        auto matches = token.globalMatch(text);
-        while (matches.hasNext()) result.append(matches.next().captured());
-        result.sort();
-        return result;
-    };
     for (const auto& [context, source] : messages) {
         const auto original = QString::fromUtf8(source);
         const auto label = QString::fromUtf8(context) + QStringLiteral(" / ") + original;
@@ -265,99 +303,44 @@ void tst_QmlTranslations::testMainApplicationTrayContext()
 
 void tst_QmlTranslations::testHotkeyConflictGuidanceTranslatedForAllLocales()
 {
-    const QByteArray context = "SnapTray::SettingsBackend";
-    const QList<QByteArray> sources = {
-        QByteArray("Disable Windows Print Screen Shortcut?"),
-        QByteArray(
+    const Messages messages = {
+        {"SnapTray::SettingsBackend", "Disable Windows Print Screen Shortcut?"},
+        {"SnapTray::SettingsBackend",
             "Windows is using the Print Screen key to open its Snipping Tool, "
             "which stops SnapTray from using Print Screen as a shortcut. "
-            "Turn this off so SnapTray can use the Print Screen key?"),
-        QByteArray(
+            "Turn this off so SnapTray can use the Print Screen key?"},
+        {"SnapTray::SettingsBackend",
             "After this, restart SnapTray. If Windows still opens the Snipping "
-            "Tool, sign out of Windows (or restart) and try again."),
-        QByteArray("No, don't ask again"),
-        QByteArray("Windows Print Screen Shortcut Disabled"),
-        QByteArray(
+            "Tool, sign out of Windows (or restart) and try again."},
+        {"SnapTray::SettingsBackend", "No, don't ask again"},
+        {"SnapTray::SettingsBackend", "Windows Print Screen Shortcut Disabled"},
+        {"SnapTray::SettingsBackend",
             "Restart SnapTray to use Print Screen. If it still opens the "
-            "Snipping Tool, sign out of Windows and back in."),
-        QByteArray("Windows Setting Not Changed"),
-        QByteArray("SnapTray could not change the Windows Print Screen setting."),
+            "Snipping Tool, sign out of Windows and back in."},
+        {"SnapTray::SettingsBackend", "Windows Setting Not Changed"},
+        {"SnapTray::SettingsBackend", "SnapTray could not change the Windows Print Screen setting."},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QVERIFY(!qmFiles.isEmpty());
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        for (const QByteArray& source : sources) {
-            const QString translated = translator.translate(context.constData(),
-                                                            source.constData());
-            QVERIFY2(!translated.isEmpty(),
-                     qPrintable(QStringLiteral("%1 is missing Print Screen guidance: %2")
-                                    .arg(qmFile, QString::fromUtf8(source))));
-            QVERIFY2(translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral(
-                                    "%1 fell back to English for Print Screen guidance: %2")
-                                    .arg(qmFile, QString::fromUtf8(source))));
-            if (source.contains("%1")) {
-                QVERIFY2(translated.contains(QStringLiteral("%1")),
-                         qPrintable(QStringLiteral("%1 translation dropped the %2 placeholder")
-                                        .arg(qmFile, QStringLiteral("%1"))));
-            }
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
 }
 
 void tst_QmlTranslations::testRememberLastFolderTranslatedForAllLocales()
 {
-    const QByteArray context = "SavingSettings";
-    const QList<QByteArray> sources = {
-        QByteArray("Remember last folder"),
-        QByteArray(
+    const Messages messages = {
+        {"SavingSettings", "Remember last folder"},
+        {"SavingSettings",
             "When saving an image manually, the dialog opens in the folder of the last "
-            "successful save. Auto-save still uses the Screenshots folder above."),
+            "successful save. Auto-save still uses the Screenshots folder above."},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        for (const QByteArray& source : sources) {
-            const QString translated = translator.translate(context.constData(),
-                                                            source.constData());
-            QVERIFY2(!translated.isEmpty(),
-                     qPrintable(QStringLiteral("%1 is missing the remember-folder text: %2")
-                                    .arg(qmFile, QString::fromUtf8(source))));
-            QVERIFY2(translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral(
-                                    "%1 fell back to English for the remember-folder text: %2")
-                                    .arg(qmFile, QString::fromUtf8(source))));
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
 }
 
 void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
 {
     // #227: settings moved to task pages keep their translations under the new
     // contexts, and the new page names and Beautify strings are translated.
-    const QList<QPair<QByteArray, QByteArray>> messages = {
+    const Messages messages = {
         {"CaptureSettings", "Cursor companion"},
         {"CaptureSettings", "Rulers"},
         {"CaptureSettings", "Smart Focus"},
@@ -401,40 +384,15 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
         {"SettingsRow", "Reset %1 to default"},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        for (const auto& [context, source] : messages) {
-            const QString translated = translator.translate(context.constData(), source.constData());
-            // Empty means missing or unfinished. Some languages keep the English
-            // word (German "Standard", French "Capture"), so equality is allowed.
-            QVERIFY2(!translated.isEmpty(),
-                     qPrintable(QStringLiteral("%1 has no translation for %2 / %3")
-                                    .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
-            if (source.contains("%1")) {
-                QVERIFY2(translated.contains(QStringLiteral("%1")),
-                         qPrintable(QStringLiteral("%1 dropped %2 in %3")
-                                        .arg(qmFile, QStringLiteral("%1"), QString::fromUtf8(source))));
-            }
-        }
-    }
+    // German keeps "Standard" and French keeps "Capture".
+    verifyTranslatedInAllLocales(messages, SameAsEnglish::Allowed);
 }
 
 // #248: the names screen readers hear for the style strip, the pin window and
 // the arrow/line style menus (which were English-only before) are translated.
 void tst_QmlTranslations::testStyleStripNamesTranslatedForAllLocales()
 {
-    const QList<QPair<QByteArray, QByteArray>> messages = {
+    const Messages messages = {
         {"PinToolOptionsViewModel", "Red"},
         {"PinToolOptionsViewModel", "Yellow"},
         {"PinToolOptionsViewModel", "Green"},
@@ -472,29 +430,13 @@ void tst_QmlTranslations::testStyleStripNamesTranslatedForAllLocales()
         {"PinToolOptionsViewModel", "Font"},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
-    QVERIFY(!qmFiles.isEmpty());
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-        for (const auto& [context, source] : messages) {
-            const QString translated = translator.translate(context.constData(), source.constData());
-            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral("%1 has no translation for %2 \"%3\"")
-                                    .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
 }
 
 // #358: the crop strip (aspect presets, Apply, Cancel) is translated.
 void tst_QmlTranslations::testCropDraftControlsTranslatedForAllLocales()
 {
-    const QList<QPair<QByteArray, QByteArray>> messages = {
+    const Messages messages = {
         {"PinToolOptionsViewModel", "Crop"},
         {"PinToolOptionsViewModel", "Free"},
         {"PinToolOptionsViewModel", "Free aspect ratio"},
@@ -531,37 +473,18 @@ void tst_QmlTranslations::testCropDraftControlsTranslatedForAllLocales()
         {"PinWindow", "Pause Live Update to crop"},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
-    QVERIFY(!qmFiles.isEmpty());
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-        for (const auto& [context, source] : messages) {
-            const QString translated = translator.translate(context.constData(), source.constData());
-            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral("%1 has no translation for %2 \"%3\"")
-                                    .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
-        }
-        // "Original" is spelled the same in several languages; it only has to exist.
-        QVERIFY2(!translator.translate("PinToolOptionsViewModel", "Original").isEmpty(),
-                 qPrintable(qmFile));
-        // So are the Measure modes "Manual" and "Auto" (#348).
-        for (const char* source : {"Manual", "Auto"}) {
-            QVERIFY2(!translator.translate("PinToolOptionsViewModel", source).isEmpty(),
-                     qPrintable(QStringLiteral("%1: %2").arg(qmFile, QLatin1String(source))));
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
+    // Several languages spell these as English does; they only have to exist (#348).
+    verifyTranslatedInAllLocales({{"PinToolOptionsViewModel", "Original"},
+                                  {"PinToolOptionsViewModel", "Manual"},
+                                  {"PinToolOptionsViewModel", "Auto"}},
+                                 SameAsEnglish::Allowed);
 }
 
 // #357: the still-image Export dialog and its three entry points.
 void tst_QmlTranslations::testImageExportTranslatedForAllLocales()
 {
-    const QList<QPair<QByteArray, QByteArray>> messages = {
+    const Messages messages = {
         {"ImageExportDialog", "Export Image"},
         {"ImageExportDialog", "Save a smaller copy. The original stays as it is."},
         {"ImageExportDialog", "Size"},
@@ -587,36 +510,13 @@ void tst_QmlTranslations::testImageExportTranslatedForAllLocales()
         {"PinWindow", "Export As..."},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
-    QVERIFY(!qmFiles.isEmpty());
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-        for (const auto& [context, source] : messages) {
-            const QString translated = translator.translate(context.constData(), source.constData());
-            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral("%1 has no translation for %2 \"%3\"")
-                                    .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
-            // A dropped placeholder would lose the size or the error detail.
-            for (const char* placeholder : {"%1", "%2"}) {
-                if (source.contains(placeholder)) {
-                    QVERIFY2(translated.contains(QLatin1String(placeholder)),
-                             qPrintable(QStringLiteral("%1: %2").arg(qmFile, translated)));
-                }
-            }
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
 }
 
 void tst_QmlTranslations::testSharedFrameStylesTranslatedForAllLocales()
 {
     // #269: saved styles in the recording editor, and the Beautify border.
-    const QList<QPair<QByteArray, QByteArray>> messages = {
+    const Messages messages = {
         {"BeautifyPanel", "Border"},
         {"RecordingPreview", "Saved styles"},
         {"RecordingPreview", "Styles you save here or in Beautify appear in both places."},
@@ -634,57 +534,17 @@ void tst_QmlTranslations::testSharedFrameStylesTranslatedForAllLocales()
         {"RecordingPreview", "Custom"},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-        for (const auto& [context, source] : messages) {
-            const QString translated = translator.translate(context.constData(), source.constData());
-            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral("%1 has no translation for %2 \"%3\"")
-                                    .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
 }
 
 void tst_QmlTranslations::testRecordingPreviewAudioNoticeTranslatedForAllLocales()
 {
-    const QByteArray context = "RecordingPreview";
-    const QByteArray source = "Audio playback is unavailable in this preview.";
-
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        const QString translated = translator.translate(context.constData(),
-                                                        source.constData());
-        QVERIFY2(!translated.isEmpty(),
-                 qPrintable(QStringLiteral("%1 is missing the preview-audio notice")
-                                .arg(qmFile)));
-        QVERIFY2(translated != QString::fromUtf8(source),
-                 qPrintable(QStringLiteral("%1 fell back to English for the preview-audio notice")
-                                .arg(qmFile)));
-    }
+    verifyTranslatedInAllLocales({{"RecordingPreview", "Audio playback is unavailable in this preview."}});
 }
 
 void tst_QmlTranslations::testRecordingPreviewCropTranslatedForAllLocales()
 {
-    const QList<QPair<const char*, const char*>> strings = {
+    const Messages messages = {
         {"RecordingPreview", "Crop Recording"},
         {"RecordingPreview", "Edit Crop"},
         {"RecordingPreview", "Apply Crop (Enter)"},
@@ -699,124 +559,42 @@ void tst_QmlTranslations::testRecordingPreviewCropTranslatedForAllLocales()
         {"RecordingSettings", "Quality of the saved video. With preview on, recordings are captured at high quality and converted to this quality when you save."},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        for (const auto& [context, source] : strings) {
-            const QString translated = translator.translate(context, source);
-            QVERIFY2(!translated.isEmpty(),
-                     qPrintable(QStringLiteral("%1 is missing a recording-crop string: %2/%3")
-                                    .arg(qmFile, QString::fromUtf8(context),
-                                         QString::fromUtf8(source))));
-            QVERIFY2(translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral(
-                                    "%1 fell back to English for a recording-crop string: %2/%3")
-                                    .arg(qmFile, QString::fromUtf8(context),
-                                         QString::fromUtf8(source))));
-            if (QByteArray(source).contains("%1")) {
-                QVERIFY2(translated.contains(QStringLiteral("%1")),
-                         qPrintable(QStringLiteral(
-                                        "%1 dropped the argument placeholder for: %2/%3")
-                                        .arg(qmFile, QString::fromUtf8(context),
-                                             QString::fromUtf8(source))));
-            }
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
 }
 
 void tst_QmlTranslations::testRecordingWarningTitleTranslatedForAllLocales()
 {
-    const QByteArray context = "MainApplication";
-    const QByteArray source = "Recording Warning";
-
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        const QString translated = translator.translate(context.constData(),
-                                                        source.constData());
-        QVERIFY2(!translated.isEmpty(),
-                 qPrintable(QStringLiteral("%1 is missing the recording warning title")
-                                .arg(qmFile)));
-        QVERIFY2(translated != QString::fromUtf8(source),
-                 qPrintable(QStringLiteral(
-                                "%1 fell back to English for the recording warning title")
-                                .arg(qmFile)));
-    }
+    verifyTranslatedInAllLocales({{"MainApplication", "Recording Warning"}});
 }
 
 void tst_QmlTranslations::testRecordingAudioWarningsTranslatedForAllLocales()
 {
-    const QByteArray context = "RecordingManager";
-    const QList<QByteArray> sources = {
-        QByteArray(
-            "Audio capture encountered a problem. This recording may contain missing audio."),
-        QByteArray(
+    const Messages messages = {
+        {"RecordingManager",
+            "Audio capture encountered a problem. This recording may contain missing audio."},
+        {"RecordingManager",
             "System audio is unavailable. Recording microphone only. "
-            "Check Screen Recording permission in System Settings."),
-        QByteArray(
+            "Check Screen Recording permission in System Settings."},
+        {"RecordingManager",
             "System audio is unavailable. Recording microphone only. "
-            "Check the default playback device."),
-        QByteArray(
+            "Check the default playback device."},
+        {"RecordingManager",
             "Microphone is unavailable. Recording system audio only. "
-            "Check microphone permission and the selected input device."),
-        QByteArray(
+            "Check microphone permission and the selected input device."},
+        {"RecordingManager",
             "Audio is unavailable. This recording will be silent. "
-            "Check system permissions and the selected audio device."),
-        QByteArray(
+            "Check system permissions and the selected audio device."},
+        {"RecordingManager",
             "Not enough free disk space for high-quality recording. "
-            "Recording at the selected quality instead."),
+            "Recording at the selected quality instead."},
     };
 
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        for (const QByteArray& source : sources) {
-            const QString translated = translator.translate(context.constData(),
-                                                            source.constData());
-            QVERIFY2(!translated.isEmpty(),
-                     qPrintable(QStringLiteral("%1 is missing a recording-audio warning: %2")
-                                    .arg(qmFile, QString::fromUtf8(source))));
-            QVERIFY2(translated != QString::fromUtf8(source),
-                     qPrintable(QStringLiteral(
-                                    "%1 fell back to English for a recording-audio warning: %2")
-                                    .arg(qmFile, QString::fromUtf8(source))));
-        }
-    }
+    verifyTranslatedInAllLocales(messages);
 }
 
 void tst_QmlTranslations::testRecoveryDiscardTranslatedForAllLocales()
 {
-    const QList<QPair<QByteArray, QByteArray>> messages = {
+    const Messages messages = {
         {"MainApplication", "Recording Sessions Found"},
         {"MainApplication", "SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu."},
         {"MainApplication", "Recording Unavailable"},
@@ -825,26 +603,13 @@ void tst_QmlTranslations::testRecoveryDiscardTranslatedForAllLocales()
         {"SnapTray::RecordingRecoveryViewModel", "Discard failed. Check file permissions and choose Discard to retry."},
         {"SnapTray::RecordingRecoveryViewModel", "Cannot access this recording. Check file permissions and try again."},
     };
-    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files);
-    QCOMPARE(files.size(), 24);
-    for (const auto& file : files) {
-        QTranslator translator;
-        QVERIFY(translator.load(directory.filePath(file)));
-        for (const auto& message : messages) {
-            const auto translated = translator.translate(message.first.constData(), message.second.constData());
-            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(message.second),
-                     qPrintable(file + QStringLiteral(": ") + QString::fromUtf8(message.second)));
-            for (const auto& placeholder : {QStringLiteral("%1"), QStringLiteral("%2")}) {
-                QCOMPARE(translated.count(placeholder), QString::fromUtf8(message.second).count(placeholder));
-            }
-        }
-    }
+
+    verifyTranslatedInAllLocales(messages);
 }
 
 void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
 {
-    const QList<QPair<QByteArray, QByteArray>> messages = {
+    const Messages messages = {
         {"SettingsSidebar", "Device Sync"},
         {"DeviceSyncSettings", "Turn on Device Sync"},
         {"DeviceSyncSettings", "Pair device"},
@@ -853,7 +618,7 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
         {"DeviceSyncSettings", "Pair using IP address"},
         {"DeviceSyncSettings", "Network settings"},
         {"DeviceSyncSettings", "Receive from Others"},
-        {"DeviceSyncSettings", "Others see this device as \u201c%1 \u00b7 %2\u201d. Check the four characters match before you accept a picture."},
+        {"DeviceSyncSettings", "Receiving for %1 more. Others see you as \u201c%2 \u00b7 %3\u201d."},
         {"DeviceSyncSettings", "Put pictures from my devices on the clipboard"},
         {"SnapTray::DeviceSyncController", "%1 \u00b7 %2 wants to send you a picture"},
         {"SnapTray::DeviceSyncController",
@@ -886,27 +651,15 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
         {"SnapTray::HotkeyManager", "Send to My Devices"},
         {"SnapTray::HotkeyManager", "Copy from My Devices"},
     };
-    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files);
-    QCOMPARE(files.size(), 24);
-    for (const auto& file : files) {
-        QTranslator translator;
-        QVERIFY(translator.load(directory.filePath(file)));
-        for (const auto& message : messages) {
-            const auto translated = translator.translate(message.first.constData(), message.second.constData());
-            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(message.second),
-                     qPrintable(file + QStringLiteral(": ") + QString::fromUtf8(message.second)));
-            for (const auto& placeholder : {QStringLiteral("%1"), QStringLiteral("%2")}) {
-                QCOMPARE(translated.count(placeholder), QString::fromUtf8(message.second).count(placeholder));
-            }
-        }
+
+    verifyTranslatedInAllLocales(messages, SameAsEnglish::Rejected, [](const QTranslator& translator, const QString& file) {
         // Plural forms come through for every count.
         for (const int n : {1, 2, 5, 21}) {
             const auto minutes = translator.translate("SnapTray::DeviceSyncController",
                                                       "Receiving, %n minute(s) left", nullptr, n);
             QVERIFY2(!minutes.isEmpty(), qPrintable(file));
         }
-    }
+    });
 }
 
 // A QML file that borrows a text from another context with qsTranslate()
@@ -915,7 +668,7 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
 void tst_QmlTranslations::testBorrowedQmlTextsTranslatedForAllLocales()
 {
     const QRegularExpression call(QStringLiteral(R"re(qsTranslate\(\s*"([^"]+)"\s*,\s*"([^"\\]+)"\s*\))re"));
-    QList<QPair<QByteArray, QByteArray>> messages;
+    Messages messages;
     QDirIterator sources(QString::fromUtf8(SNAPTRAY_QML_SOURCE_DIR), {QStringLiteral("*.qml")}, QDir::Files,
                          QDirIterator::Subdirectories);
     while (sources.hasNext()) {
@@ -929,72 +682,33 @@ void tst_QmlTranslations::testBorrowedQmlTextsTranslatedForAllLocales()
     }
     QVERIFY(messages.contains({"SnapTray::DeviceSyncController", "Preview"}));
 
-    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files);
-    QCOMPARE(files.size(), 24);
-    for (const auto& file : files) {
-        QTranslator translator;
-        QVERIFY(translator.load(directory.filePath(file)));
-        for (const auto& message : messages) {
-            QVERIFY2(!translator.translate(message.first.constData(), message.second.constData()).isEmpty(),
-                     qPrintable(file + QStringLiteral(": ") + QString::fromUtf8(message.first)
-                                + QStringLiteral(" / ") + QString::fromUtf8(message.second)));
-        }
-    }
+    verifyTranslatedInAllLocales(messages, SameAsEnglish::Allowed);
 }
 
 // The Hotkeys page headers come from getCategoryDisplayName(), which
 // translates in the QObject context.
 void tst_QmlTranslations::testHotkeyCategoryNamesTranslatedForAllLocales()
 {
-    const QList<QByteArray> sources = {
-        QByteArray("Capture"), QByteArray("Canvas"), QByteArray("Clipboard"),
-        QByteArray("Pin"), QByteArray("Recording"),
-    };
-
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        QVERIFY2(translator.load(translationsDir.filePath(qmFile)), qPrintable(qmFile));
-        for (const QByteArray& source : sources) {
-            // Some languages spell a name as English does, so only a missing entry fails.
-            QVERIFY2(!translator.translate("QObject", source.constData()).isEmpty(),
-                     qPrintable(QStringLiteral("%1 is missing the hotkey category: %2")
-                                    .arg(qmFile, QString::fromUtf8(source))));
-        }
-        for (const auto& hotkey : SnapTray::kDefaultHotkeys) {
-            for (const char* source : {hotkey.displayName, hotkey.description}) {
-                QVERIFY2(!translator.translate("SnapTray::HotkeyManager", source).isEmpty(),
-                         qPrintable(QStringLiteral("%1 is missing hotkey text: %2")
-                                        .arg(qmFile, QString::fromUtf8(source))));
-            }
-        }
+    Messages messages = {{"QObject", "Capture"}, {"QObject", "Canvas"}, {"QObject", "Clipboard"},
+                         {"QObject", "Pin"}, {"QObject", "Recording"}};
+    for (const auto& hotkey : SnapTray::kDefaultHotkeys) {
+        messages.emplaceBack("SnapTray::HotkeyManager", hotkey.displayName);
+        messages.emplaceBack("SnapTray::HotkeyManager", hotkey.description);
     }
+    verifyTranslatedInAllLocales(messages, SameAsEnglish::Allowed);
 }
 
 // The macOS wording of the recording setup's key hint.
 void tst_QmlTranslations::testMacKeyRecordingHintTranslatedForAllLocales()
 {
-    const char* source = "For shortcut hints in the preview: keys held with Control, Option or "
-                         "Command, and keys like Enter or Esc.";
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
-    QCOMPARE(qmFiles.size(), 24);
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        QVERIFY2(translator.load(translationsDir.filePath(qmFile)), qPrintable(qmFile));
-        const QString translated = translator.translate("ScreenPickerDialog", source);
-        QVERIFY2(!translated.isEmpty(), qPrintable(qmFile));
-        QVERIFY2(translated != QString::fromUtf8(source), qPrintable(qmFile));
+    const QByteArray source = "For shortcut hints in the preview: keys held with Control, Option or "
+                              "Command, and keys like Enter or Esc.";
+    verifyTranslatedInAllLocales({{"ScreenPickerDialog", source}}, SameAsEnglish::Rejected,
+                                 [&](const QTranslator& translator, const QString& file) {
+        const auto translated = translator.translate("ScreenPickerDialog", source.constData());
         for (const char* key : {"Control", "Option", "Command"})
-            QVERIFY2(translated.contains(QLatin1String(key)), qPrintable(qmFile + ": " + translated));
-    }
+            QVERIFY2(translated.contains(QLatin1String(key)), qPrintable(file + ": " + translated));
+    });
 }
 
 QTEST_MAIN(tst_QmlTranslations)

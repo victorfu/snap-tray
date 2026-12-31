@@ -74,6 +74,31 @@ QVariant invokeQml(QObject* object, const char* name, const QVariantList& args =
     return ret;
 }
 
+QString rectText(const QRectF& r)
+{
+    return QStringLiteral("(%1,%2 %3x%4)").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+}
+
+bool edgesWithin(const QRectF& a, const QRectF& b, qreal tolerance)
+{
+    return qAbs(a.left() - b.left()) <= tolerance && qAbs(a.top() - b.top()) <= tolerance
+        && qAbs(a.right() - b.right()) <= tolerance && qAbs(a.bottom() - b.bottom()) <= tolerance;
+}
+
+// What typing does: new text, marked as edited (textEdited), not yet confirmed.
+void typeText(QQuickItem* field, const QString& text)
+{
+    field->setProperty("text", text);
+    field->setProperty("edited", true);
+}
+
+// Types and confirms with Enter or Tab.
+bool enterText(QQuickItem* field, const QString& text)
+{
+    typeText(field, text);
+    return QMetaObject::invokeMethod(field, "editingFinished");
+}
+
 } // namespace
 
 /**
@@ -452,7 +477,10 @@ private:
     QPoint scenePoint(QQuickItem* item, const QPointF& local) const;
     QPoint overlayPoint(qreal x, qreal y) const;
     void click(QQuickItem* item);
+    void clickExport();
     void drag(const QPoint& from, const QPoint& to);
+    // Drags between two points relative to the picture; empty when no draft appears.
+    QRectF drawDraft(const QPointF& from, const QPointF& to);
     void sendKey(Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     Qt::CursorShape cursorAt(const QPoint& scenePos);
     bool editing() const;
@@ -688,8 +716,7 @@ void tst_RecordingCropOverlay::resizeSweepKeepsMinimumAndBounds()
         for (int edges : edgeSets) {
             for (int d = -420; d <= 420; d += 1) {
                 const QRectF r = call("resizeRect", {start, edges, d, d}).toRectF();
-                const QString where = QStringLiteral("edges=%1 d=%2 r=(%3,%4 %5x%6)")
-                                          .arg(edges).arg(d).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+                const QString where = QStringLiteral("edges=%1 d=%2 r=%3").arg(edges).arg(d).arg(rectText(r));
                 QVERIFY2(r.width() >= kMinViewSide && r.height() >= kMinViewSide, qPrintable(where));
                 QVERIFY2(content.contains(r), qPrintable(where));
                 // This synchronous sweep never yields to QML's event loop.
@@ -711,8 +738,7 @@ void tst_RecordingCropOverlay::createSweepStaysInside()
     for (int a = -40; a <= 440; a += 7) {
         for (int b = -40; b <= 440; b += 11) {
             const QRectF r = call("createRect", {a, a / 2 + 20, b, b / 2 + 30}).toRectF();
-            const QString where = QStringLiteral("a=%1 b=%2 r=(%3,%4 %5x%6)")
-                                      .arg(a).arg(b).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+            const QString where = QStringLiteral("a=%1 b=%2 r=%3").arg(a).arg(b).arg(rectText(r));
             QVERIFY2(r.width() >= 0 && r.height() >= 0, qPrintable(where));
             QVERIFY2(r.left() >= content.left() && r.right() <= content.right(), qPrintable(where));
             QVERIFY2(r.top() >= content.top() && r.bottom() <= content.bottom(), qPrintable(where));
@@ -873,8 +899,7 @@ void tst_RecordingCropOverlay::createSweepKeepsBackendMinimum()
     for (int a = -40; a <= 440; a += 7) {
         for (int b = -40; b <= 440; b += 11) {
             const QRectF r = call("createRect", {a, a / 2 + 20, b, b / 2 + 30}).toRectF();
-            const QString where = QStringLiteral("a=%1 b=%2 r=(%3,%4 %5x%6)")
-                                      .arg(a).arg(b).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height());
+            const QString where = QStringLiteral("a=%1 b=%2 r=%3").arg(a).arg(b).arg(rectText(r));
             QVERIFY2(r.width() >= 32.0 && r.height() >= 32.0, qPrintable(where));
             QVERIFY2(content.contains(r), qPrintable(where));
         }
@@ -1004,6 +1029,13 @@ void tst_RecordingCropOverlay::click(QQuickItem* item)
                       scenePoint(item, QPointF(item->width() / 2, item->height() / 2)));
 }
 
+void tst_RecordingCropOverlay::clickExport()
+{
+    click(previewItem("previewExportOptions"));
+    QTest::qWait(50); // popup geometry is polished before the real pointer click
+    click(previewItem("previewSaveButton"));
+}
+
 void tst_RecordingCropOverlay::drag(const QPoint& from, const QPoint& to)
 {
     QTest::mousePress(m_view.get(), Qt::LeftButton, Qt::NoModifier, from);
@@ -1012,6 +1044,14 @@ void tst_RecordingCropOverlay::drag(const QPoint& from, const QPoint& to)
         QTest::mouseMove(m_view.get(), step);
     }
     QTest::mouseRelease(m_view.get(), Qt::LeftButton, Qt::NoModifier, to);
+}
+
+QRectF tst_RecordingCropOverlay::drawDraft(const QPointF& from, const QPointF& to)
+{
+    const QPointF origin = previewContentRect().topLeft();
+    drag(overlayPoint(origin.x() + from.x(), origin.y() + from.y()), overlayPoint(origin.x() + to.x(), origin.y() + to.y()));
+    const auto draft = [this] { return previewOverlay()->property("draftRect").toRectF(); };
+    return QTest::qWaitFor([&] { return !draft().isEmpty(); }, 2000) ? draft() : QRectF();
 }
 
 void tst_RecordingCropOverlay::sendKey(Qt::Key key, Qt::KeyboardModifiers modifiers)
@@ -1241,16 +1281,11 @@ void tst_RecordingCropOverlay::previewSaveButtonExportsDraft()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
     click(previewItem("previewCropButton"));
-    const QRectF content = previewContentRect();
-    drag(overlayPoint(content.x() + 100, content.y() + 30), overlayPoint(content.x() + 300, content.y() + 130));
-    QTRY_VERIFY_WITH_TIMEOUT(!previewOverlay()->property("draftRect").toRectF().isEmpty(), 2000);
-    const QRectF draft = previewOverlay()->property("draftRect").toRectF();
+    const QRectF draft = drawDraft(QPointF(100, 30), QPointF(300, 130));
     QVERIFY(!draft.isEmpty());
     QVERIFY(!m_backend->hasCrop());
 
-    click(previewItem("previewExportOptions"));
-    QTest::qWait(50); // popup geometry is polished before the real pointer click
-    click(previewItem("previewSaveButton"));
+    clickExport();
     QCOMPARE(m_backend->saveCount, 1);
     QCOMPARE(m_backend->cropAtSave, expectedVideoCrop(draft));
     QVERIFY(!m_backend->cropAtSave.isEmpty());
@@ -1302,10 +1337,7 @@ void tst_RecordingCropOverlay::previewCtrlSExportsDraft()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
     click(previewItem("previewCropButton"));
-    const QRectF content = previewContentRect();
-    drag(overlayPoint(content.x() + 120, content.y() + 40), overlayPoint(content.x() + 320, content.y() + 140));
-    QTRY_VERIFY_WITH_TIMEOUT(!previewOverlay()->property("draftRect").toRectF().isEmpty(), 2000);
-    const QRectF draft = previewOverlay()->property("draftRect").toRectF();
+    const QRectF draft = drawDraft(QPointF(120, 40), QPointF(320, 140));
     QVERIFY(!draft.isEmpty());
 
     sendKey(Qt::Key_S, Qt::ControlModifier);
@@ -1338,10 +1370,7 @@ void tst_RecordingCropOverlay::previewProcessingBlocksSave()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
     click(previewItem("previewCropButton"));
-    const QRectF content = previewContentRect();
-    drag(overlayPoint(content.x() + 100, content.y() + 30), overlayPoint(content.x() + 300, content.y() + 130));
-    QTRY_VERIFY_WITH_TIMEOUT(!previewOverlay()->property("draftRect").toRectF().isEmpty(), 2000);
-    const QRectF draft = previewOverlay()->property("draftRect").toRectF();
+    const QRectF draft = drawDraft(QPointF(100, 30), QPointF(300, 130));
     QVERIFY(!draft.isEmpty());
 
     m_backend->setProcessing(true);
@@ -1353,9 +1382,7 @@ void tst_RecordingCropOverlay::previewProcessingBlocksSave()
             QVERIFY(previewItem("previewCancelExportButton")->isVisible());
         }
     }
-    click(previewItem("previewExportOptions"));
-    QTest::qWait(50); // popup geometry is polished before the real pointer click
-    click(previewItem("previewSaveButton"));
+    clickExport();
     sendKey(Qt::Key_S, Qt::ControlModifier);
     sendKey(Qt::Key_Return);
     sendKey(Qt::Key_Enter);
@@ -1371,9 +1398,7 @@ void tst_RecordingCropOverlay::previewProcessingBlocksSave()
     QVERIFY(!previewItem("previewCropButton")->isEnabled());
 
     m_backend->setProcessing(false);
-    click(previewItem("previewExportOptions"));
-    QTest::qWait(50); // popup geometry is polished before the real pointer click
-    click(previewItem("previewSaveButton"));
+    clickExport();
     QCOMPARE(m_backend->saveCount, 1);
     QCOMPARE(m_backend->cropAtSave, expectedVideoCrop(draft));
 }
@@ -1401,9 +1426,7 @@ void tst_RecordingCropOverlay::previewCancellationFollowsActiveJob()
             QVERIFY(!cancel->isVisible());
         }
         m_backend->setProcessing(false);
-        click(previewItem("previewExportOptions"));
-    QTest::qWait(50); // popup geometry is polished before the real pointer click
-    click(previewItem("previewSaveButton"));
+        clickExport();
         QCOMPARE(m_backend->saveCount, format + 1);
     }
 }
@@ -1443,16 +1466,8 @@ void tst_RecordingCropOverlay::previewGeometryChangeKeepsDraft()
     sendKey(Qt::Key_Return);
     QVERIFY(!editing());
     const QRect videoCropAfter = m_backend->cropRect();
-    const QString where = QStringLiteral("before (%1,%2 %3x%4) after (%5,%6 %7x%8)")
-                              .arg(videoCropBefore.x()).arg(videoCropBefore.y())
-                              .arg(videoCropBefore.width()).arg(videoCropBefore.height())
-                              .arg(videoCropAfter.x()).arg(videoCropAfter.y())
-                              .arg(videoCropAfter.width()).arg(videoCropAfter.height());
-    QVERIFY2(qAbs(videoCropAfter.left() - videoCropBefore.left()) <= 2
-                 && qAbs(videoCropAfter.top() - videoCropBefore.top()) <= 2
-                 && qAbs(videoCropAfter.right() - videoCropBefore.right()) <= 2
-                 && qAbs(videoCropAfter.bottom() - videoCropBefore.bottom()) <= 2,
-             qPrintable(where));
+    QVERIFY2(edgesWithin(videoCropAfter, videoCropBefore, 2),
+             qPrintable(QStringLiteral("before %1 after %2").arg(rectText(videoCropBefore), rectText(videoCropAfter))));
 }
 
 void tst_RecordingCropOverlay::previewSizeChipAndClear()
@@ -1590,9 +1605,7 @@ void tst_RecordingCropOverlay::previewSmallSelectionMoves()
     QVERIFY2(qAbs(moved.x() - expected.x()) < 0.01 && qAbs(moved.y() - expected.y()) < 0.01
                  && qAbs(moved.width() - expected.width()) < 0.01
                  && qAbs(moved.height() - expected.height()) < 0.01,
-             qPrintable(QStringLiteral("draft (%1,%2 %3x%4) expected (%5,%6 %7x%8)")
-                            .arg(moved.x()).arg(moved.y()).arg(moved.width()).arg(moved.height())
-                            .arg(expected.x()).arg(expected.y()).arg(expected.width()).arg(expected.height())));
+             qPrintable(QStringLiteral("draft %1 expected %2").arg(rectText(moved), rectText(expected))));
 }
 
 void tst_RecordingCropOverlay::previewTinyDraftAppliesWithoutJump()
@@ -1606,9 +1619,7 @@ void tst_RecordingCropOverlay::previewTinyDraftAppliesWithoutJump()
     click(previewItem("previewCropButton"));
     QVERIFY(editing());
     // A tiny drag draws a draft that is already as large as the backend will make it.
-    drag(overlayPoint(content.x() + 100, content.y() + 100), overlayPoint(content.x() + 104, content.y() + 104));
-    QTRY_VERIFY_WITH_TIMEOUT(!overlay->property("draftRect").toRectF().isEmpty(), 2000);
-    const QRectF draft = overlay->property("draftRect").toRectF();
+    const QRectF draft = drawDraft(QPointF(100, 100), QPointF(104, 104));
     QVERIFY(!draft.isEmpty());
     // Each side against its own axis: a fitted picture rounds to whole pixels,
     // so the horizontal and vertical view scales can differ slightly.
@@ -1625,13 +1636,8 @@ void tst_RecordingCropOverlay::previewTinyDraftAppliesWithoutJump()
 
     // The committed rect redraws where the draft was: no visible jump.
     const QRectF committed = overlay->property("committedRect").toRectF();
-    const QString where = QStringLiteral("draft (%1,%2 %3x%4) committed (%5,%6 %7x%8)")
-                              .arg(draft.x()).arg(draft.y()).arg(draft.width()).arg(draft.height())
-                              .arg(committed.x()).arg(committed.y()).arg(committed.width()).arg(committed.height());
-    QVERIFY2(qAbs(committed.left() - draft.left()) <= 1.0 && qAbs(committed.top() - draft.top()) <= 1.0
-                 && qAbs(committed.right() - draft.right()) <= 1.0
-                 && qAbs(committed.bottom() - draft.bottom()) <= 1.0,
-             qPrintable(where));
+    QVERIFY2(edgesWithin(committed, draft, 1.0),
+             qPrintable(QStringLiteral("draft %1 committed %2").arg(rectText(draft), rectText(committed))));
 }
 
 void tst_RecordingCropOverlay::snapToRectClampsAndGrows_data()
@@ -1773,11 +1779,9 @@ void tst_RecordingCropOverlay::previewClickInsideDraftKeepsDraft()
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     // A draft well inside the stub window (x 25%-50%, y 25%-75% of the content).
-    drag(overlayPoint(content.x() + content.width() * 0.3, content.y() + content.height() * 0.35),
-         overlayPoint(content.x() + content.width() * 0.45, content.y() + content.height() * 0.65));
+    const QRectF draft = drawDraft(QPointF(content.width() * 0.3, content.height() * 0.35),
+                                   QPointF(content.width() * 0.45, content.height() * 0.65));
     QObject* overlay = previewOverlay();
-    QTRY_VERIFY_WITH_TIMEOUT(!overlay->property("draftRect").toRectF().isEmpty(), 2000);
-    const QRectF draft = overlay->property("draftRect").toRectF();
     QVERIFY(!draft.isEmpty());
     const QPoint inside = overlayPoint(draft.center().x(), draft.center().y());
     QTest::mouseMove(m_view.get(), inside);
@@ -1793,11 +1797,9 @@ void tst_RecordingCropOverlay::previewNoHighlightOverExistingDraft()
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     // A draft well inside the stub window (x 30%-45%, y 35%-65% of the content).
-    drag(overlayPoint(content.x() + content.width() * 0.3, content.y() + content.height() * 0.35),
-         overlayPoint(content.x() + content.width() * 0.45, content.y() + content.height() * 0.65));
+    const QRectF draft = drawDraft(QPointF(content.width() * 0.3, content.height() * 0.35),
+                                   QPointF(content.width() * 0.45, content.height() * 0.65));
     QObject* overlay = previewOverlay();
-    QTRY_VERIFY_WITH_TIMEOUT(!overlay->property("draftRect").toRectF().isEmpty(), 2000);
-    const QRectF draft = overlay->property("draftRect").toRectF();
     QVERIFY(!draft.isEmpty());
     QQuickItem* frame = previewItem("cropHoverFrame");
     QVERIFY(frame);
@@ -1972,13 +1974,8 @@ void tst_RecordingCropOverlay::previewNumericCropEntry()
 
     // Typed values are legalized (even) and become the draft.
     QCOMPARE(before.x() % 2, 0);
-    // Typing sets the text and marks it edited (textEdited).
-    width->setProperty("text", QStringLiteral("641"));
-    width->setProperty("edited", true);
-    QVERIFY(QMetaObject::invokeMethod(width, "editingFinished"));
-    x->setProperty("text", QStringLiteral("301"));
-    x->setProperty("edited", true);
-    QVERIFY(QMetaObject::invokeMethod(x, "editingFinished"));
+    QVERIFY(enterText(width, QStringLiteral("641")));
+    QVERIFY(enterText(x, QStringLiteral("301")));
     const QRect typed = m_backend->legalCropForView(overlay->property("draftRect").toRectF(), previewContentRect());
     // x 301 -> 300; the right edge (301 + 640) floors to even, keeping 640 wide.
     QCOMPARE(typed.x(), 300);
@@ -2052,8 +2049,7 @@ void tst_RecordingCropOverlay::previewDiscardConfirmationTakesFocus()
         QSKIP("The preview window cannot take keyboard focus in this session");
     }
     // Typed, not confirmed yet.
-    field->setProperty("text", QStringLiteral("500"));
-    field->setProperty("edited", true);
+    typeText(field, QStringLiteral("500"));
 
     m_backend->setDiscardPending(true);
     QVERIFY(m_view->activeFocusItem() != field);
@@ -2220,9 +2216,7 @@ void tst_RecordingCropOverlay::previewApplyUsesTypedCropFields()
     overlay->setProperty("draftRect", QRectF(previewContentRect().topLeft() + QPointF(40, 40), QSizeF(160, 100)));
     QQuickItem* width = previewItem("previewCrop_width");
     QVERIFY(width);
-    // What typing does: new text, marked as edited, not yet confirmed.
-    width->setProperty("text", QStringLiteral("640"));
-    width->setProperty("edited", true);
+    typeText(width, QStringLiteral("640"));
     click(previewItem("previewCropButton")); // Apply Crop
     QVERIFY(!editing());
     QCOMPARE(m_backend->cropRect().width(), 640);
@@ -2230,8 +2224,7 @@ void tst_RecordingCropOverlay::previewApplyUsesTypedCropFields()
     click(previewItem("previewCropButton"));
     QVERIFY(editing());
     QQuickItem* x = previewItem("previewCrop_x");
-    x->setProperty("text", QStringLiteral(""));
-    x->setProperty("edited", true);
+    typeText(x, QStringLiteral(""));
     click(previewItem("previewCropButton"));
     QVERIFY(editing());
 }
@@ -2247,14 +2240,9 @@ void tst_RecordingCropOverlay::previewLockedSizeEntryResizesBothSides()
     overlay->setProperty("draftRect", m_backend->legalViewRectForVideo(100, 100, 200, 200, previewContentRect()));
     const auto draft = [&] { return m_view->rootObject()->property("draftVideoRect").toRect(); };
     QCOMPARE(draft(), QRect(100, 100, 200, 200));
-    const auto type = [](QQuickItem* field, const QString& text) {
-        field->setProperty("text", text);
-        field->setProperty("edited", true);
-        QVERIFY(QMetaObject::invokeMethod(field, "editingFinished"));
-    };
-    type(previewItem("previewCrop_width"), QStringLiteral("400"));
+    QVERIFY(enterText(previewItem("previewCrop_width"), QStringLiteral("400")));
     QCOMPARE(draft(), QRect(100, 100, 400, 400));
-    type(previewItem("previewCrop_height"), QStringLiteral("300"));
+    QVERIFY(enterText(previewItem("previewCrop_height"), QStringLiteral("300")));
     QCOMPARE(draft(), QRect(100, 100, 300, 300));
 }
 
@@ -2270,11 +2258,6 @@ void tst_RecordingCropOverlay::previewLockedSizeEntryOnNativeOriginal()
     overlay->setProperty("draftRect", m_backend->legalViewRectForVideo(100, 100, 400, 300, previewContentRect()));
     const auto draft = [&] { return m_view->rootObject()->property("draftVideoRect").toRect(); };
     QVERIFY(!draft().isEmpty());
-    const auto type = [](QQuickItem* field, int value) {
-        field->setProperty("text", QString::number(value));
-        field->setProperty("edited", true);
-        QVERIFY(QMetaObject::invokeMethod(field, "editingFinished"));
-    };
     const double ratio = double(frame.width()) / frame.height();
     // Widths whose paired height rounds to an odd number but even-rounds up.
     int typed = 0;
@@ -2283,9 +2266,9 @@ void tst_RecordingCropOverlay::previewLockedSizeEntryOnNativeOriginal()
         if (qRound(h) % 2 == 1 && h - std::floor(h) < 0.5 && int(std::floor(h)) % 2 == 1) typed = w;
     }
     QVERIFY(typed > 0);
-    type(previewItem("previewCrop_width"), typed);
+    QVERIFY(enterText(previewItem("previewCrop_width"), QString::number(typed)));
     QCOMPARE(draft().width(), typed);
-    type(previewItem("previewCrop_height"), 700);
+    QVERIFY(enterText(previewItem("previewCrop_height"), QStringLiteral("700")));
     QCOMPARE(draft().height(), 700);
 }
 

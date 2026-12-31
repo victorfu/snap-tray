@@ -84,6 +84,46 @@ QString writeEmptyAnnotations(const QTemporaryDir& directory)
     return path;
 }
 
+// Points the history store at an empty directory until the end of the test.
+class ScopedHistoryDir
+{
+public:
+    enum class OnExit { Restore, DrainRecorderAndRestore };
+
+    explicit ScopedHistoryDir(OnExit onExit = OnExit::Restore)
+        : m_previous(qgetenv("SNAPTRAY_HISTORY_DIR")), m_onExit(onExit)
+    {
+        qputenv("SNAPTRAY_HISTORY_DIR", m_directory.path().toUtf8());
+    }
+    ~ScopedHistoryDir()
+    {
+        if (m_onExit == OnExit::DrainRecorderAndRestore) {
+            QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
+            SnapTray::HistoryRecorder::instance().waitForIdleForTests();
+        }
+        if (m_previous.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
+        else qputenv("SNAPTRAY_HISTORY_DIR", m_previous);
+    }
+    Q_DISABLE_COPY_MOVE(ScopedHistoryDir)
+
+    bool isValid() const { return m_directory.isValid(); }
+    QString filePath(const QString& name) const { return m_directory.filePath(name); }
+
+private:
+    QTemporaryDir m_directory;
+    QByteArray m_previous;
+    OnExit m_onExit;
+};
+
+void initializeWithCapture(RegionSelector& selector,
+                           const QSize& size = QSize(400, 300),
+                           const QColor& color = Qt::white)
+{
+    QPixmap capture(size);
+    capture.fill(color);
+    selector.initializeForScreen(QGuiApplication::primaryScreen(), capture);
+}
+
 // Everything a failed replay must leave alone.
 struct EditState {
     QRect selectionRect;
@@ -290,16 +330,8 @@ void tst_RegionSelectorHistoryReplay::testResizeEscapeDoesNotAcceptQuickPin()
     QFETCH(bool, quickPin);
     QFETCH(bool, snapping);
     QFETCH(bool, viaFilter);
-    QTemporaryDir history;
+    ScopedHistoryDir history(ScopedHistoryDir::OnExit::DrainRecorderAndRestore);
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restore = qScopeGuard([&] {
-        QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
-        SnapTray::HistoryRecorder::instance().waitForIdleForTests();
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
     QImage image(400, 400, QImage::Format_RGB32);
     image.fill(Qt::black);
     {
@@ -372,12 +404,8 @@ void tst_RegionSelectorHistoryReplay::testBuildCaptureSessionWriteRequestPreserv
 void tst_RegionSelectorHistoryReplay::testReplayedBeautifySettingsReachThePin()
 {
     RegionSelector selector;
-    QScreen* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-
-    QPixmap initialCapture(QSize(120, 90));
-    initialCapture.fill(Qt::gray);
-    selector.initializeForScreen(screen, initialCapture);
+    QVERIFY(QGuiApplication::primaryScreen());
+    initializeWithCapture(selector, QSize(120, 90), Qt::gray);
     QVERIFY(!selector.historyReplayBeautify());
     QVERIFY(selector.lastRecordedHistoryEntryId().isEmpty());
 
@@ -436,12 +464,8 @@ void tst_RegionSelectorHistoryReplay::testRestoreLiveReplaySlotRecordsCaptureCon
     RegionSelectorTestAccess::TraceProbe probe;
     RegionSelectorTestAccess::attachTraceProbe(selector, &probe);
 
-    QScreen* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-
-    QPixmap initialCapture(QSize(100, 80));
-    initialCapture.fill(Qt::black);
-    selector.initializeForScreen(screen, initialCapture);
+    QVERIFY(QGuiApplication::primaryScreen());
+    initializeWithCapture(selector, QSize(100, 80), Qt::black);
 
     QPixmap replayCapture(QSize(180, 120));
     replayCapture.fill(Qt::darkMagenta);
@@ -477,12 +501,8 @@ void tst_RegionSelectorHistoryReplay::testApplyHistoryReplayEntryRecordsCaptureC
     RegionSelectorTestAccess::TraceProbe probe;
     RegionSelectorTestAccess::attachTraceProbe(selector, &probe);
 
-    QScreen* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-
-    QPixmap initialCapture(QSize(120, 90));
-    initialCapture.fill(Qt::gray);
-    selector.initializeForScreen(screen, initialCapture);
+    QVERIFY(QGuiApplication::primaryScreen());
+    initializeWithCapture(selector, QSize(120, 90), Qt::gray);
 
     QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
@@ -526,11 +546,8 @@ void tst_RegionSelectorHistoryReplay::testApplyHistoryReplayEntryRecordsCaptureC
 void tst_RegionSelectorHistoryReplay::testDetectedWindowMetadataSurvivesHighlightClear()
 {
     RegionSelector selector;
-    QScreen* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-    QPixmap capture(400, 300);
-    capture.fill(Qt::white);
-    selector.initializeForScreen(screen, capture);
+    QVERIFY(QGuiApplication::primaryScreen());
+    initializeWithCapture(selector);
     const QRect window(40, 50, 180, 120);
     RegionSelectorTestAccess::seedDetectedWindow(selector, window, "Document title", "Editor");
     RegionSelectorTestAccess::dispatchMousePress(selector, window.center());
@@ -596,16 +613,8 @@ void tst_RegionSelectorHistoryReplay::testPreservedSelectionRecordsOriginalHisto
 {
     QFETCH(qreal, dpr);
     QFETCH(bool, cancel);
-    QTemporaryDir history;
+    ScopedHistoryDir history(ScopedHistoryDir::OnExit::DrainRecorderAndRestore);
     QVERIFY(history.isValid());
-    const QByteArray oldHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
-        SnapTray::HistoryRecorder::instance().waitForIdleForTests();
-        if (oldHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", oldHistory);
-    });
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     QPixmap capture(QSize(qRound(320 * dpr), qRound(240 * dpr)));
@@ -689,14 +698,8 @@ void tst_RegionSelectorHistoryReplay::testLiveEditsSurviveHistoryNavigation()
     QFETCH(bool, previousRoundTrip);
     QFETCH(bool, noopForward);
     QFETCH(bool, openByEntryId);
-    QTemporaryDir history;
+    ScopedHistoryDir history;
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
 
     SnapTray::CaptureSessionWriteRequest stored;
     stored.canvasImage = QImage(400, 300, QImage::Format_RGB32);
@@ -719,9 +722,7 @@ void tst_RegionSelectorHistoryReplay::testLiveEditsSurviveHistoryNavigation()
 
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
-    QPixmap liveCapture(400, 300);
-    liveCapture.fill(Qt::white);
-    selector.initializeForScreen(QGuiApplication::primaryScreen(), liveCapture);
+    initializeWithCapture(selector);
     const QRect originalCrop(20, 20, 200, 150);
     const QRect editedCrop(30, 35, 250, 190);
     RegionSelectorTestAccess::setSelectionRect(selector, originalCrop);
@@ -793,14 +794,8 @@ void tst_RegionSelectorHistoryReplay::testDamagedEntryLeavesCurrentEditUntouched
     QFETCH(int, damageIndex);
     QFETCH(bool, fromHistoryEntry);
     QFETCH(bool, openByEntryId);
-    QTemporaryDir history;
+    ScopedHistoryDir history;
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
 
     // Keyboard navigation walks from the live capture to the newest entry and
     // on to older ones. The damaged entry is the next and last stop either way.
@@ -818,9 +813,7 @@ void tst_RegionSelectorHistoryReplay::testDamagedEntryLeavesCurrentEditUntouched
 
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
-    QPixmap liveCapture(400, 300);
-    liveCapture.fill(Qt::white);
-    selector.initializeForScreen(QGuiApplication::primaryScreen(), liveCapture);
+    initializeWithCapture(selector);
     const QRect liveCrop(20, 20, 200, 150);
     RegionSelectorTestAccess::setSelectionRect(selector, liveCrop);
     auto* layer = RegionSelectorTestAccess::annotationLayer(selector);
@@ -878,14 +871,8 @@ void tst_RegionSelectorHistoryReplay::testDamagedEntryLeavesCurrentEditUntouched
 
 void tst_RegionSelectorHistoryReplay::testNavigationIgnoresResultOnlyEntries()
 {
-    QTemporaryDir history;
+    ScopedHistoryDir history;
     QVERIFY(history.isValid());
-    const auto previous = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    auto restore = qScopeGuard([&] {
-        if (previous.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previous);
-    });
     SnapTray::CaptureSessionWriteRequest request;
     request.resultOnly = true;
     request.resultImage = QImage(80, 60, QImage::Format_ARGB32);
@@ -898,9 +885,7 @@ void tst_RegionSelectorHistoryReplay::testNavigationIgnoresResultOnlyEntries()
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
-    QPixmap live(400, 300);
-    live.fill(Qt::white);
-    selector.initializeForScreen(QGuiApplication::primaryScreen(), live);
+    initializeWithCapture(selector);
     const QRect area(20, 20, 200, 150);
     RegionSelectorTestAccess::setSelectionRect(selector, area);
     QTest::keyClick(&selector, Qt::Key_Comma);
@@ -922,14 +907,8 @@ void tst_RegionSelectorHistoryReplay::testNavigationIgnoresResultOnlyEntries()
 // the live capture from an older entry.
 void tst_RegionSelectorHistoryReplay::testNavigationStepsOverDamagedEntries()
 {
-    QTemporaryDir history;
+    ScopedHistoryDir history;
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
 
     // Newest to oldest: damaged, newer, damaged, older.
     const QDateTime now = QDateTime::currentDateTimeUtc();
@@ -945,9 +924,7 @@ void tst_RegionSelectorHistoryReplay::testNavigationStepsOverDamagedEntries()
 
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
-    QPixmap liveCapture(400, 300);
-    liveCapture.fill(Qt::white);
-    selector.initializeForScreen(QGuiApplication::primaryScreen(), liveCapture);
+    initializeWithCapture(selector);
     RegionSelectorTestAccess::setSelectionRect(selector, QRect(20, 20, 200, 150));
     auto* layer = RegionSelectorTestAccess::annotationLayer(selector);
     addUndoableEdits(layer);
@@ -978,14 +955,8 @@ void tst_RegionSelectorHistoryReplay::testNavigationStepsOverDamagedEntries()
 // The legacy result already includes its rounded corners and Beautify look.
 void tst_RegionSelectorHistoryReplay::testFailedReplayKeepsFlattenedLegacyEdit()
 {
-    QTemporaryDir history;
+    ScopedHistoryDir history;
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
 
     SnapTray::CaptureSessionWriteRequest request;
     request.canvasImage = QImage(400, 300, QImage::Format_RGB32);
@@ -1011,9 +982,7 @@ void tst_RegionSelectorHistoryReplay::testFailedReplayKeepsFlattenedLegacyEdit()
 
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
-    QPixmap liveCapture(400, 300);
-    liveCapture.fill(Qt::white);
-    selector.initializeForScreen(QGuiApplication::primaryScreen(), liveCapture);
+    initializeWithCapture(selector);
     QVERIFY(selector.beginHistoryReplay(shown->id));
     addUndoableEdits(RegionSelectorTestAccess::annotationLayer(selector));
     const EditState before = editStateOf(selector);
@@ -1031,22 +1000,14 @@ void tst_RegionSelectorHistoryReplay::testFailedReplayKeepsFlattenedLegacyEdit()
 // A manifest that lost its selection is damaged too, not a capture of nothing.
 void tst_RegionSelectorHistoryReplay::testEntryWithoutSelectionIsNotReplayed()
 {
-    QTemporaryDir history;
+    ScopedHistoryDir history;
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
     auto entry = writeRedactedEntry(Qt::blue, QRect(5, 5, 80, 60),
                                     QDateTime::currentDateTimeUtc(), "Title");
     QVERIFY(entry);
 
     RegionSelector selector;
-    QPixmap liveCapture(400, 300);
-    liveCapture.fill(Qt::white);
-    selector.initializeForScreen(QGuiApplication::primaryScreen(), liveCapture);
+    initializeWithCapture(selector);
     RegionSelectorTestAccess::setSelectionRect(selector, QRect(20, 20, 200, 150));
     addUndoableEdits(RegionSelectorTestAccess::annotationLayer(selector));
     const EditState before = editStateOf(selector);
@@ -1064,14 +1025,8 @@ void tst_RegionSelectorHistoryReplay::testEntryWithoutSelectionIsNotReplayed()
 // Old multi-region captures replay the finished image, including transparent gaps.
 void tst_RegionSelectorHistoryReplay::testValidEntriesStillReplay()
 {
-    QTemporaryDir history;
+    ScopedHistoryDir history;
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
 
     const qreal dpr = 1.5;
     SnapTray::CaptureSessionWriteRequest request;
@@ -1104,9 +1059,7 @@ void tst_RegionSelectorHistoryReplay::testValidEntriesStillReplay()
 
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
-    QPixmap liveCapture(400, 300);
-    liveCapture.fill(Qt::white);
-    selector.initializeForScreen(QGuiApplication::primaryScreen(), liveCapture);
+    initializeWithCapture(selector);
     auto* layer = RegionSelectorTestAccess::annotationLayer(selector);
     addUndoableEdits(layer);
 
@@ -1151,16 +1104,8 @@ void tst_RegionSelectorHistoryReplay::testValidEntriesStillReplay()
 
 void tst_RegionSelectorHistoryReplay::testFlattenedLegacyCaptureKeepsScreenPosition()
 {
-    QTemporaryDir history;
+    ScopedHistoryDir history(ScopedHistoryDir::OnExit::DrainRecorderAndRestore);
     QVERIFY(history.isValid());
-    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
-    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
-    const auto restoreEnvironment = qScopeGuard([&] {
-        QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
-        SnapTray::HistoryRecorder::instance().waitForIdleForTests();
-        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
-        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
-    });
 
     SnapTray::CaptureSessionWriteRequest request;
     request.canvasImage = QImage(400, 300, QImage::Format_RGB32);

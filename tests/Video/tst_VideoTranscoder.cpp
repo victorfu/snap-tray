@@ -160,6 +160,23 @@ QByteArray fixtureAudio(int frameIndex)
     return pcm;
 }
 
+// Native encoders apply backpressure: retries until the frame lands. Returns
+// how many frames the encoder took, which is 1 unless it never accepted it.
+qint64 writeFrameWithRetry(IVideoEncoder& encoder, const QImage& frame, qint64 timestampMs)
+{
+    const qint64 before = encoder.framesWritten();
+    QElapsedTimer waitTimer;
+    waitTimer.start();
+    do {
+        encoder.writeFrame(frame, timestampMs);
+        if (encoder.framesWritten() != before) {
+            break;
+        }
+        QTest::qWait(5);
+    } while (waitTimer.elapsed() < 2000);
+    return encoder.framesWritten() - before;
+}
+
 // `audioFrameCount` video frames (from the start) get audio; the rest are
 // video only.
 QString createFixture(const QString& path, bool withAudio, int audioFrameCount = kFrameCount,
@@ -186,18 +203,7 @@ QString createFixture(const QString& path, bool withAudio, int audioFrameCount =
             }
             continue;
         }
-        const QImage frame = fixtureFrame(i);
-        const qint64 before = encoder->framesWritten();
-        QElapsedTimer waitTimer;
-        waitTimer.start();
-        do {
-            encoder->writeFrame(frame, i * kFrameIntervalMs);
-            if (encoder->framesWritten() != before) {
-                break;
-            }
-            QTest::qWait(5);
-        } while (waitTimer.elapsed() < 2000);
-        if (encoder->framesWritten() != before + 1) {
+        if (writeFrameWithRetry(*encoder, fixtureFrame(i), i * kFrameIntervalMs) != 1) {
             return QStringLiteral("Encoder rejected fixture frame %1").arg(i);
         }
         if (withAudio && i < audioFrameCount) {
@@ -210,6 +216,20 @@ QString createFixture(const QString& path, bool withAudio, int audioFrameCount =
         return QStringLiteral("Encoder did not finish");
     }
     return finishedSpy.first().at(0).toBool() ? QString() : encoder->lastError();
+}
+
+// Fixture frames at a constant `fps`, without audio.
+void recordConstantRateVideo(const QString& path, int fps, int seconds)
+{
+    std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
+    QVERIFY(encoder);
+    QVERIFY(encoder->start(path, kSourceSize, fps));
+    for (int i = 0; i < fps * seconds; ++i) {
+        writeFrameWithRetry(*encoder, fixtureFrame(i % kFrameCount), qint64(i) * 1000 / fps);
+    }
+    QSignalSpy finished(encoder.get(), &IVideoEncoder::finished);
+    encoder->finish();
+    QVERIFY(!finished.isEmpty() || finished.wait(10000));
 }
 
 bool isGreen(const QColor& c) { return c.green() > 180 && c.red() < 60 && c.blue() < 60; }
@@ -401,8 +421,10 @@ private slots:
 private:
     std::unique_ptr<IVideoTranscoder> m_transcoder;
     QTemporaryDir m_dir;
+    QString fixtureFile(const QString& name, bool withAudio, int audioFrameCount = kFrameCount);
     QString fixture(bool withAudio);
     QString earlyAudioFixture();
+    VideoTranscodeRequest requestFor(const QString& inputPath, const QString& outputName) const;
     VideoTranscoderFaultInjection* faultInjection();
     void verifyAudioPulses(const QString& outputPath, qint64 startMs, qint64 endMs,
                            const QString& sourcePath = QString());
@@ -417,30 +439,37 @@ void tst_VideoTranscoder::init()
     QVERIFY(m_dir.isValid());
 }
 
-QString tst_VideoTranscoder::fixture(bool withAudio)
+// Encoded once per run. Empty when AAC encoding is unavailable; "ERROR:..."
+// when the fixture could not be made.
+QString tst_VideoTranscoder::fixtureFile(const QString& name, bool withAudio, int audioFrameCount)
 {
-    const QString path = m_dir.filePath(withAudio ? QStringLiteral("av.mp4") : QStringLiteral("v.mp4"));
+    const QString path = m_dir.filePath(name);
     if (QFileInfo::exists(path)) {
         return path;
     }
-    const QString error = createFixture(path, withAudio);
+    const QString error = createFixture(path, withAudio, audioFrameCount);
     if (error.startsWith(QLatin1String("SKIP:"))) {
         return QString();
     }
     return error.isEmpty() ? path : QStringLiteral("ERROR:") + error;
 }
 
+QString tst_VideoTranscoder::fixture(bool withAudio)
+{
+    return fixtureFile(withAudio ? QStringLiteral("av.mp4") : QStringLiteral("v.mp4"), withAudio);
+}
+
 QString tst_VideoTranscoder::earlyAudioFixture()
 {
-    const QString path = m_dir.filePath(QStringLiteral("av-early.mp4"));
-    if (QFileInfo::exists(path)) {
-        return path;
-    }
-    const QString error = createFixture(path, true, kEarlyAudioFrameCount);
-    if (error.startsWith(QLatin1String("SKIP:"))) {
-        return QString();
-    }
-    return error.isEmpty() ? path : QStringLiteral("ERROR:") + error;
+    return fixtureFile(QStringLiteral("av-early.mp4"), true, kEarlyAudioFrameCount);
+}
+
+VideoTranscodeRequest tst_VideoTranscoder::requestFor(const QString& inputPath, const QString& outputName) const
+{
+    VideoTranscodeRequest request;
+    request.inputPath = inputPath;
+    request.outputPath = m_dir.filePath(outputName);
+    return request;
 }
 
 VideoTranscoderFaultInjection* tst_VideoTranscoder::faultInjection()
@@ -527,9 +556,7 @@ void tst_VideoTranscoder::cropAndTrimKeepsAudio()
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");
     QVERIFY2(!input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("out.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("out.mp4"));
     request.startMs = 500;
     request.endMs = 1500;
     request.cropRect = QRect(80, 0, 80, 60); // top-right = green
@@ -583,9 +610,7 @@ void tst_VideoTranscoder::cropOnlyKeepsPrimedAudio()
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");
     QVERIFY2(!input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("croponly.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("croponly.mp4"));
     request.cropRect = QRect(0, 0, 80, 60);
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
@@ -601,9 +626,7 @@ void tst_VideoTranscoder::trimStartBetweenAacPacketsKeepsAlignment()
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");
     QVERIFY2(!input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("unaligned.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("unaligned.mp4"));
     request.startMs = kUnalignedStartMs;
     request.endMs = kUnalignedEndMs;
     // Keeps the bottom-right marker quadrant (source 80..160 x 60..120).
@@ -687,9 +710,7 @@ void tst_VideoTranscoder::earlyEndingAudio()
     QVERIFY2(sourceProbe.durationMs - sourceAudioEndMs >= kEarlyAudioMinGapMs - kAudioEdgeToleranceMs,
              qPrintable(QString::number(sourceProbe.durationMs)));
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(outputName);
+    VideoTranscodeRequest request = requestFor(input, outputName);
     request.startMs = startMs;
     request.endMs = endMs;
     request.cropRect = cropRect;
@@ -779,9 +800,7 @@ void tst_VideoTranscoder::rangeWithoutSourceAudioExportsVideoOnly()
     QVERIFY(sourceProbe.hasAudio);
     const QByteArray sourceHash = fileHash(input);
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(outputName);
+    VideoTranscodeRequest request = requestFor(input, outputName);
     request.startMs = startMs;
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
@@ -906,9 +925,7 @@ void tst_VideoTranscoder::trimWithoutAudio()
 {
     const QString input = fixture(false);
     QVERIFY2(!input.isEmpty() && !input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("trim.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("trim.mp4"));
     request.startMs = 1000;
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
@@ -926,9 +943,7 @@ void tst_VideoTranscoder::oddCropIsEvenAligned()
 {
     const QString input = fixture(false);
     QVERIFY2(!input.isEmpty() && !input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("odd.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("odd.mp4"));
     request.cropRect = QRect(81, 1, 79, 59);
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
@@ -939,9 +954,7 @@ void tst_VideoTranscoder::cancelRemovesOutput()
 {
     const QString input = fixture(false);
     QVERIFY2(!input.isEmpty() && !input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("cancelled.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("cancelled.mp4"));
     std::atomic<int> calls{0};
     std::atomic<int> maxPercent{-1};
     const VideoTranscodeResult result = m_transcoder->transcode(request, [&](int percent) {
@@ -973,9 +986,7 @@ void tst_VideoTranscoder::cancelWithAudioRemovesOutputAndKeepsSource()
     QVERIFY2(!input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
     const QByteArray sourceHash = fileHash(input);
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("cancelled-av.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("cancelled-av.mp4"));
     request.startMs = 200;
     if (edited) request.frameFilter = [](QImage&, qint64, qint64) {};
     std::atomic<int> maxPercent{-1};
@@ -1002,9 +1013,7 @@ void tst_VideoTranscoder::cancelAtCompletionRemovesOutput()
     const QString input = fixture(true);
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");
     QVERIFY2(!input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("declined.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("declined.mp4"));
     request.startMs = 500;
     bool completionReported = false;
     const VideoTranscodeResult result = m_transcoder->transcode(request, [&](int percent) {
@@ -1038,9 +1047,7 @@ void tst_VideoTranscoder::audioFaultFailsSafely()
     injection->setFaultForTesting(static_cast<VideoTranscodeFault>(fault));
     const QByteArray sourceHash = fileHash(input);
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("fault.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("fault.mp4"));
     request.startMs = 500;
     request.endMs = 1500;
     request.cropRect = QRect(80, 0, 80, 60);
@@ -1068,9 +1075,7 @@ void tst_VideoTranscoder::retryAfterAudioFailureSucceeds()
     VideoTranscoderFaultInjection* injection = faultInjection();
     QVERIFY2(injection, "Native transcoder must implement VideoTranscoderFaultInjection");
 
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("retry.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("retry.mp4"));
     request.startMs = 500;
     request.endMs = 1500;
     request.cropRect = QRect(80, 0, 80, 60);
@@ -1119,9 +1124,8 @@ void tst_VideoTranscoder::outputAliasingInputIsRefused()
 
 void tst_VideoTranscoder::invalidInputFails()
 {
-    VideoTranscodeRequest request;
-    request.inputPath = m_dir.filePath(QStringLiteral("missing.mp4"));
-    request.outputPath = m_dir.filePath(QStringLiteral("never.mp4"));
+    VideoTranscodeRequest request = requestFor(m_dir.filePath(QStringLiteral("missing.mp4")),
+                                               QStringLiteral("never.mp4"));
     expectFailureWarning("input");
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY(!result.success);
@@ -1171,9 +1175,7 @@ void tst_VideoTranscoder::outputOptionsScaleAndLowerTheFrameRate()
     const QString input = fixture(true);
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");
     QVERIFY2(!input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("smaller.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("smaller.mp4"));
     request.cropRect = QRect(0, 0, 120, 100);
     request.outputSize = QSize(60, 50);
     request.frameRate = 5;
@@ -1204,27 +1206,9 @@ void tst_VideoTranscoder::lowerFrameRateKeepsTheCadence()
     constexpr int kSourceFps = 24;
     constexpr int kSeconds = 2;
     const QString input = m_dir.filePath(QStringLiteral("24fps.mp4"));
-    {
-        std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
-        QVERIFY(encoder);
-        QVERIFY(encoder->start(input, kSourceSize, kSourceFps));
-        for (int i = 0; i < kSourceFps * kSeconds; ++i) {
-            const qint64 before = encoder->framesWritten();
-            QElapsedTimer wait;
-            wait.start();
-            do {
-                encoder->writeFrame(fixtureFrame(i % kFrameCount), qint64(i) * 1000 / kSourceFps);
-                if (encoder->framesWritten() != before) break;
-                QTest::qWait(5);
-            } while (wait.elapsed() < 2000);
-        }
-        QSignalSpy finished(encoder.get(), &IVideoEncoder::finished);
-        encoder->finish();
-        QVERIFY(!finished.isEmpty() || finished.wait(10000));
-    }
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("15fps.mp4"));
+    recordConstantRateVideo(input, kSourceFps, kSeconds);
+    if (QTest::currentTestFailed()) return;
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("15fps.mp4"));
     request.frameRate = 15;
     int kept = 0;
     request.frameFilter = [&kept](QImage&, qint64, qint64) { ++kept; };
@@ -1244,27 +1228,9 @@ void tst_VideoTranscoder::fasterPartKeepsTheFrameRate()
     constexpr int kSourceFps = 30;
     constexpr int kSeconds = 2;
     const QString input = m_dir.filePath(QStringLiteral("30fps.mp4"));
-    {
-        std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
-        QVERIFY(encoder);
-        QVERIFY(encoder->start(input, kSourceSize, kSourceFps));
-        for (int i = 0; i < kSourceFps * kSeconds; ++i) {
-            const qint64 before = encoder->framesWritten();
-            QElapsedTimer wait;
-            wait.start();
-            do {
-                encoder->writeFrame(fixtureFrame(i % kFrameCount), qint64(i) * 1000 / kSourceFps);
-                if (encoder->framesWritten() != before) break;
-                QTest::qWait(5);
-            } while (wait.elapsed() < 2000);
-        }
-        QSignalSpy finished(encoder.get(), &IVideoEncoder::finished);
-        encoder->finish();
-        QVERIFY(!finished.isEmpty() || finished.wait(10000));
-    }
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("faster.mp4"));
+    recordConstantRateVideo(input, kSourceFps, kSeconds);
+    if (QTest::currentTestFailed()) return;
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("faster.mp4"));
     request.segments = {{0, kSeconds * 1000, 1.5}};
     int kept = 0;
     request.frameFilter = [&kept](QImage&, qint64, qint64) { ++kept; };
@@ -1298,9 +1264,7 @@ void tst_VideoTranscoder::hevcOutput()
         QSKIP("This system cannot export HEVC");
     const QString input = fixture(false);
     QVERIFY2(!input.isEmpty() && !input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("hevc.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("hevc.mp4"));
     request.videoCodec = QString::fromLatin1(kVideoCodecHevc);
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
@@ -1364,16 +1328,7 @@ void tst_VideoTranscoder::sizeEstimateAgainstActual()
                 QImage frame(size, QImage::Format_RGB32);
                 frame.fill(Qt::white);
                 paintText(frame, moving ? i * 3 : 0);
-                // Native encoders apply backpressure: retry until the frame lands.
-                const qint64 before = encoder->framesWritten();
-                QElapsedTimer wait;
-                wait.start();
-                do {
-                    encoder->writeFrame(frame, ms);
-                    if (encoder->framesWritten() != before) break;
-                    QTest::qWait(5);
-                } while (wait.elapsed() < 2000);
-                QCOMPARE(encoder->framesWritten(), before + 1);
+                QCOMPARE(writeFrameWithRetry(*encoder, frame, ms), qint64(1));
             }
             // macOS and Windows finish asynchronously.
             QSignalSpy finishedSpy(encoder.get(), &IVideoEncoder::finished);
@@ -1446,9 +1401,7 @@ void tst_VideoTranscoder::spedPartsKeepAudioAndStayInSync()
     const QString input = fixture(true);
     QVERIFY2(!input.isEmpty() && !input.startsWith("ERROR:"), qPrintable(input));
     for (bool allFast : {false, true}) {
-        VideoTranscodeRequest request;
-        request.inputPath = input;
-        request.outputPath = m_dir.filePath(allFast ? "all-fast.mp4" : "sound-speed-seams.mp4");
+        VideoTranscodeRequest request = requestFor(input, allFast ? "all-fast.mp4" : "sound-speed-seams.mp4");
         request.segments = allFast ? std::vector<SnapTray::TimelineSegment>{{0, 2000, 2.0}}
             : std::vector<SnapTray::TimelineSegment>{{0, 700, 1.0}, {1100, 1500, 2.0}, {1500, 2000, 1.0}};
         const auto result = m_transcoder->transcode(request, {});
@@ -1476,9 +1429,7 @@ void tst_VideoTranscoder::segmentsStayInSync()
     const QString input = fixture(true);
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");
     QVERIFY2(!input.startsWith(QLatin1String("ERROR:")), qPrintable(input));
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("segments.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("segments.mp4"));
     // Kept: 0-700 (1x), 1100-1500 (2x), 1500-2000 (1x) = 700 + 200 + 500 ms.
     request.segments = {{0, 700, 1.0}, {1100, 1500, 2.0, false}, {1500, 2000, 1.0}};
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
@@ -1527,9 +1478,7 @@ void tst_VideoTranscoder::segmentsOfAVariableRateSource()
         native->setSourceFrameRateForTesting(input, 80.0 / 17.0);
     }
 #endif
-    VideoTranscodeRequest request;
-    request.inputPath = input;
-    request.outputPath = m_dir.filePath(QStringLiteral("vfr-segments.mp4"));
+    VideoTranscodeRequest request = requestFor(input, QStringLiteral("vfr-segments.mp4"));
     // 100-700 (still red) | 1050-1450 at 2x (green, then blue at 1400 -> out 775).
     request.segments = {{100, 700, 1.0}, {1050, 1450, 2.0}};
     const QPoint centre = QRect(QPoint(0, 0), kSourceSize).center();
@@ -1611,9 +1560,7 @@ void tst_VideoTranscoder::separateTracksAreRemixed()
         micTrack.write(mic, 0);
         systemTrack.write(system, 0);
     }
-    VideoTranscodeRequest request;
-    request.inputPath = video;
-    request.outputPath = m_dir.filePath(QStringLiteral("remixed.mp4"));
+    VideoTranscodeRequest request = requestFor(video, QStringLiteral("remixed.mp4"));
     request.startMs = 300; // a trim moves the tracks with the video
     request.audioTracksVideoPath = video;
     request.audioMix.systemAudioMuted = true;
@@ -1675,9 +1622,7 @@ void tst_VideoTranscoder::cameraBlurExportBenchmark()
         QElapsedTimer timer; timer.start();
         for (int i = 0; i < 30; ++i) { QImage frame = picture; filter(frame, 1200, 1233); QVERIFY(!frame.isNull()); }
         const double frameMs = timer.nsecsElapsed() / 30e6;
-        VideoTranscodeRequest request;
-        request.inputPath = input;
-        request.outputPath = m_dir.filePath(QStringLiteral("blur-%1.mp4").arg(int(mode)));
+        VideoTranscodeRequest request = requestFor(input, QStringLiteral("blur-%1.mp4").arg(int(mode)));
         request.frameFilter = filter;
         request.videoBitrate = 5000000;
         timer.restart();
@@ -1733,9 +1678,7 @@ void tst_VideoTranscoder::longPitchExportBenchmark()
     QVERIFY(SnapTray::AudioTracks::exist(input));
     // Warm the codec/device initialization before comparing processing cost.
     // Otherwise the first off export can hide audio overhead behind startup.
-    VideoTranscodeRequest warmup;
-    warmup.inputPath = input;
-    warmup.outputPath = m_dir.filePath("pitch-warmup.mp4");
+    VideoTranscodeRequest warmup = requestFor(input, "pitch-warmup.mp4");
     warmup.frameRate = 30;
     warmup.videoBitrate = 5000000;
     warmup.audioTracksVideoPath = input;
