@@ -5646,26 +5646,29 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         const QPointF shift = ImageStrip::shiftAfter(request.axis, request.operation, toolLength);
         // Store the seam in uncropped coordinates. The mapping must survive
         // crop history eviction and apply to annotations added after the edit.
-        const qreal cropOffset = rows ? m_liveSourceOffset.y() : m_liveSourceOffset.x();
+        qreal cropOffset = 0;
+        for (const auto& crop : std::as_const(m_liveCrops))
+            cropOffset += rows ? crop.offset.y() : crop.offset.x();
         const qreal gap = request.operation == ImageStrip::Operation::Insert ? toolLength : 0;
-        entry.liveStrip = {cropOffset + (toolStart + gap / 2) / m_zoomLevel, shift / m_zoomLevel, {}};
+        entry.liveStrip = {cropOffset + (toolStart + gap / 2) / m_zoomLevel, shift / m_zoomLevel,
+                           entry.layoutHistoryCeiling, {}};
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;
         m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
             [&](AnnotationLayer::LayoutItemKey key, const AnnotationItem& annotation) {
                 ImageStrip::Placement placement = placementOf(annotation);
                 if (placement == ImageStrip::Placement::Crossing) {
-                    // Only Undo snapshots get here. Live Update discards strip
-                    // undo history, so keep the actual decision with the seam.
+                    // Only Undo snapshots get here: follow their center.
                     const QPointF center = QRectF(annotation.boundingRect()).center();
                     placement = (rows ? center.y() : center.x()) >= toolMiddle
                         ? ImageStrip::Placement::After : ImageStrip::Placement::Before;
-                    entry.liveStrip.shiftedHistoryItems.insert(key, placement == ImageStrip::Placement::After);
                 }
                 const QPointF delta = placement == ImageStrip::Placement::After ? shift : QPointF();
                 entry.layoutAnnotationOffsets.insert(key, delta);
                 return delta;
             });
+        // Live Update discards the strip's undo entry but still needs these.
+        entry.liveStrip.historyShifts = entry.layoutAnnotationOffsets;
         m_liveStrips.append(entry.liveStrip);
     }
 
@@ -5906,8 +5909,9 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
     // Translate annotations in display/tool coordinates (same space as tool input).
     if (m_annotationLayer) {
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
-        entry.liveCropOffset = annotationOffsetDisplay / m_zoomLevel;
-        m_liveSourceOffset += entry.liveCropOffset;
+        entry.liveCrop = {annotationOffsetDisplay / m_zoomLevel, annotationOffsetDisplay,
+                          m_annotationLayer->latestHistoryGeneration()};
+        m_liveCrops.append(entry.liveCrop);
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
@@ -6109,7 +6113,7 @@ void PinWindow::undoCrop()
                     return -entry.layoutAnnotationOffsets.value(key);
                 });
         } else {
-            m_liveSourceOffset -= entry.liveCropOffset;
+            if (!m_liveCrops.isEmpty()) m_liveCrops.removeLast();
             m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
         }
     }
@@ -6163,7 +6167,7 @@ void PinWindow::redoCrop()
                     return delta;
                 });
         } else {
-            m_liveSourceOffset += entry.liveCropOffset;
+            m_liveCrops.append(entry.liveCrop);
             m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
         }
     }
@@ -7242,7 +7246,7 @@ bool PinWindow::handleGizmoPress(const QPoint& pos)
 void PinWindow::setSourceRegion(const QRect& region, QScreen* screen)
 {
     m_sourceRegion = region;
-    m_liveSourceOffset = {};
+    m_liveCrops.clear();
     m_liveStrips.clear();
     m_sourceScreen = screen;
     if (region.isValid() && !region.isEmpty()) {
@@ -7454,16 +7458,20 @@ void PinWindow::updateLiveFrame()
     if (!frame.isNull()) {
         // Restore source coordinates only when the first full frame arrives.
         // Walk the seams backwards, including for history-owned annotations.
-        if (m_annotationLayer && (!m_liveSourceOffset.isNull() || !m_liveStrips.isEmpty())) {
+        if (m_annotationLayer && (!m_liveCrops.isEmpty() || !m_liveStrips.isEmpty())) {
             const auto historyKeys = m_annotationLayer->historyItemKeys();
             const auto restoreOffset = [this, &historyKeys](const AnnotationItem& item, bool* crosses = nullptr) {
                 const QRectF bounds(item.boundingRect());
-                const auto key = historyKeys.value(&item);
-                QPointF delta = m_liveSourceOffset * m_zoomLevel;
+                const auto key = historyKeys.constFind(&item);
+                const auto predates = [&](quint64 ceiling) {
+                    return key != historyKeys.cend() && key->first <= ceiling;
+                };
+                QPointF delta;
+                for (const auto& crop : std::as_const(m_liveCrops))
+                    delta += predates(crop.historyCeiling) ? crop.displayOffset : crop.offset * m_zoomLevel;
                 for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
-                    const auto shifted = it->shiftedHistoryItems.constFind(key);
-                    if (shifted != it->shiftedHistoryItems.cend()) {
-                        if (shifted.value()) delta -= it->shift * m_zoomLevel;
+                    if (predates(it->historyCeiling)) {
+                        delta -= it->historyShifts.value(*key);
                         continue;
                     }
                     const QRectF at = bounds.translated(delta);
@@ -7496,7 +7504,7 @@ void PinWindow::updateLiveFrame()
                 return restoreOffset(item);
             });
         }
-        m_liveSourceOffset = {};
+        m_liveCrops.clear();
         m_liveStrips.clear();
         m_originalPixmap = QPixmap::fromImage(frame);
         recognitionSourceChanged();

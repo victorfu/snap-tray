@@ -693,13 +693,20 @@ private:
     bool m_annotationMode = false;
     AnnotationStyleEditor* m_styleEditor = nullptr;   // Qt parent owns lifetime
     std::unique_ptr<AnnotationSelectionController> m_multiSelection;   // #370
-    // Live capture restores edits at the current zoom. Keep the inverse
-    // mapping in unzoomed logical units, independent of the undo stack.
+    // Live capture restores visible and later items at the current zoom, so
+    // their inverse mapping is kept in unzoomed logical units. Snapshots up to
+    // historyCeiling were hidden during the edit: reverse the display shift it
+    // applied, as Undo does. Both are independent of the crop undo stack.
+    struct LiveCrop {
+        QPointF offset;
+        QPointF displayOffset;
+        quint64 historyCeiling = 0;
+    };
     struct LiveStrip {
         qreal boundary = 0;
         QPointF shift;
-        // Undo snapshots intersecting the strip cannot be mapped back by position.
-        QHash<QPair<quint64, quint64>, bool> shiftedHistoryItems;
+        quint64 historyCeiling = 0;
+        QHash<QPair<quint64, quint64>, QPointF> historyShifts;
     };
     struct CropUndoEntry {
         QPixmap pixmap;
@@ -721,7 +728,7 @@ private:
         bool croppedHasMultiRegionData = false;
         bool croppedNativeResolutionExport = false;
         QPointF annotationOffsetDisplay;
-        QPointF liveCropOffset;
+        LiveCrop liveCrop;
         std::uint64_t annotationHistoryState = 0;
         bool isLayout = false;
         // A strip cut-out: per-item shifts are kept in layoutAnnotationOffsets.
@@ -766,8 +773,8 @@ private:
 
     // Live capture mode
     QRect m_sourceRegion;
-    // Cumulative crop translation survives undo-history eviction and rotation.
-    QPointF m_liveSourceOffset;
+    // Crop translations survive undo-history eviction and rotation.
+    QVector<LiveCrop> m_liveCrops;
     QVector<LiveStrip> m_liveStrips;
     QPointer<QScreen> m_sourceScreen;
     bool m_isDestructing = false;

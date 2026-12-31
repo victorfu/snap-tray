@@ -715,18 +715,27 @@ private slots:
     void liveFrameRestoresMosaicDeletedBeforeCut_data()
     {
         QTest::addColumn<int>("top");
-        QTest::addColumn<bool>("repeatCut");
-        QTest::newRow("above") << 40 << false;
-        QTest::newRow("removed-upper-half") << 85 << false;
-        QTest::newRow("removed-lower-half") << 105 << false;
-        QTest::newRow("below") << 145 << false;
-        QTest::newRow("two-cuts-after-redo") << 105 << true;
+        QTest::addColumn<QString>("edit");
+        const QString cut = QStringLiteral("cut");
+        QTest::newRow("above") << 40 << cut;
+        QTest::newRow("removed-upper-half") << 85 << cut;
+        QTest::newRow("removed-lower-half") << 105 << cut;
+        QTest::newRow("below") << 145 << cut;
+        QTest::newRow("two-cuts-after-redo") << 105 << QStringLiteral("repeat-cut");
+        const QString zoomedCut = QStringLiteral("zoomed-cut");
+        QTest::newRow("zoomed-above") << 40 << zoomedCut;
+        QTest::newRow("zoomed-removed-upper-half") << 85 << zoomedCut;
+        QTest::newRow("zoomed-removed-lower-half") << 105 << zoomedCut;
+        QTest::newRow("zoomed-below") << 145 << zoomedCut;
+        QTest::newRow("zoomed-ordinary-undo") << 105 << QStringLiteral("zoomed-undo");
+        QTest::newRow("zoomed-crop") << 105 << QStringLiteral("zoomed-crop");
+        QTest::newRow("zoomed-crop-and-cut") << 105 << QStringLiteral("zoomed-crop-cut");
     }
 
     void liveFrameRestoresMosaicDeletedBeforeCut()
     {
         QFETCH(int, top);
-        QFETCH(bool, repeatCut);
+        QFETCH(QString, edit);
         auto* screen = QGuiApplication::primaryScreen();
         QVERIFY(screen);
         const qreal dpr = screen->devicePixelRatio();
@@ -743,8 +752,24 @@ private slots:
         layer->setSelectedIndex(0);
         QVERIFY(layer->removeSelectedItem());
         using namespace ImageStrip;
-        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
-        if (repeatCut) {
+        // The hidden snapshot moves in display units at the zoom of the edit.
+        const bool zoomed = edit.startsWith("zoomed");
+        const qreal zoom = zoomed ? 2.0 : 1.0;
+        if (zoomed) window.setZoomLevel(zoom);
+        if (edit.startsWith("zoomed-crop"))
+            window.applyCrop(QRect(16, 32, 560, 400));
+        if (edit != "zoomed-crop")
+            QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove,
+                qRound(80 / zoom * dpr), qRound(40 / zoom * dpr)}));
+        if (zoomed) window.setZoomLevel(1.0);
+        if (edit == "zoomed-undo") {
+            window.handleToolbarUndo();
+            window.handleToolbarUndo();
+            QCOMPARE(layer->itemCount(), size_t(1));
+            QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+            return;
+        }
+        if (edit == "repeat-cut") {
             window.handleToolbarUndo();
             window.handleToolbarRedo();
             // Now at y=65, the same snapshot falls in the upper half of this cut.
