@@ -262,7 +262,7 @@ void QmlRecordingControlBar::show()
     if (m_escShortcut) m_escShortcut->setEnabled(true);
     m_view->show();
     applyPlatformWindowFlags();
-    m_view->raise();
+    raiseWithoutActivating(m_view);
     syncCursorSurface();
 }
 
@@ -600,7 +600,7 @@ void QmlRecordingControlBar::showTooltip(const QString& text, const QRect& ancho
 #ifndef Q_OS_WIN
         applyTooltipWindowFlags();
 #endif
-        m_tooltipView->raise();
+        raiseWithoutActivating(m_tooltipView);
 
         // Fallback: if tooltip goes off screen, flip to above the control bar
         QScreen* screen = QGuiApplication::screenAt(anchorCenter);

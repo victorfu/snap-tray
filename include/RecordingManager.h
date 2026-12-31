@@ -30,6 +30,7 @@
 #include "recording/CursorTimelineRecorder.h"
 #include "recording/KeyTimelineRecorder.h"
 #include "recording/AudioTracks.h"
+#include "platform/PreviousAppFocus.h"
 #include "utils/ResourceCleanupHelper.h"
 
 class RecordingInitTask;
@@ -174,6 +175,7 @@ private:
     friend class TestRecordingManagerStateMachine;
     friend class TestRecordingManagerLifecycle;
     friend class TestRecordingStartup;
+    friend class tst_PassiveWindowFocus;
     friend class TestLinuxRecordingPrototype;
     friend class tst_MainApplicationTrayMenu;
 
@@ -236,6 +238,7 @@ private:
 
     // Countdown methods
     void startCountdown();                    // Begin countdown overlay
+    void closeCountdown();
     void startRecordingAfterCountdown();      // Called when countdown finishes
     void onCountdownCancelled();              // Handle countdown cancellation
 
@@ -405,6 +408,7 @@ private:
 
     // Countdown
     QmlCountdownOverlay* m_countdownOverlay = nullptr;
+    SnapTray::PreviousAppFocus m_previousAppFocus;
     bool m_countdownEnabled;
     int m_countdownSeconds;
 

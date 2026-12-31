@@ -1507,7 +1507,20 @@ void RecordingManager::startCountdown()
     connect(m_countdownOverlay, &QmlCountdownOverlay::countdownCancelled,
             this, &RecordingManager::onCountdownCancelled);
 
+    m_previousAppFocus.remember();
     m_countdownOverlay->start();
+}
+
+void RecordingManager::closeCountdown()
+{
+    if (!m_countdownOverlay) return;
+    m_countdownOverlay->close();
+    m_countdownOverlay->deleteLater();
+    m_countdownOverlay = nullptr;
+    // The countdown took the keyboard for Esc. Wait for its window to go away.
+    QTimer::singleShot(0, this, [this] {
+        if (!m_countdownOverlay) m_previousAppFocus.giveBack();
+    });
 }
 
 void RecordingManager::startRecordingAfterCountdown()
@@ -1516,11 +1529,7 @@ void RecordingManager::startRecordingAfterCountdown()
     const quint64 generation = m_startGeneration;
     // Clean up countdown overlay if it exists (deleteLater because we're
     // called from the QML countdown finished signal handler)
-    if (m_countdownOverlay) {
-        m_countdownOverlay->close();
-        m_countdownOverlay->deleteLater();
-        m_countdownOverlay = nullptr;
-    }
+    closeCountdown();
 
     if (!isScreenAvailable(m_targetScreen.data())) {
         qWarning() << "RecordingManager: Target screen unavailable after countdown";
@@ -1613,11 +1622,7 @@ void RecordingManager::startRecordingAfterCountdown()
 void RecordingManager::onCountdownCancelled()
 {
     // Clean up countdown overlay (deleteLater because we're called from QML signal)
-    if (m_countdownOverlay) {
-        m_countdownOverlay->close();
-        m_countdownOverlay->deleteLater();
-        m_countdownOverlay = nullptr;
-    }
+    closeCountdown();
 
     // Cancel the recording
     cancelRecording();
@@ -2333,11 +2338,7 @@ void RecordingManager::cancelRecording()
     endSession(true);
 
     // Cancel countdown overlay if active
-    if (m_countdownOverlay) {
-        m_countdownOverlay->close();
-        m_countdownOverlay->deleteLater();
-        m_countdownOverlay = nullptr;
-    }
+    closeCountdown();
 
     // Cancel any pending initialization
     if (m_initTask || m_initFuture.isRunning()) {
