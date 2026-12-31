@@ -177,6 +177,8 @@ private slots:
     void polylineVertexDragIsUndoable();
     void toolbarCopyCommitsInlineText();
     void screenRemovedDuringDropdown();
+    void screenGeometryChangeCancelsCapture_data();
+    void screenGeometryChangeCancelsCapture();
     void sendMenuCommitsOpenArrowPolyline();
     void emojiMoveIsUndoable();
     void shapeMoveIsUndoable();
@@ -1701,6 +1703,61 @@ void TestRegionSelectorStyleSync::screenRemovedDuringDropdown()
     QVERIFY(selector.isNull());
     QCOMPARE(cancelled.count(), 1);
     QCOMPARE(hidden.count(), 0);
+}
+
+void TestRegionSelectorStyleSync::screenGeometryChangeCancelsCapture_data()
+{
+    QTest::addColumn<bool>("saving");
+    QTest::addColumn<bool>("savePathChosen");
+    QTest::newRow("while selecting") << false << false;
+    QTest::newRow("save dialog cancelled") << true << false;
+    QTest::newRow("save dialog accepted") << true << true;
+}
+
+void TestRegionSelectorStyleSync::screenGeometryChangeCancelsCapture()
+{
+    QFETCH(bool, saving);
+    QFETCH(bool, savePathChosen);
+    const ScopedAutoSaveOff autoSaveOff;
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("capture.png"));
+
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.setPostCaptureActionsEnabled(false);
+    auto* screen = QGuiApplication::primaryScreen();
+    QPixmap background(screen->size());
+    background.fill(Qt::white);
+    selector.initializeForScreen(screen, background);
+    selector.m_selectionManager->setFromDetectedWindow(kSelectionRect);
+    selector.show();
+    QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+    QSignalSpy saved(&selector, &RegionSelector::saveCompleted);
+    const auto changeGeometry = [screen] {
+        emit screen->geometryChanged(screen->geometry().adjusted(0, 0, 10, 10));
+    };
+
+    if (saving) {
+        // The image is already frozen, so the change must not interrupt the save.
+        int cancelledInDialog = -1;
+        selector.m_exportManager->m_saveFileDialog = [&](auto...) {
+            changeGeometry();
+            cancelledInDialog = cancelled.count();
+            return savePathChosen ? path : QString();
+        };
+        selector.saveToFile();
+        QCOMPARE(cancelledInDialog, 0);
+    } else {
+        changeGeometry();
+    }
+
+    if (savePathChosen) {
+        QTRY_COMPARE(saved.count(), 1);
+        QVERIFY(QFile::exists(path));
+    }
+    QCOMPARE(cancelled.count(), savePathChosen ? 0 : 1);
+    QVERIFY(!selector.isVisible());
 }
 
 void TestRegionSelectorStyleSync::sendMenuCommitsOpenArrowPolyline()

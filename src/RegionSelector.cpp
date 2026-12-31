@@ -1105,6 +1105,21 @@ void RegionSelector::onScreenRemoved(QScreen* screen)
     }
 }
 
+void RegionSelector::onScreenGeometryChanged()
+{
+    if (m_isClosing) {
+        return;
+    }
+    // The image being saved or copied is already frozen, so let that finish.
+    if (hasPendingExport()) {
+        m_cancelAfterExport = true;
+        return;
+    }
+    qWarning() << "RegionSelector: Screen geometry changed, cancelling the capture";
+    emit selectionCancelled();
+    close();
+}
+
 bool RegionSelector::isScreenValid() const
 {
     return !m_currentScreen.isNull();
@@ -1383,6 +1398,11 @@ void RegionSelector::setupScreenGeometry(QScreen* screen)
         return;
     }
     m_devicePixelRatio = m_currentScreen->devicePixelRatio();
+
+    // The frozen image and the selection only fit the geometry they started with.
+    disconnect(m_screenGeometryConnection);
+    m_screenGeometryConnection = connect(m_currentScreen, &QScreen::geometryChanged,
+        this, &RegionSelector::onScreenGeometryChanged);
 
     QRect screenGeom = m_currentScreen->geometry();
     applyCanvasGeometry(screenGeom.size());
@@ -4052,6 +4072,11 @@ void RegionSelector::hideDetachedFloatingUi()
 
 void RegionSelector::restoreAfterDialogCancelled()
 {
+    if (m_cancelAfterExport) {
+        m_cancelAfterExport = false;
+        onScreenGeometryChanged();
+        return;
+    }
     emit captureResumed();
     if (m_restoreAfterDialogCancelledHook) {
         m_restoreAfterDialogCancelledHook();
