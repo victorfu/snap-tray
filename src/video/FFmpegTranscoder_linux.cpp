@@ -14,6 +14,7 @@
 
 namespace {
 using namespace SnapTray::FFmpeg;
+constexpr int kMuxTimeoutMs = 60000;
 bool sameFile(const QString& a, const QString& b) {
     if (QFileInfo(a).absoluteFilePath() == QFileInfo(b).absoluteFilePath()) return true;
     struct stat first{}, second{};
@@ -121,7 +122,7 @@ public:
             // has passed since the last one written, and always the last
             // frame before a pause in the source, so the newest picture is
             // what a still stretch (and its effects) shows.
-            const bool beforePause = next < 0 || next - sourceTime >= outputInterval;
+            const bool beforePause = (next < 0 ? end : next) - sourceTime >= outputInterval;
             // A millisecond of slack absorbs rounded source timestamps.
             const bool keep = !dropFrames || writtenTime < 0 || beforePause || time + 1 >= nextDue;
             if (keep && dropFrames) {
@@ -158,104 +159,31 @@ public:
         encoder.finish();
         if (!encoder.lastError().isEmpty()) return fail(encoder.lastError());
         const QString muxed = temporary.filePath("output.mp4");
-        AVFormatContext *v = nullptr, *a = nullptr, *out = nullptr;
-        AVPacket *vp = av_packet_alloc(), *ap = av_packet_alloc();
-        const auto cleanup = qScopeGuard([&] {
-            av_packet_free(&vp); av_packet_free(&ap);
-            avformat_close_input(&v); avformat_close_input(&a);
-            if (out) { if (out->pb) avio_closep(&out->pb); avformat_free_context(out); }
-        });
-        if (!vp || !ap) return fail(QStringLiteral("Cannot allocate export packets."));
-        int code = avformat_open_input(&v, QFile::encodeName(video).constData(), nullptr, nullptr);
-        if (code >= 0) code = avformat_find_stream_info(v, nullptr);
-        if (code < 0) return fail(errorString(code));
-        const int vi = av_find_best_stream(v, AVMEDIA_TYPE_VIDEO, -1,-1,nullptr,0);
-        if (vi < 0) return fail(errorString(vi));
-        int ai = -1;
-        if (source.hasAudio && source.audioEndMs > start && source.audioStartMs < end) {
-            code = avformat_open_input(&a, QFile::encodeName(request.inputPath).constData(), nullptr, nullptr);
-            if (code >= 0) code = avformat_find_stream_info(a, nullptr);
-            if (code < 0) return fail(errorString(code));
-            ai = av_find_best_stream(a, AVMEDIA_TYPE_AUDIO, -1,-1,nullptr,0);
-            if (ai < 0) return fail(errorString(ai));
-            if (a->streams[ai]->codecpar->codec_id != AV_CODEC_ID_AAC)
-                return fail(QStringLiteral("MP4 audio passthrough requires an AAC source."));
-            code = av_seek_frame(a, ai, av_rescale_q(start, AVRational{1,1000}, a->streams[ai]->time_base), AVSEEK_FLAG_BACKWARD);
-            if (code < 0) return fail(errorString(code));
+        const bool copyAudio = source.hasAudio && source.audioEndMs > start && source.audioStartMs < end;
+        QStringList args{"-nostdin", "-v", "error", "-i", video};
+        if (copyAudio) {
+            if (fault == VideoTranscodeFault::AudioInputUnsupported)
+                return fail(QStringLiteral("Cannot configure audio passthrough."));
+            args << "-ss" << QString::number(start / 1000.0, 'f', 3)
+                 << "-t" << QString::number((end - start) / 1000.0, 'f', 3)
+                 << "-i" << QFileInfo(request.inputPath).absoluteFilePath();
         }
-        // Read only packets whose onset belongs to the selected range. At most
-        // one AAC packet is lost at an edge, within the shared 50 ms tolerance.
-        auto readAudio = [&]() {
-            if (ai < 0) return AVERROR_EOF;
-            for (;;) {
-                av_packet_unref(ap); const int r = av_read_frame(a, ap);
-                if (r < 0) return r;
-                if (ap->stream_index != ai) continue;
-                const auto pts = ap->pts != AV_NOPTS_VALUE ? ap->pts : ap->dts;
-                if (pts == AV_NOPTS_VALUE) return AVERROR_INVALIDDATA;
-                const auto ms = av_rescale_q(pts, a->streams[ai]->time_base, AVRational{1,1000});
-                if (ms >= end) { av_packet_unref(ap); return AVERROR_EOF; }
-                if (ms >= start) return 0;
-            }
-        };
-        int ar = readAudio();
-        if (ar < 0 && ar != AVERROR_EOF) return fail(errorString(ar));
-        code = avformat_alloc_output_context2(&out, nullptr, "mp4", nullptr);
-        if (code < 0 || !out) return fail(QStringLiteral("Cannot create MP4 muxer."));
-        auto* vs = avformat_new_stream(out, nullptr);
-        if (!vs || avcodec_parameters_copy(vs->codecpar, v->streams[vi]->codecpar) < 0) return fail(QStringLiteral("Cannot copy video parameters."));
-        vs->time_base = v->streams[vi]->time_base;
-        AVStream* as = nullptr;
-        if (ar >= 0) {
-            if (fault == VideoTranscodeFault::AudioInputUnsupported) return fail(QStringLiteral("Cannot configure audio passthrough."));
-            as = avformat_new_stream(out, nullptr);
-            if (!as || avcodec_parameters_copy(as->codecpar, a->streams[ai]->codecpar) < 0) return fail(QStringLiteral("Cannot copy audio parameters."));
-            as->time_base = a->streams[ai]->time_base;
-        }
-        code = avio_open(&out->pb, QFile::encodeName(muxed).constData(), AVIO_FLAG_WRITE);
-        if (code >= 0) code = avformat_write_header(out, nullptr);
-        if (code < 0) return fail(errorString(code));
-        auto readVideo = [&] {
-            for (;;) {
-                av_packet_unref(vp); const int r = av_read_frame(v, vp);
-                if (r < 0 || vp->stream_index == vi) return r;
-            }
-        };
-        int vr = readVideo();
-        int audioPackets = 0;
-        while (vr >= 0 || ar >= 0) {
-            if (progress && !progress(90)) return fail(QStringLiteral("Export cancelled."));
-            const qint64 audioOffset = ai >= 0 ? av_rescale_q(start, AVRational{1,1000}, a->streams[ai]->time_base) : 0;
-            const bool audio = ar >= 0 && (vr < 0 || av_compare_ts(ap->dts-audioOffset, a->streams[ai]->time_base,
-                vp->dts, v->streams[vi]->time_base) < 0);
-            AVPacket* packet = audio ? ap : vp;
-            const auto timeBase = audio ? a->streams[ai]->time_base : v->streams[vi]->time_base;
-            AVStream* target = audio ? as : vs;
-            if (audio) {
-                if (audioPackets == kVideoTranscodeFaultAudioSampleIndex
-                    && fault == VideoTranscodeFault::AudioRetimeFailure)
-                    return fail(QStringLiteral("Cannot retime audio packet."));
-                if (packet->pts != AV_NOPTS_VALUE) packet->pts -= audioOffset;
-                if (packet->dts != AV_NOPTS_VALUE) packet->dts -= audioOffset;
-            }
-            av_packet_rescale_ts(packet, timeBase, target->time_base);
-            packet->stream_index = target->index; packet->pos = -1;
-            if (audio && audioPackets++ == kVideoTranscodeFaultAudioSampleIndex
-                && fault == VideoTranscodeFault::AudioAppendFailure)
-                return fail(QStringLiteral("Cannot append audio packet."));
-            code = av_interleaved_write_frame(out, packet);
-            if (code < 0) return fail(errorString(code));
-            if (audio) { result.audioCopied = true; ar = readAudio(); } else vr = readVideo();
-        }
-        if ((vr < 0 && vr != AVERROR_EOF) || (ar < 0 && ar != AVERROR_EOF)) return fail(QStringLiteral("Cannot read source media."));
-        code = av_write_trailer(out);
-        if (code >= 0) code = avio_closep(&out->pb);
-        if (code < 0) return fail(errorString(code));
+        args << "-map" << "0:v:0";
+        if (copyAudio) args << "-map" << "1:a:0";
+        args << "-c" << "copy" << muxed;
+        Process mux;
+        if (!mux.launch(args)) return fail(mux.failure());
+        if (copyAudio && fault == VideoTranscodeFault::AudioRetimeFailure)
+            return fail(QStringLiteral("Cannot retime audio packet."));
+        if (!mux.complete(kMuxTimeoutMs)) return fail(mux.failure());
+        if (copyAudio && fault == VideoTranscodeFault::AudioAppendFailure)
+            return fail(QStringLiteral("Cannot append audio packet."));
         const auto verified = probe(muxed);
         if (!verified.valid || verified.videoSize != outputSize
             || qAbs(verified.durationMs - (end-start)) > qMax(100, 2000/fps)
             || (source.hasAudio && qMin(end,source.audioEndMs)-qMax(start,source.audioStartMs) > kAudioCoverageToleranceMs && !verified.hasAudio))
             return fail(QStringLiteral("Export validation failed."));
+        result.audioCopied = verified.hasAudio;
         QSaveFile destination(request.outputPath);
         QFile staged(muxed);
         if (!staged.open(QIODevice::ReadOnly) || !destination.open(QIODevice::WriteOnly)) return fail(QStringLiteral("Cannot open export destination."));
@@ -327,7 +255,6 @@ private:
         encoder.setBitrate(request.videoBitrate > 0 ? request.videoBitrate
             : SnapTray::VideoBitrate::forQuality(outputSize, fps, kDefaultTranscodeQuality));
         encoder.setHevc(request.videoCodec == QLatin1String(kVideoCodecHevc));
-        encoder.setAsyncAudio(true);
         constexpr int kAudioRate = 48000, kAudioChannels = 2, kAudioBits = 16;
         constexpr int kAudioChunk = 4800; // 100 ms
         AudioReader audio;

@@ -8171,4 +8171,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>一律顯示</translation>
     </message>
 </context>
+<context>
+    <name>FFmpegSetupDialog</name>
+    <message>
+        <source>Install FFmpeg</source>
+        <translation>安裝 FFmpeg</translation>
+    </message>
+    <message>
+        <source>SnapTray needs FFmpeg for screen recording and editing on Linux. On Ubuntu, open Terminal and run this command.</source>
+        <translation>在 Linux 上，SnapTray 需要 FFmpeg 才能錄製與編輯影片。請在 Ubuntu 開啟終端機並執行下列指令。</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已複製</translation>
+    </message>
+    <message>
+        <source>Still unable to run ffmpeg or ffprobe. Check that both are installed, executable and on your PATH.</source>
+        <translation>仍無法執行 ffmpeg 或 ffprobe。請確認兩者都已安裝、具備執行權限，且位於 PATH 中。</translation>
+    </message>
+    <message>
+        <source>When installation finishes, choose Try Again to continue.</source>
+        <translation>安裝完成後，按「再試一次」繼續。</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>再試一次</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+</context>
+<context>
+    <name>FFmpeg</name>
+    <message>
+        <source>FFmpeg stopped responding.</source>
+        <translation>FFmpeg 已停止回應。</translation>
+    </message>
+    <message>
+        <source>FFmpeg failed (%1). %2</source>
+        <translation>FFmpeg 執行失敗（%1）。%2</translation>
+    </message>
+    <message>
+        <source>MP4 requires a valid path, even frame dimensions, and 1–240 fps.</source>
+        <translation>MP4 需要有效路徑、偶數的畫面寬高與 1–240 fps 的幀率。</translation>
+    </message>
+    <message>
+        <source>FFmpeg needs an H.264 encoder. Install the Ubuntu ffmpeg package with libx264 support.</source>
+        <translation>FFmpeg 需要 H.264 編碼器。請安裝支援 libx264 的 Ubuntu ffmpeg 套件。</translation>
+    </message>
+    <message>
+        <source>Captured frame dimensions changed during recording.</source>
+        <translation>錄影期間擷取的畫面尺寸已變更。</translation>
+    </message>
+    <message>
+        <source>Cannot prepare video frame buffers.</source>
+        <translation>無法準備影片畫面緩衝區。</translation>
+    </message>
+    <message>
+        <source>No video frames were recorded.</source>
+        <translation>未錄製到任何畫面。</translation>
+    </message>
+    <message>
+        <source>Invalid PCM sample range.</source>
+        <translation>PCM 取樣範圍無效。</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg on Ubuntu with sudo apt install ffmpeg.</source>
+        <translation>請在 Ubuntu 執行 sudo apt install ffmpeg 安裝 FFmpeg。</translation>
+    </message>
+</context>
 </TS>

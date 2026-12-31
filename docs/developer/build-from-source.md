@@ -42,7 +42,7 @@ SnapTray currently supports macOS, Windows, and Ubuntu 22.04 X11 beta.
 - Git
 - X11 development libraries required by Qt and QHotkey
 - zlib development headers (`zlib1g-dev`), used by libspng for PNG thumbnails
-- FFmpeg, PulseAudio, and XCB shared-memory development packages (see Linux recording below)
+- PulseAudio and XCB shared-memory development packages, plus the FFmpeg CLI for recording and media tests
 
 ### Auto-fetched dependencies
 
@@ -210,13 +210,13 @@ C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe --release release\bin\SnapTray.exe
 ## Linux recording with system FFmpeg
 
 Linux X11 builds enable `SNAPTRAY_ENABLE_LINUX_RECORDING` by default. The backend
-links the distribution's FFmpeg and PulseAudio libraries directly; it does not
-launch the `ffmpeg` executable. Windows and macOS retain their native backends.
+uses QProcess to run `ffmpeg` and `ffprobe` from PATH. Ubuntu supplies both in
+the `ffmpeg` package. SnapTray still links PulseAudio and XCB.
+Windows and macOS retain their native backends.
 Existing `SNAPTRAY_ENABLE_FFMPEG_PROTOTYPE` build caches migrate to the new option.
 
 ```bash
-sudo apt install zlib1g-dev pkg-config libavcodec-dev libavformat-dev libavutil-dev \
-  libswscale-dev libswresample-dev libpulse-dev libxcb-shm0-dev libxcb-randr0-dev \
+sudo apt install zlib1g-dev pkg-config ffmpeg libpulse-dev libxcb-shm0-dev libxcb-randr0-dev \
   libxfixes-dev libxi-dev libsecret-1-dev
 ./scripts/build-and-run.sh
 ```
@@ -249,8 +249,7 @@ software H.264 (`libx264` or `libopenh264`). A listed encoder is not considered
 usable until initialization succeeds. GPU drivers must be supplied by the host.
 For diagnosis, `SNAPTRAY_FFMPEG_ENCODER=software` forces CPU encoding;
 `h264_vaapi` or `h264_nvenc` selects that hardware attempt with software fallback.
-Debug logs report the selected encoder and mean capture/conversion/encoding
-costs. Actual frame rate still depends on screen resolution, CPU/GPU, and load.
+Actual frame rate still depends on screen resolution, CPU/GPU, and load.
 
 ```bash
 # Canonical suite; audio integration tests use an isolated PulseAudio server.
@@ -267,12 +266,10 @@ SNAPTRAY_TEST_ISOLATED_X11=1 SNAPTRAY_TEST_BENCHMARK_4K=1 \
 cmake --build build --target SnapTrayRecordingPrototype
 ```
 
-Unpackaged binaries need the FFmpeg ABI used at build time. An Ubuntu 22.04 build
-linked to `libavcodec.so.58` cannot substitute another distribution's newer
-SONAME. AppImage packaging bundles the build distribution's shared media
-libraries as a matching set and verifies encoding, decoding, and crop export
-inside the extracted artifact. The host still supplies its audio server and GPU
-drivers. Disable recording for a minimal build with
+Both the AppImage and unpackaged builds use the host tools. Packaging rejects
+bundled FFmpeg executables and shared libraries and runs an encode, decode and
+crop export check against the installed tools. The host supplies its audio
+server and GPU drivers. Disable recording for a minimal build with
 `cmake -S . -B build -DSNAPTRAY_ENABLE_LINUX_RECORDING=OFF`.
 
 ## Build optimization

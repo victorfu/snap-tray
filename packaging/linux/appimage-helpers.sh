@@ -34,3 +34,16 @@ validate_appimage_header() {
     return 1
   fi
 }
+
+# Inspect the entire deployed tree, including transitive dependencies and
+# symlinks. Match FFmpeg libraries specifically (e.g. libavahi is unrelated).
+validate_system_ffmpeg() {
+  local forbidden
+  forbidden="$(find "$1" -regextype posix-extended \
+    -regex '.*/(ffmpeg|ffprobe|ffplay|lib(av(codec|device|filter|format|util|resample)|swscale|swresample|postproc)\.so(\..*)?)' \
+    -print -quit)" || return 1
+  if [ -n "$forbidden" ]; then
+    echo "Unexpected bundled FFmpeg component: $forbidden" >&2
+    return 1
+  fi
+}

@@ -16,7 +16,7 @@
  * Platform implementations:
  * - macOS: AVFoundationEncoder
  * - Windows: MediaFoundationEncoder
- * - Linux: FFmpegEncoder (system libraries)
+ * - Linux: FFmpegEncoder (system CLI)
  *
  * This interface provides a common API for platform video encoding.
  */

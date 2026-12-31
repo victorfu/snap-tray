@@ -10,7 +10,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     libxcb-cursor0 libxcb-keysyms1-dev libxcb-xinerama0-dev libxcb-render-util0-dev \
     libxcb-image0-dev libxcb-icccm4-dev libxcb-randr0-dev libxcb-shape0-dev \
     libxcb-xfixes0-dev libxcb-sync-dev libxrender-dev libxi-dev libxtst-dev \
-    libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
+    ffmpeg \
     libpulse-dev libxcb-shm0-dev zlib1g-dev pulseaudio pulseaudio-utils libsecret-1-dev \
     && rm -rf /var/lib/apt/lists/*
 

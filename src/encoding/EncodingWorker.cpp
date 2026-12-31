@@ -24,6 +24,15 @@ EncodingWorker::~EncodingWorker()
 void EncodingWorker::setVideoEncoder(IVideoEncoder* encoder)
 {
     m_videoEncoder.reset(encoder);
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    // A process may exit while capture is paused, with no next frame to
+    // report the failure. handleProcessingFailure coalesces concurrent errors.
+    if (encoder) {
+        connect(encoder, &IVideoEncoder::error, this, [this](const QString& details) {
+            handleProcessingFailure(QStringLiteral("Video encoding"), details);
+        }, Qt::QueuedConnection);
+    }
+#endif
 }
 
 void EncodingWorker::setGifEncoder(NativeGifEncoder* encoder)

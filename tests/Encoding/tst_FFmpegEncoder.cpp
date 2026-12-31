@@ -7,19 +7,24 @@
 #include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
-#include <QDataStream>
 #include <QtEndian>
 #include <cmath>
 
-extern "C" {
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
+#include "encoding/FFmpegProcess.h"
+using namespace SnapTray::FFmpeg;
+
+static QJsonObject probe(const QString& path)
+{
+    return QJsonDocument::fromJson(query("ffprobe", {"-v", "error", "-show_streams", "-show_format",
+        "-of", "json", path})).object();
 }
 
 class TestFFmpegEncoder : public QObject
 {
     Q_OBJECT
 private slots:
+    void cliLifecycle();
+    void unresponsiveProcess();
     void roundTrip_data();
     void roundTrip();
     void invalidConfiguration();
@@ -30,9 +35,82 @@ private slots:
     void unfragmentedCrashLeavesNothingAtThePath();
     void fragmentedNeverOverwritesExistingFile();
     void writtenBytesAreReportedBeforeCommit();
-    void asyncAudioPacketsMatch();
-    void asyncAudioAbortFailureAndReuse();
+    void audioPacketsMatchAcrossChunkSizes();
+    void audioAbortFailureAndReuse();
 };
+
+void TestFFmpegEncoder::cliLifecycle()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8());
+    FFmpegEncoder encoder;
+    QVERIFY(!encoder.isAvailable());
+    const QString output = dir.filePath("my clip.mp4");
+    const QSize size(128, 96);
+    QVERIFY(!encoder.start(output, size, 30));
+    QVERIFY(encoder.lastError().contains("sudo apt install ffmpeg"));
+
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write("#!/nonexistent/interpreter\n");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    QCOMPARE(executable(), script.fileName());
+    QVERIFY(encoder.isAvailable());
+    QVERIFY(!encoder.start(output, size, 30));
+    QVERIFY(!encoder.lastError().isEmpty());
+
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.args\"\n/bin/cat >/dev/null\necho 'device unavailable' >&2\nexit 17\n");
+    script.close();
+    encoder.setAudioFormat(48000, 2, 16);
+    encoder.setFragmentedOutput(true);
+    QVERIFY(encoder.start(output, size, 24));
+    QImage image(size, QImage::Format_RGB32);
+    image.fill(Qt::blue);
+    encoder.writeFrame(image);
+    QSignalSpy finished(&encoder, &IVideoEncoder::finished);
+    encoder.finish();
+    QCOMPARE(finished.size(), 1);
+    QVERIFY(!finished.first().first().toBool());
+    QVERIFY(!encoder.isRunning());
+    QVERIFY(encoder.lastError().contains("device unavailable"));
+    QFile args(script.fileName() + ".args");
+    QVERIFY(args.open(QIODevice::ReadOnly));
+    const auto actual = args.readAll();
+    QVERIFY(actual.contains("-i\npipe:0\n"));
+    QVERIFY(actual.contains("-g\n48\n"));
+    QVERIFY(actual.contains("-c:a\naac\n"));
+    QVERIFY(actual.contains("frag_keyframe"));
+    QVERIFY(actual.contains("-f\nmp4\n"));
+
+    // No more frames arrive while paused. A crash must still surface.
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write("#!/bin/sh\n/bin/sleep 0.1\necho 'unexpected exit' >&2\nexit 2\n");
+    script.close();
+    QSignalSpy errors(&encoder, &IVideoEncoder::error);
+    QVERIFY(encoder.start(output, size, 24));
+    QTRY_COMPARE(errors.size(), 1);
+    QVERIFY(encoder.lastError().contains("unexpected exit"));
+    QVERIFY(!encoder.isRunning());
+}
+
+void TestFFmpegEncoder::unresponsiveProcess()
+{
+    QElapsedTimer elapsed;
+    elapsed.start();
+    {
+        Process process;
+        QVERIFY(process.launch({"-c", "trap '' TERM; echo ready; exec /bin/sleep 20"}, "sh"));
+        QVERIFY(process.waitForReadyRead(2000));
+        QVERIFY(!process.complete(100));
+        QVERIFY(process.failure().contains("stopped responding"));
+    }
+    QVERIFY(elapsed.elapsed() < 5000);
+}
 
 void TestFFmpegEncoder::roundTrip_data()
 {
@@ -67,50 +145,29 @@ void TestFFmpegEncoder::roundTrip()
     QVERIFY2(finished.at(0).at(0).toBool(), qPrintable(encoder.lastError()));
     QVERIFY(!encoder.isRunning());
 
-    AVFormatContext* format = nullptr;
-    const QByteArray filename = QFile::encodeName(path);
-    QCOMPARE(avformat_open_input(&format, filename.constData(), nullptr, nullptr), 0);
-    auto closeFormat = qScopeGuard([&] { avformat_close_input(&format); });
-    QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
-    QCOMPARE(format->nb_streams, 1u); // silent video only
-    auto* stream = format->streams[0];
-    QCOMPARE(stream->codecpar->codec_id, AV_CODEC_ID_H264);
-    QCOMPARE(QSize(stream->codecpar->width, stream->codecpar->height), size);
-    QCOMPARE(stream->codecpar->color_space, hd ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M);
-    QCOMPARE(stream->codecpar->color_range, AVCOL_RANGE_MPEG);
-    QVERIFY(format->duration >= 300000 && format->duration <= 400000);
-    const AVCodec* decoder = avcodec_find_decoder(AV_CODEC_ID_H264);
-    QVERIFY(decoder);
-    AVCodecContext* codec = avcodec_alloc_context3(decoder);
-    QVERIFY(codec);
-    auto freeCodec = qScopeGuard([&] { avcodec_free_context(&codec); });
-    QCOMPARE(avcodec_parameters_to_context(codec, stream->codecpar), 0);
-    QCOMPARE(avcodec_open2(codec, decoder, nullptr), 0);
-    AVPacket* packet = av_packet_alloc();
-    AVFrame* frame = av_frame_alloc();
-    QVERIFY(packet && frame);
-    auto freeBuffers = qScopeGuard([&] { av_packet_free(&packet); av_frame_free(&frame); });
-    int decoded = 0;
-    qint64 previousPts = -1;
-    auto drain = [&] {
-        while (avcodec_receive_frame(codec, frame) == 0) {
-            ++decoded;
-            QVERIFY(frame->pts > previousPts);
-            previousPts = frame->pts;
-            // Limited-range YUV for RGB(0, 200, 0), independently of our reader.
-            QVERIFY(qAbs(frame->data[0][0] - (hd ? 139 : 117)) < 6);
-            QVERIFY(qAbs(frame->data[1][0] - (hd ? 60 : 70)) < 6);
-            QVERIFY(qAbs(frame->data[2][0] - (hd ? 48 : 54)) < 6);
-        }
-    };
-    while (av_read_frame(format, packet) >= 0) {
-        QCOMPARE(avcodec_send_packet(codec, packet), 0);
-        av_packet_unref(packet);
-        drain();
+    const auto info = probe(path);
+    const auto streams = info["streams"].toArray();
+    QCOMPARE(streams.size(), 1);
+    const auto stream = streams.first().toObject();
+    QCOMPARE(stream["codec_name"].toString(), "h264");
+    QCOMPARE(QSize(stream["width"].toInt(), stream["height"].toInt()), size);
+    QCOMPARE(stream["color_space"].toString(), hd ? "bt709" : "smpte170m");
+    QCOMPARE(stream["color_range"].toString(), "tv");
+    const double duration = info["format"].toObject()["duration"].toString().toDouble();
+    QVERIFY(duration >= 0.3 && duration <= 0.4);
+    const auto frames = query("ffmpeg", {"-v", "error", "-i", path, "-vsync", "0",
+        "-f", "rawvideo", "-pix_fmt", "yuv420p", "pipe:1"});
+    const int plane = size.width() * size.height();
+    QCOMPARE(frames.size(), timestamps.size() * plane * 3 / 2);
+    const auto pts = query("ffprobe", {"-v", "error", "-show_entries", "packet=pts", "-of", "csv=p=0", path}).trimmed().split('\n');
+    QCOMPARE(pts.size(), timestamps.size());
+    for (int i = 0; i < timestamps.size(); ++i) {
+        if (i) QVERIFY(pts[i].toLongLong() > pts[i-1].toLongLong());
+        const auto* data = reinterpret_cast<const uchar*>(frames.constData() + i * plane * 3 / 2);
+        QVERIFY(qAbs(data[0] - (hd ? 139 : 117)) < 6);
+        QVERIFY(qAbs(data[plane] - (hd ? 60 : 70)) < 6);
+        QVERIFY(qAbs(data[plane + plane / 4] - (hd ? 48 : 54)) < 6);
     }
-    QCOMPARE(avcodec_send_packet(codec, nullptr), 0);
-    drain();
-    QCOMPARE(decoded, timestamps.size());
     auto reader = IVideoFrameReader::create();
     QVERIFY(reader && reader->load(path));
     const auto preview = reader->frameAt(0);
@@ -177,12 +234,8 @@ void TestFFmpegEncoder::emptyRecordingAndReuse()
     encoder.finish();
     QVERIFY(finished.takeFirst().at(0).toBool());
     QVERIFY(QFileInfo(path).size() > 0);
-    AVFormatContext* format = nullptr;
-    QCOMPARE(avformat_open_input(&format, QFile::encodeName(path).constData(), nullptr, nullptr), 0);
-    auto closeFormat = qScopeGuard([&] { avformat_close_input(&format); });
-    QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
-    // The implicit 30 fps clock must not accumulate rounded 33 ms intervals.
-    QVERIFY(qAbs(format->duration - 10000000) <= 1000);
+    const auto duration = probe(path)["format"].toObject()["duration"].toString().toDouble();
+    QVERIFY(qAbs(duration - 10.0) <= 0.001);
 }
 
 namespace {
@@ -199,12 +252,8 @@ void writeSeconds(FFmpegEncoder& encoder, int fromMs, int toMs, const QSize& siz
 // (including the decoder configuration) can be read from the file.
 bool hasStreamInfo(const QString& path)
 {
-    AVFormatContext* format = nullptr;
-    if (avformat_open_input(&format, QFile::encodeName(path).constData(), nullptr, nullptr) != 0) return false;
-    const bool ok = avformat_find_stream_info(format, nullptr) >= 0 && format->nb_streams >= 1
-        && format->streams[0]->codecpar->width > 0;
-    avformat_close_input(&format);
-    return ok;
+    const auto streams = probe(path)["streams"].toArray();
+    return !streams.isEmpty() && streams.first().toObject()["width"].toInt() > 0;
 }
 }
 
@@ -330,21 +379,20 @@ void TestFFmpegEncoder::writtenBytesAreReportedBeforeCommit()
     QCOMPARE(written->load(), QFileInfo(path).size());
 }
 
-void TestFFmpegEncoder::asyncAudioPacketsMatch()
+void TestFFmpegEncoder::audioPacketsMatchAcrossChunkSizes()
 {
     QTemporaryDir dir;
     QList<QByteArray> reference;
-    for (bool asynchronous : {false, true}) {
+    for (bool splitChunks : {false, true}) {
         FFmpegEncoder encoder;
         encoder.setAudioFormat(48000, 2, 16);
-        encoder.setAsyncAudio(asynchronous);
-        const QString path = dir.filePath(asynchronous ? "async.mp4" : "sync.mp4");
+        const QString path = dir.filePath(splitChunks ? "split.mp4" : "whole.mp4");
         QSignalSpy finished(&encoder, &IVideoEncoder::finished);
         QVERIFY(encoder.start(path, QSize(128, 96), 20));
         QImage frame(128, 96, QImage::Format_RGB32);
         frame.fill(Qt::blue);
-        // Includes a gap, overlap, input larger than the task budget and a
-        // partial final AAC frame. Task boundaries must not alter the stream.
+        // Includes a gap, overlap, a large input chunk and a
+        // partial final AAC frame. Chunk boundaries must not alter the stream.
         const QList<QPair<qint64, int>> chunks{{0, 6000}, {6500, 12345}, {18500, 2000}, {20500, 27507}};
         for (int i = 0; i < 20; ++i) {
             encoder.writeFrame(frame, i * 50);
@@ -356,51 +404,30 @@ void TestFFmpegEncoder::asyncAudioPacketsMatch()
                     qToLittleEndian(value, pcm.data() + f * 4);
                     qToLittleEndian(qint16(-value), pcm.data() + f * 4 + 2);
                 }
-                encoder.writeAudioSamples(pcm, chunk.first);
+                if (splitChunks) {
+                    encoder.writeAudioSamples(pcm.left(4000), chunk.first);
+                    encoder.writeAudioSamples(pcm.mid(4000), chunk.first + 1000);
+                } else encoder.writeAudioSamples(pcm, chunk.first);
             }
             QVERIFY2(encoder.isRunning(), qPrintable(encoder.lastError()));
         }
         encoder.finish();
         QCOMPARE(finished.count(), 1);
         QVERIFY2(finished.first().first().toBool(), qPrintable(encoder.lastError()));
-        AVFormatContext* format = nullptr;
-        QCOMPARE(avformat_open_input(&format, QFile::encodeName(path).constData(), nullptr, nullptr), 0);
-        auto close = qScopeGuard([&] { avformat_close_input(&format); });
-        QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
-        const int audio = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-        QVERIFY(audio >= 0);
-        AVPacket* packet = av_packet_alloc();
-        QVERIFY(packet);
-        auto free = qScopeGuard([&] { av_packet_free(&packet); });
-        QList<QByteArray> packets;
-        while (av_read_frame(format, packet) >= 0) {
-            if (packet->stream_index == audio) {
-                QByteArray record;
-                QDataStream data(&record, QIODevice::WriteOnly);
-                data << qint64(packet->pts) << qint64(packet->dts) << qint64(packet->duration)
-                     << format->streams[audio]->time_base.num << format->streams[audio]->time_base.den;
-                data << QByteArray(reinterpret_cast<const char*>(packet->data), packet->size);
-                for (int i = 0; i < packet->side_data_elems; ++i) {
-                    const auto& side = packet->side_data[i];
-                    data << int(side.type) << QByteArray(reinterpret_cast<const char*>(side.data), qsizetype(side.size));
-                }
-                packets.push_back(record);
-            }
-            av_packet_unref(packet);
-        }
+        const auto packets = query("ffprobe", {"-v", "error", "-select_streams", "a",
+            "-show_packets", "-show_data_hash", "sha256", "-of", "compact", path}).trimmed().split('\n');
         QVERIFY(packets.size() > 40);
-        if (asynchronous) QCOMPARE(packets, reference);
+        if (splitChunks) QCOMPARE(packets, reference);
         else reference = packets;
     }
 }
 
-void TestFFmpegEncoder::asyncAudioAbortFailureAndReuse()
+void TestFFmpegEncoder::audioAbortFailureAndReuse()
 {
     QTemporaryDir dir;
     const QString path = dir.filePath("audio.mp4");
     FFmpegEncoder encoder;
     encoder.setAudioFormat(48000, 2, 16);
-    encoder.setAsyncAudio(true);
     QImage frame(128, 96, QImage::Format_RGB32);
     frame.fill(Qt::black);
     const QByteArray pcm(4800 * 4, '\0');

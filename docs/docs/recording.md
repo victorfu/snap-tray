@@ -12,8 +12,13 @@ doc_order: 2
 ---
 
 Recording is available on macOS, Windows, and Linux X11 builds with recording
-enabled. Linux uses the system FFmpeg libraries and PulseAudio (or PipeWire's
-PulseAudio compatibility service).
+enabled. Linux uses PulseAudio or PipeWire's PulseAudio compatibility service.
+
+On Linux, recording and editing require `ffmpeg` and `ffprobe` on your PATH.
+The AppImage does not include them. On Ubuntu, run `sudo apt install ffmpeg` in
+Terminal. If SnapTray prompts you, choose **Copy** to copy the command, then
+**Try Again** after installation. **Cancel** leaves your recordings untouched.
+Screenshots work without FFmpeg.
 
 On Windows, Windows Graphics Capture is now the default for settings that have not explicitly selected a backend. If it is unavailable, SnapTray uses DXGI. Both paths keep still frames at a low cadence and retain capture timestamps; the selected frame rate is a maximum, not a requirement to encode an unchanged desktop repeatedly. Temporary DXGI compatibility mode and recovery appear in the tray status and recording diagnostics.
 

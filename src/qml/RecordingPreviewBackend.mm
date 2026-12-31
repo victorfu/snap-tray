@@ -1,3 +1,6 @@
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+#include "qml/FFmpegSetup.h"
+#endif
 #include "qml/RecordingPreviewBackend.h"
 #include "recording/RecordingFrameFilter.h"
 #include "recording/RecordingDraft.h"
@@ -3028,6 +3031,9 @@ void RecordingPreviewBackend::save()
         qDebug() << "RecordingPreviewBackend: Save ignored until the project's edits are applied";
         return;
     }
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    if (!SnapTray::FFmpegSetup::ensure(this, [this] { save(); })) return;
+#endif
     // Saving answers a pending "discard?" question with "keep".
     cancelDiscard();
     m_canRetrySave = false;

@@ -1,3 +1,7 @@
+#include "qml/FFmpegSetup.h"
+#include <QQuickView>
+#include <QQuickItem>
+#include <QClipboard>
 #include "IVideoEncoder.h"
 #include <mutex>
 #include "capture/X11CaptureEngine.h"
@@ -24,14 +28,13 @@
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
-extern "C" {
-#include <libavformat/avformat.h>
-}
+#include "video/IVideoTranscoder.h"
 
 class TestLinuxRecordingPrototype : public QObject
 {
     Q_OBJECT
 private slots:
+    void missingFFmpeg();
     void captureFullScreen();
     void captureContinuesWhileGuiBlocked();
     void benchmark4K();
@@ -40,6 +43,58 @@ private slots:
     void chosenAreaQuickModeRecordsTheArea();
     void chosenAreaEditModeRecordsTheScreenAndCrops();
 };
+
+void TestLinuxRecordingPrototype::missingFFmpeg()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8());
+    QObject owner;
+    int retries = 0;
+    const auto action = [&] { ++retries; };
+    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, action));
+    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, action));
+    QCOMPARE(owner.findChildren<SnapTray::FFmpegSetup*>().size(), 1);
+    QQuickView* view = nullptr;
+    for (auto* window : QGuiApplication::topLevelWindows()) {
+        auto* candidate = qobject_cast<QQuickView*>(window);
+        if (candidate && candidate->isVisible() && candidate->source().toString().endsWith("FFmpegSetupDialog.qml"))
+            view = candidate;
+    }
+    QVERIFY(view);
+    QVERIFY(QTest::qWaitForWindowExposed(view));
+    auto* root = view->rootObject();
+    QVERIFY(root && root->height() > 0);
+    auto* copy = root->findChild<QQuickItem*>("copyCommand");
+    auto* retry = root->findChild<QQuickItem*>("retry");
+    QVERIFY(copy && retry);
+    auto inside = [root](QQuickItem* item) {
+        return item->isVisible() && root->boundingRect().contains(item->mapRectToItem(root, item->boundingRect()));
+    };
+    QTRY_VERIFY(inside(copy) && inside(retry));
+    QTRY_COMPARE(view->height(), qRound(root->height()));
+    copy->forceActiveFocus();
+    QTest::keyClick(view, Qt::Key_Return);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("sudo apt install ffmpeg"));
+    retry->forceActiveFocus();
+    QTest::keyClick(view, Qt::Key_Return);
+    QVERIFY(root->property("stillMissing").toBool());
+    QTRY_VERIFY(inside(copy) && inside(retry));
+    QTRY_COMPARE(view->height(), qRound(root->height()));
+    QCOMPARE(retries, 0);
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTRY_VERIFY(!owner.findChild<SnapTray::FFmpegSetup*>());
+    QCOMPARE(retries, 0);
+    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, action));
+    auto* model = owner.findChild<SnapTray::FFmpegSetup*>();
+    QVERIFY(model);
+    qputenv("PATH", path);
+    QVERIFY(model->retry());
+    QTRY_COMPARE(retries, 1);
+    QVERIFY(SnapTray::FFmpegSetup::ensure(&owner, action));
+}
 
 void TestLinuxRecordingPrototype::captureFullScreen()
 {
@@ -101,14 +156,12 @@ void TestLinuxRecordingPrototype::captureFullScreen()
     QCOMPARE(errors.count(), 0);
     QVERIFY(finished.at(0).at(0).toBool());
     QCOMPARE(worker->framesWritten(), accepted);
-    AVFormatContext* format = nullptr;
-    QCOMPARE(avformat_open_input(&format, QFile::encodeName(path).constData(), nullptr, nullptr), 0);
-    auto closeFormat = qScopeGuard([&] { avformat_close_input(&format); });
-    QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
-    QCOMPARE(format->nb_streams, 1u);
-    QCOMPARE(format->streams[0]->codecpar->width, 1920);
-    QCOMPARE(format->streams[0]->codecpar->height, 1080);
-    QVERIFY(format->duration >= 900000);
+    const auto media = IVideoTranscoder::create()->probe(path);
+    QVERIFY(media.valid);
+    QVERIFY(!media.hasAudio);
+    QCOMPARE(media.videoSize.width(), 1920);
+    QCOMPARE(media.videoSize.height(), 1080);
+    QVERIFY(media.durationMs >= 900);
 }
 
 void TestLinuxRecordingPrototype::mainRecordingFlowSavesSilentMp4()
@@ -169,14 +222,12 @@ void TestLinuxRecordingPrototype::mainRecordingFlowSavesSilentMp4()
     const QString path = stopped.first().first().toString();
     QVERIFY(path.startsWith(dir.path()));
     QVERIFY(path.endsWith(".mp4"));
-    AVFormatContext* format = nullptr;
-    QCOMPARE(avformat_open_input(&format, QFile::encodeName(path).constData(), nullptr, nullptr), 0);
-    auto closeFormat = qScopeGuard([&] { avformat_close_input(&format); });
-    QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
-    QCOMPARE(format->nb_streams, 1u);
-    QCOMPARE(format->streams[0]->codecpar->codec_id, AV_CODEC_ID_H264);
-    QCOMPARE(format->streams[0]->codecpar->width, 1920);
-    QCOMPARE(format->streams[0]->codecpar->height, 1080);
+    const auto media = IVideoTranscoder::create()->probe(path);
+    QVERIFY(media.valid);
+    QVERIFY(!media.hasAudio);
+    QCOMPARE(media.videoCodec, QStringLiteral("h264"));
+    QCOMPARE(media.videoSize.width(), 1920);
+    QCOMPARE(media.videoSize.height(), 1080);
 }
 
 void TestLinuxRecordingPrototype::mainRecordingFlowRequestsPreview()
@@ -251,12 +302,10 @@ void TestLinuxRecordingPrototype::chosenAreaQuickModeRecordsTheArea()
     QVERIFY(!manager.m_areaBoundary);
     QVERIFY(manager.previewInitialCrop().isEmpty());
     const QString path = stopped.first().first().toString();
-    AVFormatContext* format = nullptr;
-    QCOMPARE(avformat_open_input(&format, QFile::encodeName(path).constData(), nullptr, nullptr), 0);
-    auto closeFormat = qScopeGuard([&] { avformat_close_input(&format); });
-    QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
-    QCOMPARE(format->streams[0]->codecpar->width, region.width());
-    QCOMPARE(format->streams[0]->codecpar->height, region.height());
+    const auto media = IVideoTranscoder::create()->probe(path);
+    QVERIFY(media.valid);
+    QCOMPARE(media.videoSize.width(), region.width());
+    QCOMPARE(media.videoSize.height(), region.height());
 }
 
 // #194, edit mode: the whole screen is recorded; the area is the preview's
@@ -289,11 +338,9 @@ void TestLinuxRecordingPrototype::chosenAreaEditModeRecordsTheScreenAndCrops()
     QVERIFY(!manager.m_areaBoundary);
     QCOMPARE(manager.previewInitialCrop(), area);
     const QString path = preview.first().first().toString();
-    AVFormatContext* format = nullptr;
-    QCOMPARE(avformat_open_input(&format, QFile::encodeName(path).constData(), nullptr, nullptr), 0);
-    auto closeFormat = qScopeGuard([&] { avformat_close_input(&format); });
-    QVERIFY(avformat_find_stream_info(format, nullptr) >= 0);
-    QCOMPARE(format->streams[0]->codecpar->width, QGuiApplication::primaryScreen()->size().width());
+    const auto media = IVideoTranscoder::create()->probe(path);
+    QVERIFY(media.valid);
+    QCOMPARE(media.videoSize.width(), QGuiApplication::primaryScreen()->size().width());
     manager.cancelRecording();
     manager.onPreviewClosed(false);
     SnapTray::RecordingSession::discard(path);

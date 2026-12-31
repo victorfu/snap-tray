@@ -177,10 +177,10 @@ public:
         }
         decodedPosition = -1;
         nextFramePosition = -1;
-        media = SnapTray::FFmpeg::probeFile(path);
         video = std::make_unique<SnapTray::FFmpeg::FrameReader>(true);
         audio = std::make_unique<SnapTray::FFmpeg::AudioReader>();
-        if (!media.valid || !video->load(path)) { emit error(video->lastError()); media = {}; return false; }
+        if (!video->load(path)) { emit error(video->lastError()); media = {}; return false; }
+        media = video->metadata();
         requestedPosition = 0; positionBase = 0; audioCursor = 0;
         // Deliver the first frame before mediaLoaded: consumers may immediately
         // inspect the frame size or request an export after successful load().
@@ -188,7 +188,7 @@ public:
         if (first.isNull()) { emit error(video->lastError()); media = {}; return false; }
         // Audio failure leaves video usable. The preview has a dedicated
         // silent-playback notice, whereas error() reports a failed video load.
-        if (media.hasAudio && audio->load(path)) openAudio();
+        if (media.hasAudio && audio->load(path, &media)) openAudio();
         decodedPosition = 0;
         nextFramePosition = video->nextTimestampMs();
         emit frameReady(first); emit durationChanged(duration()); emit mediaLoaded(); return true;

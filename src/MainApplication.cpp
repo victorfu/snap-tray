@@ -1,3 +1,6 @@
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+#include "qml/FFmpegSetup.h"
+#endif
 #include "video/IVideoTranscoder.h"
 #include "MainApplication.h"
 
@@ -1067,6 +1070,9 @@ void MainApplication::onFullScreenRecording()
         popup->close();
     }
 
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    if (!SnapTray::FFmpegSetup::ensure(this, [this] { onFullScreenRecording(); })) return;
+#endif
     startScreenRecordingFlow(nullptr);
 }
 
@@ -1774,6 +1780,9 @@ void MainApplication::showRecoveryDialog()
         m_recoveryDialog->showCenteredOnScreen(QGuiApplication::primaryScreen());
         return;
     }
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    if (!SnapTray::FFmpegSetup::ensure(this, [this] { showRecoveryDialog(); })) return;
+#endif
     // Re-scan so the dialog reflects the files as they are now.
     auto* viewModel = new SnapTray::RecordingRecoveryViewModel(this);
     auto* dialog = new SnapTray::QmlDialog(
@@ -1828,6 +1837,9 @@ bool MainApplication::canOpenRecordingEditor() const
 void MainApplication::openRecordingProject(const QString& projectDir)
 {
     if (!canOpenRecordingEditor()) return;
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    if (!SnapTray::FFmpegSetup::ensure(this, [this, projectDir] { openRecordingProject(projectDir); })) return;
+#endif
     auto project = SnapTray::RecordingProjects::load(projectDir);
     bool recoveredSource = false;
     if (!project && !m_previewBackend) {

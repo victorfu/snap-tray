@@ -11,7 +11,9 @@ doc_group: workflow
 doc_order: 2
 ---
 
-錄影支援 macOS、Windows 與啟用錄影功能的 Linux X11 版本。Linux 使用系統 FFmpeg 函式庫與 PulseAudio（或 PipeWire 的 PulseAudio 相容服務）。
+錄影支援 macOS、Windows 與啟用錄影功能的 Linux X11 版本。Linux 使用 PulseAudio 或 PipeWire 的 PulseAudio 相容服務。
+
+Linux 錄影和編輯需要在 PATH 中找到 `ffmpeg` 和 `ffprobe`，AppImage 不含這兩個工具。在 Ubuntu 上，請開啟終端機執行 `sudo apt install ffmpeg`。你可以在提示視窗按「複製」取得指令，安裝後按「再試一次」繼續。按「取消」會保留原有錄影。螢幕截圖不需要 FFmpeg。
 
 在 Windows 上，選用的 Windows Graphics Capture 後端不再因時間戳記而將重複靜止畫面之後到達的新畫面誤計為重複幀。所選的影格率限制仍然適用。
 

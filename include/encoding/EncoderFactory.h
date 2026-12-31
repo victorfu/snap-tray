@@ -125,7 +125,7 @@ private:
      * @return Encoder pointer or nullptr if failed
      */
     static IVideoEncoder* tryCreateNativeEncoder(
-        const EncoderConfig& config, QObject* parent, const NativeEncoderFactory& factory);
+        const EncoderConfig& config, QObject* parent, const NativeEncoderFactory& factory, QString& error);
 
     /**
      * @brief Try to create and start a GIF encoder

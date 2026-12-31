@@ -48,3 +48,19 @@ expect_invalid_header "$APPIMAGE"
 : >"$APPIMAGE"
 expect_invalid_header "$APPIMAGE"
 expect_invalid_header "$TMP_DIR/missing.AppImage"
+
+tree="$TMP_DIR/AppDir"
+mkdir -p "$tree/usr/lib/plugins"
+touch "$tree/usr/lib/libavahi-client.so.3" "$tree/usr/lib/libpulse.so.0"
+validate_system_ffmpeg "$tree"
+for component in ffmpeg ffprobe ffplay libavcodec.so.58 libavformat.so libavutil.so.56 \
+  libavdevice.so.58 libavfilter.so.7 libswscale.so.5 libswresample.so.3 libpostproc.so.55; do
+  link="$tree/usr/lib/plugins/$component"
+  ln -s missing "$link"
+  if validate_system_ffmpeg "$tree" 2>"$TMP_DIR/error"; then
+    echo "Unexpectedly accepted bundled $component" >&2
+    exit 1
+  fi
+  grep -Fq "$link" "$TMP_DIR/error"
+  unlink "$link"
+done
