@@ -712,6 +712,65 @@ private slots:
         window.stopLiveCapture();
     }
 
+    void liveFrameAfterHistoryChanges_data()
+    {
+        QTest::addColumn<QString>("edit");
+        for (const auto* name : {"cutout-undo", "cutout-redo", "rounded-crop"})
+            QTest::newRow(name) << QString::fromLatin1(name);
+    }
+
+    void liveFrameAfterHistoryChanges()
+    {
+        QFETCH(QString, edit);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const bool rounded = edit == "rounded-crop";
+        const QSize size(rounded ? 1504 : 320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.setZoomLevel(1.0);
+        auto* layer = window.m_annotationLayer;
+        QRect expected(20, 20, 40, 20);
+        const int left = rounded ? 752 : 50;
+        if (rounded) window.setZoomLevel(0.1);
+        QVERIFY(window.applyCropSourcePixels(QRect(qRound(left * dpr), 0,
+            source.width() - qRound(left * dpr), source.height())));
+        window.setZoomLevel(1.0);
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(expected, window.m_sharedSourcePixmap, 12));
+        expected.translate(left, 0);
+        if (!rounded) {
+            window.flipHorizontal();
+            QImage cutout = window.m_originalPixmap.toImage();
+            cutout.fill(Qt::blue);
+            QVERIFY(window.applyForegroundCutout(cutout));
+            window.handleToolbarUndo();
+            if (edit == "cutout-redo") window.handleToolbarRedo();
+            window.flipHorizontal();
+        }
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage().convertToFormat(QImage::Format_RGB32);
+        for (int y = 0; y < source.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(capture->frame.scanLine(y));
+            for (int x = 0; x < source.width(); ++x)
+                row[x] = x % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0);
+        }
+        window.updateLiveFrame();
+        QVERIFY(window.isLiveMode());
+        QCOMPARE(layer->itemCount(), size_t(1));
+        QCOMPARE(layer->itemAt(0)->boundingRect(), expected);
+        const auto image = window.getExportPixmapWithAnnotations().toImage();
+        const QPoint pixel = expected.center() * dpr;
+        QVERIFY(image.pixelColor(pixel) != capture->frame.pixelColor(pixel));
+        window.stopLiveCapture();
+    }
+
     void liveFrameRestoresMosaicDeletedBeforeCut_data()
     {
         QTest::addColumn<int>("top");

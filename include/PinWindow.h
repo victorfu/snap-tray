@@ -728,7 +728,7 @@ private:
         bool croppedHasMultiRegionData = false;
         bool croppedNativeResolutionExport = false;
         QPointF annotationOffsetDisplay;
-        LiveCrop liveCrop;
+        std::optional<LiveCrop> liveCrop;
         std::uint64_t annotationHistoryState = 0;
         bool isLayout = false;
         // A strip cut-out: per-item shifts are kept in layoutAnnotationOffsets.

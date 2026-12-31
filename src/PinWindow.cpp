@@ -5909,9 +5909,12 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
     // Translate annotations in display/tool coordinates (same space as tool input).
     if (m_annotationLayer) {
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
-        entry.liveCrop = {annotationOffsetDisplay / m_zoomLevel, annotationOffsetDisplay,
-                          m_annotationLayer->latestHistoryGeneration()};
-        m_liveCrops.append(entry.liveCrop);
+        // Display dimensions are rounded at low zoom. Keep the exact origin
+        // for annotations drawn after the crop, even if the zoom changes.
+        const QPointF sourceOffset = (exactPhysicalCropRect.topLeft() - previousSampleRect.topLeft()) / dpr;
+        entry.liveCrop = LiveCrop{sourceOffset, annotationOffsetDisplay,
+                                  m_annotationLayer->latestHistoryGeneration()};
+        m_liveCrops.append(*entry.liveCrop);
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
@@ -6112,7 +6115,7 @@ void PinWindow::undoCrop()
                 [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
                     return -entry.layoutAnnotationOffsets.value(key);
                 });
-        } else {
+        } else if (entry.liveCrop) {
             if (!m_liveCrops.isEmpty()) m_liveCrops.removeLast();
             m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
         }
@@ -6166,8 +6169,8 @@ void PinWindow::redoCrop()
                     entry.layoutAnnotationOffsets.insert(key, delta);
                     return delta;
                 });
-        } else {
-            m_liveCrops.append(entry.liveCrop);
+        } else if (entry.liveCrop) {
+            m_liveCrops.append(*entry.liveCrop);
             m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
         }
     }
