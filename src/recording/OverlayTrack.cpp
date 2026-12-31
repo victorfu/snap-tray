@@ -87,14 +87,15 @@ QRectF OverlayTrack::boundsOf(const OverlaySegment& segment, const QSize& pictur
     return QRectF(at, QSizeF(width + 2 * padding, metrics.lineSpacing() * lines.size() + 2 * padding));
 }
 
-void OverlayTrack::paint(QImage& frame, qint64 sourceMs) const
+void OverlayTrack::paint(QImage& frame, qint64 sourceMs, qint64 sourceEndMs) const
 {
     if (segments.empty()) return;
     QPainter painter(&frame);
-    paint(painter, sourceMs, QRectF(QPointF(0, 0), QSizeF(frame.size())), frame.size());
+    paint(painter, sourceMs, QRectF(QPointF(0, 0), QSizeF(frame.size())), frame.size(), sourceEndMs);
 }
 
-void OverlayTrack::paint(QPainter& painter, qint64 sourceMs, const QRectF& target, const QSize& picture) const
+void OverlayTrack::paint(QPainter& painter, qint64 sourceMs, const QRectF& target, const QSize& picture,
+                         qint64 sourceEndMs) const
 {
     if (target.isEmpty() || picture.isEmpty()) return;
     painter.save();
@@ -108,7 +109,13 @@ void OverlayTrack::paint(QPainter& painter, qint64 sourceMs, const QRectF& targe
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     const double baseOpacity = painter.opacity();
     for (const auto& segment : segments) {
-        const double opacity = segment.opacityAt(sourceMs);
+        // An export frame can hold for the entire lifetime of an overlay.
+        // Sample inside it even if the first instant has zero fade opacity.
+        const bool contained = segment.startMs >= sourceMs && segment.endMs > segment.startMs
+            && segment.endMs <= sourceEndMs;
+        const qint64 sample = contained
+            ? segment.startMs + (segment.endMs - segment.startMs) / 2 : sourceMs;
+        const double opacity = segment.opacityAt(sample);
         if (opacity <= 0.0) continue;
         const QRectF bounds = boundsOf(segment, picture);
         if (bounds.isEmpty()) continue;

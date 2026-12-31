@@ -413,6 +413,8 @@ private slots:
     void invalidInputFails();
     void outputOptionsScaleAndLowerTheFrameRate();
     void lowerFrameRateKeepsTheCadence();
+    void overlayBetweenFrameStarts_data();
+    void overlayBetweenFrameStarts();
     void shortPartsDoNotStarveOverlay();
     void fasterPartKeepsTheFrameRate();
     void hevcOutput();
@@ -1302,6 +1304,65 @@ void tst_VideoTranscoder::outputOptionsScaleAndLowerTheFrameRate()
     const auto bounded = m_transcoder->transcode(request, {});
     QVERIFY2(bounded.success, qPrintable(bounded.errorMessage));
     QCOMPARE(m_transcoder->probe(request.outputPath).videoSize, QSize(120, 98));
+}
+
+void tst_VideoTranscoder::overlayBetweenFrameStarts_data()
+{
+    QTest::addColumn<bool>("irregular");
+    QTest::newRow("reduced-irregular") << true;
+    QTest::newRow("original-fade") << false;
+}
+
+void tst_VideoTranscoder::overlayBetweenFrameStarts()
+{
+    QFETCH(bool, irregular);
+    if (!m_transcoder->supportsFrameFilter()) QSKIP("Requires edited export");
+    const auto name = QString::fromLatin1(QTest::currentDataTag());
+    const auto input = m_dir.filePath(name + ".mp4");
+    if (irregular) {
+        std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
+        QVERIFY(encoder && encoder->start(input, kSourceSize, 30));
+        for (const int ms : {0, 102, 172, 222, 260, 320, 400, 500})
+            QCOMPARE(writeFrameWithRetry(*encoder, fixtureFrame(0), ms), 1);
+        QSignalSpy finished(encoder.get(), &IVideoEncoder::finished);
+        encoder->finish();
+        QVERIFY(!finished.isEmpty() || finished.wait(10000));
+    } else {
+        recordConstantRateVideo(input, 10, 1);
+    }
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = input;
+    session.frameRate = irregular ? 30 : 10;
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    auto request = requestFor(input, name + "-out.mp4");
+    request.frameRate = irregular ? 15 : 0;
+    SnapTray::PreviewEditState state;
+    SnapTray::OverlaySegment label;
+    label.text = QStringLiteral("ABC");
+    label.size = 0.25;
+    label.startMs = irregular ? 110 : 100;
+    label.endMs = label.startMs + 100;
+    if (irregular) label.fadeMs = 0;
+    state.overlays.segments.push_back(label);
+    const auto paint = SnapTray::recordingFrameFilter(state, kSourceSize, SnapTray::TimelineMap(request.segments));
+    request.frameFilter = [&](QImage& image, qint64 start, qint64 end) {
+        image.fill(Qt::black);
+        paint(image, start, end);
+    };
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    auto reader = IVideoFrameReader::create();
+    QVERIFY(reader && reader->load(request.outputPath));
+    const auto visible = [&](qint64 us) {
+        const auto frame = reader->frameAtMicroseconds(us);
+        for (int y = 0; y < frame.height(); ++y)
+            for (int x = 0; x < frame.width(); ++x)
+                if (frame.pixelColor(x, y).lightness() > 20) return true;
+        return false;
+    };
+    QVERIFY(!visible(0));
+    QVERIFY(visible(150000));
+    QVERIFY(!visible(350000));
 }
 
 void tst_VideoTranscoder::shortPartsDoNotStarveOverlay()

@@ -75,7 +75,7 @@ std::function<void(QImage&, qint64, qint64)> recordingFrameFilter(
         if (frame.isNull()) return;
         if (cursor) cursor->paint(frame, sourceMs, {shown, videoSize, frame.size()});
         if (keys) keys->paint(frame, sourceMs);
-        if (overlays) overlays->paint(frame, sourceMs);
+        if (overlays) overlays->paint(frame, sourceMs, sourceEndMs);
         shapes->paint(frame, sourceMs, ShapeSegment::Screen, bounds, videoSize);
         if (appearance) frame = appearance->compose(frame, blurSource);
     };
