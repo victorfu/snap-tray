@@ -13,6 +13,8 @@ private slots:
     void resumeOverlapPreservesLossWarning();
     void systemStartupTimeoutKeepsMicrophone();
     void failedSystemStartDeliversBufferedMicrophone();
+    void lostMicrophoneBeforeSystemFailure_data();
+    void lostMicrophoneBeforeSystemFailure();
     void notificationDegradesOnlySelectedSource_data();
     void notificationDegradesOnlySelectedSource();
     void stoppedAndDestroyedEnginesIgnoreQueuedNotifications();
@@ -86,6 +88,42 @@ void TestCoreAudioRuntime::failedSystemStartDeliversBufferedMicrophone()
     QCOMPARE(tracks.first()[1].toByteArray(), QByteArray(pcm.size(), '\0'));
     QCOMPARE(tracks.first()[2].toLongLong(), 0);
     engine.stop();
+}
+
+void TestCoreAudioRuntime::lostMicrophoneBeforeSystemFailure_data()
+{
+    QTest::addColumn<int>("durationMs");
+    QTest::addColumn<bool>("timeout");
+    QTest::newRow("short") << 100 << false;
+    QTest::newRow("long") << 350 << false;
+    QTest::newRow("timeout") << 350 << true;
+}
+
+void TestCoreAudioRuntime::lostMicrophoneBeforeSystemFailure()
+{
+    QFETCH(int, durationMs);
+    QFETCH(bool, timeout);
+    CoreAudioCaptureEngine engine;
+    NSObject* session = [NSObject new];
+    NSObject* device = [NSObject new];
+    arm(engine, session, device, true);
+    engine.m_starting = true;
+    engine.m_systemAudioActive = false;
+    engine.m_startTime -= durationMs;
+    QSignalSpy audio(&engine, &IAudioCaptureEngine::audioDataReady);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const QByteArray pcm(durationMs * 48 * 4, '\1');
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format, 0,
+                                durationMs * 1'000'000LL);
+    engine.handleMicrophoneCaptureFailure(QStringLiteral("test disconnect"));
+    QVERIFY(!engine.m_microphoneActive);
+    QVERIFY(!(timeout ? engine.continueAfterStartTimeout() : engine.finishStart(false)));
+    QByteArray delivered;
+    for (const auto& packet : audio) {
+        QCOMPARE(packet[1].toLongLong(), qint64(delivered.size() / 4));
+        delivered += packet[0].toByteArray();
+    }
+    QCOMPARE(delivered, pcm);
 }
 
 void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()

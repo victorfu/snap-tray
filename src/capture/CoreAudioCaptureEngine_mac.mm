@@ -760,7 +760,7 @@ bool CoreAudioCaptureEngine::startsAsynchronously() const
 
 bool CoreAudioCaptureEngine::continueAfterStartTimeout()
 {
-    if (!m_running || !m_starting || m_source != AudioSource::Both || !m_microphoneActive)
+    if (!m_running || !m_starting || m_source != AudioSource::Both)
         return false;
 
     // Invalidate both the shareable-content query and any in-flight stream

@@ -731,8 +731,7 @@ public:
     {
         frontier = qMax(frontier, outputCursor);
         while (outputCursor < frontier) {
-            const int activeSources = enabledSourceCountAt(outputCursor);
-            if (activeSources == 0) {
+            if (!canMixAt(sources[0], outputCursor) && !canMixAt(sources[1], outputCursor)) {
                 const qint64 nextActivation = nextActivationAfter(outputCursor);
                 outputCursor = nextActivation == std::numeric_limits<qint64>::max()
                     ? frontier
@@ -1050,11 +1049,16 @@ TimestampedPcmMixer::ProcessResult TimestampedPcmMixer::setSourceEnabled(
         const auto& peer = d->sources[1 - sourceIndex(source)];
         if (d->sourceActiveAt(peer, d->outputCursor)) {
             state.drainUntilFrame = end;
+            state.enabled = false;
         } else {
             d->drainTo(end, result);
+            state.enabled = false;
             d->clearSource(state);
+            // The last input may have failed to start (end == 0). Drain
+            // only real buffered peer data up to its own disconnect time.
+            const auto peerEnd = qMin(peer.drainUntilFrame, latestEndFrame(peer));
+            if (peerEnd > d->outputCursor) d->drainTo(peerEnd, result);
         }
-        state.enabled = false;
         d->drainAutomatically(result);
     } else {
         d->clearSource(state);

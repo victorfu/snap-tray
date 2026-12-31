@@ -161,6 +161,8 @@ private slots:
     void encoderCapabilityControlsAudioPipeline();
     void systemOnlyAfterPermissionDenial_data();
     void systemOnlyAfterPermissionDenial();
+    void stopBeforeQueuedAudioStart_data();
+    void stopBeforeQueuedAudioStart();
     void interruptedAudioStartup_data();
     void interruptedAudioStartup();
     void initialAudioFallback_data();
@@ -411,6 +413,58 @@ void TestRecordingStartup::systemOnlyAfterPermissionDenial()
     manager.cancelRecording();
 }
 
+void TestRecordingStartup::stopBeforeQueuedAudioStart_data()
+{
+    QTest::addColumn<IAudioCaptureEngine::AudioSource>("source");
+    QTest::addColumn<bool>("disconnect");
+    using Source = IAudioCaptureEngine::AudioSource;
+    QTest::newRow("both") << Source::Both << false;
+    QTest::newRow("both-then-disconnect") << Source::Both << true;
+    QTest::newRow("system-only") << Source::SystemAudio << false;
+    QTest::newRow("mic-only") << Source::Microphone << false;
+}
+
+void TestRecordingStartup::stopBeforeQueuedAudioStart()
+{
+    QFETCH(IAudioCaptureEngine::AudioSource, source);
+    QFETCH(bool, disconnect);
+    using Source = IAudioCaptureEngine::AudioSource;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = dir.filePath("queued.mp4");
+    auto& settings = RecordingSettingsManager::instance();
+    settings.setAudioSource(2);
+    settings.setAudioDevice("removed-microphone");
+    auto state = std::make_shared<AudioCaptureTestState>();
+    state->asynchronous = state->split = true;
+    RecordingManager manager;
+    prepare(manager);
+    manager.m_session.videoPath = path;
+    manager.m_createAudioEngine = [state] { return new FakeStartupAudio(state); };
+    QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
+    startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), path, true);
+    if (QTest::currentTestFailed()) return;
+    auto* engine = manager.m_audioEngine.get();
+    std::thread([engine, source, disconnect] {
+        if (source != Source::Both) emit engine->activeSourceChanged(source);
+        emit engine->startCompleted(true);
+        const QByteArray samples(480 * 4, '\1');
+        emit engine->audioDataReady(samples, 0);
+        emit engine->sourceAudioReady(samples, samples, 0);
+        if (disconnect) emit engine->activeSourceChanged(Source::None);
+    }).join();
+    QVERIFY(manager.m_audioStartPending);
+    manager.stopRecording();
+    manager.closeAudioTracks();
+    QCOMPARE(SnapTray::AudioTracks::exist(path), source == Source::Both);
+    QCoreApplication::sendPostedEvents(&manager, QEvent::MetaCall);
+    int notices = 0;
+    for (const auto& event : warnings)
+        if (event.first().toString().contains("Recording from the default microphone")) ++notices;
+    QCOMPARE(notices, int(source != Source::SystemAudio));
+    manager.cancelRecording();
+}
+
 void TestRecordingStartup::interruptedAudioStartup_data()
 {
     QTest::addColumn<bool>("mic");
@@ -420,6 +474,7 @@ void TestRecordingStartup::interruptedAudioStartup_data()
     QTest::newRow("stop-before-mic") << false << false << false;
     QTest::newRow("failed") << false << true << false;
     QTest::newRow("completed") << true << false << true;
+    QTest::newRow("failed-after-pcm") << true << true << false;
 }
 
 void TestRecordingStartup::interruptedAudioStartup()
@@ -450,6 +505,12 @@ void TestRecordingStartup::interruptedAudioStartup()
     }
     emit engine->sourceAudioReady(samples, samples, 0);
     if (failed || completed) emit engine->startCompleted(completed);
+    if (failed) {
+        QVERIFY(!warnings.isEmpty());
+        const auto message = warnings.last().first().toString();
+        QCOMPARE(message.contains("will be silent"), !mic);
+        QCOMPARE(message.contains("from this point"), mic);
+    }
     manager.stopRecording();
     int notices = 0;
     for (const auto& event : warnings)

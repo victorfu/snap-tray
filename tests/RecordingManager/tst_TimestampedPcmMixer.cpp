@@ -131,6 +131,8 @@ private slots:
     void fullyLateCanonicalSegmentReportsTooLate();
     void disablingSourceReleasesPeer();
     void disconnectKeepsInFlightPeerSamples();
+    void disconnectBeforePeerFails_data();
+    void disconnectBeforePeerFails();
     void pauseResumeClearsCrossPauseState();
     void resumeOverlapIsNotAudioLoss();
     void resumeAfterBufferedOutput();
@@ -781,6 +783,40 @@ void tst_TimestampedPcmMixer::disconnectKeepsInFlightPeerSamples()
     }
     QCOMPARE(samples(mic), QList<qint16>({1, 1, 2, 2, 3, 3, 4, 4, 5, 5}));
     QCOMPARE(samples(sys), QList<qint16>({10, 10, 20, 20, 30, 30, 40, 40, 0, 0}));
+}
+
+void tst_TimestampedPcmMixer::disconnectBeforePeerFails_data()
+{
+    QTest::addColumn<int>("durationMs");
+    QTest::addColumn<int>("cutMs");
+    QTest::newRow("short") << 100 << 100;
+    QTest::newRow("long") << 350 << 350;
+    QTest::newRow("truncated") << 100 << 90;
+    QTest::newRow("late-disconnect") << 100 << 120;
+}
+
+void tst_TimestampedPcmMixer::disconnectBeforePeerFails()
+{
+    QFETCH(int, durationMs);
+    QFETCH(int, cutMs);
+    auto options = config(true, true);
+    options.splitSources = true;
+    TimestampedPcmMixer mixer(options);
+    constexpr int framesPerMs = 48;
+    const auto data = monoRamp(durationMs * framesPerMs);
+    auto out = pushChunk(mixer, Source::Microphone, {data, 0, format(48000, 1)}).output;
+    out += mixer.setSourceEnabled(Source::Microphone, false, nsForFrames(cutMs * framesPerMs, 48000)).output;
+    out += mixer.setSourceEnabled(Source::SystemAudio, false, 0).output;
+    const int frames = qMin(durationMs, cutMs) * framesPerMs;
+    QByteArray expected;
+    for (int i = 0; i < frames; ++i)
+        expected += data.mid(i * 2, 2).repeated(2);
+    QCOMPARE(join(out), expected);
+    for (const auto& chunk : out) {
+        QCOMPARE(chunk.microphonePcm, chunk.pcm);
+        QCOMPARE(chunk.systemAudioPcm, QByteArray(chunk.pcm.size(), '\0'));
+    }
+    QVERIFY(mixer.flush(nsForFrames(frames, 48000)).output.isEmpty());
 }
 
 void tst_TimestampedPcmMixer::disablingSourceReleasesPeer()

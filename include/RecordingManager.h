@@ -361,6 +361,8 @@ private:
     QTimer m_audioStartTimer;
     bool m_audioStartPending = false;
     bool m_audioStarted = false;
+    struct AudioStartup;
+    std::shared_ptr<AudioStartup> m_audioStartup;
     SnapTray::RecordingAudioStatus m_audioStatus;
     int m_audioSource;  // 0=Microphone, 1=SystemAudio, 2=Both
     QString m_audioDevice;
