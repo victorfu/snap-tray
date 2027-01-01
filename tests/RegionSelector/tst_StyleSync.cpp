@@ -23,6 +23,7 @@
 #include <QtMath>
 #include "RegionSelector.h"
 #include "RegionSelectorTestAccess.h"
+#include "platform/CursorConfinement.h"
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/ShapeAnnotation.h"
 #include "annotations/MosaicRectAnnotation.h"
@@ -195,6 +196,8 @@ private slots:
     void testSelectionCompletionShowsToolbarBeforeChromePaint();
     void testSelectionCompletionPositionsToolbarBeforeChromePaint();
     void testSelectionDragUsesArrowCursor();
+    void selectionDragKeepsPointerOnCaptureScreen_data();
+    void selectionDragKeepsPointerOnCaptureScreen();
     void testHiddenControlsDoNotSendMouseMovesDuringDrag();
     void testReleaseOverFloatingUiFinishesSelectionDrag();
     void testReleaseOverFloatingUiFinishesDrawingDrag();
@@ -2948,6 +2951,62 @@ void TestRegionSelectorStyleSync::testSelectionDragUsesArrowCursor()
     verifySelectionBodyCursor(selector.cursor());
 
     RegionSelectorTestAccess::dispatchMouseRelease(selector, kSelectionBodyPos);
+}
+
+// A monitor below or beside the capture screen let the pointer leave it at the
+// shared edge, so a drag could not follow that edge to the corner.
+void TestRegionSelectorStyleSync::selectionDragKeepsPointerOnCaptureScreen_data()
+{
+    QTest::addColumn<QString>("gesture");
+    QTest::addColumn<QString>("end");
+    for (const char* gesture : {"select", "resize", "move"}) {
+        for (const char* end : {"release", "clear", "close"}) {
+            QTest::addRow("%s-%s", gesture, end) << QString(gesture) << QString(end);
+        }
+    }
+}
+
+void TestRegionSelectorStyleSync::selectionDragKeepsPointerOnCaptureScreen()
+{
+    QFETCH(QString, gesture);
+    QFETCH(QString, end);
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    initializeWithSolidCapture(selector, QGuiApplication::primaryScreen(), Qt::white);
+    QList<QScreen*> clips;
+    selector.m_cursorConfinement = std::make_unique<SnapTray::CursorConfinement>(
+        [&clips](QScreen* screen) { clips.append(screen); return screen != nullptr; });
+
+    auto* selection = selector.m_selectionManager;
+    if (gesture == "select") {
+        selection->startSelection(QPoint(40, 40));
+    } else {
+        selection->setSelectionRect(kSelectionRect);
+        QVERIFY(clips.isEmpty());
+        if (gesture == "resize")
+            selection->startResize(kSelectionRect.bottomRight(), SelectionStateManager::ResizeHandle::BottomRight);
+        else
+            selection->startMove(kSelectionRect.center());
+    }
+    QCOMPARE(clips, QList<QScreen*>{selector.m_currentScreen.data()});
+
+    if (end == "release") {
+        if (gesture == "select") {
+            selection->updateSelection(QPoint(140, 120));
+            selection->finishSelection();
+        } else if (gesture == "resize") {
+            selection->finishResize();
+        } else {
+            selection->finishMove();
+        }
+        QVERIFY(selection->isComplete());
+    } else if (end == "clear") {
+        selection->clearSelection();
+    } else {
+        selector.close();
+    }
+    QCOMPARE(clips.size(), 2);
+    QCOMPARE(clips.last(), nullptr);
 }
 
 void TestRegionSelectorStyleSync::testReleaseOverFloatingUiFinishesSelectionDrag()

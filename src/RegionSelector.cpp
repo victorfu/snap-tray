@@ -8,6 +8,7 @@
 #include "history/AnnotationSerializer.h"
 #include "history/HistoryReplayDocument.h"
 #include "history/HistoryRecorder.h"
+#include "platform/CursorConfinement.h"
 #include "platform/WindowLevel.h"
 #include "region/RegionPainter.h"
 #include "region/RegionInputHandler.h"
@@ -257,6 +258,7 @@ RegionSelector::RegionSelector(QWidget* parent)
 
     // Initialize selection state manager
     m_selectionManager = new SelectionStateManager(this);
+    m_cursorConfinement = std::make_unique<SnapTray::CursorConfinement>();
     connect(m_selectionManager, &SelectionStateManager::geometryChangeBlocked,
             this, &RegionSelector::rejectFrozenChange);
     connect(m_selectionManager, &SelectionStateManager::selectionChanged,
@@ -277,6 +279,12 @@ RegionSelector::RegionSelector(QWidget* parent)
         });
     connect(m_selectionManager, &SelectionStateManager::snapGuidesChanged,
         this, [this]() { requestCaptureSceneUpdate(); });
+    connect(m_selectionManager, &SelectionStateManager::stateChanged, this, [this] {
+        if (m_selectionManager->isSelecting() || m_selectionManager->isManipulating())
+            m_cursorConfinement->confineTo(m_currentScreen.data());
+        else
+            m_cursorConfinement->release();
+    });
     connect(m_selectionManager, &SelectionStateManager::stateChanged,
         this, [this](SelectionStateManager::State newState) {
             if (newState == SelectionStateManager::State::None && cutoutFrozen())
@@ -5473,6 +5481,7 @@ void RegionSelector::closeEvent(QCloseEvent* event)
     }
 
     m_isClosing = true;
+    m_cursorConfinement->release();
     if (cutoutFrozen()) setCutoutState(CutoutState::Off);
     m_pausedForSettings = false;
     m_inputHandler->setBoundarySnapSource({}, 1.0);
