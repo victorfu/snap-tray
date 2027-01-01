@@ -35,6 +35,8 @@ Launch SnapTray and look for its icon in the menu bar or system tray. Press <kbd
 
 **macOS 14+** · **Windows 10+** ([Microsoft Store](https://apps.microsoft.com/detail/9p38m1hx9hvc)) · **Ubuntu 22.04 X11** (AppImage beta)
 
+Linux recording and editing require the system FFmpeg tools. On Ubuntu, run `sudo apt install ffmpeg`.
+
 <details>
 <summary>Linux: outdated AppImageLauncher</summary>
 

@@ -35,6 +35,8 @@
 
 **macOS 14+** · **Windows 10+** ([Microsoft Store](https://apps.microsoft.com/detail/9p38m1hx9hvc)) · **Ubuntu 22.04 X11** (AppImage beta)
 
+Linux 的錄影與編輯功能需要系統提供的 FFmpeg 工具。請在 Ubuntu 終端機執行 `sudo apt install ffmpeg`。
+
 <details>
 <summary>Linux：AppImageLauncher 版本過舊</summary>
 

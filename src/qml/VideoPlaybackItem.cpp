@@ -47,8 +47,17 @@ void VideoPlaybackItem::createPlayer()
     });
     connect(m_player, &IVideoPlayer::durationChanged,
             this, &VideoPlaybackItem::durationChanged);
-    connect(m_player, &IVideoPlayer::error,
-            this, &VideoPlaybackItem::errorOccurred);
+    // Observe frames in the same order as errors, before queued rendering.
+    connect(m_player, &IVideoPlayer::frameReady, this, [this](const QImage& frame) {
+        if (!m_playerReportedError || frame.isNull()) return;
+        m_playerReportedError = false;
+        emit playbackRecovered();
+    });
+    connect(m_player, &IVideoPlayer::error, this, [this](const QString& message) {
+        if (message.isEmpty()) return;
+        m_playerReportedError = true;
+        emit errorOccurred(message);
+    });
     connect(m_player, &IVideoPlayer::audioPlaybackSupportedChanged,
             this, &VideoPlaybackItem::audioPlaybackSupportedChanged);
     connect(m_player, &IVideoPlayer::mediaLoaded,
@@ -89,16 +98,16 @@ void VideoPlaybackItem::setSource(const QString &source)
     m_source = source;
     emit sourceChanged();
 
-    if (!m_player || source.isEmpty())
+    if (!m_player) return;
+    if (source.isEmpty()) {
+        stop();
         return;
+    }
 
     clearFrame();
-
-    if (!m_player->load(source)) {
-        const QString message = QStringLiteral("Failed to load: %1").arg(source);
-        qWarning() << "VideoPlaybackItem:" << message;
-        emit errorOccurred(message);
-    }
+    m_playerReportedError = false;
+    if (!m_player->loadForPlayback(source) && !m_playerReportedError)
+        emit errorOccurred(tr("Cannot open this recording."));
 }
 
 bool VideoPlaybackItem::isPlaying() const

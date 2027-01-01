@@ -272,9 +272,17 @@ RecordingManager::RecordingManager(QObject *parent)
     , m_countdownEnabled(true)
     , m_countdownSeconds(3)
 {
-    m_isRecordingPlayable = [](const QString& path) {
+    m_probeRecording = [](const QString& path) {
         const auto transcoder = IVideoTranscoder::create();
-        return transcoder && transcoder->probe(path).valid;
+        SnapTray::RecordingSession::ProbeResult result;
+        if (!transcoder) return result;
+        const auto info = transcoder->probe(path);
+        result.probeTimedOut = info.probeTimedOut;
+        result.probeUnavailable = info.probeUnavailable;
+        result.decodable = info.valid;
+        result.durationMs = info.durationMs;
+        result.hasAudio = info.hasAudio;
+        return result;
     };
     m_freeBytesForPath = [](const QString& path) { return QStorageInfo(path).bytesAvailable(); };
     m_captureControlsMayBeVisible = [] {
@@ -369,6 +377,19 @@ void RecordingManager::setAudioStatus(const SnapTray::RecordingAudioStatus& stat
 {
     if (m_audioStatus == status) {
         return;
+    }
+    // A failed start can leave a decodable, silent AAC stream. Persist
+    // total startup failure before the next session heartbeat.
+    using AudioState = SnapTray::AudioSourceState;
+    const auto available = [](AudioState state) {
+        return state == AudioState::Starting || state == AudioState::Active;
+    };
+    if (m_session.audioRequired && !m_session.audioCaptureFailed && !m_session.audioCaptureInterrupted
+        && !m_audioStarted && !m_audioStartPending
+        && (status.microphone == AudioState::Unavailable || status.systemAudio == AudioState::Unavailable)
+        && !available(status.microphone) && !available(status.systemAudio)) {
+        m_session.audioCaptureFailed = true;
+        updateSession(m_session.state);
     }
     m_audioStatus = status;
     emit audioStatusChanged();
@@ -1609,6 +1630,7 @@ void RecordingManager::startRecordingAfterCountdown()
                 applyStartedAudioSources();
         } else {
             qWarning() << "RecordingManager: Failed to start audio capture";
+            m_audioStartPending = false;
             discardStartupAudioTracks();
             transitionAudioSources(SnapTray::AudioSourceState::Starting,
                                    SnapTray::AudioSourceState::Unavailable);
@@ -1886,17 +1908,7 @@ void RecordingManager::scanForRecoveries()
         emit recoveriesFound(watcher->result());
     });
     const QString directory = SnapTray::RecordingSession::tempDirectory();
-    watcher->setFuture(QtConcurrent::run([directory]() {
-        std::unique_ptr<IVideoTranscoder> transcoder = IVideoTranscoder::create();
-        const SnapTray::RecordingSession::Probe videoProbe = [&transcoder](const QString& path) {
-            SnapTray::RecordingSession::ProbeResult result;
-            if (!transcoder) return result;
-            const VideoFileProbe info = transcoder->probe(path);
-            result.decodable = info.valid;
-            result.durationMs = info.durationMs;
-            result.hasAudio = info.hasAudio;
-            return result;
-        };
+    watcher->setFuture(QtConcurrent::run([directory, videoProbe = m_probeRecording]() {
         // GIF and WebP are checked as images: the video probe cannot open
         // them on every platform (#172 review).
         const auto probe = [&videoProbe](const QString& path) {
@@ -2541,12 +2553,17 @@ void RecordingManager::finishAudioStart(bool success)
     }
     qWarning() << "RecordingManager: asynchronous audio startup failed";
     discardStartupAudioTracks();
-    transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
     m_audioEnabled = false;
     // Disposal can deliver the last buffered microphone packets. Check
     // the encoder queue count only after those callbacks have drained.
     cleanupAudio();
     const bool delivered = m_health && m_health->snapshot(SnapTray::captureClockNowNs()).audioQueued > 0;
+    if (m_session.audioRequired) {
+        m_session.audioCaptureInterrupted = delivered;
+        m_session.audioCaptureFailed = !delivered;
+        updateSession(m_session.state);
+    }
+    transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
     reportAudioWarning(delivered
         ? tr("Audio disconnected. Recording continues without sound from this point.")
         : tr("Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device."));
@@ -2687,14 +2704,20 @@ void RecordingManager::reportEncodingFailure(const QString& outputPath, bool cra
     // thread, before promising recovery (#173 review).
     const QString partKept = tr("The recording could not be finished. The part recorded so far was kept; "
                                 "recover it from the tray menu.");
-    const auto playable = m_isRecordingPlayable;
+    const QString unavailable = tr("The recording was kept. Choose Recover Recordings in the tray menu "
+                                   "to set up FFmpeg and check the file.");
+    const QString unchecked = tr("The recording was kept, but checking it timed out. "
+                                 "Retry from Recover Recordings in the tray menu.");
     const QPointer<RecordingManager> guard(this);
-    (void)QtConcurrent::run([guard, outputPath, playable, partKept, nothingKept]() {
-        const bool kept = playable && playable(outputPath);
-        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, kept, partKept, nothingKept]() {
+    (void)QtConcurrent::run([guard, outputPath, probe = m_probeRecording, partKept, unchecked, unavailable, nothingKept]() {
+        const auto result = probe(outputPath);
+        const bool rescan = result.decodable || result.probeTimedOut || result.probeUnavailable;
+        const auto message = result.probeUnavailable ? unavailable
+            : result.probeTimedOut ? unchecked : result.decodable ? partKept : nothingKept;
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, message, rescan]() {
             if (!guard) return;
-            emit guard->recordingError(kept ? partKept : nothingKept);
-            if (kept) guard->scanForRecoveries();
+            emit guard->recordingError(message);
+            if (guard && rescan) guard->scanForRecoveries();
         }, Qt::QueuedConnection);
     });
 }

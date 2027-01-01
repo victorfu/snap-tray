@@ -116,6 +116,7 @@ signals:
     void videoLoaded();
     void contentRectChanged();
     void backgroundColorChanged();
+    void playbackRecovered();
     void errorOccurred(const QString &message);
     void playbackFinished();
     void frameReady(const QImage &frame);
@@ -133,6 +134,7 @@ private:
 
     IVideoPlayer *m_player = nullptr;
     QString m_source;
+    bool m_playerReportedError = false;
     QColor m_backgroundColor = Qt::black;
     QImage m_currentFrame;
     QImage m_rawFrame;

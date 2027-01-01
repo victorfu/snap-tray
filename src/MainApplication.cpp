@@ -1,3 +1,6 @@
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+#include "qml/FFmpegSetup.h"
+#endif
 #include "video/IVideoTranscoder.h"
 #include "MainApplication.h"
 
@@ -586,12 +589,22 @@ void MainApplication::initialize()
         [this](const QList<SnapTray::RecordingSession::Recoverable>& found) {
             m_recoverablePaths.clear();
             int recoverable = 0;
+            bool timedOut = false;
+            bool unavailable = false;
             for (const auto& item : found) {
                 m_recoverablePaths.append(item.info.videoPath);
                 if (item.decodable) ++recoverable;
+                timedOut |= item.probeTimedOut;
+                unavailable |= item.probeUnavailable;
             }
             updateRecoveryAction();
-            if (recoverable > 0) {
+            if (unavailable && !recoverable && !m_recoveryDialog) {
+                showRecordingWarning(tr("Choose Recover Recordings in the tray menu to set up FFmpeg "
+                                        "and check unsaved recordings."));
+            } else if (timedOut && !recoverable && !m_recoveryDialog) {
+                showRecordingWarning(tr("Checking unsaved recordings timed out. "
+                                        "Choose Recover Recordings in the tray menu to try again."));
+            } else if (recoverable > 0) {
                 // The tray item counts every entry, including ones that can
                 // only be discarded; the notice says both when they differ (#210).
                 const int total = int(found.size());
@@ -1070,6 +1083,9 @@ void MainApplication::onFullScreenRecording()
         popup->close();
     }
 
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    if (!SnapTray::FFmpegSetup::ensure(this, SnapTray::FFmpegSetup::Action::Record, [this] { onFullScreenRecording(); })) return;
+#endif
     startScreenRecordingFlow(nullptr);
 }
 
@@ -1787,16 +1803,31 @@ void MainApplication::showRecoveryDialog()
     viewModel->setParent(dialog);
     m_recoveryDialog = dialog;
     connect(dialog, &SnapTray::QmlDialog::closed, dialog, &QObject::deleteLater);
-    const QPointer<SnapTray::RecordingRecoveryViewModel> model(viewModel);
-    auto connection = std::make_shared<QMetaObject::Connection>();
-    *connection = connect(m_recordingManager, &RecordingManager::recoveriesFound, dialog,
-        [model, connection](const QList<SnapTray::RecordingSession::Recoverable>& found) {
-            if (model) model->setRecoveries(found);
-            QObject::disconnect(*connection);
-        });
+    connect(m_recordingManager, &RecordingManager::recoveriesFound,
+            viewModel, [viewModel](const QList<SnapTray::RecordingSession::Recoverable>& found) {
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+        viewModel->setRecoveries(found, !SnapTray::FFmpegSetup::installed());
+#else
+        viewModel->setRecoveries(found);
+#endif
+    });
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    connect(viewModel, &SnapTray::RecordingRecoveryViewModel::setupRequested, viewModel, [viewModel] {
+        const auto rescan = [viewModel] { viewModel->requestRescan(); };
+        if (SnapTray::FFmpegSetup::ensure(viewModel, SnapTray::FFmpegSetup::Action::Recover, rescan)) rescan();
+    });
+#endif
+    connect(viewModel, &SnapTray::RecordingRecoveryViewModel::retryRequested,
+            m_recordingManager, &RecordingManager::scanForRecoveries);
     connect(viewModel, &SnapTray::RecordingRecoveryViewModel::recoverRequested, this,
-        [this](const QString& path) {
+        [this, viewModel](const QString& path) {
             if (!canOpenRecordingEditor()) return;
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+            if (!SnapTray::RecordingSession::isAnimatedFormat(path)
+                && !SnapTray::FFmpegSetup::ensure(viewModel, SnapTray::FFmpegSetup::Action::Recover,
+                    [viewModel] { viewModel->requestRescan(); }))
+                return;
+#endif
             if (!m_recordingManager->openRecoveredRecording(path)) {
                 SnapTray::QmlToast::screenToast().showToast(
                     SnapTray::QmlToast::Level::Warning, tr("Recording Unavailable"),
@@ -1833,6 +1864,9 @@ bool MainApplication::canOpenRecordingEditor() const
 void MainApplication::openRecordingProject(const QString& projectDir)
 {
     if (!canOpenRecordingEditor()) return;
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    if (!SnapTray::FFmpegSetup::ensure(this, SnapTray::FFmpegSetup::Action::OpenProject, [this, projectDir] { openRecordingProject(projectDir); })) return;
+#endif
     auto project = SnapTray::RecordingProjects::load(projectDir);
     bool recoveredSource = false;
     if (!project && !m_previewBackend) {

@@ -101,7 +101,7 @@ set(CMAKE_AUTOMOC ON)
 if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     add_executable(Encoding_LinuxMedia Encoding/tst_LinuxMedia.cpp)
     target_include_directories(Encoding_LinuxMedia PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(Encoding_LinuxMedia PRIVATE snaptray_platform PkgConfig::SYSTEM_FFMPEG Qt6::Test)
+    target_link_libraries(Encoding_LinuxMedia PRIVATE snaptray_platform Qt6::Test)
     add_test(NAME Encoding_LinuxMedia COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/Encoding/run_linux_media_test.py $<TARGET_FILE:Encoding_LinuxMedia>)
     set_tests_properties(Encoding_LinuxMedia PROPERTIES TIMEOUT 60 LABELS "integration;encoding")
@@ -110,18 +110,18 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     add_executable(Encoding_SyncMatrix Encoding/tst_SyncMatrix.cpp Encoding/SyncMatrix.cpp)
     target_include_directories(Encoding_SyncMatrix PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/Encoding)
     target_compile_definitions(Encoding_SyncMatrix PRIVATE SNAPTRAY_SYNC_MATRIX_DECODE)
-    target_link_libraries(Encoding_SyncMatrix PRIVATE snaptray_platform PkgConfig::SYSTEM_FFMPEG Qt6::Test)
+    target_link_libraries(Encoding_SyncMatrix PRIVATE snaptray_platform Qt6::Test)
     add_test(NAME Encoding_SyncMatrix COMMAND Encoding_SyncMatrix)
     set_tests_properties(Encoding_SyncMatrix PROPERTIES TIMEOUT 300 LABELS "integration;encoding"
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(Encoding_FFmpegEncoder Encoding/tst_FFmpegEncoder.cpp)
     target_link_libraries(Encoding_FFmpegEncoder PRIVATE
-        snaptray_platform PkgConfig::SYSTEM_FFMPEG Qt6::Test)
+        snaptray_platform Qt6::Test)
     add_test(NAME Encoding_FFmpegEncoder COMMAND Encoding_FFmpegEncoder)
     set_tests_properties(Encoding_FFmpegEncoder PROPERTIES TIMEOUT 60 LABELS "integration;encoding")
     add_executable(Encoding_LinuxRecordingPrototype Encoding/tst_LinuxRecordingPrototype.cpp)
     target_link_libraries(Encoding_LinuxRecordingPrototype PRIVATE
-        snaptray_ui snaptray_qmlplugin PkgConfig::SYSTEM_FFMPEG Qt6::Test)
+        snaptray_ui snaptray_qmlplugin Qt6::Test)
     target_sources(Encoding_LinuxRecordingPrototype PRIVATE
         ${CMAKE_SOURCE_DIR}/resources/resources.qrc
         ${CMAKE_SOURCE_DIR}/src/qml/SettingsBackend.cpp
@@ -783,6 +783,7 @@ set_target_properties(App_MainApplicationTrayMenu PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 target_compile_definitions(App_MainApplicationTrayMenu PRIVATE
+    $<$<BOOL:${SNAPTRAY_ENABLE_LINUX_RECORDING}>:SNAPTRAY_ENABLE_LINUX_RECORDING>
     SNAPTRAY_TEST_TRANSLATION_DIR="${CMAKE_BINARY_DIR}"
 )
 target_include_directories(App_MainApplicationTrayMenu PRIVATE
@@ -1414,7 +1415,6 @@ add_executable(Video_VideoTranscoder
 )
 if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_compile_definitions(Video_VideoTranscoder PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
-    target_link_libraries(Video_VideoTranscoder PRIVATE PkgConfig::SYSTEM_FFMPEG)
 endif()
 set_source_files_properties(Video/VideoTranscoderTestAudio_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 target_include_directories(Video_VideoTranscoder PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -2074,6 +2074,9 @@ add_test(NAME RecordingManager_Lifecycle COMMAND RecordingManager_Lifecycle)
 set_tests_properties(RecordingManager_Lifecycle PROPERTIES TIMEOUT 60 LABELS "integration")
 
 add_executable(RecordingManager_Startup RecordingManager/tst_Startup.cpp)
+if(SNAPTRAY_ENABLE_LINUX_RECORDING)
+    target_compile_definitions(RecordingManager_Startup PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
+endif()
 target_link_libraries(RecordingManager_Startup PRIVATE snaptray_ui snaptray_platform snaptray_qmlplugin Qt6::Test)
 target_sources(RecordingManager_Startup PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME RecordingManager_Startup COMMAND RecordingManager_Startup)

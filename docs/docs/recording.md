@@ -12,8 +12,13 @@ doc_order: 2
 ---
 
 Recording is available on macOS, Windows, and Linux X11 builds with recording
-enabled. Linux uses the system FFmpeg libraries and PulseAudio (or PipeWire's
-PulseAudio compatibility service).
+enabled. Linux uses PulseAudio or PipeWire's PulseAudio compatibility service.
+
+On Linux, recording and editing require `ffmpeg` and `ffprobe` on your PATH.
+The AppImage does not include them. On Ubuntu, run `sudo apt install ffmpeg` in
+Terminal. If SnapTray prompts you, choose **Copy** to copy the command, then
+**Try Again** after installation. **Cancel** leaves your recordings untouched.
+Screenshots work without FFmpeg.
 
 On Windows, Windows Graphics Capture is now the default for settings that have not explicitly selected a backend. If it is unavailable, SnapTray uses DXGI. Both paths keep still frames at a low cadence and retain capture timestamps; the selected frame rate is a maximum, not a requirement to encode an unchanged desktop repeatedly. Temporary DXGI compatibility mode and recovery appear in the tray status and recording diagnostics.
 
@@ -249,6 +254,10 @@ The frame makes the exported file larger than the cropped picture by the padding
 
 SnapTray keeps a small record next to each recording until it is saved or discarded. If SnapTray stops before that (a crash, power loss, or quitting with an unsaved preview open), the next start shows a notice, and **Recover Recordings** in the tray menu lists what was left. Each entry shows when it was recorded, how much of it can be played, and whether audio that should be there is missing. **Recover** opens it in the preview so you can save it; **Discard** deletes it; **Later** keeps it for next time. Files waiting here are never removed by SnapTray's routine clean-up of old temporary files.
 
+On Linux, you can save recovered GIF and WebP recordings or discard any entry without installing FFmpeg. For MP4, choose **Set Up** if the tools are missing.
+
+If checking a recording times out on Linux, choose **Retry** to scan again. SnapTray keeps the file while you wait.
+
 On Linux, recordings are written in fragments, so an interrupted recording can usually be recovered up to its last fragment (about every two seconds of video). This depends on the disk and when the system last wrote to it, so it is not a guarantee. On macOS and Windows an interrupted recording cannot be played yet and is listed only so you can discard it; a recording that finished normally but was never saved can be recovered on every platform.
 
 ## Recovering unsaved edits
@@ -298,7 +307,7 @@ With MP4 selected, the **Export…** panel sets the exported file, with its size
 - **Size**: Original, 1080p, 720p or a custom width. The aspect ratio is kept, and the video is never made larger than it was recorded (or cropped).
 - **Frame rate**: Original, 60, 30 or 15 fps, never above the recording's own rate.
 - **Quality**: Default (the quality from Settings > Recording), Low, Medium or High.
-- **Codec**: Windows exports H.264, without requiring an additional codec purchase. On macOS and Linux, HEVC is also offered when the system can encode it; it makes smaller files at the same quality but does not open in some older players. The codec selector appears only when HEVC is available.
+- **Codec**: Windows exports H.264, without requiring an additional codec purchase. On macOS and Linux, HEVC is also offered when the system can encode it; it makes smaller files at the same quality but does not open in some older players. If the HEVC check fails on Linux, choose H.264 or select **Check HEVC support again**.
 
 The estimate is the target bitrate over the exported length, so the real file is usually a little smaller. Your last choices are remembered. Choices that change nothing for a recording (for example 1080p for a 720p recording) keep an unedited recording on the fast path, saved without re-encoding. Pointer effects, zooms and masks are drawn on the full-size picture before it is scaled, so they stay in place in a smaller video. Size, frame rate and quality options are available on macOS, Windows and Linux. Previously saved HEVC export choices use H.264 on Windows.
 

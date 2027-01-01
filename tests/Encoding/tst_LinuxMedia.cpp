@@ -3,6 +3,8 @@
 #include "video/IVideoPlayer.h"
 #include "video/IVideoTranscoder.h"
 #include "video/FFmpegMedia.h"
+#include "video/AudioFileDecoder.h"
+#include "recording/AudioTracks.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QLocalServer>
@@ -17,6 +19,112 @@
 class TestLinuxMedia : public QObject {
     Q_OBJECT
 private slots:
+    void seekIntoLongHold() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("hold.mp4");
+        constexpr qint64 kChangeMs = 10000;
+        constexpr qint64 kSeekMs = 8000;
+        FFmpegEncoder encoder;
+        QImage frame(160, 120, QImage::Format_RGB32);
+        QVERIFY(encoder.start(path, frame.size(), 30));
+        frame.fill(Qt::red);
+        encoder.writeFrame(frame, 0);
+        frame.fill(Qt::blue);
+        encoder.writeFrame(frame, kChangeMs);
+        encoder.finish();
+        QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+
+        SnapTray::FFmpeg::FrameReader reader(true);
+        QVERIFY2(reader.load(path), qPrintable(reader.lastError()));
+        // A trim starts inside the hold. Preview can also seek back into it.
+        for (int pass = 0; pass < 2; ++pass) {
+            const auto held = reader.frameAt(kSeekMs);
+            QVERIFY2(!held.isNull(), qPrintable(reader.lastError()));
+            QVERIFY(held.pixelColor(0, 0).red() > 200);
+            QCOMPARE(reader.nextTimestampMs(), kChangeMs);
+            QVERIFY(reader.frameAt(kChangeMs).pixelColor(0, 0).blue() > 200);
+        }
+    }
+
+    void previewHidesDecoderLog() {
+        QTemporaryDir dir;
+        const auto file = dir.filePath("broken.mp4");
+        FFmpegEncoder encoder;
+        QImage frame(128, 96, QImage::Format_RGB32);
+        frame.fill(Qt::blue);
+        QVERIFY(encoder.start(file, frame.size(), 30));
+        encoder.writeFrame(frame, 0);
+        encoder.finish();
+        QFile script(dir.filePath("ffmpeg"));
+        QVERIFY(script.open(QIODevice::WriteOnly));
+        script.write("#!/bin/sh\necho '[Parsed_showinfo_1] internal diagnostics' >&2\nexit 1\n");
+        script.close();
+        QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+        const auto path = qgetenv("PATH");
+        const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+        qputenv("PATH", dir.path().toUtf8() + ':' + path);
+        auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
+        QSignalSpy errors(player.get(), &IVideoPlayer::error);
+        QVERIFY(!player->load(file));
+        QCOMPARE(errors.count(), 1);
+        const auto message = errors.first().first().toString();
+        QVERIFY(!message.isEmpty());
+        QVERIFY(!message.contains("showinfo"));
+    }
+
+    void seekAfterDecoderTimeout_data() {
+        QTest::addColumn<QString>("action");
+        for (const auto* action : {"seek", "play", "close", "closeDuringProbe"})
+            QTest::newRow(action) << QString::fromLatin1(action);
+    }
+
+    void seekAfterDecoderTimeout() {
+        QFETCH(QString, action);
+        QTemporaryDir dir;
+        const auto file = dir.filePath("seek.mp4");
+        FFmpegEncoder encoder;
+        QImage frame(128, 96, QImage::Format_RGB32);
+        frame.fill(Qt::red);
+        QVERIFY(encoder.start(file, frame.size(), 30));
+        encoder.writeFrame(frame, 0);
+        encoder.writeFrame(frame, 10000);
+        encoder.finish();
+        auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
+        QVERIFY(player->load(file));
+        QSignalSpy errors(player.get(), &IVideoPlayer::error);
+        QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
+        QFile script(dir.filePath("ffmpeg"));
+        QVERIFY(script.open(QIODevice::WriteOnly));
+        script.write("#!/bin/sh\n");
+        if (action != "closeDuringProbe")
+            script.write("case \" $* \" in *' -version '*) exit 1 ;; esac\n");
+        script.write("touch \"$0.started\"\nexec /bin/sleep 15\n");
+        script.close();
+        QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+        const auto path = qgetenv("PATH");
+        const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+        qputenv("PATH", dir.path().toUtf8() + ':' + path);
+        player->seek(8000);
+        if (action.startsWith("close")) {
+            QTRY_VERIFY(QFile::exists(script.fileName() + ".started"));
+            QElapsedTimer elapsed;
+            elapsed.start();
+            player.reset();
+            QCOMPARE_LT(elapsed.elapsed(), 1500);
+            return;
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(errors.size(), 1, 10000);
+        QVERIFY(errors.first().first().toString().contains("timed out"));
+        qputenv("PATH", path);
+        if (action == "play") player->play();
+        else player->seek(0);
+        QTRY_VERIFY(!frames.isEmpty() || errors.size() > 1);
+        QCOMPARE(errors.size(), 1);
+        if (action == "play") QVERIFY(frames.last().last().toLongLong() >= 8000);
+        else QCOMPARE(frames.last().last().toLongLong(), 0);
+    }
+
     void stalledPlaybackServer() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;
@@ -64,7 +172,38 @@ private slots:
         QVERIFY(errors.isEmpty());
     }
 
+    void mixedAudioBeforePreviewReady() {
+        if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
+        QTemporaryDir dir;
+        const auto path = dir.filePath("mixed.mp4");
+        FFmpegEncoder encoder;
+        encoder.setAudioFormat(48000, 2, 16);
+        QImage frame(160, 120, QImage::Format_RGB32);
+        frame.fill(Qt::red);
+        QVERIFY(encoder.start(path, frame.size(), 30));
+        for (int i = 0; i < 30; ++i) {
+            encoder.writeFrame(frame, i * 1000 / 30);
+            encoder.writeAudioSamples(QByteArray(1600 * 4, '\0'), i * 1600);
+        }
+        encoder.finish();
+        auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
+        QSignalSpy errors(player.get(), &IVideoPlayer::error);
+        QSignalSpy loaded(player.get(), &IVideoPlayer::mediaLoaded);
+        QVERIFY(player->loadForPlayback(path));
+        QVERIFY(player->setAudioSource([](qint64, int frames) { return QByteArray(frames * 4, '\0'); }));
+        player->play();
+        QTRY_COMPARE(loaded.size(), 1);
+        QTRY_VERIFY(player->position() > 0 || !errors.isEmpty());
+        QVERIFY(errors.isEmpty());
+    }
+
+    void silentVideoPlaysImportedAudio_data() {
+        QTest::addColumn<bool>("retry");
+        QTest::newRow("direct") << false;
+        QTest::newRow("retry with restored imports") << true;
+    }
     void silentVideoPlaysImportedAudio() {
+        QFETCH(bool, retry);
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;
         const QString path = dir.filePath("silent.mp4");
@@ -77,7 +216,15 @@ private slots:
         encoder.finish();
         std::atomic<qint64> readFrames{0};
         auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
-        QVERIFY(player->load(path));
+        if (retry) {
+            QSignalSpy errors(player.get(), &IVideoPlayer::error);
+            const auto missing = dir.filePath("retry.mp4");
+            QVERIFY(player->loadForPlayback(missing));
+            QTRY_COMPARE(errors.size(), 1);
+            QVERIFY(QFile::rename(path, missing));
+        } else {
+            QVERIFY(player->load(path));
+        }
         QVERIFY(!player->hasAudio());
         QVERIFY(!player->supportsAudioPlayback());
         QVERIFY(player->setAudioSource([&](qint64, int frames) {
@@ -325,6 +472,121 @@ private slots:
         const qint64 stopped = samples;
         QTest::qWait(30); QCOMPARE(samples.load(), stopped);
     }
+    void truncatedFinalFragment() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("partial.mp4");
+        FFmpegEncoder encoder;
+        QVERIFY(encoder.setFragmentedOutput(true));
+        constexpr int fps = 30;
+        constexpr int seconds = 6;
+        QImage frame(160, 120, QImage::Format_RGB32);
+        QVERIFY(encoder.start(path, frame.size(), fps));
+        for (int i = 0; i < fps * seconds; ++i) {
+            frame.fill(Qt::blue);
+            encoder.writeFrame(frame, qRound(i * 1000.0 / fps));
+        }
+        encoder.finish();
+        QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+        auto transcoder = IVideoTranscoder::create();
+        QVERIFY(transcoder->probe(path).durationMs >= 5900);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        auto bytes = file.readAll();
+        QVERIFY(bytes.count("moof") >= 3);
+        const auto cut = bytes.lastIndexOf("mfra") - 4 - 1;
+        QVERIFY(cut > bytes.lastIndexOf("mdat"));
+        bytes.truncate(cut);
+        QVERIFY(file.resize(cut));
+        file.close();
+        const auto media = transcoder->probe(path);
+        QVERIFY(media.valid);
+        QVERIFY(qAbs(media.durationMs - 4000) < 100);
+        SnapTray::FFmpeg::FrameReader reader;
+        QVERIFY(reader.load(path));
+        QVERIFY(!reader.frameAt(media.durationMs - 1).isNull());
+        QVERIFY(reader.lastError().isEmpty());
+        VideoTranscodeRequest request{path, dir.filePath("recovered.mp4"), 0, media.durationMs, {}};
+        const auto result = transcoder->transcode(request, {});
+        QVERIFY2(result.success, qPrintable(result.errorMessage));
+        QVERIFY(qAbs(transcoder->probe(request.outputPath).durationMs - media.durationMs) < 100);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), bytes);
+    }
+
+    void delayedTracks_data() {
+        QTest::addColumn<QString>("mode");
+        for (const auto* mode : {"preview", "cache", "cacheLegacy", "seek", "nearSeek", "trim", "trimBeforeAudio"})
+            QTest::newRow(mode) << QString::fromLatin1(mode);
+    }
+
+    void delayedTracks() {
+        QFETCH(QString, mode);
+        QTemporaryDir dir;
+        auto path = dir.filePath("late.mp4");
+        FFmpegEncoder encoder;
+        encoder.setAudioFormat(48000, 2, 16);
+        QVERIFY(encoder.setFragmentedOutput(true));
+        QImage frame(160, 120, QImage::Format_RGB32);
+        QVERIFY(encoder.start(path, frame.size(), 25));
+        constexpr int eventMs = 1500;
+        constexpr int framesPerMs = 48;
+        for (int ms = 500; ms < 2500; ms += 40) {
+            QByteArray samples(40 * framesPerMs * 4, '\0');
+            if (ms == eventMs) samples.fill('\x30');
+            encoder.writeAudioSamples(samples, ms * framesPerMs);
+            if (ms >= 1100) {
+                frame.fill(ms < eventMs ? Qt::red : Qt::blue);
+                encoder.writeFrame(frame, ms);
+            }
+        }
+        encoder.finish();
+        QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+        auto transcoder = IVideoTranscoder::create();
+        QVERIFY(transcoder->probe(path).audioStartMs > 400);
+        const bool cached = mode.startsWith("cache");
+        const int start = mode == "preview" || cached ? 0
+            : mode == "nearSeek" ? 1400 : mode == "trimBeforeAudio" ? 200 : 800;
+        if (mode.startsWith("trim")) {
+            VideoTranscodeRequest request{path, dir.filePath("trim.mp4"), start, 2200, {}};
+            const auto result = transcoder->transcode(request, {});
+            QVERIFY2(result.success, qPrintable(result.errorMessage));
+            path = request.outputPath;
+        }
+        const int offset = mode.startsWith("trim") ? 0 : start;
+        SnapTray::FFmpeg::FrameReader reader;
+        QVERIFY(reader.load(path));
+        const int expected = eventMs - start;
+        QVERIFY(reader.frameAt(expected + offset - 60).pixelColor(0,0).red() > 200);
+        QVERIFY(reader.frameAt(expected + offset + 60).pixelColor(0,0).blue() > 200);
+        SnapTray::FFmpeg::AudioReader audio;
+        SnapTray::AudioTrackReader cache;
+        if (cached) {
+            if (mode == "cacheLegacy") {
+                // Prior Linux builds stored two seconds of PCM without the
+                // initial gap. A readable cache can still have the wrong clock.
+                SnapTray::AudioTrackWriter old(path + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix));
+                QVERIFY(old.open());
+                old.write(QByteArray(2000 * framesPerMs * 4, '\0'), 0);
+                old.close();
+            }
+            QString error;
+            QVERIFY2(SnapTray::cacheRecordingAudio(path, transcoder->probe(path), error), qPrintable(error));
+            QVERIFY(cache.open(path + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)));
+        } else {
+            QVERIFY(audio.load(path));
+        }
+        QByteArray pcm;
+        for (int ms = 0; ms < expected + 100; ms += 400) {
+            const auto chunk = cache.isOpen() ? cache.read(ms * framesPerMs, 400 * framesPerMs)
+                                             : audio.read((offset + ms) * framesPerMs, 400 * framesPerMs);
+            QCOMPARE(chunk.size(), 400 * framesPerMs * 4);
+            pcm += chunk;
+        }
+        int first = 0;
+        while (first * 4 < pcm.size() && qAbs(qFromLittleEndian<qint16>(pcm.data() + first * 4)) < 4000) ++first;
+        QCOMPARE_LE(qAbs(first / framesPerMs - expected), 30);
+    }
+
     void audioVideoRoundTripAndPlayback() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;
@@ -359,6 +621,33 @@ private slots:
         auto transcoder = IVideoTranscoder::create(); QVERIFY(transcoder);
         const auto probe = transcoder->probe(path); QVERIFY(probe.valid); QVERIFY(probe.hasAudio);
         QVERIFY(qAbs(probe.durationMs-2000) < 60);
+        QCOMPARE(probe.audioStartMs, 0);
+        SnapTray::AudioTrackWriter shortened(path + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix));
+        QVERIFY(shortened.open());
+        shortened.write(decoded.left(decoded.size() / 2), 0);
+        shortened.close();
+        QVERIFY(!SnapTray::recordingAudioCached(path, probe));
+        QString cacheError;
+        QVERIFY2(SnapTray::cacheRecordingAudio(path, probe, cacheError), qPrintable(cacheError));
+        QVERIFY(SnapTray::recordingAudioCached(path, probe));
+        // Disconnect an isolated output, then reconnect to the fixture server.
+        const auto socket = dir.filePath("output.sock");
+        QProcess server;
+        server.start("pulseaudio", {
+            "-n", "--daemonize=no", "--use-pid-file=no", "--exit-idle-time=-1", "--disable-shm",
+            "-L", QStringLiteral("module-native-protocol-unix socket=%1 auth-anonymous=1").arg(socket),
+            "-L", "module-null-sink sink_name=preview"});
+        QVERIFY(server.waitForStarted());
+        const auto previous = qgetenv("PULSE_SERVER");
+        const auto restore = qScopeGuard([&] {
+            qputenv("PULSE_SERVER", previous);
+            if (server.state() != QProcess::NotRunning) {
+                server.terminate();
+                server.waitForFinished();
+            }
+        });
+        qputenv("PULSE_SERVER", "unix:" + socket.toUtf8());
+        QTRY_VERIFY(QFileInfo::exists(socket));
         auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create()); QVERIFY(player);
         QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
         QSignalSpy errors(player.get(), &IVideoPlayer::error);
@@ -370,7 +659,21 @@ private slots:
         QTRY_VERIFY(qvariant_cast<QImage>(frames.last().first()).pixelColor(0,0).blue() > 200);
         player->seek(100);
         QTRY_VERIFY(qvariant_cast<QImage>(frames.last().first()).pixelColor(0,0).red() > 200);
-        player->play(); QTest::qWait(150); player->pause();
+        player->play();
+        server.terminate();
+        QVERIFY(server.waitForFinished());
+        qputenv("PULSE_SERVER", previous);
+        QTRY_VERIFY(!player->supportsAudioPlayback());
+        QCOMPARE(player->state(), IVideoPlayer::State::Paused);
+        frames.clear();
+        player->seek(500);
+        QTRY_VERIFY(!frames.isEmpty());
+        QVERIFY(!player->supportsAudioPlayback());
+        QVERIFY(errors.isEmpty());
+        player->play();
+        QTRY_VERIFY(player->supportsAudioPlayback());
+        QTest::qWait(150);
+        player->pause();
         const auto position = player->position(); QTest::qWait(100); QCOMPARE(player->position(), position);
         player->setPlaybackRate(2.0f); player->setVolume(0.5f); player->setMuted(true);
         player->seek(1800); player->play();

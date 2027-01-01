@@ -277,7 +277,7 @@ private:
     std::shared_ptr<std::atomic<qint64>> m_bufferedOutputBytes;  // GIF/WebP held in memory until the end
     std::shared_ptr<std::atomic<qint64>> m_writtenOutputBytes;   // MP4 written to a temporary file (Linux)
     // Whether a kept file can be played (the recovery scan's probe); a seam for tests.
-    std::function<bool(const QString&)> m_isRecordingPlayable;
+    SnapTray::RecordingSession::Probe m_probeRecording;
     std::unique_ptr<QThread> m_encodingThread;         // Dedicated encoding thread for encoding workload
     quint64 m_encodingGeneration = 0;                  // Guards stale queued encoding callbacks
     bool m_usingNativeEncoder;          // True if using native encoder (vs GIF)

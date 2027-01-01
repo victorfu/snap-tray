@@ -1,3 +1,7 @@
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+#include "qml/FFmpegSetup.h"
+#include "encoding/FFmpegEncoder.h"
+#endif
 #include "qml/RecordingPreviewBackend.h"
 #include "recording/RecordingFrameFilter.h"
 #include "recording/RecordingDraft.h"
@@ -88,10 +92,10 @@ struct RecordingPreviewBackend::PreviewAudio {
     SnapTray::AudioTrackMixer mixer;
     SnapTray::TimelineMap timeline;
     SnapTray::AudioTrackReader mixed;
-    PreviewAudio(const QString& videoPath, const SnapTray::AudioMixSettings& settings)
+    PreviewAudio(const QString& videoPath, const SnapTray::AudioMixSettings& settings, bool useCache)
         : mixer(videoPath, settings)
     {
-        if (!mixer.hasSeparateTracks() && mixed.open(videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)))
+        if (useCache && mixed.open(videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)))
             mixer.setFallback([this](qint64 start, int count) { return mixed.read(start, count); });
     }
 };
@@ -496,7 +500,29 @@ const RecordingPreviewBackend::Mp4Capabilities& RecordingPreviewBackend::mp4Capa
         if (transcoder) {
             capabilities.frameFilter = transcoder->supportsFrameFilter();
             capabilities.outputOptions = transcoder->supportsOutputOptions();
-            capabilities.hevc = transcoder->supportsVideoCodec(QString::fromLatin1(kVideoCodecHevc));
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+            if (!transcoderFactoryOverride()) {
+                capabilities.hevc.reset();
+                auto* owner = const_cast<RecordingPreviewBackend*>(this);
+                auto* job = new QFutureWatcher<std::optional<bool>>(owner);
+                connect(job, &QFutureWatcherBase::finished, owner, [owner, job] {
+                    job->deleteLater();
+                    owner->m_mp4Capabilities->hevc = job->result();
+                    owner->m_hevcCheckFailed = !job->result().has_value();
+                    emit owner->mp4CapabilitiesChanged();
+                    emit owner->mp4EstimateChanged();
+                });
+                job->setFuture(QtConcurrent::run([] {
+                    // Retry a transient failure once. If still unknown, the
+                    // export worker validates the requested codec itself.
+                    auto result = FFmpegEncoder::probeHevc();
+                    return result.has_value() ? result : FFmpegEncoder::probeHevc();
+                }));
+            } else
+#endif
+            {
+                capabilities.hevc = transcoder->supportsVideoCodec(QString::fromLatin1(kVideoCodecHevc));
+            }
             capabilities.segments = transcoder->supportsSegments();
             capabilities.audioMix = transcoder->supportsAudioMix();
         }
@@ -522,8 +548,13 @@ const VideoFileProbe& RecordingPreviewBackend::sourceProbe() const
             if (QCoreApplication* app = QCoreApplication::instance()) {
                 QMetaObject::invokeMethod(app, [weakThis, probe]() {
                     if (!weakThis) return;
-                    weakThis->m_sourceProbe = probe;
                     weakThis->m_sourceProbePending = false;
+                    const bool retry = std::exchange(weakThis->m_retryProbeAfterLoad, false);
+                    if (retry && (probe.probeTimedOut || probe.probeUnavailable)) {
+                        (void)weakThis->sourceProbe();
+                        return;
+                    }
+                    weakThis->m_sourceProbe = probe;
                     weakThis->refreshPreviewAudio();
                     emit weakThis->mp4EstimateChanged();
                 }, Qt::QueuedConnection);
@@ -550,9 +581,18 @@ bool RecordingPreviewBackend::mp4OutputOptionsAvailable() const
     return mp4Capabilities().outputOptions;
 }
 
+void RecordingPreviewBackend::retryHevcCheck()
+{
+    if (!m_hevcCheckFailed) return;
+    m_hevcCheckFailed = false;
+    m_mp4Capabilities.reset();
+    (void)mp4Capabilities();
+    emit mp4CapabilitiesChanged();
+}
+
 bool RecordingPreviewBackend::mp4HevcAvailable() const
 {
-    return mp4Capabilities().hevc;
+    return mp4Capabilities().hevc.value_or(false);
 }
 
 SnapTray::Mp4ExportOptions RecordingPreviewBackend::effectiveMp4Options() const
@@ -562,7 +602,7 @@ SnapTray::Mp4ExportOptions RecordingPreviewBackend::effectiveMp4Options() const
         options.resolution = SnapTray::Mp4ExportOptions::Resolution::Original;
         options.frameRate = 0;
     }
-    if (options.codec == SnapTray::Mp4ExportOptions::Codec::Hevc && !mp4HevcAvailable()) {
+    if (options.codec == SnapTray::Mp4ExportOptions::Codec::Hevc && mp4Capabilities().hevc == false) {
         options.codec = SnapTray::Mp4ExportOptions::Codec::H264;
     }
     return options;
@@ -1165,6 +1205,7 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
         : nullptr;
     if (!player) return;
     m_previewPlayer = player;
+    connect(player, &VideoPlaybackItem::playbackRecovered, this, &RecordingPreviewBackend::clearPlaybackError);
     // The preview shows masks burned into the real pixels, with the same
     // function as the exports, never a lookalike drawn on top.
     QPointer<RecordingPreviewBackend> weakThis(this);
@@ -1225,24 +1266,55 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
     refreshPreviewAudio();
 }
 
+void RecordingPreviewBackend::retryPreviewAudio()
+{
+    if (!canRetryPreviewAudio()) return;
+    m_previewAudioError.clear();
+    clearError();
+    if (m_sourceProbe && !m_sourceProbe->valid) m_sourceProbe.reset();
+    m_previewAudioCacheFailed = false;
+    refreshPreviewAudio();
+}
+
 void RecordingPreviewBackend::refreshPreviewAudio()
 {
     auto* player = m_view && m_view->rootObject()
         ? m_view->rootObject()->findChild<VideoPlaybackItem*>(QStringLiteral("previewVideoPlayer")) : nullptr;
-    if (!player || m_importingAudio) return;
+    if (!player) return;
+    m_previewAudioRefreshPending = m_importingAudio;
+    if (m_previewAudioRefreshPending) return;
     const auto timeline = timelineMap();
     const bool speedEdited = std::any_of(timeline.segments().begin(), timeline.segments().end(),
         [](const auto& part) { return !qFuzzyCompare(part.speed, 1.0); });
     const auto& probe = sourceProbe();
-    SnapTray::AudioTrackReader cache;
-    if (!m_hasSeparateTracks && probe.hasAudio && (speedEdited || !m_audioClips.isEmpty())
-        && !m_previewAudioCacheFailed
-        && (!cache.open(m_videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)) || cache.frames() == 0)) {
+    // Validate before attaching a sidecar even at normal speed. Once a
+    // mixer is attached, timeline edits only update its segment map.
+    const bool mixing = speedEdited || !m_audioClips.isEmpty();
+    const auto keepOriginal = [this, player](bool failed) {
+        if (m_previewAudio) {
+            player->setAudioSource({});
+            m_previewAudio.reset();
+        }
+        if (!failed) return;
+        if (m_previewAudioError.isEmpty())
+            m_previewAudioError = tr("Cannot prepare the original audio for preview. Try again.");
+        if (m_errorMessage.isEmpty()) setErrorMessage(m_previewAudioError);
+    };
+    // A pending or failed probe cannot establish that the video is silent.
+    // An imports-only mixer would replace the player's embedded audio.
+    if (!m_hasSeparateTracks && mixing && !probe.valid) {
+        keepOriginal(!m_sourceProbePending);
+        return;
+    }
+    const bool needsOriginal = !m_hasSeparateTracks && probe.hasAudio;
+    const bool useCache = needsOriginal && SnapTray::recordingAudioCached(m_videoPath, probe);
+    if (needsOriginal && !useCache && mixing) {
+        keepOriginal(m_previewAudioCacheFailed);
+        if (m_previewAudioCacheFailed) return;
         m_importingAudio = true;
         m_processStatus = tr("Preparing audio preview…");
         emit processStatusChanged(); emit processingChanged();
         const QString source = m_videoPath;
-        const qint64 audioStart = probe.audioStartMs;
         const auto cancel = m_audioImportCancelToken;
         cancel->store(false);
         struct CacheResult { bool ok; QString error; };
@@ -1253,19 +1325,28 @@ void RecordingPreviewBackend::refreshPreviewAudio()
             m_importingAudio = false;
             emit processingChanged();
             if (cancel->load()) return;
-            m_previewAudioCacheFailed = !result.ok;
-            if (!result.ok) setErrorMessage(tr("Cannot prepare audio preview: %1").arg(result.error));
+            // A damaged file can decode shorter than its metadata. Never
+            // schedule an endless rebuild from the refresh below.
+            m_previewAudioCacheFailed = !result.ok || !SnapTray::recordingAudioCached(m_videoPath, sourceProbe());
+            if (!result.ok && !result.error.isEmpty())
+                m_previewAudioError = tr("Cannot prepare audio preview: %1").arg(result.error);
             refreshPreviewAudio();
         });
-        watcher->setFuture(QtConcurrent::run([source, audioStart, cancel] {
+        watcher->setFuture(QtConcurrent::run([source, probe, cancel] {
             QString error;
-            const bool ok = SnapTray::cacheRecordingAudio(source, audioStart, error, [cancel] { return cancel->load(); });
+            const bool ok = SnapTray::cacheRecordingAudio(source, probe, error, [cancel] { return cancel->load(); });
             return CacheResult{ok, error};
         }));
         return;
     }
+    auto audio = std::make_shared<PreviewAudio>(m_videoPath, m_audioMix, useCache);
+    if ((useCache && !audio->mixed.isOpen()) || (m_hasSeparateTracks && !audio->mixer.hasSeparateTracks())) {
+        keepOriginal(mixing);
+        return;
+    }
+    if (canRetryPreviewAudio()) clearError();
+    m_previewAudioError.clear();
     m_previewAudio.reset();
-    auto audio = std::make_shared<PreviewAudio>(m_videoPath, m_audioMix);
     if (!audio->mixer.setClips(m_audioClips) || !audio->mixer.isValid()) {
         player->setAudioSource({});
         if (!m_audioClips.isEmpty()) setErrorMessage(tr("The imported audio sidecar is missing or damaged."));
@@ -2474,6 +2555,9 @@ void RecordingPreviewBackend::addAudioClip(const QUrl& file)
         emit processingChanged();
         if (cancel->load()) return;
         if (!result.clip) {
+            // A successful import refreshes through audioClipsChanged. On
+            // failure we still owe any refresh deferred by the editor probe.
+            if (m_previewAudioRefreshPending) refreshPreviewAudio();
             setErrorMessage(tr("Cannot import audio: %1").arg(result.error));
             return;
         }
@@ -2494,7 +2578,7 @@ void RecordingPreviewBackend::addAudioClip(const QUrl& file)
         const auto probe = media ? media->probe(source) : VideoFileProbe{};
         std::optional<SnapTray::AudioClip> clip;
         if (separate || !probe.hasAudio
-            || SnapTray::cacheRecordingAudio(source, probe.audioStartMs, error, cancelled)) {
+            || SnapTray::cacheRecordingAudio(source, probe, error, cancelled)) {
             clip = SnapTray::importAudioClip(input, source, error, cancelled);
         }
         return ImportResult{clip, error};
@@ -2958,7 +3042,16 @@ void RecordingPreviewBackend::setErrorMessage(const QString &msg)
 
 void RecordingPreviewBackend::clearError()
 {
-    setErrorMessage(QString());
+    // Dismissing the foreground error must leave a pending audio retry accessible.
+    if (canRetryPreviewAudio()) m_previewAudioError.clear();
+    setErrorMessage(m_previewAudioError);
+}
+
+void RecordingPreviewBackend::clearPlaybackError()
+{
+    if (m_playbackError.isEmpty()) return;
+    if (m_errorMessage == m_playbackError) setErrorMessage(m_previewAudioError);
+    m_playbackError.clear();
 }
 
 void RecordingPreviewBackend::reportPlaybackError(const QString &message)
@@ -2967,7 +3060,8 @@ void RecordingPreviewBackend::reportPlaybackError(const QString &message)
         return;
     }
 
-    setErrorMessage(tr("Failed to load preview video: %1").arg(message));
+    m_playbackError = tr("Failed to load preview video: %1").arg(message);
+    setErrorMessage(m_playbackError);
 }
 
 // ---------- QML state updates ----------
@@ -3028,6 +3122,9 @@ void RecordingPreviewBackend::save()
         qDebug() << "RecordingPreviewBackend: Save ignored until the project's edits are applied";
         return;
     }
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    if (!SnapTray::FFmpegSetup::ensure(this, SnapTray::FFmpegSetup::Action::Save, [this] { save(); })) return;
+#endif
     // Saving answers a pending "discard?" question with "keep".
     cancelDiscard();
     m_canRetrySave = false;
@@ -3402,6 +3499,16 @@ void RecordingPreviewBackend::toggleTrim()
 
 void RecordingPreviewBackend::updateVideoSize(const QSize &size)
 {
+    // The player and editor probe independently. A successful load is a
+    // reason to retry a transient editor failure, even if it arrives later.
+    if (!size.isEmpty()) {
+        m_retryProbeAfterLoad = m_sourceProbePending;
+        if (m_sourceProbe && (m_sourceProbe->probeTimedOut || m_sourceProbe->probeUnavailable)) {
+            m_sourceProbe.reset();
+            (void)sourceProbe();
+        }
+    }
+    if (!size.isEmpty()) clearPlaybackError();
     QTimer::singleShot(0, this, &RecordingPreviewBackend::applyPendingAutoZoom);
     if (m_videoSize == size) {
         return;
@@ -4259,6 +4366,12 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             }
             return false;
         };
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+        // Moving the original would include the truncated fragment that
+        // the player omitted. Require a verified export of the playable prefix.
+        if (smartSave && SnapTray::Mp4VideoSamples::truncatedFragmentOffset(request.inputPath) > 0)
+            smartSave = false;
+#endif
         auto transcoder = createTranscoder();
         // Never export without drawing what was asked for: masks left out
         // would leave what they cover visible.

@@ -550,14 +550,12 @@ if(DEFINED SNAPTRAY_ENABLE_FFMPEG_PROTOTYPE)
     unset(SNAPTRAY_ENABLE_FFMPEG_PROTOTYPE CACHE)
 endif()
 option(SNAPTRAY_ENABLE_LINUX_RECORDING
-    "Build Linux recording using system FFmpeg and PulseAudio libraries" ${SNAPTRAY_LINUX_RECORDING_DEFAULT})
+    "Build Linux recording using system FFmpeg CLI and PulseAudio" ${SNAPTRAY_LINUX_RECORDING_DEFAULT})
 if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
         message(FATAL_ERROR "The FFmpeg recording backend is Linux-only")
     endif()
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(SYSTEM_FFMPEG REQUIRED IMPORTED_TARGET
-        libavcodec>=58.134 libavformat>=58.76 libavutil>=56.70 libswscale>=5.9 libswresample>=3.9)
     pkg_check_modules(LINUX_MEDIA REQUIRED IMPORTED_TARGET libpulse xcb xcb-shm xcb-randr)
 endif()
 
@@ -710,12 +708,13 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_compile_definitions(snaptray_core PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_sources(snaptray_platform PRIVATE
         src/encoding/FFmpegEncoder_linux.cpp
+        src/encoding/FFmpegProcess_linux.cpp
         src/capture/X11CaptureEngine_linux.cpp
         src/capture/PulseAudioCaptureEngine_linux.cpp
         src/video/FFmpegMedia_linux.cpp
         src/video/FFmpegPlayer_linux.cpp
         src/video/FFmpegTranscoder_linux.cpp)
-    target_link_libraries(snaptray_platform PRIVATE PkgConfig::SYSTEM_FFMPEG PkgConfig::LINUX_MEDIA)
+    target_link_libraries(snaptray_platform PRIVATE PkgConfig::LINUX_MEDIA)
     target_compile_definitions(snaptray_platform PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()
 
@@ -1268,6 +1267,11 @@ if(NOT APPLE)
     set_source_files_properties(${SNAPTRAY_QML_NATIVE_SOURCES} PROPERTIES LANGUAGE CXX)
 endif()
 
+if(SNAPTRAY_ENABLE_LINUX_RECORDING)
+    set(linux_recording_dialog src/qml/dialogs/FFmpegSetupDialog.qml)
+    set_source_files_properties(${linux_recording_dialog} PROPERTIES QT_RESOURCE_ALIAS dialogs/FFmpegSetupDialog.qml)
+endif()
+
 qt_add_qml_module(snaptray_qml
     URI SnapTrayQml
     VERSION 1.0
@@ -1343,6 +1347,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/dialogs/PinCloseDialog.qml
         src/qml/dialogs/DeviceSyncCard.qml
         src/qml/dialogs/ImageExportDialog.qml
+        ${linux_recording_dialog}
         src/qml/dialogs/RecordingRecoveryDialog.qml
         src/qml/toolbar/FloatingToolbar.qml
         src/qml/toolbar/ToolbarOverflowMenu.qml
@@ -1454,6 +1459,13 @@ qt_add_qml_module(snaptray_qml
         src/qml/RegionControlViewModel.cpp
         include/qml/RegionControlViewModel.h
 )
+
+if(SNAPTRAY_ENABLE_LINUX_RECORDING)
+    target_sources(snaptray_qml PRIVATE src/qml/FFmpegSetup_linux.cpp include/qml/FFmpegSetup.h)
+    set_source_files_properties(src/MainApplication.cpp src/qml/RecordingPreviewBackend.mm
+        src/encoding/EncodingWorker.cpp
+        PROPERTIES COMPILE_DEFINITIONS SNAPTRAY_ENABLE_LINUX_RECORDING)
+endif()
 
 target_include_directories(snaptray_qml
     PUBLIC

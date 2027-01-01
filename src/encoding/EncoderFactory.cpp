@@ -61,7 +61,7 @@ EncoderFactory::EncoderResult EncoderFactory::createWithNativeFactory(
     switch (config.priority) {
     case Priority::NativeFirst:
     case Priority::NativeOnly:
-        result.nativeEncoder = tryCreateNativeEncoder(config, parent, factory);
+        result.nativeEncoder = tryCreateNativeEncoder(config, parent, factory, result.errorMessage);
         if (result.nativeEncoder) {
             result.success = true;
             result.isNative = true;
@@ -73,7 +73,8 @@ EncoderFactory::EncoderResult EncoderFactory::createWithNativeFactory(
             }
             qDebug() << "EncoderFactory: Using native encoder for MP4";
         } else {
-            result.errorMessage = "Native encoder is not available on this platform.";
+            if (result.errorMessage.isEmpty())
+                result.errorMessage = "Native encoder is not available on this platform.";
             qWarning() << "EncoderFactory:" << result.errorMessage;
         }
         break;
@@ -94,7 +95,7 @@ bool EncoderFactory::isNativeEncoderAvailable()
 }
 
 IVideoEncoder* EncoderFactory::tryCreateNativeEncoder(
-    const EncoderConfig& config, QObject* parent, const NativeEncoderFactory& factory)
+    const EncoderConfig& config, QObject* parent, const NativeEncoderFactory& factory, QString& error)
 {
     IVideoEncoder* encoder = factory ? factory(parent) : nullptr;
     if (!encoder) {
@@ -138,6 +139,11 @@ IVideoEncoder* EncoderFactory::tryCreateNativeEncoder(
 
     // Start the encoder
     if (!encoder->start(config.outputPath, config.frameSize, config.frameRate)) {
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+        error = encoder->lastError();
+#else
+        Q_UNUSED(error);
+#endif
         qWarning() << "EncoderFactory: Native encoder failed to start:"
                    << encoder->lastError();
         delete encoder;

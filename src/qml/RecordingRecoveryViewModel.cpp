@@ -17,8 +17,10 @@ RecordingRecoveryViewModel::RecordingRecoveryViewModel(QObject* parent)
 {
 }
 
-void RecordingRecoveryViewModel::setRecoveries(const QList<RecordingSession::Recoverable>& recoveries)
+void RecordingRecoveryViewModel::setRecoveries(const QList<RecordingSession::Recoverable>& recoveries, bool missingTools)
 {
+    m_missingTools = missingTools;
+    m_retrying = false;
     m_items = recoveries;
     m_busy.clear();
     m_discardErrors.clear();
@@ -40,6 +42,12 @@ QString RecordingRecoveryViewModel::statusText(const RecordingSession::Recoverab
     if (item.info.cleanupPending) {
         return tr("Discard is incomplete. Choose Discard to retry cleanup.");
     }
+    if (item.probeUnavailable) {
+        return tr("FFmpeg could not check this recording. Try again.");
+    }
+    if (item.probeTimedOut) {
+        return tr("Checking this recording timed out. The file is still saved.");
+    }
     if (!item.decodable) {
         return tr("Cannot be recovered: the recording was interrupted before any playable part was saved.");
     }
@@ -49,12 +57,20 @@ QString RecordingRecoveryViewModel::statusText(const RecordingSession::Recoverab
     // Never present a recording without its required audio as complete.
     if (item.audioMissing) {
         text += QStringLiteral(" \u00B7 ") + tr("audio is missing");
+    } else if (item.info.audioCaptureInterrupted) {
+        text += QStringLiteral(" \u00B7 ") + tr("audio recording stopped early");
     }
     // An area chosen before recording (#194): the file is still the whole screen.
     if (!item.info.initialCrop.isEmpty()) {
         text += QStringLiteral(" \u00B7 ") + tr("the whole screen was recorded; it opens cropped to the chosen area");
     }
     return text;
+}
+
+bool RecordingRecoveryViewModel::needsSetup(const RecordingSession::Recoverable& item) const
+{
+    return m_missingTools && !item.accessBlocked && !item.info.cleanupPending
+        && !RecordingSession::isAnimatedFormat(item.info.videoPath);
 }
 
 void RecordingRecoveryViewModel::rebuildRows()
@@ -68,28 +84,48 @@ void RecordingRecoveryViewModel::rebuildRows()
             ? QLocale().toString(when, QLocale::ShortFormat)
             : tr("Unknown date");
         const bool busy = m_busy.contains(item.info.videoPath);
+        const bool setup = needsSetup(item);
+        row[QStringLiteral("needsSetup")] = setup;
+        const auto status = setup ? tr("Install FFmpeg to check this recording.") : statusText(item);
         row[QStringLiteral("status")] = busy
             ? tr("Open in another SnapTray window. Close it there, then try again.")
-            : m_discardErrors.value(item.info.videoPath, statusText(item));
-        row[QStringLiteral("canRecover")] = item.decodable && !item.info.cleanupPending;
+            : m_discardErrors.value(item.info.videoPath, status);
+        const bool canRetry = !setup && (item.probeTimedOut || item.probeUnavailable) && !item.info.cleanupPending;
+        row[QStringLiteral("canRetry")] = canRetry;
+        row[QStringLiteral("retrying")] = m_retrying;
+        if (canRetry && m_retrying) row[QStringLiteral("status")] = tr("Checking recording…");
+        row[QStringLiteral("canRecover")] = !setup && item.decodable && !item.info.cleanupPending;
         row[QStringLiteral("busy")] = busy;
         m_rows.append(row);
     }
     emit recordingsChanged();
 }
 
+void RecordingRecoveryViewModel::requestRescan()
+{
+    if (m_retrying) return;
+    m_retrying = true;
+    rebuildRows();
+    emit retryRequested();
+}
+
 void RecordingRecoveryViewModel::recover(int index)
 {
-    if (index < 0 || index >= m_items.size() || !m_items.at(index).decodable
-        || m_items.at(index).info.cleanupPending) {
-        return;
+    if (m_retrying || index < 0 || index >= m_items.size()) return;
+    const auto& item = m_items.at(index);
+    if (item.info.cleanupPending) return;
+    if (needsSetup(item)) {
+        emit setupRequested();
+    } else if (item.probeTimedOut || item.probeUnavailable) {
+        requestRescan();
+    } else if (item.decodable) {
+        emit recoverRequested(item.info.videoPath);
     }
-    emit recoverRequested(m_items.at(index).info.videoPath);
 }
 
 void RecordingRecoveryViewModel::discard(int index)
 {
-    if (index < 0 || index >= m_items.size()) {
+    if (m_retrying || index < 0 || index >= m_items.size()) {
         return;
     }
     const QString path = m_items.at(index).info.videoPath;

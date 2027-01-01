@@ -18,9 +18,9 @@ if [ -z "$VERSION" ]; then
   exit 1
 fi
 
-for tool in python3 xvfb-run xauth; do
+for tool in python3 xvfb-run xauth ffmpeg ffprobe; do
   if ! command -v "$tool" >/dev/null 2>&1; then
-    echo "AppImage startup checks require $tool. Install python3, xvfb, and xauth." >&2
+    echo "AppImage startup checks require $tool. Install python3, xvfb, xauth and ffmpeg." >&2
     exit 1
   fi
 done
@@ -60,7 +60,7 @@ cmake --build "$BUILD_DIR" --target SnapTray --parallel "${CMAKE_BUILD_PARALLEL_
 # Build the isolated updater without importing upstream CMake options into SnapTray.
 cmake -S "$PROJECT_DIR/src/update/appimage" -B "$BUILD_DIR/appimage-updater" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release ${QT_ROOT_DIR:+"-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"}
-cmake --build "$BUILD_DIR/appimage-updater" --target snaptray-appimage-updater --parallel
+cmake --build "$BUILD_DIR/appimage-updater" --target snaptray-appimage-updater --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 UPDATER="$BUILD_DIR/appimage-updater/snaptray-appimage-updater"
 
 SNAPTRAY_BINARY="$BUILD_DIR/bin/SnapTray"
@@ -234,14 +234,11 @@ for plugin in libqwebp.so libqtiff.so; do
   fi
 done
 
-# AppImages bundle the build distribution's media libraries as a matching ABI
-# set. GPU drivers and the PulseAudio/PipeWire server remain host services.
-for library in libavcodec libavformat libavutil libswscale libswresample libpulse; do
-  if [ -z "$(find "$SMOKE_APPDIR/squashfs-root/usr/lib" -name "$library.so.*" -print -quit)" ]; then
-    echo "Missing recording runtime library $library in AppImage." >&2
-    exit 1
-  fi
-done
+validate_system_ffmpeg "$SMOKE_APPDIR/squashfs-root"
+if [ -z "$(find "$SMOKE_APPDIR/squashfs-root/usr/lib" -name 'libpulse.so.*' -print -quit)" ]; then
+  echo "Missing recording runtime library libpulse in AppImage." >&2
+  exit 1
+fi
 
 env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH -u LD_PRELOAD \
   LD_LIBRARY_PATH="$SMOKE_APPDIR/squashfs-root/usr/lib" \

@@ -115,7 +115,7 @@ private:
         const QImage first = m_screen ? m_screen->grabWindow(0).toImage() : QImage();
         std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
         if (!encoder) {
-            failed(QStringLiteral("System FFmpeg needs a libx264 or libopenh264 encoder."));
+            failed(QStringLiteral("Install FFmpeg on Ubuntu with sudo apt install ffmpeg."));
             return;
         }
         if (!encoder->start(path, first.size(), kFrameRate)) {

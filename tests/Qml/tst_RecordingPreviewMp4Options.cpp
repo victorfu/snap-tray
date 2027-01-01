@@ -79,7 +79,7 @@ void tst_RecordingPreviewMp4Options::panelSetsAndRemembersTheOptions()
     QCOMPARE(hevc->isEnabled(), backend.mp4HevcAvailable());
     QQuickItem* codecGroup = item(view, "previewMp4CodecGroup");
     QVERIFY(codecGroup);
-    QCOMPARE(codecGroup->isVisible(), backend.mp4HevcAvailable());
+    QCOMPARE(codecGroup->isVisible(), backend.mp4HevcAvailable() || backend.hevcCheckFailed());
 #ifdef Q_OS_WIN
     QVERIFY(!backend.mp4HevcAvailable());
     QVERIFY(!hevc->isVisible());

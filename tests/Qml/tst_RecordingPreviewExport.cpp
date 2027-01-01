@@ -36,6 +36,7 @@
 #include "video/Mp4VideoSamples.h"
 #include "video/AudioFileDecoder.h"
 #include "video/IVideoFrameReader.h"
+#include "video/IVideoPlayer.h"
 #include <QPainter>
 #include "video/IVideoTranscoder.h"
 
@@ -98,7 +99,7 @@ bool writeFixtureFrame(IVideoEncoder& encoder, const QImage& frame, qint64 times
 // With audio, only the first `audioFrameCount` video frames get audio; the
 // rest are video only, as when audio capture stops before the recording does.
 QString createRecording(const QString& path, qint64 firstFrameMs, const QSize& frameSize = kFrameSize,
-                        bool withAudio = false, int audioFrameCount = kFrameCount)
+                        bool withAudio = false, int audioFrameCount = kFrameCount, int audioStartMs = 0)
 {
     std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
     if (!encoder) {
@@ -126,7 +127,7 @@ QString createRecording(const QString& path, qint64 firstFrameMs, const QSize& f
         if (withAudio && encoder->isAudioEnabled() && i < audioFrameCount) {
             encoder->writeAudioSamples(
                 QByteArray(kAudioFramesPerVideoFrame * kAudioChannels * kAudioBytesPerSample, '\0'),
-                qint64(i) * kAudioFramesPerVideoFrame);
+                qint64(i) * kAudioFramesPerVideoFrame + qint64(audioStartMs) * kAudioSampleRate / 1000);
         }
     }
 
@@ -467,6 +468,8 @@ struct ExportGate {
     std::atomic_bool firstProbe{true};
     std::atomic_bool timedOut{false};
     bool blockProbe = false;
+    bool probeUnavailable = false;
+    std::optional<VideoFileProbe> media;
     bool failTranscode = false;
 };
 
@@ -474,6 +477,7 @@ class GatedTranscoder : public IVideoTranscoder
 {
 public:
     explicit GatedTranscoder(std::shared_ptr<ExportGate> gate) : m_gate(std::move(gate)) {}
+    bool supportsAudioMix() const override { return m_gate->media.has_value(); }
     ~GatedTranscoder() override { m_gate->workerFinished.release(); }
     VideoFileProbe probe(const QString&) override
     {
@@ -482,6 +486,11 @@ public:
             if (!m_gate->resumeProbe.tryAcquire(1, kExportGateTimeoutMs)) m_gate->timedOut.store(true);
         }
         VideoFileProbe result;
+        if (m_gate->media) return *m_gate->media;
+        if (m_gate->probeUnavailable) {
+            result.probeUnavailable = true;
+            return result;
+        }
         result.valid = true;
         result.videoSize = QSize(160, 120);
         result.durationMs = 1000;
@@ -566,6 +575,13 @@ private slots:
     void pointerMatchesAcrossPreviewAndOutputs();
     void pointerEffectsOnlyReencodeWhenDrawn();
     void advancedPointerEffectsMatchAcrossPreviewAndOutputs_data();
+#ifdef Q_OS_LINUX
+    void stalledCodecProbe();
+    void staleCacheBeforeSpeedEdit();
+    void retryRefreshesSourceProbe();
+    void restoredImportsWaitForProbe_data();
+    void restoredImportsWaitForProbe();
+#endif
     void mp4OptionsReachTheOutput();
     void exportSizeIsTheSavedSize();
     void projectThumbnailShowsTheMiddle();
@@ -2255,6 +2271,219 @@ void tst_RecordingPreviewExport::projectThumbnailFailureAndLegacyRefresh()
 
 // #190: a smaller size, a lower frame rate and HEVC reach the MP4, with the
 // pointer and a mask drawn where they belong in the smaller picture.
+#ifdef Q_OS_LINUX
+void tst_RecordingPreviewExport::staleCacheBeforeSpeedEdit()
+{
+    QTemporaryDir dir;
+    const auto path = dir.filePath("delayed.mp4");
+    constexpr int delayMs = 500;
+    QVERIFY(createRecording(path, delayMs, kFrameSize, true, kFrameCount, delayMs).isEmpty());
+    SnapTray::AudioTrackWriter old(path + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix));
+    QVERIFY(old.open());
+    old.write(QByteArray(kFrameCount * kAudioFramesPerVideoFrame * SnapTray::AudioTracks::kBytesPerFrame, '\1'), 0);
+    old.close();
+
+    RecordingPreviewBackend backend(path);
+    backend.show();
+    QTRY_VERIFY(backend.sourceProbeReady() && backend.duration() > 0);
+    const auto probe = backend.sourceProbe();
+    QVERIFY(probe.audioStartMs > 400);
+    QVERIFY(!SnapTray::recordingAudioCached(path, probe));
+    // Opening at normal speed must not attach the stale PCM. Switching
+    // speed later must still trigger cache preparation.
+    QVERIFY(!backend.m_previewAudio);
+    backend.setPartSpeed(0, 2.0);
+    QTRY_VERIFY_WITH_TIMEOUT(!backend.importingAudio() && backend.m_previewAudio, 10000);
+    QVERIFY(SnapTray::recordingAudioCached(path, probe));
+}
+
+void tst_RecordingPreviewExport::restoredImportsWaitForProbe_data()
+{
+    QTest::addColumn<bool>("failedImport");
+    QTest::addColumn<bool>("dismiss");
+    QTest::newRow("playback resumes") << false << false;
+    QTest::newRow("dismiss playback error") << false << true;
+    QTest::newRow("failed import during probe") << true << false;
+}
+
+void tst_RecordingPreviewExport::restoredImportsWaitForProbe()
+{
+    QFETCH(bool, failedImport);
+    QFETCH(bool, dismiss);
+    QTemporaryDir dir;
+    const auto path = dir.filePath("mixed.mp4");
+    QVERIFY(createRecording(path, 0, kFrameSize, true).isEmpty());
+    const auto probe = IVideoTranscoder::create()->probe(path);
+    QVERIFY(probe.valid && probe.hasAudio);
+    QString error;
+    QVERIFY2(SnapTray::cacheRecordingAudio(path, probe, error), qPrintable(error));
+    QVERIFY(SnapTray::recordingAudioCached(path, probe));
+    SnapTray::AudioClipTrack track;
+    SnapTray::AudioClip clip;
+    clip.endMs = 100;
+    clip.assetFrames = clip.endMs * SnapTray::AudioTracks::kFramesPerMs;
+    track.clips.push_back(clip);
+    SnapTray::AudioTrackWriter imports(path + QLatin1String(SnapTray::AudioClipTrack::kSuffix));
+    QVERIFY(imports.open());
+    imports.write(QByteArray(clip.assetFrames * SnapTray::AudioTracks::kBytesPerFrame, '\1'), 0);
+    imports.close();
+    QFile json(path + ".imports.json");
+    QVERIFY(json.open(QIODevice::WriteOnly));
+    QVERIFY(json.write(QJsonDocument(track.toJson()).toJson()) > 0);
+    json.close();
+
+    const auto gate = std::make_shared<ExportGate>();
+    gate->blockProbe = true;
+    if (failedImport) gate->media = probe;
+    else gate->probeUnavailable = true;
+    auto restore = qScopeGuard([gate] {
+        gate->resumeProbe.release();
+        RecordingPreviewBackend::transcoderFactoryOverride() = {};
+    });
+    RecordingPreviewBackend::transcoderFactoryOverride() = [gate] {
+        return std::make_unique<GatedTranscoder>(gate);
+    };
+    RecordingPreviewBackend backend(path);
+    QVERIFY(!backend.m_audioClips.isEmpty());
+    backend.show();
+    QVERIFY(gate->probeEntered.tryAcquire(1, kExportGateTimeoutMs));
+    QTRY_VERIFY(backend.duration() > 0 && !backend.m_videoSize.isEmpty());
+    QVERIFY(!backend.m_previewAudio);
+    if (failedImport) {
+        // Queue the probe result before the import watcher can finish.
+        gate->resumeProbe.release();
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(kExportGateTimeoutMs));
+        backend.addAudioClip(QUrl::fromLocalFile(dir.filePath("missing.wav")));
+        QVERIFY(backend.importingAudio());
+        QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
+        QVERIFY(backend.sourceProbeReady());
+        QVERIFY(!backend.m_previewAudio);
+        QTRY_VERIFY(!backend.importingAudio());
+        QVERIFY(backend.errorMessage().contains("Cannot import audio"));
+        QVERIFY(backend.m_previewAudio);
+        QCOMPARE(backend.m_audioClips.clips.size(), 1u);
+        return;
+    }
+    backend.reportPlaybackError("seek timeout");
+    gate->resumeProbe.release();
+    QTRY_VERIFY(backend.sourceProbeReady() && backend.sourceProbe().probeUnavailable);
+    QVERIFY(!gate->timedOut.load());
+    QVERIFY(!backend.m_previewAudio);
+    QVERIFY(!backend.canRetryPreviewAudio());
+    if (dismiss) {
+        backend.clearError();
+        QVERIFY(backend.canRetryPreviewAudio());
+    }
+    backend.clearPlaybackError();
+    RecordingPreviewBackend::transcoderFactoryOverride() = {};
+    QTRY_VERIFY(backend.canRetryPreviewAudio());
+    auto* button = backend.m_view->rootObject()->findChild<QQuickItem*>("previewRetrySaveButton");
+    QVERIFY(button);
+    QTRY_VERIFY(button->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    QTRY_VERIFY(backend.m_previewAudio && backend.sourceProbe().hasAudio);
+    QVERIFY(backend.errorMessage().isEmpty());
+}
+
+void tst_RecordingPreviewExport::retryRefreshesSourceProbe()
+{
+    QTemporaryDir dir;
+    const auto path = dir.filePath("retry.mp4");
+    QVERIFY(createRecording(path, 0, kFrameSize, true).isEmpty());
+    QFile script(dir.filePath("ffprobe"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write("#!/bin/sh\nexit 127\n");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto original = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", original); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + original);
+    RecordingPreviewBackend backend(path);
+    backend.show();
+    QTRY_VERIFY(backend.sourceProbeReady() && !backend.errorMessage().isEmpty());
+    QVERIFY(backend.sourceProbe().probeUnavailable);
+    qputenv("PATH", original);
+    auto* player = backend.m_view->rootObject()->findChild<VideoPlaybackItem*>("previewVideoPlayer");
+    QVERIFY(player);
+    player->play();
+    QTRY_VERIFY(player->duration() > 0 && backend.errorMessage().isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(backend.sourceProbe().hasAudio, 2000);
+    player->pause();
+    auto* decoder = player->findChild<IVideoPlayer*>();
+    QVERIFY(decoder);
+    emit decoder->error("seek timeout");
+    emit decoder->frameReady({});
+    QVERIFY(!backend.errorMessage().isEmpty());
+    QImage frame(kFrameSize, QImage::Format_RGB32);
+    frame.fill(Qt::black);
+    emit decoder->frameReady(frame);
+    QVERIFY(backend.errorMessage().isEmpty());
+    emit decoder->error("seek timeout");
+    backend.setErrorMessage("draft error");
+    emit decoder->frameReady(frame);
+    QCOMPARE(backend.errorMessage(), QStringLiteral("draft error"));
+}
+
+void tst_RecordingPreviewExport::stalledCodecProbe()
+{
+    QTemporaryDir dir;
+    const auto input = createRecordingIn(dir);
+    QVERIFY(!input.isEmpty());
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write(R"(#!/bin/sh
+PATH=${PATH#*:}
+case " $* " in
+    *" -encoders "*)
+        if [ ! -e "$0.started" ]; then
+            touch "$0.started"
+            exec sleep 10
+        fi
+        if [ ! -e "$0.failed" ]; then
+            touch "$0.failed"
+            exit 1
+        fi
+        echo ' V..... libx265 HEVC'
+        exit 0 ;;
+esac
+exec ffmpeg "$@"
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + path);
+    QElapsedTimer elapsed;
+    elapsed.start();
+    auto restoreOptions = keepSetting(&RecordingSettingsManager::mp4ExportOptions,
+                                      &RecordingSettingsManager::setMp4ExportOptions);
+    RecordingPreviewBackend backend(input);
+    backend.setMp4Codec(int(SnapTray::Mp4ExportOptions::Codec::Hevc));
+    backend.show();
+    QVERIFY(backend.m_view && backend.m_view->rootObject());
+    QTRY_VERIFY(QFile::exists(script.fileName() + ".started"));
+    QCOMPARE_LT(elapsed.elapsed(), 2500);
+    QCOMPARE(backend.effectiveMp4Options().codec, SnapTray::Mp4ExportOptions::Codec::Hevc);
+    auto* root = backend.m_view->rootObject();
+    auto* open = root->findChild<QQuickItem*>("previewExportOptions");
+    QVERIFY(open && QMetaObject::invokeMethod(open, "clicked"));
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(script.fileName() + ".failed"), 7000);
+    auto* retry = root->findChild<QQuickItem*>("previewRetryHevc");
+    auto* h264 = root->findChild<QQuickItem*>("previewMp4H264");
+    QVERIFY(retry && h264);
+    QTRY_VERIFY(retry->isVisible() && h264->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(h264, "clicked"));
+    QCOMPARE(backend.effectiveMp4Options().codec, SnapTray::Mp4ExportOptions::Codec::H264);
+    QVERIFY(QMetaObject::invokeMethod(retry, "clicked"));
+    QTRY_VERIFY(backend.mp4HevcAvailable());
+    QVERIFY(!retry->isVisible());
+    QCOMPARE(backend.mp4Codec(), 0);
+    backend.setMp4Codec(1);
+    auto* button = backend.m_view->rootObject()->findChild<QObject*>("previewMp4Hevc");
+    QVERIFY(button && button->property("selected").toBool());
+}
+#endif
+
 void tst_RecordingPreviewExport::mp4OptionsReachTheOutput()
 {
     const QSize sourceSize(160, 120);

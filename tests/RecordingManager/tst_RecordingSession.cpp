@@ -148,6 +148,10 @@ void TestRecordingSession::scanTrustsTheFileNotTheManifest()
     const QString playable = touch(dir.filePath(QStringLiteral("SnapTray_Recording_a.mp4")));
     const QString truncated = touch(dir.filePath(QStringLiteral("SnapTray_Recording_b.mp4")));
     const QString silent = touch(dir.filePath(QStringLiteral("SnapTray_Recording_c.mp4")));
+    const QString slow = touch(dir.filePath(QStringLiteral("SnapTray_Recording_slow.mp4")));
+    QVERIFY(Session::write(sessionFor(slow)));
+    const QString unavailable = touch(dir.filePath(QStringLiteral("SnapTray_Recording_unchecked.mp4")));
+    QVERIFY(Session::write(sessionFor(unavailable)));
     auto a = sessionFor(playable);
     a.state = RecordingSessionInfo::State::Finished;
     QVERIFY(Session::write(a));
@@ -160,17 +164,37 @@ void TestRecordingSession::scanTrustsTheFileNotTheManifest()
         Session::ProbeResult result;
         if (path == playable) result = {true, 120000, true};
         if (path == silent) result = {true, 45000, false};
+        if (path == slow) result.probeTimedOut = true;
+        if (path == unavailable) result.probeUnavailable = true;
         return result;  // truncated: not decodable
     };
     const auto found = Session::scan(dir.path(), probe, {});
-    QCOMPARE(found.size(), 3);
+    QCOMPARE(found.size(), 5);
+    // The encoder can supply an AAC stream even after capture failed.
+    a.audioCaptureFailed = true;
+    QVERIFY(Session::write(a));
+    const auto rescanned = Session::scan(dir.path(), probe, {});
+    QVERIFY(std::any_of(rescanned.begin(), rescanned.end(), [&](const auto& item) {
+        return item.info.videoPath == playable && item.audioMissing;
+    }));
     for (const auto& item : found) {
         if (item.info.videoPath == playable) {
             QVERIFY(item.decodable);
             QVERIFY(item.complete);
             QCOMPARE(item.durationMs, qint64(120000));
             QVERIFY(!item.audioMissing);
+        } else if (item.info.videoPath == unavailable) {
+            QVERIFY(item.probeUnavailable);
+            QVERIFY(!item.decodable);
+            QVERIFY(QFileInfo::exists(unavailable));
+            QVERIFY(QFileInfo::exists(Session::manifestPathFor(unavailable)));
+        } else if (item.info.videoPath == slow) {
+            QVERIFY(!item.decodable);
+            QVERIFY(item.probeTimedOut);
+            QVERIFY(QFileInfo::exists(slow));
+            QVERIFY(QFileInfo::exists(Session::manifestPathFor(slow)));
         } else if (item.info.videoPath == truncated) {
+            QVERIFY(!item.probeTimedOut);
             QVERIFY(!item.decodable);
             QCOMPARE(item.durationMs, qint64(0));
             QVERIFY(item.problem.contains(QStringLiteral("not crash-safe")));
@@ -503,6 +527,10 @@ void TestRecordingSession::recoveryTextsAreHonest()
     QVERIFY(VM::statusText(item).contains(QStringLiteral("Complete")));
     item.audioMissing = true;
     QVERIFY(VM::statusText(item).contains(QStringLiteral("audio is missing")));
+    item.audioMissing = false;
+    item.info.audioCaptureInterrupted = true;
+    QVERIFY(VM::statusText(item).contains(QStringLiteral("audio recording stopped early")));
+    QVERIFY(!VM::statusText(item).contains(QStringLiteral("audio is missing")));
 
     // The view model offers Recover only for playable recordings and
     // discards for real.

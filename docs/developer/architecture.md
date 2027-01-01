@@ -141,6 +141,8 @@ Use `GlassRenderer` and the existing toolbar style configuration rather than loc
 | PATH utilities | `PathEnvUtils_win.cpp` | N/A | N/A |
 | Image color space | N/A | `ImageColorSpaceHelper_mac.mm` | N/A |
 
+On Linux X11, SnapTray sends timestamped BGRA and PCM in a streaming Matroska container to the system `ffmpeg` process. Closing stdin finalizes the MP4. The host `ffprobe` supplies stream metadata. Pause and resume use the existing capture clock.
+
 ## Key components
 
 ### Core managers

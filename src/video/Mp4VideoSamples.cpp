@@ -2,6 +2,7 @@
 #include "recording/RecordingProject.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QtEndian>
 
 #include <algorithm>
@@ -25,6 +26,24 @@ constexpr quint32 fourcc(const char (&s)[5])
 {
     return (quint32(quint8(s[0])) << 24) | (quint32(quint8(s[1])) << 16) | (quint32(quint8(s[2])) << 8)
            | quint32(quint8(s[3]));
+}
+
+struct TopLevelBox {
+    quint32 type = 0;
+    qint64 size = 0;
+    qint64 header = kBoxHeader;
+};
+
+TopLevelBox topLevelBox(QFile& file, qint64 pos, qint64 fileSize)
+{
+    if (!file.seek(pos)) return {};
+    const QByteArray head = file.read(kLargeBoxHeader);
+    if (head.size() < kBoxHeader) return {};
+    const auto type = qFromBigEndian<quint32>(head.constData() + 4);
+    const qint64 size = qFromBigEndian<quint32>(head.constData());
+    if (size != 1) return {type, size ? size : fileSize - pos, kBoxHeader};
+    if (head.size() < kLargeBoxHeader) return {};
+    return {type, qint64(qFromBigEndian<quint64>(head.constData() + 8)), kLargeBoxHeader};
 }
 
 // Track-fragment header and run flags (ISO/IEC 14496-12, 8.8.7 and 8.8.8).
@@ -418,6 +437,26 @@ qint64 Mp4VideoSamples::endMs() const
     return std::max(m_endUs, m_startUs.back()) / kUsPerMs;
 }
 
+qint64 Mp4VideoSamples::truncatedFragmentOffset(const QString& path)
+{
+    QFile file(path);
+    if (!QFileInfo(path).isFile() || !file.open(QIODevice::ReadOnly)) return -1;
+    const qint64 size = file.size();
+    bool haveMovie = false;
+    qint64 fragment = -1;
+    for (qint64 pos = 0; pos < size;) {
+        if (size - pos < kBoxHeader) return fragment;
+        const auto [type, length, header] = topLevelBox(file, pos, size);
+        if (length < header) return -1;
+        if (haveMovie && type == fourcc("moof") && fragment < 0) fragment = pos;
+        if (length > size - pos) return fragment;
+        if (type == fourcc("moov")) haveMovie = true;
+        if (type == fourcc("mdat")) fragment = -1;
+        pos += length;
+    }
+    return fragment;
+}
+
 Mp4VideoSamples Mp4VideoSamples::read(const QString& path)
 {
     Mp4VideoSamples result;
@@ -429,19 +468,7 @@ Mp4VideoSamples Mp4VideoSamples::read(const QString& path)
     bool haveTrack = false;
     qint64 pos = 0;
     while (fileSize - pos >= kBoxHeader) {
-        if (!file.seek(pos)) break;
-        const QByteArray head = file.read(kLargeBoxHeader);
-        if (head.size() < kBoxHeader) break;
-        qint64 boxSize = qFromBigEndian<quint32>(head.constData());
-        const quint32 type = qFromBigEndian<quint32>(head.constData() + 4);
-        qint64 header = kBoxHeader;
-        if (boxSize == 1) {
-            if (head.size() < kLargeBoxHeader) break;
-            boxSize = qint64(qFromBigEndian<quint64>(head.constData() + 8));
-            header = kLargeBoxHeader;
-        } else if (boxSize == 0) {
-            boxSize = fileSize - pos;
-        }
+        const auto [type, boxSize, header] = topLevelBox(file, pos, fileSize);
         // A box cut short (a recording still being written) ends the scan.
         if (boxSize < header || boxSize > fileSize - pos) break;
 

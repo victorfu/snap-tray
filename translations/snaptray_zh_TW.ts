@@ -1067,6 +1067,14 @@ File size: %3</source>
 <context>
     <name>MainApplication</name>
     <message>
+        <source>Choose Recover Recordings in the tray menu to set up FFmpeg and check unsaved recordings.</source>
+        <translation>請從系統匣選單選擇「復原錄製」，設定 FFmpeg 並檢查未儲存的錄影。</translation>
+    </message>
+    <message>
+        <source>Checking unsaved recordings timed out. Choose Recover Recordings in the tray menu to try again.</source>
+        <translation>檢查未儲存的錄影逾時。請從系統匣選單選擇「復原錄製」再試一次。</translation>
+    </message>
+    <message>
         <source>Cancel Scrolling Capture</source>
         <translation>取消長截圖</translation>
     </message>
@@ -2916,6 +2924,14 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingManager</name>
     <message>
+        <source>The recording was kept. Choose Recover Recordings in the tray menu to set up FFmpeg and check the file.</source>
+        <translation>已保留錄影。請從系統匣選單選擇「復原錄製」，設定 FFmpeg 並檢查檔案。</translation>
+    </message>
+    <message>
+        <source>The recording was kept, but checking it timed out. Retry from Recover Recordings in the tray menu.</source>
+        <translation>已保留錄影，但檢查逾時。請從系統匣選單的「復原錄製」重試。</translation>
+    </message>
+    <message>
         <source>%1 already exists. Replace it?</source>
         <translation>%1 已存在。要取代這個檔案嗎？</translation>
     </message>
@@ -3118,6 +3134,14 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>Could not check HEVC support</source>
+        <translation>無法確認是否支援 HEVC</translation>
+    </message>
+    <message>
+        <source>Check HEVC support again</source>
+        <translation>重新檢查 HEVC 支援狀態</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>跟隨游標</translation>
@@ -3533,10 +3557,6 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Smaller files at the same quality; some older players cannot open them</source>
         <translation>相同品質下檔案更小；部分較舊的播放器無法開啟</translation>
-    </message>
-    <message>
-        <source>HEVC export is not available on this system</source>
-        <translation>此系統無法匯出 HEVC</translation>
     </message>
     <message>
         <source>%1 × %2, %3 fps · %4 (estimate)</source>
@@ -5005,6 +5025,10 @@ English is always included and cannot be removed.</source>
         <translation>無法儲存音訊編輯以供當機復原。</translation>
     </message>
     <message>
+        <source>Cannot prepare the original audio for preview. Try again.</source>
+        <translation>無法準備預覽所需的原始音訊，請再試一次。</translation>
+    </message>
+    <message>
         <source>Cannot prepare audio preview: %1</source>
         <translation>無法準備音訊預覽：%1</translation>
     </message>
@@ -5047,6 +5071,22 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingRecoveryDialog</name>
+    <message>
+        <source>Set Up</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <source>Set up FFmpeg</source>
+        <translation>設定 FFmpeg</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>Retry checking %1</source>
+        <translation>重新檢查 %1</translation>
+    </message>
     <message>
         <source>Later</source>
         <translation>稍後</translation>
@@ -6273,12 +6313,32 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
     <message>
+        <source>FFmpeg could not check this recording. Try again.</source>
+        <translation>FFmpeg 無法檢查這段錄影。請再試一次。</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg to check this recording.</source>
+        <translation>請安裝 FFmpeg 以檢查這段錄影。</translation>
+    </message>
+    <message>
+        <source>Checking this recording timed out. The file is still saved.</source>
+        <translation>檢查錄影逾時。檔案仍保留。</translation>
+    </message>
+    <message>
+        <source>Checking recording…</source>
+        <translation>正在檢查錄影…</translation>
+    </message>
+    <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>已在另一個 SnapTray 視窗中開啟。請先在那裡關閉，然後再試一次。</translation>
     </message>
     <message>
         <source>Unknown date</source>
         <translation>未知日期</translation>
+    </message>
+    <message>
+        <source>audio recording stopped early</source>
+        <translation>音訊錄製提前停止</translation>
     </message>
     <message>
         <source>audio is missing</source>
@@ -8169,6 +8229,122 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Always shown</source>
         <translation>一律顯示</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::FFmpegSetup</name>
+    <message>
+        <source>Install FFmpeg to record</source>
+        <translation>安裝 FFmpeg 以開始錄影</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg to check recordings</source>
+        <translation>安裝 FFmpeg 以檢查錄影</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg to open the project</source>
+        <translation>安裝 FFmpeg 以開啟專案</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg to save</source>
+        <translation>安裝 FFmpeg 以儲存錄影</translation>
+    </message>
+</context>
+<context>
+    <name>FFmpegSetupDialog</name>
+    <message>
+        <source>SnapTray needs FFmpeg for screen recording and editing on Linux. On Ubuntu, open Terminal and run this command.</source>
+        <translation>在 Linux 上，SnapTray 需要 FFmpeg 才能錄製與編輯影片。請在 Ubuntu 開啟終端機並執行下列指令。</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已複製</translation>
+    </message>
+    <message>
+        <source>Still unable to run ffmpeg or ffprobe. Check that both are installed, executable and on your PATH.</source>
+        <translation>仍無法執行 ffmpeg 或 ffprobe。請確認兩者都已安裝、具備執行權限，且位於 PATH 中。</translation>
+    </message>
+    <message>
+        <source>When installation finishes, choose Try Again to continue.</source>
+        <translation>安裝完成後，按「再試一次」繼續。</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>再試一次</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+</context>
+<context>
+    <name>FFmpeg</name>
+    <message>
+        <source>The MP4 recording is incomplete.</source>
+        <translation>MP4 錄影檔不完整。</translation>
+    </message>
+    <message>
+        <source>Checking the recording timed out. Try again.</source>
+        <translation>檢查錄影逾時，請再試一次。</translation>
+    </message>
+    <message>
+        <source>Cannot read the recording.</source>
+        <translation>無法讀取錄影檔。</translation>
+    </message>
+    <message>
+        <source>Cannot decode the recording.</source>
+        <translation>無法解碼錄影檔。</translation>
+    </message>
+    <message>
+        <source>FFmpeg decoder timed out.</source>
+        <translation>FFmpeg 解碼逾時。</translation>
+    </message>
+    <message>
+        <source>FFmpeg stopped responding.</source>
+        <translation>FFmpeg 已停止回應。</translation>
+    </message>
+    <message>
+        <source>FFmpeg failed (%1). %2</source>
+        <translation>FFmpeg 執行失敗（%1）。%2</translation>
+    </message>
+    <message>
+        <source>MP4 requires a valid path, even frame dimensions, and 1–240 fps.</source>
+        <translation>MP4 需要有效路徑、偶數的畫面寬高與 1–240 fps 的幀率。</translation>
+    </message>
+    <message>
+        <source>FFmpeg needs an H.264 encoder. Install the Ubuntu ffmpeg package with libx264 support.</source>
+        <translation>FFmpeg 需要 H.264 編碼器。請安裝支援 libx264 的 Ubuntu ffmpeg 套件。</translation>
+    </message>
+    <message>
+        <source>Captured frame dimensions changed during recording.</source>
+        <translation>錄影期間擷取的畫面尺寸已變更。</translation>
+    </message>
+    <message>
+        <source>Cannot prepare video frame buffers.</source>
+        <translation>無法準備影片畫面緩衝區。</translation>
+    </message>
+    <message>
+        <source>No video frames were recorded.</source>
+        <translation>未錄製到任何畫面。</translation>
+    </message>
+    <message>
+        <source>Invalid PCM sample range.</source>
+        <translation>PCM 取樣範圍無效。</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg on Ubuntu with sudo apt install ffmpeg.</source>
+        <translation>請在 Ubuntu 執行 sudo apt install ffmpeg 安裝 FFmpeg。</translation>
+    </message>
+</context>
+<context>
+    <name>VideoPlaybackItem</name>
+    <message>
+        <source>Cannot open this recording.</source>
+        <translation>無法開啟這段錄影。</translation>
     </message>
 </context>
 </TS>

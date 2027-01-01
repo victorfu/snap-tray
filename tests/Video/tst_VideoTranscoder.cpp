@@ -31,6 +31,7 @@
 
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
 #include "NativeEditTestMedia_linux.h"
+#include "encoding/FFmpegProcess.h"
 #endif
 
 namespace {
@@ -383,6 +384,13 @@ private slots:
     void cropAndTrimKeepsAudio();
     void cropOnlyKeepsPrimedAudio();
     void trimStartBetweenAacPacketsKeepsAlignment();
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    void truncatedVideoFailsExport();
+    void cancelDuringMux();
+    void muxIdleTimeout_data();
+    void muxIdleTimeout();
+    void partialMuxFailurePreservesDestination();
+#endif
     void earlyEndingAudio_data();
     void earlyEndingAudio();
     void probeReportsAudioRange();
@@ -629,6 +637,123 @@ void tst_VideoTranscoder::cropOnlyKeepsPrimedAudio()
     verifyAudioPulses(request.outputPath, 0, sourceDurationMs);
 }
 
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+void tst_VideoTranscoder::truncatedVideoFailsExport()
+{
+    // Keep the full sample table readable but cut off the last H.264 packet.
+    const QString input = fixture(false);
+    const QString damaged = m_dir.filePath("truncated.mp4");
+    SnapTray::FFmpeg::Process remux;
+    QVERIFY(remux.launch({"-nostdin", "-v", "error", "-i", input, "-c", "copy",
+                          "-movflags", "+faststart", damaged}));
+    QVERIFY2(remux.complete(), qPrintable(remux.failure()));
+    QVERIFY(QFile::resize(damaged, QFileInfo(damaged).size() - 1));
+    QVERIFY(m_transcoder->probe(damaged).valid);
+
+    const auto request = requestFor(damaged, "damaged-export.mp4");
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY(!result.success);
+    QVERIFY(!result.errorMessage.isEmpty());
+    QVERIFY(!QFileInfo::exists(request.outputPath));
+}
+
+void tst_VideoTranscoder::muxIdleTimeout_data()
+{
+    QTest::addColumn<bool>("writing");
+    QTest::newRow("slow continuous writes") << true;
+    QTest::newRow("stalled") << false;
+}
+
+void tst_VideoTranscoder::muxIdleTimeout()
+{
+    constexpr int kIdleMs = 500;
+    const auto file = m_dir.filePath("slow.mp4");
+    QFETCH(bool, writing);
+    SnapTray::FFmpeg::Process mux;
+    const QString script = writing
+        ? "for i in 1 2 3 4 5 6 7 8 9 10; do printf x >> \"$1\"; sleep 0.1; done"
+        : "exec sleep 5";
+    QVERIFY(mux.launch({"-c", script, "mux", file}, "sh"));
+    const auto message = SnapTray::FFmpeg::waitForMux(mux, file, {}, kIdleMs);
+    QCOMPARE(message.isEmpty(), writing);
+    if (writing) QCOMPARE(QFileInfo(file).size(), 10);
+    else QVERIFY(mux.state() == QProcess::Running);
+}
+
+void tst_VideoTranscoder::partialMuxFailurePreservesDestination()
+{
+    if (dynamic_cast<NativeEditTestTranscoder*>(m_transcoder.get())) QSKIP("Requires FFmpeg muxing");
+    const auto request = requestFor(fixture(true), "partial-mux.mp4");
+    QFile destination(request.outputPath);
+    QVERIFY(destination.open(QIODevice::WriteOnly));
+    destination.write("keep existing file");
+    destination.close();
+    const auto original = fileHash(request.outputPath);
+    QTemporaryDir tools;
+    QVERIFY(tools.isValid());
+    QFile wrapper(tools.filePath("ffmpeg"));
+    QVERIFY(wrapper.open(QIODevice::WriteOnly));
+    wrapper.write(R"(#!/bin/sh
+case " $* " in
+    *" -c copy "*)
+        for output do :; done
+        printf partial > "$output" || exit 1
+        echo "audio mux write failed" >&2
+        exit 17 ;;
+esac
+PATH=${PATH#*:}
+exec ffmpeg "$@"
+)");
+    wrapper.close();
+    QVERIFY(wrapper.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    QVERIFY(qputenv("PATH", tools.path().toUtf8() + ':' + path));
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY(!result.success);
+    QVERIFY2(result.errorMessage.contains("audio mux write failed"), qPrintable(result.errorMessage));
+    QCOMPARE(fileHash(request.outputPath), original);
+    QVERIFY(QDir(m_dir.path()).entryList({".snaptray-export-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
+    QVERIFY(qputenv("PATH", path));
+    const auto retried = m_transcoder->transcode(request, {});
+    QVERIFY2(retried.success, qPrintable(retried.errorMessage));
+    QVERIFY(m_transcoder->probe(request.outputPath).hasAudio);
+}
+
+void tst_VideoTranscoder::cancelDuringMux()
+{
+    if (dynamic_cast<NativeEditTestTranscoder*>(m_transcoder.get())) QSKIP("Requires FFmpeg muxing");
+    const auto request = requestFor(fixture(false), "cancel-mux.mp4");
+    QTemporaryDir tools;
+    QVERIFY(tools.isValid());
+    QFile wrapper(tools.filePath("ffmpeg"));
+    QVERIFY(wrapper.open(QIODevice::WriteOnly));
+    // Stall only the final stream copy. All encoding and decoding uses real FFmpeg.
+    wrapper.write(R"(#!/bin/sh
+case " $* " in
+    *" -c copy "*) exec /bin/sleep 5 ;;
+esac
+PATH=${PATH#*:}
+exec ffmpeg "$@"
+)");
+    wrapper.close();
+    QVERIFY(wrapper.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    QVERIFY(qputenv("PATH", tools.path().toUtf8() + ':' + path));
+
+    // Let one poll pass so a one-off callback before blocking cannot suffice.
+    constexpr int kMuxProgress = 90;
+    int polls = 0;
+    const auto result = m_transcoder->transcode(request, [&](int percent) {
+        return percent != kMuxProgress || ++polls < 2;
+    });
+    QCOMPARE(polls, 2);
+    QVERIFY(!result.success);
+    QVERIFY(!QFileInfo::exists(request.outputPath));
+}
+#endif
+
 void tst_VideoTranscoder::trimStartBetweenAacPacketsKeepsAlignment()
 {
     const QString input = fixture(true);
@@ -643,6 +768,13 @@ void tst_VideoTranscoder::trimStartBetweenAacPacketsKeepsAlignment()
     const VideoTranscodeResult result = m_transcoder->transcode(request, {});
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     QVERIFY(result.audioCopied);
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    // An MP4 edit list can conceal copied audio from before the cut.
+    const auto rawDuration = SnapTray::FFmpeg::query("ffprobe", {"-v", "error", "-ignore_editlist", "1",
+        "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", request.outputPath});
+    const double rawMs = rawDuration.trimmed().toDouble() * kMsPerSecond;
+    QVERIFY2(qAbs(rawMs - (request.endMs - request.startMs)) <= kAacPacketMs, rawDuration.constData());
+#endif
     // Audio shares the requested trim origin even inside a video frame.
 #ifdef Q_OS_WIN
     QCOMPARE(result.startMs, request.startMs);
@@ -1669,6 +1801,9 @@ void tst_VideoTranscoder::spedPartsKeepAudioAndStayInSync()
 
 void tst_VideoTranscoder::segmentsStayInSync()
 {
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    QTest::failOnWarning(QRegularExpression("QSocketNotifier:.*another thread"));
+#endif
     if (!m_transcoder->supportsSegments()) QSKIP("This transcoder does not join parts");
     const QString input = fixture(true);
     if (input.isEmpty()) QSKIP("AAC encoding unavailable");

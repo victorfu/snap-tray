@@ -138,6 +138,8 @@ SnapTray 以模組化 static-library 風格組織：
 | PATH utilities | `PathEnvUtils_win.cpp` | N/A | N/A |
 | Image color space | N/A | `ImageColorSpaceHelper_mac.mm` | N/A |
 
+Linux X11 透過 Matroska 串流把帶有時間戳的 BGRA 畫面與 PCM 音訊送到系統的 `ffmpeg` 程序。關閉標準輸入後，程序會完成 MP4 封裝。系統的 `ffprobe` 提供串流資訊。暫停與繼續沿用原本的擷取時鐘。
+
 ## 主要元件
 
 ### Core managers

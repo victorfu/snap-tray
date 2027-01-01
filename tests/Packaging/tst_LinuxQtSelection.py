@@ -29,7 +29,7 @@ class LinuxQtSelectionTests(unittest.TestCase):
             executable(qt / "bin/qmake", f"echo {version}\n")
             executable(tools / "cmake", 'printf "%s\\n" "$@" > "$TEST_CMAKE_LOG"\n'
                        'printf "%s\\n" "$QMAKE" > "$TEST_QMAKE_LOG"\n')
-            for tool in ("xvfb-run", "xauth"):
+            for tool in ("xvfb-run", "xauth", "ffmpeg", "ffprobe"):
                 executable(tools / tool, "exit 0\n")
             script = root / "packaging/linux/package-appimage.sh"
             script.parent.mkdir(parents=True)

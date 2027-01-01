@@ -1,4 +1,5 @@
 #include "video/AudioFileDecoder.h"
+#include "video/IVideoTranscoder.h"
 #include "recording/AudioTracks.h"
 #include <QFileInfo>
 #include <QScopeGuard>
@@ -11,16 +12,30 @@ bool decodeAudioFile(const QString&, const AudioPcmSink&, QString& error)
     error = QStringLiteral("Audio decoding is unavailable in this build."); return false;
 }
 #endif
-bool cacheRecordingAudio(const QString& videoPath, qint64 audioStartMs, QString& error,
+static bool cacheCoversRecording(const QString& path, const VideoFileProbe& probe)
+{
+    AudioTrackReader existing;
+    if (!existing.open(path)) return false;
+    const auto frames = existing.frames();
+    // Truncated caches can have a valid header even for zero-origin audio.
+    // Allow for AAC padding when comparing against the presentation endpoint.
+    return frames > 0 && frames / AudioTracks::kFramesPerMs + kAudioCoverageToleranceMs >= probe.audioEndMs;
+}
+
+bool recordingAudioCached(const QString& videoPath, const VideoFileProbe& probe)
+{
+    return cacheCoversRecording(videoPath + QLatin1String(AudioClipTrack::kMixedSuffix), probe);
+}
+
+bool cacheRecordingAudio(const QString& videoPath, const VideoFileProbe& probe, QString& error,
                          const std::function<bool()>& cancelled)
 {
     if (cancelled && cancelled()) return false;
     const QString path = videoPath + QLatin1String(AudioClipTrack::kMixedSuffix);
-    AudioTrackReader existing;
-    if (existing.open(path) && existing.frames() > 0) return true;
+    if (recordingAudioCached(videoPath, probe)) return true;
     const QString staging = path + QStringLiteral(".part");
     AudioTrackWriter writer(staging);
-    qint64 at = qMax<qint64>(0, audioStartMs) * AudioTracks::kFramesPerMs;
+    qint64 at = qMax<qint64>(0, probe.audioStartMs) * AudioTracks::kFramesPerMs;
     bool ok = writer.open();
     if (ok) ok = decodeAudioFile(videoPath, [&](const QByteArray& pcm, std::optional<qint64> position) {
         if (cancelled && cancelled()) return false;
@@ -32,6 +47,7 @@ bool cacheRecordingAudio(const QString& videoPath, qint64 audioStartMs, QString&
     }, error);
     writer.close();
     ok = ok && !writer.failed() && !(cancelled && cancelled());
+    if (ok) ok = cacheCoversRecording(staging, probe);
     if (ok && QFileInfo::exists(path)) ok = QFile::remove(path);
     if (ok) ok = QFile::rename(staging, path);
     if (!ok) {

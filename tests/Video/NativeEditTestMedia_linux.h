@@ -8,6 +8,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QWaitCondition>
+#include <QThread>
 
 class NativeEditTestMedia final : public SnapTray::NativeEditMedia {
 public:
@@ -32,18 +33,26 @@ public:
             harnessError = QStringLiteral("Video input waited for audio progress.");
             return false;
         }
+        if (!drainAudio()) return false;
         encoder.writeFrame(image, timeUs / 1000);
         return encoder.isRunning();
     }
     bool writeAudio(const QByteArray& pcm, qint64 start) override {
         QMutexLocker lock(&mutex);
         if (cancelled) return false;
-        encoder.writeAudioSamples(pcm, start);
+        // The producer runs concurrently, but the encoder owns a QProcess
+        // on the video thread. Hand off PCM without touching it here.
+        pendingAudio.append({pcm, start});
         audioWritten = true;
         audioReady.wakeAll();
-        return encoder.isRunning();
+        return concurrentAudio() || drainAudio();
     }
-    bool finish() override { encoder.finish(); return encoder.lastError().isEmpty(); }
+    bool finish() override {
+        // exportNativeEdit joins the audio worker before finish().
+        if (!drainAudio()) return false;
+        encoder.finish();
+        return encoder.lastError().isEmpty();
+    }
     void abort() override { if (encoder.isRunning()) encoder.abort(); }
     QString error() const override {
         QMutexLocker lock(&mutex);
@@ -51,6 +60,17 @@ public:
         return encoder.lastError().isEmpty() ? audio.error() : encoder.lastError();
     }
 private:
+    bool drainAudio() {
+        Q_ASSERT(encoder.thread() == QThread::currentThread());
+        while (!pendingAudio.isEmpty()) {
+            const auto chunk = pendingAudio.takeFirst();
+            encoder.writeAudioSamples(chunk.pcm, chunk.start);
+            if (!encoder.isRunning()) return false;
+        }
+        return true;
+    }
+    struct Chunk { QByteArray pcm; qint64 start; };
+    QList<Chunk> pendingAudio;
     mutable QMutex mutex;
     QWaitCondition audioReady;
     bool hasAudio = false, audioWritten = false, cancelled = false;

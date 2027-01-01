@@ -93,6 +93,7 @@ class RecordingPreviewBackend : public QObject
     // Closing the preview or quitting from the tray asks whether to keep exporting.
     Q_PROPERTY(bool exportCloseQuestionPending READ exportCloseQuestionPending NOTIFY exportCloseQuestionChanged)
     // The last export or save failed; Save can be tried again.
+    Q_PROPERTY(bool canRetryPreviewAudio READ canRetryPreviewAudio NOTIFY errorMessageChanged)
     Q_PROPERTY(bool canRetryDraft READ canRetryDraft NOTIFY errorMessageChanged)
     Q_PROPERTY(bool canRetrySave READ canRetrySave NOTIFY errorMessageChanged)
 
@@ -240,7 +241,8 @@ class RecordingPreviewBackend : public QObject
     Q_PROPERTY(int mp4Codec READ mp4Codec WRITE setMp4Codec NOTIFY mp4OptionsChanged)
     // What this system's MP4 export can change: size and frame rate, HEVC.
     Q_PROPERTY(bool mp4OutputOptionsAvailable READ mp4OutputOptionsAvailable NOTIFY mp4OptionsChanged)
-    Q_PROPERTY(bool mp4HevcAvailable READ mp4HevcAvailable NOTIFY mp4OptionsChanged)
+    Q_PROPERTY(bool hevcCheckFailed READ hevcCheckFailed NOTIFY mp4CapabilitiesChanged)
+    Q_PROPERTY(bool mp4HevcAvailable READ mp4HevcAvailable NOTIFY mp4CapabilitiesChanged)
     Q_PROPERTY(bool mp4OptionsActive READ mp4OptionsActive NOTIFY mp4EstimateChanged)
     Q_PROPERTY(QSize mp4OutputSize READ mp4OutputSize NOTIFY mp4EstimateChanged)
     // The saved picture for the chosen format: crop, frame padding and, for
@@ -321,6 +323,8 @@ public:
     bool exportCloseQuestionPending() const { return m_exportCloseQuestionPending; }
     bool canRetryDraft() const { return m_draftFailed && m_errorMessage == draftWriteError(); }
     Q_INVOKABLE void retryDraft();
+    bool canRetryPreviewAudio() const { return !m_previewAudioError.isEmpty() && m_errorMessage == m_previewAudioError; }
+    Q_INVOKABLE void retryPreviewAudio();
     bool canRetrySave() const { return m_canRetrySave && !m_errorMessage.isEmpty(); }
     // Answers to the close-during-export question.
     Q_INVOKABLE void keepExporting();
@@ -696,6 +700,8 @@ public:
     void setMp4Codec(int value);
     bool mp4OutputOptionsAvailable() const;
     bool mp4HevcAvailable() const;
+    bool hevcCheckFailed() const { return m_hevcCheckFailed; }
+    Q_INVOKABLE void retryHevcCheck();
     // The options as this system applies them (unsupported ones fall back).
     SnapTray::Mp4ExportOptions effectiveMp4Options() const;
     // True when the options change the MP4 stream (size, frame rate, codec):
@@ -736,6 +742,7 @@ signals:
     void cursorEffectsChanged();
     void selectedPointerHideChanged();
     void mp4OptionsChanged();
+    void mp4CapabilitiesChanged();
     void animatedOptionsChanged();
     void appearanceChanged();
     void frameStylesChanged();
@@ -841,10 +848,11 @@ private:
     struct Mp4Capabilities {
         bool frameFilter = false;
         bool outputOptions = false;
-        bool hevc = false;
+        std::optional<bool> hevc = false; // Unknown while probing or on tool failure.
         bool segments = false;
         bool audioMix = false;
     };
+    bool m_hevcCheckFailed = false;
     mutable std::optional<Mp4Capabilities> m_mp4Capabilities;
     const Mp4Capabilities& mp4Capabilities() const;
     // The source file's probe, read once (for the frame rate and estimate).
@@ -852,6 +860,7 @@ private:
     // empty until it is ready, then mp4EstimateChanged() (PR #197 review).
     mutable std::optional<VideoFileProbe> m_sourceProbe;
     mutable bool m_sourceProbePending = false;
+    bool m_retryProbeAfterLoad = false;
     // Read with the probe: how many bytes each part of the source holds.
     mutable std::shared_ptr<const SnapTray::Mp4VideoSamples> m_sourceSamples;
     mutable bool m_sourceSamplesPending = false;
@@ -935,6 +944,7 @@ private:
     SnapTray::AudioClipTrack m_audioClips;
     int m_selectedAudioClip = -1;
     bool m_importingAudio = false;
+    bool m_previewAudioRefreshPending = false;
     std::shared_ptr<std::atomic_bool> m_audioImportCancelToken = std::make_shared<std::atomic_bool>(false);
     void refreshPreviewAudio();
     bool m_previewAudioCacheFailed = false;
@@ -991,6 +1001,9 @@ private:
     QString m_processStatus;
 
     // Error
+    void clearPlaybackError();
+    QString m_playbackError;
+    QString m_previewAudioError;
     QString m_errorMessage;
 
     // State

@@ -139,6 +139,9 @@ private slots:
     void concurrentStopsEndOnce();
     void interruptionBeforeRecordingCancels();
     void userStopIsNotAnInterruption();
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    void missingProbeAfterEncodingError();
+#endif
     void failedFinishSaysWhatWasKept_data();
     void failedFinishSaysWhatWasKept();
     void microphoneLossIsReported();
@@ -484,7 +487,7 @@ void TestRecordingStartup::interruptedAudioStartup()
     QFETCH(bool, completed);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const auto path = dir.filePath("interrupted.mp4");
+    const auto path = dir.filePath("SnapTray_Recording_interrupted.mp4");
     auto& settings = RecordingSettingsManager::instance();
     settings.setAudioSource(2);
     settings.setAudioDevice("removed-microphone");
@@ -492,7 +495,7 @@ void TestRecordingStartup::interruptedAudioStartup()
     state->asynchronous = state->split = true;
     RecordingManager manager;
     prepare(manager);
-    manager.m_session.videoPath = path;
+    beginSession(manager, path, QSize(16, 16), true);
     manager.m_createAudioEngine = [state] { return new FakeStartupAudio(state); };
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
     startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), path, true);
@@ -510,6 +513,10 @@ void TestRecordingStartup::interruptedAudioStartup()
         const auto message = warnings.last().first().toString();
         QCOMPARE(message.contains("will be silent"), !mic);
         QCOMPARE(message.contains("from this point"), mic);
+        const auto info = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(path));
+        QVERIFY(info);
+        QCOMPARE(info->audioCaptureFailed, !mic);
+        QCOMPARE(info->audioCaptureInterrupted, mic);
     }
     manager.stopRecording();
     int notices = 0;
@@ -1730,18 +1737,41 @@ void TestRecordingStartup::userStopIsNotAnInterruption()
     manager.cancelRecording();
 }
 
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+void TestRecordingStartup::missingProbeAfterEncodingError()
+{
+    QTemporaryDir dir;
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8());
+    RecordingManager manager;
+    const auto file = dir.filePath("SnapTray_Recording_missing.mp4");
+    QVERIFY(writeFile(file, "partial"));
+    QSignalSpy errors(&manager, &RecordingManager::recordingError);
+    QSignalSpy scans(&manager, &RecordingManager::recoveriesFound);
+    manager.reportEncodingFailure(file, true, "encoding failed");
+    QTRY_COMPARE(errors.count(), 1);
+    QVERIFY(errors.first().first().toString().contains("FFmpeg"));
+    QTRY_COMPARE(scans.count(), 1);
+    QVERIFY(QFileInfo::exists(file));
+}
+#endif
+
 void TestRecordingStartup::failedFinishSaysWhatWasKept_data()
 {
     QTest::addColumn<bool>("fragmented");
     QTest::addColumn<bool>("playable");
     QTest::addColumn<bool>("partKept");
     QTest::addColumn<bool>("workerError");
-    QTest::newRow("crash-safe, playable") << true << true << true << false;
-    QTest::newRow("worker error") << true << true << true << true;
+    QTest::addColumn<bool>("timedOut");
+    QTest::newRow("crash-safe, playable") << true << true << true << false << false;
+    QTest::newRow("worker error") << true << true << true << true << false;
+    QTest::newRow("finish probe timed out") << true << false << false << false << true;
+    QTest::newRow("worker probe timed out") << true << false << false << true << true;
     // PR #173 review: a non-empty but unplayable file (headers only) is not
     // a kept part: recovery would refuse it.
-    QTest::newRow("crash-safe, unplayable") << true << false << false << false;
-    QTest::newRow("unfinished regular file") << false << true << false << false;
+    QTest::newRow("crash-safe, unplayable") << true << false << false << false << false;
+    QTest::newRow("unfinished regular file") << false << true << false << false << false;
 }
 
 void TestRecordingStartup::failedFinishSaysWhatWasKept()
@@ -1750,11 +1780,18 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept()
     QFETCH(bool, playable);
     QFETCH(bool, partKept);
     QFETCH(bool, workerError);
+    QFETCH(bool, timedOut);
     QTemporaryDir dir;
     const QString output = dir.filePath(QStringLiteral("SnapTray_Recording_f.mp4"));
     QVERIFY(writeFile(output, "partial"));
     RecordingManager manager;
-    manager.m_isRecordingPlayable = [playable](const QString&) { return playable; };
+    manager.m_probeRecording = [playable, timedOut](const QString&) {
+        SnapTray::RecordingSession::ProbeResult result;
+        result.decodable = playable;
+        result.probeTimedOut = timedOut;
+        return result;
+    };
+    QSignalSpy scans(&manager, &RecordingManager::recoveriesFound);
     manager.m_session.fragmented = fragmented;
     manager.m_session.videoPath = output;
     manager.m_state = RecordingManager::State::Encoding;
@@ -1768,7 +1805,11 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept()
     QCOMPARE(manager.state(), RecordingManager::State::Idle);
     QTRY_COMPARE(errors.count(), 1);
     const QString message = errors.first().first().toString();
-    if (partKept) {
+    if (timedOut) {
+        QVERIFY2(message.contains("timed out") && message.contains("tray menu"), qPrintable(message));
+        QVERIFY(QFileInfo::exists(output));
+        QTRY_COMPARE(scans.count(), 1);
+    } else if (partKept) {
         QVERIFY2(message.contains(QStringLiteral("recover it from the tray menu")), qPrintable(message));
     } else {
         QVERIFY2(message.contains(QStringLiteral("Nothing usable could be kept")), qPrintable(message));
@@ -1862,7 +1903,10 @@ void TestRecordingStartup::asynchronousAudioStart()
     prepare(manager);
     manager.m_createAudioEngine = [audioState] { return new FakeStartupAudio(audioState); };
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
-    startWithFakeEngines(manager, encoderState, "unused-async-audio.mp4", true);
+    QTemporaryDir dir;
+    const auto video = dir.filePath("SnapTray_Recording_async.mp4");
+    beginSession(manager, video, QSize(16, 16), true);
+    startWithFakeEngines(manager, encoderState, video, true);
     if (QTest::currentTestFailed()) return;
     QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Starting);
     QPointer<IAudioCaptureEngine> audio(manager.m_audioEngine.get());
@@ -1899,6 +1943,9 @@ void TestRecordingStartup::asynchronousAudioStart()
         if (audio) emit audio->startCompleted(true); // Stale completion cannot reactivate it.
         QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Unavailable);
     }
+    const auto info = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(video));
+    QVERIFY(info);
+    QCOMPARE(info->audioCaptureFailed, result != 1 && !both);
     QCOMPARE(manager.state(), RecordingManager::State::Recording);
     manager.cancelRecording();
 }

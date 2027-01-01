@@ -10,6 +10,12 @@
 // so the public IVideoTranscoder contract stays unchanged. Every native
 // implementation (AVFoundation, Media Foundation) must implement each fault at
 // the equivalent step of its own pipeline.
+//
+// The Linux FFmpeg subprocess owns the packet buffers. Its synthetic faults
+// exercise caller handling at mux launch and completion. For mid-stream I/O
+// failure, partialMuxFailurePreservesDestination must instead observe a child
+// writing staging bytes and exiting unsuccessfully before commit. It checks
+// destination preservation, staging cleanup and a successful retry.
 enum class VideoTranscodeFault {
     None,
     // The writer/sink refuses the audio passthrough stream during setup.
@@ -20,7 +26,7 @@ enum class VideoTranscodeFault {
     AudioAppendFailure,
 };
 
-// Index (0-based) of the source audio sample buffer (data-carrying buffers
+// In-process muxers only. Index (0-based) of the source audio sample buffer (data-carrying buffers
 // only) at which the mid-stream faults trigger. Past the first buffer, so the
 // output already holds written media when the fault fires. The test trims
 // 1 s of 48 kHz AAC, which AVFoundation delivers as 3 buffers of up to ~23

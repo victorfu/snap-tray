@@ -48,6 +48,8 @@ struct RecordingSessionInfo {
     // An area chosen before recording (#194): the preview's initial crop, in
     // video pixels. Empty = none (the whole recording).
     QRect initialCrop;
+    bool audioCaptureInterrupted = false; // Some PCM was captured before startup failed.
+    bool audioCaptureFailed = false; // An encoder may still write silent AAC packets.
 };
 
 namespace RecordingSession {
@@ -79,6 +81,8 @@ struct ProbeResult {
     // The file holds no reliable duration (a finished animation): use the
     // manifest's recorded duration.
     bool durationFromManifest = false;
+    bool probeTimedOut = false;
+    bool probeUnavailable = false;
 };
 using Probe = std::function<ProbeResult(const QString& videoPath)>;
 
@@ -104,6 +108,8 @@ struct Recoverable {
     bool complete = false;       // finished normally (Finished state)
     bool accessBlocked = false;  // could not acquire lock for reasons other than contention
     QString problem;             // why it cannot be recovered, if not
+    bool probeTimedOut = false;
+    bool probeUnavailable = false;
 };
 
 // Finds left-behind sessions in `directory`, holding each session lock while
