@@ -7481,12 +7481,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>กำลังตรวจสอบภาพ</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>เลื่อนขึ้น · %1 พิกเซล</translation>
+        <source>Scrolling up</source>
+        <translation>เลื่อนขึ้น</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>เลื่อนลง · %1 พิกเซล</translation>
+        <source>Scrolling down</source>
+        <translation>เลื่อนลง</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7503,6 +7503,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Finish now</source>
         <translation>เสร็จสิ้นทันที</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>ซ่อนตัวอย่าง</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>แสดงตัวอย่าง</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 พิกเซล</translation>
     </message>
 </context>
 <context>

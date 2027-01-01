@@ -7732,12 +7732,12 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <translation>Sprawdzanie zrzutu</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>W górę · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>W górę</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>W dół · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>W dół</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7754,6 +7754,18 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     <message>
         <source>Finish now</source>
         <translation>Zakończ</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Ukryj podgląd</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Pokaż podgląd</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

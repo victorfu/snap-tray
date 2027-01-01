@@ -7718,12 +7718,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>캡처 확인 중</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>위로 스크롤 중 · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>위로 스크롤 중</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>아래로 스크롤 중 · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>아래로 스크롤 중</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7740,6 +7740,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Finish now</source>
         <translation>지금 완료</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>미리보기 숨기기</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>미리보기 표시</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

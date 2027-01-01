@@ -7718,12 +7718,12 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <translation>Đang kiểm tra ảnh chụp</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Cuộn lên · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Cuộn lên</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Cuộn xuống · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Cuộn xuống</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7740,6 +7740,18 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     <message>
         <source>Finish now</source>
         <translation>Kết thúc ngay</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Ẩn bản xem trước</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Hiện bản xem trước</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

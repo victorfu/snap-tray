@@ -7725,12 +7725,12 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <translation>Kontrollerar skärmbilden</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Uppåt · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Uppåt</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Nedåt · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Nedåt</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7747,6 +7747,18 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     <message>
         <source>Finish now</source>
         <translation>Avsluta nu</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Dölj förhandsvisning</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Visa förhandsvisning</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

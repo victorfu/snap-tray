@@ -7753,12 +7753,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>جارٍ فحص اللقطة</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>التمرير لأعلى · %1 بكسل</translation>
+        <source>Scrolling up</source>
+        <translation>التمرير لأعلى</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>التمرير لأسفل · %1 بكسل</translation>
+        <source>Scrolling down</source>
+        <translation>التمرير لأسفل</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7775,6 +7775,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Finish now</source>
         <translation>إنهاء الآن</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>إخفاء المعاينة</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>إظهار المعاينة</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 بكسل</translation>
     </message>
 </context>
 <context>
