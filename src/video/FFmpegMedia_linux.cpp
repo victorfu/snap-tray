@@ -1,5 +1,6 @@
 #include "FFmpegMedia.h"
 #include "video/AudioFileDecoder.h"
+#include "video/Mp4VideoSamples.h"
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QDebug>
@@ -11,6 +12,16 @@
 #include <QThread>
 
 namespace SnapTray::FFmpeg {
+QString mediaInput(const QString& path)
+{
+    const auto absolute = QFileInfo(path).absoluteFilePath();
+    const auto end = Mp4VideoSamples::truncatedFragmentOffset(absolute);
+    // Restrict both ffprobe and decoders to the same seekable prefix.
+    // The original file and its recovery sidecars stay untouched.
+    if (end > 0) return QStringLiteral("subfile,,start,0,end,%1,,:").arg(end) + absolute;
+    return absolute;
+}
+
 namespace {
 constexpr int kReadTimeoutMs = 5000;
 constexpr int kSeekThresholdMs = 2000;
@@ -23,7 +34,7 @@ VideoFileProbe inspect(const QString& path, bool* transformed = nullptr, QString
     VideoFileProbe media;
     Process probe;
     const bool started = probe.launch({"-v", "error", "-show_streams", "-show_entries", "format=duration",
-                       "-of", "json", "-i", QFileInfo(path).absoluteFilePath()}, "ffprobe");
+                       "-of", "json", "-i", path}, "ffprobe");
     if (!started || !probe.complete(kReadTimeoutMs)) {
         media.probeTimedOut = probe.error() == QProcess::Timedout;
         // A loader failure can exit after a successful exec. Check the tool
@@ -136,13 +147,13 @@ QStringList audioArgs(const QString& path, qint64 start, bool sessionClock = fal
     QString filter = QStringLiteral("aresample=48000:async=1:first_pts=0");
     if (!sessionClock) filter.prepend("asetpts=PTS-STARTPTS,");
     else if (start > 0) filter.prepend("asetpts=PTS-" + seconds + "/TB,");
-    args << "-i" << QFileInfo(path).absoluteFilePath() << "-map" << "0:a:0"
+    args << "-i" << path << "-map" << "0:a:0"
          << "-af" << filter << "-ac" << "2" << "-f" << "s16le" << "pipe:1";
     return args;
 }
 }
 
-VideoFileProbe probeFile(const QString& path) { return inspect(path); }
+VideoFileProbe probeFile(const QString& path) { return inspect(mediaInput(path)); }
 
 FrameReader::~FrameReader() { attach(decoder); decoder.reset(); }
 
@@ -160,7 +171,7 @@ bool FrameReader::load(const QString& path)
     decoder.reset();
     current = pending = {};
     nextMs = lastRequest = -1;
-    input = QFileInfo(path).absoluteFilePath();
+    input = mediaInput(path);
     error.clear();
     media = inspect(input, &transformed, &error);
     if (!media.valid && error.isEmpty()) error = QStringLiteral("Invalid video stream.");
@@ -251,14 +262,27 @@ void AudioReader::resetAfterError()
     message.clear();
 }
 
-bool AudioReader::load(const QString& path, const VideoFileProbe* knownMedia)
+bool AudioReader::load(const QString& path)
+{
+    return loadInput(mediaInput(path), nullptr);
+}
+
+bool AudioReader::load(const FrameReader& video)
+{
+    // Player installation runs on the GUI thread. Reuse the worker's
+    // exact byte range and metadata without scanning the file again.
+    const auto media = video.metadata();
+    return loadInput(video.inputUrl(), &media);
+}
+
+bool AudioReader::loadInput(const QString& url, const VideoFileProbe* knownMedia)
 {
     attach(decoder);
     decoder.reset();
     input.clear();
     message.clear();
-    if (!(knownMedia ? knownMedia->hasAudio : inspect(path, nullptr, &message).hasAudio)) return false;
-    input = path;
+    if (!(knownMedia ? knownMedia->hasAudio : inspect(url, nullptr, &message).hasAudio)) return false;
+    input = url;
     nextFrame = -1;
     return true;
 }
@@ -285,7 +309,7 @@ bool decodeAudioFile(const QString& path, const AudioPcmSink& sink, QString& err
     using namespace FFmpeg;
     Process decoder;
     error.clear();
-    if (!decoder.launch(audioArgs(path, 0))) { error = decoderFailure(decoder); return false; }
+    if (!decoder.launch(audioArgs(mediaInput(path), 0))) { error = decoderFailure(decoder); return false; }
     qint64 position = 0;
     constexpr int kFramesPerChunk = 4096;
     QByteArray data(kFramesPerChunk * kStereoBytes, Qt::Uninitialized);

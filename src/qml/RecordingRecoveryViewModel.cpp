@@ -57,6 +57,8 @@ QString RecordingRecoveryViewModel::statusText(const RecordingSession::Recoverab
     // Never present a recording without its required audio as complete.
     if (item.audioMissing) {
         text += QStringLiteral(" \u00B7 ") + tr("audio is missing");
+    } else if (item.info.audioCaptureInterrupted) {
+        text += QStringLiteral(" \u00B7 ") + tr("audio recording stopped early");
     }
     // An area chosen before recording (#194): the file is still the whole screen.
     if (!item.info.initialCrop.isEmpty()) {

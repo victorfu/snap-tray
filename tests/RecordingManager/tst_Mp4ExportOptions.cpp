@@ -360,10 +360,18 @@ void TestMp4ExportOptions::samplesReadFromFragments()
     QCOMPARE(samples.bytesToEncode(90, 200), qint64(1400 + 5000));
     QCOMPARE(samples.bytesToEncode(0, 200), samples.totalBytes());
 
-    // A file cut short (a recording still being written) keeps what it has.
+    // A partial mdat invalidates the preceding fragment headers as well.
+    QCOMPARE(Mp4VideoSamples::truncatedFragmentOffset(file.fileName()), -1);
     QVERIFY(file.open(QIODevice::ReadWrite));
-    file.resize(file.size() - (8 + 1400) - 10); // into the second fragment
+    const auto size = file.size();
+    const auto prefix = size - (8 + 1400) - moof2.size() - otherMoof.size();
+    QVERIFY(file.resize(size - 1));
     file.close();
+    QCOMPARE(Mp4VideoSamples::truncatedFragmentOffset(file.fileName()), prefix);
+    QVERIFY(file.open(QIODevice::ReadWrite));
+    file.resize(size - (8 + 1400) - 10); // into the second fragment
+    file.close();
+    QCOMPARE(Mp4VideoSamples::truncatedFragmentOffset(file.fileName()), prefix);
     QCOMPARE(Mp4VideoSamples::read(file.fileName()).sampleCount(), 3);
     // Not an MP4.
     QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));

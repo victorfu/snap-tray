@@ -65,6 +65,7 @@ bool write(const RecordingSessionInfo& info, QString* error)
     object[QStringLiteral("width")] = info.frameSize.width();
     object[QStringLiteral("height")] = info.frameSize.height();
     object[QStringLiteral("frameRate")] = info.frameRate;
+    object[QStringLiteral("audioCaptureInterrupted")] = info.audioCaptureInterrupted;
     object[QStringLiteral("audioCaptureFailed")] = info.audioCaptureFailed;
     object[QStringLiteral("audioRequired")] = info.audioRequired;
     object[QStringLiteral("intermediate")] = info.intermediate;
@@ -136,6 +137,7 @@ std::optional<RecordingSessionInfo> read(const QString& manifestPath, QString* e
     info.frameSize = QSize(object.value(QStringLiteral("width")).toInt(),
                            object.value(QStringLiteral("height")).toInt());
     info.frameRate = object.value(QStringLiteral("frameRate")).toInt();
+    info.audioCaptureInterrupted = object.value(QStringLiteral("audioCaptureInterrupted")).toBool();
     info.audioCaptureFailed = object.value(QStringLiteral("audioCaptureFailed")).toBool();
     info.audioRequired = object.value(QStringLiteral("audioRequired")).toBool();
     info.intermediate = object.value(QStringLiteral("intermediate")).toBool(true);

@@ -12,20 +12,19 @@ bool decodeAudioFile(const QString&, const AudioPcmSink&, QString& error)
     error = QStringLiteral("Audio decoding is unavailable in this build."); return false;
 }
 #endif
-bool recordingAudioCached(const QString& videoPath, const VideoFileProbe& probe)
+static bool cacheCoversRecording(const QString& path, const VideoFileProbe& probe)
 {
     AudioTrackReader existing;
-    if (!existing.open(videoPath + QLatin1String(AudioClipTrack::kMixedSuffix))) return false;
+    if (!existing.open(path)) return false;
     const auto frames = existing.frames();
-#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
-    // Earlier Linux caches could omit the leading gap. Rebuild when the
-    // cached PCM falls short of the audio endpoint by more than AAC padding.
-    if (probe.audioStartMs > 0 && frames / AudioTracks::kFramesPerMs + kAudioCoverageToleranceMs < probe.audioEndMs)
-        return false;
-#else
-    Q_UNUSED(probe)
-#endif
-    return frames > 0;
+    // Truncated caches can have a valid header even for zero-origin audio.
+    // Allow for AAC padding when comparing against the presentation endpoint.
+    return frames > 0 && frames / AudioTracks::kFramesPerMs + kAudioCoverageToleranceMs >= probe.audioEndMs;
+}
+
+bool recordingAudioCached(const QString& videoPath, const VideoFileProbe& probe)
+{
+    return cacheCoversRecording(videoPath + QLatin1String(AudioClipTrack::kMixedSuffix), probe);
 }
 
 bool cacheRecordingAudio(const QString& videoPath, const VideoFileProbe& probe, QString& error,
@@ -48,6 +47,7 @@ bool cacheRecordingAudio(const QString& videoPath, const VideoFileProbe& probe, 
     }, error);
     writer.close();
     ok = ok && !writer.failed() && !(cancelled && cancelled());
+    if (ok) ok = cacheCoversRecording(staging, probe);
     if (ok && QFileInfo::exists(path)) ok = QFile::remove(path);
     if (ok) ok = QFile::rename(staging, path);
     if (!ok) {

@@ -214,6 +214,7 @@ private:
     void beginLoad() {
         stop();
         media = {};
+        retryAudio = false;
         output.close();
         if (audioOpening || audioReady) {
             audioOpening = audioReady = false;
@@ -234,7 +235,7 @@ private:
         // Audio failure leaves video usable. The preview has a dedicated
         // silent-playback notice, whereas error() reports a failed video load.
         // A mixed source can already have opened the stream during prepare().
-        const bool embedded = media.hasAudio && audio->load(path, &media);
+        const bool embedded = media.hasAudio && audio->load(*video);
         if ((embedded || audioSource) && !audioOpening && !audioReady) openAudio();
         decodedPosition = 0;
         nextFramePosition = video->nextTimestampMs();
@@ -250,6 +251,8 @@ public:
             return;
         }
         if (!hasVideo() || m_state == State::Playing) return;
+        if (retryAudio && !audioReady && !audioOpening && (media.hasAudio || audioSource))
+            openAudio();
         pendingSteps = 0;
         seekPending = true; // Retry a failed reader even when Play follows a stalled seek.
         if (positionBase >= duration()) seek(0);
@@ -341,6 +344,7 @@ private:
             const auto current = position();
             audioOpening = false;
             audioReady = ready;
+            if (ready) retryAudio = false;
             if (ready) seekTo(current);
             emit audioPlaybackSupportedChanged();
         });
@@ -349,6 +353,7 @@ private:
     quint64 loadId = 0;
     bool loading = false, playWhenReady = false;
     bool audioOpening = false;
+    bool retryAudio = false;
     bool seekPending = false;
     void seekTo(qint64 ms) {
         seekPending = true;
@@ -371,7 +376,14 @@ private:
     }
     void tick() {
         if (audioReady && !output.healthy()) {
-            pause(); emit error(QStringLiteral("The playback audio device disconnected.")); return;
+            // Keep the audio-unavailable notice independent of video frames.
+            // A subsequent Play can reconnect to a replacement device.
+            pause();
+            output.close();
+            audioReady = false;
+            retryAudio = true;
+            emit audioPlaybackSupportedChanged();
+            return;
         }
         requestedPosition = position(); emit positionChanged(requestedPosition);
         if (requestedPosition >= duration()) {

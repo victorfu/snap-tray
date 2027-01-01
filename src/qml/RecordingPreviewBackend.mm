@@ -1280,7 +1280,9 @@ void RecordingPreviewBackend::refreshPreviewAudio()
 {
     auto* player = m_view && m_view->rootObject()
         ? m_view->rootObject()->findChild<VideoPlaybackItem*>(QStringLiteral("previewVideoPlayer")) : nullptr;
-    if (!player || m_importingAudio) return;
+    if (!player) return;
+    m_previewAudioRefreshPending = m_importingAudio;
+    if (m_previewAudioRefreshPending) return;
     const auto timeline = timelineMap();
     const bool speedEdited = std::any_of(timeline.segments().begin(), timeline.segments().end(),
         [](const auto& part) { return !qFuzzyCompare(part.speed, 1.0); });
@@ -2553,6 +2555,9 @@ void RecordingPreviewBackend::addAudioClip(const QUrl& file)
         emit processingChanged();
         if (cancel->load()) return;
         if (!result.clip) {
+            // A successful import refreshes through audioClipsChanged. On
+            // failure we still owe any refresh deferred by the editor probe.
+            if (m_previewAudioRefreshPending) refreshPreviewAudio();
             setErrorMessage(tr("Cannot import audio: %1").arg(result.error));
             return;
         }
@@ -3037,7 +3042,9 @@ void RecordingPreviewBackend::setErrorMessage(const QString &msg)
 
 void RecordingPreviewBackend::clearError()
 {
-    setErrorMessage(QString());
+    // Dismissing the foreground error must leave a pending audio retry accessible.
+    if (canRetryPreviewAudio()) m_previewAudioError.clear();
+    setErrorMessage(m_previewAudioError);
 }
 
 void RecordingPreviewBackend::clearPlaybackError()
@@ -4359,6 +4366,12 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             }
             return false;
         };
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+        // Moving the original would include the truncated fragment that
+        // the player omitted. Require a verified export of the playable prefix.
+        if (smartSave && SnapTray::Mp4VideoSamples::truncatedFragmentOffset(request.inputPath) > 0)
+            smartSave = false;
+#endif
         auto transcoder = createTranscoder();
         // Never export without drawing what was asked for: masks left out
         // would leave what they cover visible.

@@ -944,6 +944,7 @@ private:
     SnapTray::AudioClipTrack m_audioClips;
     int m_selectedAudioClip = -1;
     bool m_importingAudio = false;
+    bool m_previewAudioRefreshPending = false;
     std::shared_ptr<std::atomic_bool> m_audioImportCancelToken = std::make_shared<std::atomic_bool>(false);
     void refreshPreviewAudio();
     bool m_previewAudioCacheFailed = false;

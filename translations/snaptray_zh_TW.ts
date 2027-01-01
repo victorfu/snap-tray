@@ -6337,6 +6337,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>未知日期</translation>
     </message>
     <message>
+        <source>audio recording stopped early</source>
+        <translation>音訊錄製提前停止</translation>
+    </message>
+    <message>
         <source>audio is missing</source>
         <translation>缺少音訊</translation>
     </message>

@@ -384,7 +384,8 @@ void RecordingManager::setAudioStatus(const SnapTray::RecordingAudioStatus& stat
     const auto available = [](AudioState state) {
         return state == AudioState::Starting || state == AudioState::Active;
     };
-    if (m_session.audioRequired && !m_session.audioCaptureFailed && !m_audioStarted
+    if (m_session.audioRequired && !m_session.audioCaptureFailed && !m_session.audioCaptureInterrupted
+        && !m_audioStarted && !m_audioStartPending
         && (status.microphone == AudioState::Unavailable || status.systemAudio == AudioState::Unavailable)
         && !available(status.microphone) && !available(status.systemAudio)) {
         m_session.audioCaptureFailed = true;
@@ -1629,6 +1630,7 @@ void RecordingManager::startRecordingAfterCountdown()
                 applyStartedAudioSources();
         } else {
             qWarning() << "RecordingManager: Failed to start audio capture";
+            m_audioStartPending = false;
             discardStartupAudioTracks();
             transitionAudioSources(SnapTray::AudioSourceState::Starting,
                                    SnapTray::AudioSourceState::Unavailable);
@@ -2551,12 +2553,17 @@ void RecordingManager::finishAudioStart(bool success)
     }
     qWarning() << "RecordingManager: asynchronous audio startup failed";
     discardStartupAudioTracks();
-    transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
     m_audioEnabled = false;
     // Disposal can deliver the last buffered microphone packets. Check
     // the encoder queue count only after those callbacks have drained.
     cleanupAudio();
     const bool delivered = m_health && m_health->snapshot(SnapTray::captureClockNowNs()).audioQueued > 0;
+    if (m_session.audioRequired) {
+        m_session.audioCaptureInterrupted = delivered;
+        m_session.audioCaptureFailed = !delivered;
+        updateSession(m_session.state);
+    }
+    transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
     reportAudioWarning(delivered
         ? tr("Audio disconnected. Recording continues without sound from this point.")
         : tr("Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device."));

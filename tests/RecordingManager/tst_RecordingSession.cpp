@@ -527,6 +527,10 @@ void TestRecordingSession::recoveryTextsAreHonest()
     QVERIFY(VM::statusText(item).contains(QStringLiteral("Complete")));
     item.audioMissing = true;
     QVERIFY(VM::statusText(item).contains(QStringLiteral("audio is missing")));
+    item.audioMissing = false;
+    item.info.audioCaptureInterrupted = true;
+    QVERIFY(VM::statusText(item).contains(QStringLiteral("audio recording stopped early")));
+    QVERIFY(!VM::statusText(item).contains(QStringLiteral("audio is missing")));
 
     // The view model offers Recover only for playable recordings and
     // discards for real.

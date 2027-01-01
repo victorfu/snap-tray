@@ -469,6 +469,7 @@ struct ExportGate {
     std::atomic_bool timedOut{false};
     bool blockProbe = false;
     bool probeUnavailable = false;
+    std::optional<VideoFileProbe> media;
     bool failTranscode = false;
 };
 
@@ -476,6 +477,7 @@ class GatedTranscoder : public IVideoTranscoder
 {
 public:
     explicit GatedTranscoder(std::shared_ptr<ExportGate> gate) : m_gate(std::move(gate)) {}
+    bool supportsAudioMix() const override { return m_gate->media.has_value(); }
     ~GatedTranscoder() override { m_gate->workerFinished.release(); }
     VideoFileProbe probe(const QString&) override
     {
@@ -484,6 +486,7 @@ public:
             if (!m_gate->resumeProbe.tryAcquire(1, kExportGateTimeoutMs)) m_gate->timedOut.store(true);
         }
         VideoFileProbe result;
+        if (m_gate->media) return *m_gate->media;
         if (m_gate->probeUnavailable) {
             result.probeUnavailable = true;
             return result;
@@ -576,6 +579,7 @@ private slots:
     void stalledCodecProbe();
     void staleCacheBeforeSpeedEdit();
     void retryRefreshesSourceProbe();
+    void restoredImportsWaitForProbe_data();
     void restoredImportsWaitForProbe();
 #endif
     void mp4OptionsReachTheOutput();
@@ -2293,8 +2297,19 @@ void tst_RecordingPreviewExport::staleCacheBeforeSpeedEdit()
     QVERIFY(SnapTray::recordingAudioCached(path, probe));
 }
 
+void tst_RecordingPreviewExport::restoredImportsWaitForProbe_data()
+{
+    QTest::addColumn<bool>("failedImport");
+    QTest::addColumn<bool>("dismiss");
+    QTest::newRow("playback resumes") << false << false;
+    QTest::newRow("dismiss playback error") << false << true;
+    QTest::newRow("failed import during probe") << true << false;
+}
+
 void tst_RecordingPreviewExport::restoredImportsWaitForProbe()
 {
+    QFETCH(bool, failedImport);
+    QFETCH(bool, dismiss);
     QTemporaryDir dir;
     const auto path = dir.filePath("mixed.mp4");
     QVERIFY(createRecording(path, 0, kFrameSize, true).isEmpty());
@@ -2319,7 +2334,8 @@ void tst_RecordingPreviewExport::restoredImportsWaitForProbe()
 
     const auto gate = std::make_shared<ExportGate>();
     gate->blockProbe = true;
-    gate->probeUnavailable = true;
+    if (failedImport) gate->media = probe;
+    else gate->probeUnavailable = true;
     auto restore = qScopeGuard([gate] {
         gate->resumeProbe.release();
         RecordingPreviewBackend::transcoderFactoryOverride() = {};
@@ -2333,17 +2349,37 @@ void tst_RecordingPreviewExport::restoredImportsWaitForProbe()
     QVERIFY(gate->probeEntered.tryAcquire(1, kExportGateTimeoutMs));
     QTRY_VERIFY(backend.duration() > 0 && !backend.m_videoSize.isEmpty());
     QVERIFY(!backend.m_previewAudio);
+    if (failedImport) {
+        // Queue the probe result before the import watcher can finish.
+        gate->resumeProbe.release();
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(kExportGateTimeoutMs));
+        backend.addAudioClip(QUrl::fromLocalFile(dir.filePath("missing.wav")));
+        QVERIFY(backend.importingAudio());
+        QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
+        QVERIFY(backend.sourceProbeReady());
+        QVERIFY(!backend.m_previewAudio);
+        QTRY_VERIFY(!backend.importingAudio());
+        QVERIFY(backend.errorMessage().contains("Cannot import audio"));
+        QVERIFY(backend.m_previewAudio);
+        QCOMPARE(backend.m_audioClips.clips.size(), 1u);
+        return;
+    }
     backend.reportPlaybackError("seek timeout");
     gate->resumeProbe.release();
     QTRY_VERIFY(backend.sourceProbeReady() && backend.sourceProbe().probeUnavailable);
     QVERIFY(!gate->timedOut.load());
     QVERIFY(!backend.m_previewAudio);
     QVERIFY(!backend.canRetryPreviewAudio());
+    if (dismiss) {
+        backend.clearError();
+        QVERIFY(backend.canRetryPreviewAudio());
+    }
     backend.clearPlaybackError();
     RecordingPreviewBackend::transcoderFactoryOverride() = {};
     QTRY_VERIFY(backend.canRetryPreviewAudio());
     auto* button = backend.m_view->rootObject()->findChild<QQuickItem*>("previewRetrySaveButton");
     QVERIFY(button);
+    QTRY_VERIFY(button->isVisible());
     QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
     QTRY_VERIFY(backend.m_previewAudio && backend.sourceProbe().hasAudio);
     QVERIFY(backend.errorMessage().isEmpty());

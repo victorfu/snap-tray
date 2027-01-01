@@ -172,7 +172,7 @@ public:
             args << "-copyts" << "-seek_timestamp" << "1"
                  << "-ss" << QString::number(start / 1000.0, 'f', 3)
                  << "-itsoffset" << QString::number(-start / 1000.0, 'f', 3)
-                 << "-i" << QFileInfo(request.inputPath).absoluteFilePath();
+                 << "-i" << mediaInput(request.inputPath);
         }
         args << "-map" << "0:v:0";
         if (copyAudio) {

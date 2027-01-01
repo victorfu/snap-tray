@@ -18,6 +18,9 @@ class Mp4VideoSamples
 {
 public:
     static Mp4VideoSamples read(const QString& path);
+    // Worker thread only. Byte offset of an incomplete final moof/mdat
+    // pair, or -1 when no truncated fragment was identified.
+    static qint64 truncatedFragmentOffset(const QString& path);
 
     // The bytes a kept range [startMs, endMs) costs at the recording's
     // quality: its own samples, and, when it starts mid-GOP, the keyframe its

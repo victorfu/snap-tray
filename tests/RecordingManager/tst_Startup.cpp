@@ -487,7 +487,7 @@ void TestRecordingStartup::interruptedAudioStartup()
     QFETCH(bool, completed);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const auto path = dir.filePath("interrupted.mp4");
+    const auto path = dir.filePath("SnapTray_Recording_interrupted.mp4");
     auto& settings = RecordingSettingsManager::instance();
     settings.setAudioSource(2);
     settings.setAudioDevice("removed-microphone");
@@ -495,7 +495,7 @@ void TestRecordingStartup::interruptedAudioStartup()
     state->asynchronous = state->split = true;
     RecordingManager manager;
     prepare(manager);
-    manager.m_session.videoPath = path;
+    beginSession(manager, path, QSize(16, 16), true);
     manager.m_createAudioEngine = [state] { return new FakeStartupAudio(state); };
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
     startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), path, true);
@@ -513,6 +513,10 @@ void TestRecordingStartup::interruptedAudioStartup()
         const auto message = warnings.last().first().toString();
         QCOMPARE(message.contains("will be silent"), !mic);
         QCOMPARE(message.contains("from this point"), mic);
+        const auto info = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(path));
+        QVERIFY(info);
+        QCOMPARE(info->audioCaptureFailed, !mic);
+        QCOMPARE(info->audioCaptureInterrupted, mic);
     }
     manager.stopRecording();
     int notices = 0;
