@@ -226,9 +226,12 @@ void TestPinWindowEvidence::screenshots()
     narrow.hide();   // pins delete themselves on close
 
     // The Live chip (status only; no capture engine runs here).
-    pin.m_hoverBarViewModel->setStatus(PinHoverBarViewModel::Live);
+    pin.m_isLiveMode = true;
+    pin.syncHoverBar();
     shot(pin, "05-live-chip");
-    pin.m_hoverBarViewModel->setStatus(PinHoverBarViewModel::None);
+    QCOMPARE(pin.m_hoverBarViewModel->status(), PinHoverBarViewModel::Live);
+    pin.m_isLiveMode = false;
+    pin.syncHoverBar();
 
     if (PlatformFeatures::instance().capabilities().supportsClickThrough) {
         pin.setClickThrough(true);

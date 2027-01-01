@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-12-26
+last_modified_at: 2027-01-01
 layout: docs
 title: UI Design Guidelines
 description: Shared visual direction and interaction rules for SnapTray capture tools, editing windows, and libraries.
@@ -167,12 +167,12 @@ Record actual environment, results, and evidence for each implementation; a blan
 | Check | macOS | Windows | Ubuntu 22.04 X11 beta |
 | --- | --- | --- | --- |
 | Build and repository tests | `scripts/run-tests.sh`, all suites (#214 follow-up PR) | Local Windows build passed; focused UI regression 7/7; earlier full baseline and reruns documented in #210; separate [Windows 11 rebased run](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/windows-ui-acceptance-238.md): November 9 rebase and unlocked-desktop rechecks; detailed full-suite and native results in the report | `scripts/run-tests.sh` on a 2× desktop: 231 of 233; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
-| Wide/narrow, light/dark, selection/export | QML screenshot fixtures (below) | 1200x800/640x480 fixtures passed; representative images inspected (see Windows follow-up) | The same fixtures rendered on Ubuntu at 2×, light and dark |
-| Pending input, drag/undo, close/cancel | Automated preview suites; operation videos; exporting, close-while-exporting and cancelled screenshots (below) | Preview regression and operation scripts passed; QTest-driven | Preview suites and operation videos pass locally; closing during a real export asks Keep/Cancel, Keep finishes it |
+| Wide/narrow, light/dark, selection/export | QML screenshot fixtures | 1200x800/640x480 fixtures passed; representative images inspected (see Windows follow-up and images below) | The same fixtures rendered on Ubuntu at 2×, light and dark |
+| Pending input, drag/undo, close/cancel | Automated preview suites; operation videos; exporting, close-while-exporting and cancelled screenshots | Preview regression and operation scripts passed; QTest-driven | Preview suites and operation videos pass locally; closing during a real export asks Keep/Cancel, Keep finishes it |
 | New recording end-to-end (trim → split/speed → canvas → text/mask/zoom → export) | Scripted real-input session, `editor-220-flow` | Fresh native capture loaded into scripted editor; trim, 2x, canvas, text/mask/zoom, real GIF and H.264 outputs passed; tray handoff not exercised | Real-input session (XTest): split, 2×, mask, text, zoom, undo/redo, MP4 export; trim and canvas not exercised; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
 | Reopened project (reopen → change → undo/redo → save → reopen) | Scripted real-input session, `editor-220-reopen`; `tst_RecordingPreviewExport::projectsKeepTheRecordingAndItsEdits`, `tst_RecordingEditor::redoAndReopenKeepSelectionHonest` | QTest-driven native-recording project reopen/change/undo/redo/export/reopen passed; Library click navigation pending | `operationVideoReopen` passes locally; no real reopen session |
-| Long translations | de, fi, ru, el at 1200 × 800 and 640 × 480 (below) | de/fi/ru/el fixtures passed and representative wide/narrow/export images inspected; exhaustive control walkthrough pending | de, fi, ru, el at 1200 × 800 and 640 × 480 rendered on Ubuntu at 2×; every control reachable |
-| Multiple DPI scales | 1×, 1.5× and 2× renderings (`QT_SCALE_FACTOR` on a Retina display, below); no physical 1× display | 1x/1.5x/2x renderings passed; physical 150%/250% window move exposed a Qt/Windows size jump (see follow-up) | Physical 2× (Xft.dpi 192); 1× and 1.5× rendered with `QT_ENABLE_HIGHDPI_SCALING=0` and `QT_SCALE_FACTOR=0.75`. GNOME on X11 offers no 150 %; one display, so no mixed DPI |
+| Long translations | de, fi, ru, el at 1200 × 800 and 640 × 480 | de/fi/ru/el fixtures passed and representative wide/narrow/export images inspected; exhaustive control walkthrough pending | de, fi, ru, el at 1200 × 800 and 640 × 480 rendered on Ubuntu at 2×; every control reachable |
+| Multiple DPI scales | 1×, 1.5× and 2× renderings (`QT_SCALE_FACTOR` on a Retina display); no physical 1× display | 1x/1.5x/2x renderings passed; physical 150%/250% window move exposed a Qt/Windows size jump (see follow-up) | Physical 2× (Xft.dpi 192); 1× and 1.5× rendered with `QT_ENABLE_HIGHDPI_SCALING=0` and `QT_SCALE_FACTOR=0.75`. GNOME on X11 offers no 150 %; one display, so no mixed DPI |
 | Screen reader names | AX audit passed after #238 fixes ([audit](#macos-accessibility-audit)); no VoiceOver speech session; `inspectorControlsAreNamed`, `choicesReadTheirStateToScreenReaders` | Pending (Narrator) | AT-SPI tree of the live editor (what Orca reads): buttons, combo boxes, timeline parts and inspector rows named, shortcuts in descriptions; the export panel's dialog has no name (#253). No spoken Orca session |
 | Floating tools at screen edges/multiple displays | Outside this editor change | Pending follow-up | Pending follow-up (one display) |
 
@@ -274,7 +274,7 @@ The gaps that audit left were fixed in [#248](https://github.com/victorfu/snap-t
 
 ### Ubuntu 22.04 X11 pass (#238)
 
-Ubuntu 22.04.5 on X11 under GNOME (mutter), Qt 6.12.0, debug build of `747e15df`. One 3840 × 2160 display at Xft.dpi 192, so Qt runs at 2×. The app ran with its own `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Input came from XTest (real X pointer and key events), pictures from `import -window root` and `ffmpeg -f x11grab`. Accessible names were read from the AT-SPI tree with pyatspi, the same tree Orca reads; no spoken Orca session was run. The fixtures and operation videos of this page were regenerated on the same machine with the commands in each "Regenerating" block.
+Ubuntu 22.04.5 on X11 under GNOME (mutter), Qt 6.12.0, debug build of `747e15df`. One 3840 × 2160 display at Xft.dpi 192, so Qt runs at 2×. The app ran with its own `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Input came from XTest (real X pointer and key events), pictures from `import -window root` and `ffmpeg -f x11grab`. Accessible names were read from the AT-SPI tree with pyatspi, the same tree Orca reads; no spoken Orca session was run. The seven images in this section document that historical build, including the pin stacking issue later fixed in [#250](#x11-stacking-regression-250). For current examples, see the [editor](#actual-editor-evidence), [capture toolbar](#capture-toolbar) and [pin window](#pin-window).
 
 - **Tests.** 231 of 233 suites pass. `Qml_RecordingPreviewMasks` failed only at 2× with `QT_QUICK_BACKEND=software`: that scene graph tags its device-pixel grab with ratio 1, so the test measured the editor's title instead of the picture. The test now takes the ratio from the grab's size. `Qml_DialogModality::growingDialogStaysOnScreen` fails under mutter at any scale: when a centred dialog grows, the window manager moves it back on screen before `QmlDialog::keepViewOnScreen` runs, and the dialog takes that move for the user's and stops centring. It stays on screen (#252). CI's Xvfb has no window manager, so it does not see either case.
 - **Recording and editor.** Real-input session: the record hotkey started a full-screen recording (X11 shared memory, `h264_vaapi`, countdown). In the editor: seek on the timeline, S split at 0:04.005, the second part at 2× (the bar showed "Export 0:03.487 / 0:07.601"), mask, text and zoom from Add effect, four undos and four redos, typing `s`, Space and Delete in the text field without splitting, playing or deleting, Space to play and pause. Closing the window during the MP4 export asked to keep or cancel, and keeping it wrote a 7.623 s file with every edit burned in. The Add effect menu opened downward and its last item was cut off by the window's bottom edge (#253).
@@ -300,7 +300,7 @@ Not covered by this pass: a reopened kept project, a narrow or second display, m
 
 ### Actual editor evidence
 
-Captured from the QML integration fixture on macOS 27.0.1 / Qt 6.12.0 at 2× device pixel ratio. The solid-colour video is generated test media, not a design mockup. Wide windows are 1200 × 800 logical pixels; the narrow window is 640 × 480. These images verify this editor implementation only.
+The QML integration fixture rendered these screenshots offscreen on Windows 11 with Qt 6.12.0 at 2×. Wide windows measure 1200 × 800 logical pixels and narrow windows measure 640 × 480. The fixture uses a generated clip with solid-colour frames and no audio.
 
 ![Wide editor, light appearance](../assets/images/developer/editor-wide-light.png)
 
@@ -312,7 +312,7 @@ Captured from the QML integration fixture on macOS 27.0.1 / Qt 6.12.0 at 2× dev
 
 ### Operation videos
 
-Recorded on macOS 27.0.1 / Qt 6.12.0 from a scripted session that sends real mouse and key events to the editor; the pointer and the caption are drawn into each frame. The solid-colour video is generated test media. MP4 versions sit next to each GIF.
+Qt Test sent mouse and key events to the editor offscreen on Windows 11 with Qt 6.12.0. The fixture drew the pointer and captions onto each frame. MP4 versions sit next to each GIF.
 
 - Selection (#218): timeline, picture and inspector stay on one object; Delete, Undo, typing in a time field, Escape.
 
@@ -344,7 +344,7 @@ The export status sits on a solid panel, so it reads the same over any frame. Cl
 
 ### Display scales
 
-Rendered at 1× and 1.5× with `QT_SCALE_FACTOR=0.5` and `0.75` on a 2× display, at the same logical sizes as above. Text, icons and hit targets keep their layout; the narrow inspector scrolls.
+The offscreen display uses a base scale of 1×. Setting `QT_SCALE_FACTOR` to `1` and `1.5` keeps the logical window sizes above while changing the number of rendered pixels.
 
 ![1×, wide](../assets/images/developer/editor/19-scale-100-wide-light.png)
 
@@ -370,13 +370,13 @@ All of these come from `tests/Qml/tst_RecordingEditor.cpp` and run only when the
 cd build
 # Screenshots of every editor state (light and dark); add the concept board with SNAPTRAY_EDITOR_CONCEPT=<png>.
 SNAPTRAY_EDITOR_DESIGN_DIR=/tmp/editor ./bin/Qml_RecordingEditor designEvidence designEvidenceError
-# The same in another language.
+# Repeat with de, el, fi and ru. Combine German 01, 02, 06 and 08 for image 13 and the four 10s in that language order for image 14.
 SNAPTRAY_EDITOR_DESIGN_DIR=/tmp/editor SNAPTRAY_EDITOR_TRANSLATION=$PWD/snaptray_de.qm ./bin/Qml_RecordingEditor designEvidence
 # Export and project states (15-18).
 SNAPTRAY_EDITOR_DESIGN_DIR=/tmp/editor ./bin/Qml_RecordingEditor designEvidenceStates
-# Other display scales (19-22 come from 01, 02 and 10 of these runs).
-QT_SCALE_FACTOR=0.5 SNAPTRAY_EDITOR_DESIGN_DIR=/tmp/editor-1x ./bin/Qml_RecordingEditor designEvidence:light
-QT_SCALE_FACTOR=0.75 SNAPTRAY_EDITOR_DESIGN_DIR=/tmp/editor-1.5x ./bin/Qml_RecordingEditor designEvidence:light
+# On a 1× display, use 01 and 10 for the wide and narrow pairs (19–22).
+QT_SCALE_FACTOR=1 SNAPTRAY_EDITOR_DESIGN_DIR=/tmp/editor-1x ./bin/Qml_RecordingEditor designEvidence:light
+QT_SCALE_FACTOR=1.5 SNAPTRAY_EDITOR_DESIGN_DIR=/tmp/editor-1.5x ./bin/Qml_RecordingEditor designEvidence:light
 # Operation video frames, then a video per scenario.
 SNAPTRAY_EDITOR_VIDEO_DIR=/tmp/videos ./bin/Qml_RecordingEditor operationVideo operationVideoReopen
 ffmpeg -framerate 10 -i /tmp/videos/218-selection/frame-%05d.png -c:v libx264 -pix_fmt yuv420p editor-218-selection.mp4
@@ -411,19 +411,19 @@ Applies to the Region Capture toolbar, the Pin Window annotation toolbar, and th
 | --- | --- | --- | --- |
 | Remove Background, first Esc, draft restoration, locked selection, transparent output and result-only Library entries | `PinWindow_RemoveBackground`, `RegionSelector_StyleSync`, `App_DelayedCapture`, `Qml_LibraryWindow` | Button absent by capability, pending hardware check | Button absent by capability, pending hardware check |
 | Independent visibility, locked tools, reset near the screen edge, hidden suggestions and remembered tools | `Qml_SettingsWindowFeatureGating`, `Qml_ToolbarOverflow`, `Detection_RecognitionSession`, `RegionSelector_StyleSync`, `PinWindow_Transform` | Pending manual pass | Pending manual pass |
-| Groups, finish band, normal width (light/dark) | Screenshots below | Pending manual pass | Real region capture and Screen Canvas on X11 at 2×; fixtures light and dark |
-| Collapse into More on a narrow screen, menu by keyboard | Screenshots below + `tst_ToolbarOverflow` | Pending manual pass | Fixtures at 1×, 1.5× and 2× + `tst_ToolbarOverflow`; no narrow physical screen |
+| Groups and separators, normal width (light/dark) | Previous macOS capture | Windows fixtures below | Real region capture and Screen Canvas on X11 at 2×; fixtures light and dark |
+| Collapse into More on a narrow screen, menu by keyboard | `tst_ToolbarOverflow` | More menu pictured below, keyboard pending | Fixtures at 1×, 1.5× and 2× + `tst_ToolbarOverflow`; no narrow physical screen |
 | Selection placement at screen edges and on a narrow side monitor | `tst_ToolbarOverflow::selectionPlacementStaysOnScreen` | Pending manual pass | `tst_ToolbarOverflow` passes; no side monitor |
-| Restyle a selected annotation, undo/redo, defaults untouched | Video below + `*_StyleSync::selectedArrowStyleIsUndoable` (region, pin, canvas) | Pending manual pass | `*_StyleSync` and the operation videos pass locally; real geometry undo and Esc during a drag in region capture, see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
-| Long translation (German) | Screenshots below | Pending manual pass | Fixtures in German on Ubuntu; same known style-strip overflow on the narrow screen |
-| High DPI | 2× (Retina) screenshots below | 150 % pending | Physical 2×; 1× and 1.5× renderings |
+| Restyle a selected annotation, undo/redo, defaults untouched | `*_StyleSync::selectedArrowStyleIsUndoable` (region, pin, canvas) | Operation videos below | `*_StyleSync` and the operation videos pass locally; real geometry undo and Esc during a drag in region capture, see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
+| Long translation (German) | Previous macOS capture | Narrow German fixture below | Earlier German fixtures on Ubuntu |
+| High DPI | Previous Retina captures | 2× screenshots and 1× to 2× marker renders below | Physical 2×; 1× and 1.5× renderings |
 | Screen readers (toolbar, More menu, strip label) | Toolbar, More and the style strip: AX audit passed after #238 and #248 fixes ([audit](#macos-accessibility-audit)); no VoiceOver speech session | Pending Narrator pass | Fails on `747e15df` (before #247): AT-SPI showed the strip label but no toolbar buttons; `ToolbarButton.qml` set no accessible role or name, on every platform (#251). #247 names the buttons; not re-checked on Ubuntu |
 
-Known limit: on very narrow screens (about 400 px) the style strip itself does not collapse, so its last control can run past the edge (see the narrow screenshots). The toolbar above it always fits.
+At 380 px wide, the main toolbar moves lower-priority tools into More. Use the paging arrows on the style strip to reach the remaining controls.
 
 ### Evidence
 
-Rendered on macOS 27.0.1 / Qt 6.12.0 at 2× from the real toolbar, More menu, and style strip QML over a sample screenshot; style edits go through `AnnotationStyleEditor` and `AnnotationLayer`.
+Rendered offscreen on Windows 11 with Qt 6.12.0 at 2× using the toolbar, More menu and style strip QML over a sample screenshot. Style edits go through `AnnotationStyleEditor` and `AnnotationLayer`.
 
 ![Normal width, light](../assets/images/developer/toolbar/01-normal-light.png)
 
@@ -445,9 +445,9 @@ Geometry undo (#237): drag a rectangle, rotate it, change its colour, undo three
 
 #### Marker Snap to text (#304)
 
-Rendered on Windows 10 / Qt 6.12.0 from the real toolbar and style strip QML, with the tooltip drawn inline where `ToolbarTooltipController` places it.
+Rendered offscreen on Windows 11 with Qt 6.12.0 from the real toolbar and style strip QML, with the tooltip drawn inline where `ToolbarTooltipController` places it.
 
-States at 2×, light and dark (rows): off, off hovered with the tooltip, on, and on hovered (columns).
+States at 2×, light and dark (rows): off, off with the tooltip, on, and on with the tooltip (columns).
 
 ![Snap to text states, light and dark](../assets/images/developer/toolbar/marker-snap-text-states.png)
 
@@ -455,7 +455,7 @@ The icon at 14 px next to the eyedropper, on 1×, 1.25×, 1.5× and 2× (rows), 
 
 ![Snap to text icon at four device pixel ratios](../assets/images/developer/toolbar/marker-snap-text-dpr.png)
 
-The tooltip in English, Traditional Chinese and Greek (the longest translation) at 2×. The toggle stays 22 px in every language (only the existing "New object" label changes the strip's width), and the tooltip is not cut off:
+The tooltip in English, Traditional Chinese and Greek (the longest translation) at 2×. The toggle stays 24 px in every language (only the existing "New object" label changes the strip's width), and the tooltip is not cut off:
 
 ![Snap to text tooltip in three languages](../assets/images/developer/toolbar/marker-snap-text-locales.png)
 
@@ -494,9 +494,9 @@ Applies to pin windows (#225). Design: `docs/superpowers/specs/2026-11-05-pin-wi
 | Check | macOS | Windows | Ubuntu 22.04 X11 beta |
 | --- | --- | --- | --- |
 | Build and repository tests | `scripts/run-tests.sh`, all suites | Local Windows build passed; focused UI regression 7/7; earlier full baseline and reruns documented in #210 | CI build and tests only |
-| Hover bar, panels, compact bar, light/dark/German | Evidence below (`PinWindow_Evidence`) | Pending manual pass (#238) | Original GNOME stacking failure fixed in #250; native stacking regression passes (see below). Full theme/localization manual pass remains pending |
+| Hover bar, panels, compact bar, light/dark/German | Previous fixture run | `PinWindow_Evidence` below, manual pass pending (#238) | Original GNOME stacking failure fixed in #250; native stacking regression passes (see below). Full theme/localization manual pass remains pending |
 | Bar follows pin drag/zoom; hides in excluded states | `PinWindow_PinHoverBar`, `PinWindow_PinHoverIntegration` | CI tests only | Both automated suites pass under GNOME X11 / Qt 6.12.0 (#250); physical-pointer acceptance remains pending |
-| Click-through pill and tray exit | `PinWindow_Transform`, `App_MainApplicationTrayMenu`; screenshot below | Pending manual pass (#238) | Not supported (no click-through) |
+| Click-through pill and tray exit | `PinWindow_Transform`, `App_MainApplicationTrayMenu` | Screenshot below, tray exit pending (#238) | Not supported (no click-through) |
 | Physical DPI scales | 2× only | Pending (#238) | Physical 2×; 1× and 1.5× renderings |
 | Screen reader names | AX audit passed after #238 fixes ([audit](#macos-accessibility-audit)); no VoiceOver speech session; `Qml_PinHoverBarQml`, `PinWindow_Transform` | Pending (Narrator) | AT-SPI exposes "Pin controls" with named buttons; on `747e15df` (before #247) the pin window itself carried only the app name (#253) |
 
@@ -527,7 +527,7 @@ the remaining manual theme, localization and accessibility acceptance items.
 
 ### Evidence
 
-macOS 27.0.1 / Qt 6.12.0, 2×. The pin and its floating windows are grabbed and composited at their real positions over a generated backdrop.
+The fixture rendered the pin and its floating controls offscreen on Windows 11 with Qt 6.12.0 at 2×. It composited the windows at their logical positions over a generated backdrop. The Live example uses simulated status without starting capture.
 
 ![Hover bar](../assets/images/developer/pin/01-hover-bar-light.png)
 
@@ -590,13 +590,13 @@ The Library is a work window, so it uses the same solid surfaces as the recordin
 | Build and repository tests | `scripts/run-tests.sh` | Local Windows build passed; focused UI regression 7/7; earlier full baseline and reruns documented in #210 | CI build and tests only |
 | Sections, counts, merge order, roles | `Qml_LibraryModel`, `Qml_LibraryWindow` | CI tests only | CI tests only |
 | Actions per kind, delete confirmation, busy project, privacy note | `Qml_LibraryWindow` | CI tests only | CI tests only |
-| Wide and narrow, light/dark/German | Evidence below (`Qml_LibraryEvidence`) | Pending manual pass (#238) | Fixtures on Ubuntu at 2×, light and dark; German not run |
+| Wide and narrow, light/dark/German | Previous fixture run | `Qml_LibraryEvidence` below, manual pass pending (#238) | Fixtures on Ubuntu at 2×, light and dark; German not run |
 | Physical DPI scales | 2× only | Pending (#238) | Physical 2× only |
 | Screen reader names | AX audit passed after #238 and #248 fixes ([audit](#macos-accessibility-audit)); no VoiceOver speech session | Pending (Narrator) | Not inspected |
 
 ### Evidence
 
-macOS 27.0.1 / Qt 6.12.0, 2×, generated demo captures.
+The Library fixture rendered generated screenshots and recording projects offscreen on Windows 11 with Qt 6.12.0 at 2×.
 
 ![All Captures, a project selected](../assets/images/developer/library/01-library-all-light.png)
 
@@ -661,23 +661,23 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
 | Per-setting reset, search and reveal, label column | `Qml_SettingsWindowFeatureGating` | CI tests only | CI tests only |
 | Saved styles | `Qml_BeautifyPanelBackend`, `Qml_BeautifyPanelQml` | CI tests only | CI tests only |
 | Moved strings keep their translations | `Settings_QmlTranslations` | CI tests only | CI tests only |
-| Ordinary and minimum window, light/dark/German | Evidence below (`Qml_SettingsEvidence`) | Pending manual pass (#238) | Fixtures on Ubuntu at 2×, light and dark; German not run |
+| Ordinary and minimum window, light/dark/German | Previous fixture run | `Qml_SettingsEvidence` below, manual pass pending (#238) | Fixtures on Ubuntu at 2×, light and dark; German not run |
 | Physical DPI scales | 2× only | Pending (#238) | Physical 2× only |
 | Screen reader names | AX audit passed after #238 fixes ([audit](#macos-accessibility-audit)); no VoiceOver speech session; `Qml_SettingsWindowFeatureGating`, `Qml_SettingsCombo` | Pending (Narrator) | Not inspected |
 
 ### Evidence
 
-macOS 27.0.1 / Qt 6.12.0, 2×.
+Rendered offscreen on Windows 11 with Qt 6.12.0 at 2× using the Settings and Beautify fixture.
 
 ![Settings, Capture page](../assets/images/developer/settings/01-settings-capture-light.png)
 
-![Settings, Saving page scrolled to Watermark and Library, dark](../assets/images/developer/settings/02-settings-saving-dark.png)
+![Settings, Saving page with watermark preview and Library settings, dark](../assets/images/developer/settings/02-settings-saving-dark.png)
 
 ![Settings at the minimum window size, Pin Windows](../assets/images/developer/settings/03-settings-pins-minimum-light.png)
 
 ![Beautify, styles and backgrounds](../assets/images/developer/settings/04-beautify-styles-light.png)
 
-![Beautify, Spacious on Lavender with Customize open, dark](../assets/images/developer/settings/05-beautify-customize-dark.png)
+![Beautify, Spacious with Customize open, dark](../assets/images/developer/settings/05-beautify-customize-dark.png)
 
 ![Settings search for "watermark", Saving opened at the result, a changed setting with its reset button](../assets/images/developer/settings/06-settings-search-light.png)
 
