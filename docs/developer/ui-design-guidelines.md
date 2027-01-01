@@ -282,19 +282,19 @@ Ubuntu 22.04.5 on X11 under GNOME (mutter), Qt 6.12.0, debug build of `747e15df`
 - **Pins.** The hover bar and its panels never show. Pins bypass the window manager on Linux (`Qt::X11BypassWindowManagerHint`), and override-redirect windows stack above every managed window, including the bar, which is mapped at the right place inside the pin's bottom edge (#250). At 95 % opacity the bar shows faintly through the pin. Keys, badges and the grouped context menu work.
 - **Screen readers.** The editor and the pin bar are named. The capture, pin annotation and Screen Canvas toolbars expose no buttons at all: `ToolbarButton.qml` sets no accessible role or name, which affects every platform (#251). The export panel's dialog and each pin window lack a name of their own (#253).
 
-![Esc during a drag in region capture: mid-drag, after Esc, after release, after Ctrl+Z](/assets/images/developer/linux/01-region-esc-during-drag.png)
+![Esc during a drag in region capture: mid-drag, after Esc, after release, after Ctrl+Z](../assets/images/developer/linux/01-region-esc-during-drag.png)
 
-![Pin at 95 % opacity, with the hover bar visible through it](/assets/images/developer/linux/02-pin-hover-bar-under-pin.png)
+![Pin at 95 % opacity, with the hover bar visible through it](../assets/images/developer/linux/02-pin-hover-bar-under-pin.png)
 
-![Pin context menu with the Opacity submenu](/assets/images/developer/linux/03-pin-context-menu.png)
+![Pin context menu with the Opacity submenu](../assets/images/developer/linux/03-pin-context-menu.png)
 
-![Editor after split, 2× and three effects](/assets/images/developer/linux/04-editor-split-speed-effects.png)
+![Editor after split, 2× and three effects](../assets/images/developer/linux/04-editor-split-speed-effects.png)
 
-![Closing the editor during an export](/assets/images/developer/linux/05-editor-close-while-exporting.png)
+![Closing the editor during an export](../assets/images/developer/linux/05-editor-close-while-exporting.png)
 
-![Screen Canvas toolbar](/assets/images/developer/linux/06-canvas-toolbar.png)
+![Screen Canvas toolbar](../assets/images/developer/linux/06-canvas-toolbar.png)
 
-![Narrow editor in Finnish at 2×](/assets/images/developer/linux/07-editor-narrow-fi-2x.png)
+![Narrow editor in Finnish at 2×](../assets/images/developer/linux/07-editor-narrow-fi-2x.png)
 
 Not covered by this pass: a reopened kept project, a narrow or second display, mixed DPI, physical 1× and 1.5× desktops, spoken Orca output, the Library and Settings screen reader trees, and the "drag while changing colour" and crop undo items of #238 by hand.
 
@@ -302,13 +302,13 @@ Not covered by this pass: a reopened kept project, a narrow or second display, m
 
 Captured from the QML integration fixture on macOS 27.0.1 / Qt 6.12.0 at 2× device pixel ratio. The solid-colour video is generated test media, not a design mockup. Wide windows are 1200 × 800 logical pixels; the narrow window is 640 × 480. These images verify this editor implementation only.
 
-![Wide editor, light appearance](/assets/images/developer/editor-wide-light.png)
+![Wide editor, light appearance](../assets/images/developer/editor-wide-light.png)
 
-![Selected mask, dark appearance](/assets/images/developer/editor-selected-dark.png)
+![Selected mask, dark appearance](../assets/images/developer/editor-selected-dark.png)
 
-![Export panel, dark appearance](/assets/images/developer/editor-export-dark.png)
+![Export panel, dark appearance](../assets/images/developer/editor-export-dark.png)
 
-![Narrow editor, dark appearance](/assets/images/developer/editor-narrow-dark.png)
+![Narrow editor, dark appearance](../assets/images/developer/editor-narrow-dark.png)
 
 ### Operation videos
 
@@ -316,51 +316,51 @@ Recorded on macOS 27.0.1 / Qt 6.12.0 from a scripted session that sends real mou
 
 - Selection (#218): timeline, picture and inspector stay on one object; Delete, Undo, typing in a time field, Escape.
 
-  ![Selection](/assets/images/developer/editor/videos/editor-218-selection.gif)
+  ![Selection](../assets/images/developer/editor/videos/editor-218-selection.gif)
 
 - Timeline (#219): move, resize, one undo step per drag, Escape cancels a drag, exact times, cuts and speed with the exported time.
 
-  ![Timeline](/assets/images/developer/editor/videos/editor-219-timeline.gif)
+  ![Timeline](../assets/images/developer/editor/videos/editor-219-timeline.gif)
 
 - New recording end to end (#220): trim, split, 2× speed, canvas, text, mask, zoom, export.
 
-  ![New recording](/assets/images/developer/editor/videos/editor-220-flow.gif)
+  ![New recording](../assets/images/developer/editor/videos/editor-220-flow.gif)
 
 - Kept project (#220): export with "Keep editable projects" on, reopen from the Library's Recordings, delete a mask, undo, redo, export again, reopen again.
 
-  ![Reopened project](/assets/images/developer/editor/videos/editor-220-reopen.gif)
+  ![Reopened project](../assets/images/developer/editor/videos/editor-220-reopen.gif)
 
 ### Export and project states
 
 The export status sits on a solid panel, so it reads the same over any frame. Closing the window during an export asks to keep or cancel it; cancelling keeps every edit. A reopened project says "Project" in the top bar (a new recording that will be kept says "Editable project").
 
-![Exporting](/assets/images/developer/editor/15-exporting-light.png)
+![Exporting](../assets/images/developer/editor/15-exporting-light.png)
 
-![Closing during an export](/assets/images/developer/editor/16-close-while-exporting-dark.png)
+![Closing during an export](../assets/images/developer/editor/16-close-while-exporting-dark.png)
 
-![Export cancelled, edits kept](/assets/images/developer/editor/17-export-cancelled-light.png)
+![Export cancelled, edits kept](../assets/images/developer/editor/17-export-cancelled-light.png)
 
-![Reopened project](/assets/images/developer/editor/18-reopened-project-dark.png)
+![Reopened project](../assets/images/developer/editor/18-reopened-project-dark.png)
 
 ### Display scales
 
 Rendered at 1× and 1.5× with `QT_SCALE_FACTOR=0.5` and `0.75` on a 2× display, at the same logical sizes as above. Text, icons and hit targets keep their layout; the narrow inspector scrolls.
 
-![1×, wide](/assets/images/developer/editor/19-scale-100-wide-light.png)
+![1×, wide](../assets/images/developer/editor/19-scale-100-wide-light.png)
 
-![1×, narrow](/assets/images/developer/editor/20-scale-100-narrow-light.png)
+![1×, narrow](../assets/images/developer/editor/20-scale-100-narrow-light.png)
 
-![1.5×, wide](/assets/images/developer/editor/21-scale-150-wide-light.png)
+![1.5×, wide](../assets/images/developer/editor/21-scale-150-wide-light.png)
 
-![1.5×, narrow](/assets/images/developer/editor/22-scale-150-narrow-light.png)
+![1.5×, narrow](../assets/images/developer/editor/22-scale-150-narrow-light.png)
 
 ### Long translations
 
 German, Finnish, Russian and Greek are the longest editor translations. Wide (German) and narrow (all four) windows keep every control reachable; the file name, status chip and an inline label elide by design and keep their full text in the tooltip and accessible name.
 
-![German, wide](/assets/images/developer/editor/13-long-translation-wide-de.png)
+![German, wide](../assets/images/developer/editor/13-long-translation-wide-de.png)
 
-![German, Greek, Finnish and Russian, narrow](/assets/images/developer/editor/14-long-translation-narrow.png)
+![German, Greek, Finnish and Russian, narrow](../assets/images/developer/editor/14-long-translation-narrow.png)
 
 ### Regenerating the evidence
 
@@ -425,23 +425,23 @@ Known limit: on very narrow screens (about 400 px) the style strip itself does n
 
 Rendered on macOS 27.0.1 / Qt 6.12.0 at 2× from the real toolbar, More menu, and style strip QML over a sample screenshot; style edits go through `AnnotationStyleEditor` and `AnnotationLayer`.
 
-![Normal width, light](/assets/images/developer/toolbar/01-normal-light.png)
+![Normal width, light](../assets/images/developer/toolbar/01-normal-light.png)
 
-![Arrow selected, light](/assets/images/developer/toolbar/02-selected-light.png)
+![Arrow selected, light](../assets/images/developer/toolbar/02-selected-light.png)
 
-![Arrow selected, dark](/assets/images/developer/toolbar/02-selected-dark.png)
+![Arrow selected, dark](../assets/images/developer/toolbar/02-selected-dark.png)
 
-![Narrow screen with More open, dark](/assets/images/developer/toolbar/03-narrow-more-dark.png)
+![Narrow screen with More open, dark](../assets/images/developer/toolbar/03-narrow-more-dark.png)
 
-![Narrow screen, arrow selected, German](/assets/images/developer/toolbar/04-narrow-selected-light-de.png)
+![Narrow screen, arrow selected, German](../assets/images/developer/toolbar/04-narrow-selected-light-de.png)
 
 Operation video: select an arrow, change its colour and width, undo, redo, deselect. MP4 next to the GIF.
 
-![Selected-object styling](/assets/images/developer/toolbar/videos/toolbar-selected-style.gif)
+![Selected-object styling](../assets/images/developer/toolbar/videos/toolbar-selected-style.gif)
 
 Geometry undo (#237): drag a rectangle, rotate it, change its colour, undo three times (colour, rotation, position come back in turn), redo, then press Esc during another drag. The drags go through the same `ShapeAnnotationEditor` all three surfaces use. Move, resize, rotate, arrow endpoint/curve and polyline vertex drags, and a text re-edit are each one undo step; style and geometry steps undo independently.
 
-![Geometry undo](/assets/images/developer/toolbar/videos/annotation-geometry-undo.gif)
+![Geometry undo](../assets/images/developer/toolbar/videos/annotation-geometry-undo.gif)
 
 #### Marker Snap to text (#304)
 
@@ -449,15 +449,15 @@ Rendered on Windows 10 / Qt 6.12.0 from the real toolbar and style strip QML, wi
 
 States at 2×, light and dark (rows): off, off hovered with the tooltip, on, and on hovered (columns).
 
-![Snap to text states, light and dark](/assets/images/developer/toolbar/marker-snap-text-states.png)
+![Snap to text states, light and dark](../assets/images/developer/toolbar/marker-snap-text-states.png)
 
 The icon at 14 px next to the eyedropper, on 1×, 1.25×, 1.5× and 2× (rows), off / hovered / on, light and dark (columns). Its strokes sit on 14 px pixel centers, so it is pixel-sharp at 1× and stays crisp at 1.5× and 2×. At 1.25× it is anti-aliased, but each stroke stays separate: three strokes 3 px apart at 14 px cannot also line up with the 18 px raster.
 
-![Snap to text icon at four device pixel ratios](/assets/images/developer/toolbar/marker-snap-text-dpr.png)
+![Snap to text icon at four device pixel ratios](../assets/images/developer/toolbar/marker-snap-text-dpr.png)
 
 The tooltip in English, Traditional Chinese and Greek (the longest translation) at 2×. The toggle stays 22 px in every language (only the existing "New object" label changes the strip's width), and the tooltip is not cut off:
 
-![Snap to text tooltip in three languages](/assets/images/developer/toolbar/marker-snap-text-locales.png)
+![Snap to text tooltip in three languages](../assets/images/developer/toolbar/marker-snap-text-locales.png)
 
 ### Regenerating the toolbar evidence
 
@@ -529,19 +529,19 @@ the remaining manual theme, localization and accessibility acceptance items.
 
 macOS 27.0.1 / Qt 6.12.0, 2×. The pin and its floating windows are grabbed and composited at their real positions over a generated backdrop.
 
-![Hover bar](/assets/images/developer/pin/01-hover-bar-light.png)
+![Hover bar](../assets/images/developer/pin/01-hover-bar-light.png)
 
-![Zoom panel](/assets/images/developer/pin/02-zoom-panel-light.png)
+![Zoom panel](../assets/images/developer/pin/02-zoom-panel-light.png)
 
-![Hover bar, dark, Live](/assets/images/developer/pin/05-live-chip-dark.png)
+![Hover bar, dark, Live](../assets/images/developer/pin/05-live-chip-dark.png)
 
-![Hover bar, German](/assets/images/developer/pin/01-hover-bar-light-de.png)
+![Hover bar, German](../assets/images/developer/pin/01-hover-bar-light-de.png)
 
-![Click-through](/assets/images/developer/pin/06-click-through-dark.png)
+![Click-through](../assets/images/developer/pin/06-click-through-dark.png)
 
 Operation video: hover, zoom panel, reset, opacity panel, leave.
 
-![Pin hover controls](/assets/images/developer/pin/videos/pin-hover-controls.gif)
+![Pin hover controls](../assets/images/developer/pin/videos/pin-hover-controls.gif)
 
 ### Regenerating the pin evidence
 
@@ -598,15 +598,15 @@ The Library is a work window, so it uses the same solid surfaces as the recordin
 
 macOS 27.0.1 / Qt 6.12.0, 2×, generated demo captures.
 
-![All Captures, a project selected](/assets/images/developer/library/01-library-all-light.png)
+![All Captures, a project selected](../assets/images/developer/library/01-library-all-light.png)
 
-![Recordings, list view, dark](/assets/images/developer/library/02-recordings-list-dark.png)
+![Recordings, list view, dark](../assets/images/developer/library/02-recordings-list-dark.png)
 
-![Delete Project confirmation](/assets/images/developer/library/03-delete-project-light.png)
+![Delete Project confirmation](../assets/images/developer/library/03-delete-project-light.png)
 
-![Narrow window, Screenshots](/assets/images/developer/library/04-narrow-screenshots-dark.png)
+![Narrow window, Screenshots](../assets/images/developer/library/04-narrow-screenshots-dark.png)
 
-![All Captures, German](/assets/images/developer/library/01-library-all-light-de.png)
+![All Captures, German](../assets/images/developer/library/01-library-all-light-de.png)
 
 ### Regenerating the Library evidence
 
@@ -669,23 +669,23 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
 
 macOS 27.0.1 / Qt 6.12.0, 2×.
 
-![Settings, Capture page](/assets/images/developer/settings/01-settings-capture-light.png)
+![Settings, Capture page](../assets/images/developer/settings/01-settings-capture-light.png)
 
-![Settings, Saving page scrolled to Watermark and Library, dark](/assets/images/developer/settings/02-settings-saving-dark.png)
+![Settings, Saving page scrolled to Watermark and Library, dark](../assets/images/developer/settings/02-settings-saving-dark.png)
 
-![Settings at the minimum window size, Pin Windows](/assets/images/developer/settings/03-settings-pins-minimum-light.png)
+![Settings at the minimum window size, Pin Windows](../assets/images/developer/settings/03-settings-pins-minimum-light.png)
 
-![Beautify, styles and backgrounds](/assets/images/developer/settings/04-beautify-styles-light.png)
+![Beautify, styles and backgrounds](../assets/images/developer/settings/04-beautify-styles-light.png)
 
-![Beautify, Spacious on Lavender with Customize open, dark](/assets/images/developer/settings/05-beautify-customize-dark.png)
+![Beautify, Spacious on Lavender with Customize open, dark](../assets/images/developer/settings/05-beautify-customize-dark.png)
 
-![Settings search for "watermark", Saving opened at the result, a changed setting with its reset button](/assets/images/developer/settings/06-settings-search-light.png)
+![Settings search for "watermark", Saving opened at the result, a changed setting with its reset button](../assets/images/developer/settings/06-settings-search-light.png)
 
-![Beautify with saved styles, dark](/assets/images/developer/settings/07-beautify-saved-dark.png)
+![Beautify with saved styles, dark](../assets/images/developer/settings/07-beautify-saved-dark.png)
 
-![Settings, Capture page, German](/assets/images/developer/settings/01-settings-capture-light-de.png)
+![Settings, Capture page, German](../assets/images/developer/settings/01-settings-capture-light-de.png)
 
-![Beautify, German](/assets/images/developer/settings/04-beautify-styles-light-de.png)
+![Beautify, German](../assets/images/developer/settings/04-beautify-styles-light-de.png)
 
 ### Regenerating the Settings evidence
 

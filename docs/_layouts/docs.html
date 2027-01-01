@@ -27,7 +27,8 @@ layout: default
         {% endif %}
       </header>
       <div class="docs-prose">
-        {{ content }}
+        {% comment %}Developer Markdown links from docs/developer/, while pretty URLs add a page directory.{% endcomment %}
+        {{ content | replace: 'src="../assets/images/developer/', 'src="/assets/images/developer/' }}
       </div>
     </article>
 
