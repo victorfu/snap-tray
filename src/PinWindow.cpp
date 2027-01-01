@@ -1328,7 +1328,16 @@ QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeRe
         }
 
         // 4. Apply watermark
-        return WatermarkRenderer::applyToPixmap(scaledPixmap, m_watermarkSettings);
+        auto watermark = m_watermarkSettings;
+        if (m_keepsSourceResolution && !size().isEmpty()) {
+            // The pin shows the watermark at a fixed screen size. Keep the
+            // share of the picture it covers when the file is larger.
+            const QSizeF exported = scaledPixmap.deviceIndependentSize();
+            const qreal scale = qMin(exported.width() / width(), exported.height() / height());
+            watermark.imageScale = qMax(1, qRound(watermark.imageScale * scale));
+            watermark.margin = qRound(watermark.margin * scale);
+        }
+        return WatermarkRenderer::applyToPixmap(scaledPixmap, watermark);
     }
 
     return scaledPixmap;

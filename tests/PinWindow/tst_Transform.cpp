@@ -31,6 +31,7 @@
 #include "tools/ToolManager.h"
 #include "tools/handlers/MosaicToolHandler.h"
 #include <QScreen>
+#include <QTemporaryDir>
 #include <QColorSpace>
 #include <QQuickView>
 #include <QQuickItem>
@@ -698,8 +699,6 @@ private slots:
         window.setClickThrough(false);
     }
 
-    // #238: a frameless pin has no title, so VoiceOver read an unnamed dialog.
-    // #253: every pin had the same name; the size tells them apart.
     void testSourceResolutionExport_data() {
         QTest::addColumn<bool>("keepSource");
         QTest::addColumn<qreal>("zoom");
@@ -758,6 +757,47 @@ private slots:
         QCOMPARE(window.getExportPixmapWithAnnotations().size(), window.transformedContentLogicalSize());
     }
 
+    void testSourceResolutionExportScalesWatermark_data() {
+        QTest::addColumn<qreal>("zoom");
+        QTest::newRow("zoomed-out") << 0.25;
+        QTest::newRow("zoomed-in") << 2.0;
+    }
+
+    // The saved watermark covers the same part of the picture as on screen.
+    void testSourceResolutionExportScalesWatermark() {
+        QFETCH(qreal, zoom);
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("mark.png"));
+        QImage mark(20, 20, QImage::Format_RGB32);
+        mark.fill(Qt::blue);
+        QVERIFY(mark.save(path));
+        QPixmap source(800, 400);
+        source.fill(Qt::white);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setKeepsSourceResolution(true);
+        window.setZoomLevel(zoom);
+        window.m_watermarkSettings.enabled = true;
+        window.m_watermarkSettings.imagePath = path;
+        window.m_watermarkSettings.imageScale = 100;
+        window.m_watermarkSettings.opacity = 1.0;
+        window.m_watermarkSettings.margin = 10;
+        window.m_watermarkSettings.position = WatermarkRenderer::TopLeft;
+
+        const QImage exported = window.getExportPixmapWithAnnotations().toImage();
+        QCOMPARE(exported.size(), QSize(800, 400));
+        // On screen the mark covers (10,10 20x20) of the zoomed pin.
+        const auto at = [&](qreal shown) {
+            const int pixel = qRound(shown / zoom);
+            return exported.pixelColor(pixel, pixel);
+        };
+        QCOMPARE(at(7), QColor(Qt::white));
+        QCOMPARE(at(13), QColor(Qt::blue));
+        QCOMPARE(at(27), QColor(Qt::blue));
+        QCOMPARE(at(33), QColor(Qt::white));
+    }
+
+    // #238: a frameless pin has no title, so VoiceOver read an unnamed dialog.
+    // #253: every pin had the same name; the size tells them apart.
     void testPinWindowHasAccessibleName() {
         PinWindow window(createTestPixmap(200, 150), QPoint(), nullptr, false, false);
         QVERIFY2(window.windowTitle().startsWith(QStringLiteral("Pinned image, ")),

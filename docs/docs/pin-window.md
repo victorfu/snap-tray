@@ -108,7 +108,7 @@ On a live pin, **Export As** and **Beautify → Export** pause Live Update to ke
 
 ## Resolution of saved and copied pins
 
-A pin opened from an image file, with **Pin from Image...**, `snaptray pin -f` or by pasting a copied image file, is saved and copied at the image's own resolution, whatever its zoom. Stretching the pin by one edge does not change the saved proportions. Merged pins also keep their full resolution. Other pins are saved and copied at the size shown on screen.
+A pin opened from an image file, with **Pin from Image...**, `snaptray pin -f` or by pasting a copied image file, is saved and copied at the image's own resolution, whatever its zoom. Stretching the pin by one edge does not change the saved proportions. The watermark keeps the proportion shown on the pin. Merged pins also keep their full resolution until you crop or cut them. Other pins are saved and copied at the size shown on screen.
 
 ## Annotation in pin window
 
