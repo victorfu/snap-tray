@@ -72,15 +72,8 @@ inline bool isDebugSettingsNamespace()
     return QString::fromLatin1(SNAPTRAY_APP_BUNDLE_ID).endsWith(QStringLiteral(".debug"));
 }
 
-inline bool isLongshotBeta()
-{
-    return QString::fromLatin1(SNAPTRAY_APP_BUNDLE_ID).endsWith(QStringLiteral(".longshot.beta"));
-}
-
 inline QString windowsSettingsPath()
 {
-    if (isLongshotBeta())
-        return QStringLiteral("HKEY_CURRENT_USER\\Software\\") + QString::fromLatin1(kApplicationName);
     if (isDebugSettingsNamespace()) {
         return QStringLiteral("HKEY_CURRENT_USER\\Software\\SnapTray-Debug");
     }
@@ -600,9 +593,7 @@ inline QSettings getSettings()
     }
 
 #if defined(Q_OS_WIN)
-    // A side-by-side beta must never import or clear production settings.
-    if (!isLongshotBeta())
-        ensureSettingsMigration();
+    ensureSettingsMigration();
     return platformSettingsStore();
 #elif defined(Q_OS_MACOS)
     ensureMacLegacySettingsCleanup();

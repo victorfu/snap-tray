@@ -1400,16 +1400,8 @@ File size: %3</source>
         <translation>Ακύρωση λήψης με κύλιση</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Λήψη με κύλιση</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Λήψη με κύλιση (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Λήψη με κύλιση (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Επιλέξτε παράθυρο για αυτόματη κύλιση του περιεχομένου</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Λήψη με κύλιση</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Λήψη με κύλιση (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Λήψη με κύλιση (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Επιλέξτε κείμενο μακριά από κουμπιά και αναδυόμενα παράθυρα.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Επιλέξτε σελίδα στο Chrome ή στο Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

@@ -1399,16 +1399,8 @@ File size: %3</source>
         <translation>스크롤 캡처 취소</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>스크롤 캡처</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>스크롤 캡처 (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>스크롤 캡처 (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5993,16 +5985,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>창을 선택하고 내용을 자동으로 스크롤합니다</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>스크롤 캡처</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>스크롤 캡처 (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>스크롤 캡처 (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7857,10 +7841,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>버튼과 팝업에서 떨어진 본문을 선택하세요.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Chrome 또는 Edge에서 페이지를 선택하세요.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

@@ -1401,16 +1401,8 @@ Velikost souboru: %3</translation>
         <translation>Zrušit snímání s posouváním</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Snímání s posouváním</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Snímání s posouváním (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Snímání s posouváním (Beta)</translation>
     </message>
 </context>
 <context>
@@ -6001,16 +5993,8 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Vybrat okno a automaticky posouvat jeho obsah</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Snímání s posouváním</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Snímání s posouváním (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Snímání s posouváním (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7871,10 +7855,6 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Vyberte text stránky mimo tlačítka a místní okna.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Vyberte stránku v prohlížeči Chrome nebo Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

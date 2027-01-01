@@ -716,10 +716,6 @@ void WindowScrollCapture::attach()
         fail(tr("Select page text away from buttons and popups."));
         return;
     }
-    if (attachment.status == WindowScrollBackend::Attachment::UnsupportedApp) {
-        fail(tr("Select a page in Chrome or Edge."));
-        return;
-    }
     if (attachment.status != WindowScrollBackend::Attachment::Attached
         || attachment.crop.isEmpty() || !attachment.viewport.contains(attachment.crop)
         || !m_screenRect.contains(attachment.viewport)) {
@@ -916,7 +912,7 @@ void WindowScrollCapture::dispatch(const QImage& frame)
                 else if (*room < available) available = qFloor(*room + kRoundingError);
             }
         }
-    } else if (m_backend->supportsRegionalCapture() && m_rows == frame.height()) {
+    } else if (m_backend->isBrowserDocument() && m_rows == frame.height()) {
         // Establish a short, independently verified checkpoint before a
         // collapsing toolbar or a responsive layout changes the page.
         constexpr int kInitialDivisor = 8;
@@ -1007,7 +1003,8 @@ bool WindowScrollCapture::verifiesFullRange() const
     const int travel = m_rows - m_previous.height();
     // Scope is the selected scroll range. An endpoint alone cannot prove
     // coverage, nor can a clipped or horizontally cropped article.
-    return !m_sequence.active() && !m_rasterAdjusted && !m_columnCount && m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
+    return !m_sequence.active() && !m_rasterAdjusted && !m_columnCount && !m_spotCount
+        && m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
         && travel > 0 && top.atTop.value_or(false) && bottom.atBottom.value_or(false)
         && !top.atBottom.value_or(false) && !bottom.atTop.value_or(false)
         && top.fraction && bottom.fraction && top.offset && bottom.offset
@@ -1368,7 +1365,7 @@ bool WindowScrollCapture::regionalReady() const
 {
     // The regional assembler cannot yet restore masked corner rows.
     // Leave those targets on the exact, corner-aware path.
-    return !m_corners.width && m_backend && m_backend->supportsRegionalCapture() && m_verified
+    return !m_corners.width && m_backend && m_backend->isBrowserDocument() && m_verified
         && (m_verified->offset || m_verified->relativeOffset)
         && !m_bands.any() && m_kept.isNull() && m_uncovered.isNull()
         && m_spots.isEmpty() && m_candidateSpots.isEmpty() && m_probeSpots.isEmpty();
@@ -1807,7 +1804,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 const QRect body(columns->first, 0, columns->second, frame.height());
                 const int hitX = qRound((m_hit.x() - m_region.left()) * m_scale);
                 if (hitX < body.left() || hitX > body.right()) return fail(error);
-                if (m_backend->supportsRegionalCapture()) {
+                if (m_backend->isBrowserDocument()) {
                     // Disabled regional verification cannot authorize a
                     // wider or moving rail, even with a valid AX offset.
                     const int limit = qCeil(regional::kMinRailPt * m_scale);

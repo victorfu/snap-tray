@@ -1399,16 +1399,8 @@ File size: %3</source>
         <translation>スクロール撮影をキャンセル</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>スクロール撮影</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>スクロール撮影 (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>スクロール撮影 (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5993,16 +5985,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ウィンドウを選択して内容を自動でスクロールします</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>スクロール撮影</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>スクロール撮影 (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>スクロール撮影 (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7857,10 +7841,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>ボタンやポップアップから離れた本文を選択してください。</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Chrome または Edge のページを選択してください。</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

@@ -1401,16 +1401,8 @@ Failo dydis: %3</translation>
         <translation>Atšaukti fiksavimą slenkant</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Fiksavimas slenkant</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Fiksavimas slenkant (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Fiksavimas slenkant (Beta)</translation>
     </message>
 </context>
 <context>
@@ -6001,16 +5993,8 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <translation>Pasirinkti langą ir automatiškai slinkti jo turinį</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Fiksavimas slenkant</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Fiksavimas slenkant (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Fiksavimas slenkant (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7871,10 +7855,6 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Pasirinkite tekstą atokiau nuo mygtukų ir iškylančiųjų langų.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Pasirinkite puslapį naršyklėje „Chrome“ arba „Edge“.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

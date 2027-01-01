@@ -92,7 +92,7 @@ public:
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     ScrollCorners corners() const override { return m_corners; }
     bool hasFullViewport() const override { return m_fullViewport; }
-    bool supportsRegionalCapture() const override { return m_renderer != nullptr; }
+    bool isBrowserDocument() const override { return m_renderer != nullptr; }
     bool supportsFixedBands() const override { return true; }
     QRect nativePixelCrop() const override { return m_pixels; }
     bool hasHoverSensitiveList() const override { return m_hasFilter; }
@@ -234,9 +234,6 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const auto snapshot = hit.area->snapshot();
     const bool edge = snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
     const bool browser = edge || snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0;
-#if defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA) && !defined(QT_DEBUG)
-    if (!browser) return {Attachment::UnsupportedApp};
-#endif
     // A transient control can disappear during discovery but leave a
     // tooltip in the first outgoing rows, beyond the next overlap.
     const auto path = snapshot.diagnostics.value("rolePath").toArray();

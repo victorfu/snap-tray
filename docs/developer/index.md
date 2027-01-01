@@ -33,8 +33,8 @@ Design and verification notes for a single feature. They are plain Markdown and 
 - [Incremental Mosaic preview](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/mosaic-stroke.md): tile cache, compatibility limits and the benchmark
 - [Pin image history](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/pin-image-history.md) covers Undo and Redo memory accounting and benchmark results.
 - [Region capture performance checks](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/region-capture.md): capture, toolbar, magnifier and OCR timing procedures with their recorded results
-- [Longshot Windows beta](https://github.com/victorfu/snap-tray/blob/main/docs/developer/longshot-beta.md) explains how to try the internal build and check a result.
-- [Scrolling Capture Handoff](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) covers platform ownership and the next Windows milestone for [#265](https://github.com/victorfu/snap-tray/issues/265). Its [interaction design](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-12-scrolling-capture-design.md) defines the first release. The [animated spots design](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md) describes how small looping animations are tolerated in macOS browsers.
+- [LongShot in Debug](https://github.com/victorfu/snap-tray/blob/main/docs/developer/longshot-debug.md) explains how to capture and check a result on macOS and Windows.
+- [Scrolling Capture Handoff](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) covers platform ownership and the next Windows milestone for [#265](https://github.com/victorfu/snap-tray/issues/265). The [animated spots design](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md) describes the original macOS approach to small looping animations, now shared with confirmed Windows browser documents.
 
 ## Validation records
 

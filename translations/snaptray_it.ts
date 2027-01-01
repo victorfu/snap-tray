@@ -1400,16 +1400,8 @@ Dimensione file: %3</translation>
         <translation>Annulla cattura a scorrimento</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Cattura a scorrimento</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Cattura a scorrimento (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Cattura a scorrimento (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
         <translation>Seleziona una finestra e scorri automaticamente il contenuto</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Cattura a scorrimento</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Cattura a scorrimento (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Cattura a scorrimento (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Seleziona del testo lontano da pulsanti e finestre a comparsa.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Seleziona una pagina in Chrome o Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

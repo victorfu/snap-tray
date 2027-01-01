@@ -1400,16 +1400,8 @@ Dateigröße: %3</translation>
         <translation>Scrollaufnahme abbrechen</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Scrollaufnahme</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Scrollaufnahme (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Scrollaufnahme (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
         <translation>Fenster auswählen und Inhalt automatisch scrollen</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Scrollaufnahme</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Scrollaufnahme (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Scrollaufnahme (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Wähle Seitentext abseits von Schaltflächen und Pop-ups.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Wähle eine Seite in Chrome oder Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

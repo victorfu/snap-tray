@@ -164,12 +164,10 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
     QVERIFY(QCoreApplication::installTranslator(&translator));
     Messages messages = {
         {"MainApplication", "Cancel Scrolling Capture"},
+        {"MainApplication", "Scrolling Capture (Debug)"},
+        {"SnapTray::HotkeyManager", "Scrolling Capture (Debug)"},
         {"SnapTray::HotkeyManager", "Select a window and scroll its content automatically"},
     };
-    for (const auto* title : {"Scrolling Capture", "Scrolling Capture (Debug)", "Scrolling Capture (Beta)"}) {
-        messages.emplaceBack("MainApplication", title);
-        messages.emplaceBack("SnapTray::HotkeyManager", title);
-    }
 
     // Include both native backends even when the test runs on Linux.
     const QDir sourceDir(QString::fromUtf8(SNAPTRAY_QML_SOURCE_DIR) + QStringLiteral("/../scrollcapture/debug"));

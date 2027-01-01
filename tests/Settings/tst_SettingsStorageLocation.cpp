@@ -374,14 +374,10 @@ void tst_SettingsStorageLocation::testStorageLocation()
              qPrintable(QStringLiteral("Expected suffix: %1, actual: %2")
                             .arg(expectedSuffix, actual)));
 #elif defined(Q_OS_WIN)
-#if defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA) && !defined(QT_DEBUG)
-    QCOMPARE(actual, QStringLiteral("hkey_current_user/software/snaptray-longshot-beta"));
-#else
     const QString expected = isDebugSettingsNamespace()
         ? QStringLiteral("hkey_current_user/software/snaptray-debug")
         : QStringLiteral("hkey_current_user/software/snaptray");
     QCOMPARE(actual, expected);
-#endif
 #else
     QCOMPARE(settings.organizationName(), QString::fromLatin1(SnapTray::kOrganizationName));
     QCOMPARE(settings.applicationName(), QString::fromLatin1(SnapTray::kApplicationName));

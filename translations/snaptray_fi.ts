@@ -1400,16 +1400,8 @@ Tiedoston koko: %3</translation>
         <translation>Peruuta vierityskaappaus</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Vierityskaappaus</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Vierityskaappaus (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Vierityskaappaus (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <translation>Valitse ikkuna ja vieritä sen sisältöä automaattisesti</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Vierityskaappaus</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Vierityskaappaus (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Vierityskaappaus (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Valitse sivun tekstiä etäällä painikkeista ja ponnahdusikkunoista.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Valitse sivu Chromessa tai Edgessä.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

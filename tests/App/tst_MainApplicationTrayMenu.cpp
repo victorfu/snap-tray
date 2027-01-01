@@ -1,12 +1,11 @@
 #include "../ClipboardTestIsolation.h"
 #include "MainApplication.h"
 #include "ScreenCanvasManager.h"
-#include "scrollcapture/ScrollCaptureEntry.h"
 #include "scrollcapture/AnimatedSpots.h"
 #include "scrollcapture/RegionalRaster.h"
 #include "scrollcapture/RegionalColumn.h"
 #include "SnapTrayApplication.h"
-#if defined(SNAPTRAY_DEBUG_SCROLL_CAPTURE) || defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
 #include "WindowScrollCapture.h"
 #include <QQmlEngine>
 #include "ToolbarStyle.h"
@@ -269,8 +268,7 @@ private slots:
     void fullScreenCapture_usesTranslatedHotkeyAndTrayLabels();
     void updateTrayMenuHotkeyText_updatesDelayedCaptureMenu();
     void initialize_addsDelayedCaptureMenuAfterFullScreenCapture();
-    void scrollCaptureEntryPolicy();
-#if defined(SNAPTRAY_DEBUG_SCROLL_CAPTURE) || defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     void scrollCaptureGuards();
     void scrollCaptureToolbar_data();
     void scrollCaptureToolbar();
@@ -667,21 +665,6 @@ void tst_MainApplicationTrayMenu::updateTrayMenuHotkeyText_updatesDelayedCapture
     application.m_delayedCaptureMenu = nullptr;
 }
 
-void tst_MainApplicationTrayMenu::scrollCaptureEntryPolicy()
-{
-    using namespace SnapTray;
-    QCOMPARE(scrollCaptureEntry(false, false), ScrollCaptureEntry::Hidden);
-    QCOMPARE(scrollCaptureEntry(false, true), ScrollCaptureEntry::Developer);
-    QCOMPARE(scrollCaptureEntry(true, false), ScrollCaptureEntry::Product);
-    QCOMPARE(scrollCaptureEntry(true, true), ScrollCaptureEntry::Product);
-#if defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA) && !defined(QT_DEBUG)
-    auto caps = PlatformFeatures::instance().capabilities();
-    QCOMPARE(scrollCaptureEntry(caps), ScrollCaptureEntry::Beta);
-    caps.supportsCaptureExclusion = false;
-    QCOMPARE(scrollCaptureEntry(caps), ScrollCaptureEntry::Hidden);
-#endif
-}
-
 void tst_MainApplicationTrayMenu::initialize_addsDelayedCaptureMenuAfterFullScreenCapture()
 {
     installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -699,21 +682,12 @@ void tst_MainApplicationTrayMenu::initialize_addsDelayedCaptureMenuAfterFullScre
     QVERIFY(application.m_scrollCaptureAction);
     QVERIFY(application.m_scrollCaptureAction->text().contains(MainApplication::tr("Scrolling Capture (Debug)")));
     QCOMPARE(actions.at(next++), application.m_scrollCaptureAction);
-#elif defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
-    QVERIFY(application.m_scrollCaptureAction);
-    QVERIFY(application.m_scrollCaptureAction->text().contains(MainApplication::tr("Scrolling Capture (Beta)")));
-    QCOMPARE(actions.at(next++), application.m_scrollCaptureAction);
     QCOMPARE(manager().getConfig(SnapTray::HotkeyAction::ScrollCapture).action, SnapTray::HotkeyAction::ScrollCapture);
 #else
     for (const auto* action : actions) {
         QVERIFY(!action->text().contains(MainApplication::tr("Scrolling Capture (Debug)")));
         QVERIFY(!action->text().contains(MainApplication::tr("Scrolling Capture")));
     }
-#ifdef SNAPTRAY_HAS_SCROLL_CONTROLLER
-    QVERIFY(!application.m_scrollCaptureAction);
-    QVERIFY(!application.m_scrollCapture);
-    QCOMPARE(manager().getConfig(SnapTray::HotkeyAction::ScrollCapture).action, SnapTray::HotkeyAction::None);
-#endif
 #endif
     QCOMPARE(actions.at(next++), application.m_delayedCaptureMenu->menuAction());
     QCOMPARE(actions.at(next), application.m_cancelDelayedCaptureAction);
@@ -734,7 +708,7 @@ void tst_MainApplicationTrayMenu::initialize_addsDelayedCaptureMenuAfterFullScre
     }
 }
 
-#if defined(SNAPTRAY_DEBUG_SCROLL_CAPTURE) || defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
 void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
 {
     using SnapTray::WindowScrollCapture;
@@ -746,6 +720,10 @@ void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
     } calls;
     struct Backend final : SnapTray::WindowScrollBackend {
         explicit Backend(Calls& calls) : calls(calls) {}
+        bool browser = false;
+        bool full = false;
+        bool isBrowserDocument() const override { return browser; }
+        bool hasFullViewport() const override { return full; }
         ~Backend() override { ++calls.released; }
         QString permissionError() const override { return {}; }
         void openPermissions() const override { ++calls.settings; }
@@ -784,7 +762,14 @@ void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
         controller.setPhase(WindowScrollCapture::Attaching);
         return instance;
     };
-    prepare();
+    auto* target = prepare();
+    QCOMPARE(target->maxScrollSteps(), Backend::kDefaultMaxSteps);
+    QVERIFY(!target->animatedSpotLimits() && !target->supportsChangingBands());
+    target->browser = true;
+    QCOMPARE(target->maxScrollSteps(), Backend::kBrowserMaxSteps);
+    QVERIFY(target->animatedSpotLimits() && target->supportsChangingBands());
+    target->full = true;
+    QVERIFY(!target->supportsChangingBands());
     controller.attach();
     QCOMPARE(controller.status(), QStringLiteral("attaching"));
     controller.cancel();
@@ -809,14 +794,6 @@ void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
     QCOMPARE(calls.positions, 1);
     QCOMPARE(calls.inputs, 0);
     controller.cancel();
-    prepare()->next = {Backend::Attachment::UnsupportedApp};
-    controller.attach();
-    QCOMPARE(controller.status(), QStringLiteral("failed"));
-    QCOMPARE(controller.message(), WindowScrollCapture::tr("Select a page in Chrome or Edge."));
-    QCOMPARE(calls.inputs, 0);
-    QCOMPARE(calls.released, 5);
-    controller.cancel();
-
     // Reattach to a short viewport with enough room for an expanded preview below it.
     const QRect shortPage(screen->availableGeometry().topLeft(), QSize(240, 50));
     const auto attachPage = [&] {
@@ -1168,11 +1145,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     // A held cancel shortcut must not reopen the selector.
     app.onHotkeyAction(SnapTray::HotkeyAction::ScrollCapture);
     QVERIFY(!scroll->active());
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     QVERIFY(app.m_scrollCaptureAction->text().contains(MainApplication::tr("Scrolling Capture (Debug)")));
-#else
-    QVERIFY(app.m_scrollCaptureAction->text().contains(MainApplication::tr("Scrolling Capture (Beta)")));
-#endif
     QTest::failOnWarning(QRegularExpression(".*(ReferenceError|TypeError|qrc:/scroll/|Final member).*"));
     for (const auto* name : {"Select", "Controls", "Preview"}) {
         QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
@@ -1196,7 +1169,7 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool regional = false;
     int lastLimit = 0;
     int sentCount = 0;
-    bool supportsRegionalCapture() const override { return regional; }
+    bool isBrowserDocument() const override { return regional; }
     int quantum = 1;
     int lastReveal = 0;
     bool noRoom = false;
@@ -4247,6 +4220,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         controller.m_start = up ? bottom : top;
         controller.m_verified = up ? top : bottom;
         QVERIFY(controller.verifiesFullRange());
+        controller.m_spotCount = 1;
+        QVERIFY(!controller.verifiesFullRange());
+        controller.m_spotCount = 0;
         controller.m_columnCount = width;
         QVERIFY(!controller.verifiesFullRange());
         controller.m_columnCount = 0;
@@ -5196,9 +5172,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
     measure("payload", kWidth, kHeight, 128, 1, kSteps, Stop::Payload);
 #else
     // A Retina frame of the 926 x 631 pt viewport used for the public pages,
-    // with the step budget of the macOS browser backend. Flat content
+    // with the shared browser step budget. Flat content
     // reaches the 64 Mi-pixel output limit.
-    constexpr int kBrowserSteps = 512;
+    constexpr int kBrowserSteps = SnapTray::WindowScrollBackend::kBrowserMaxSteps;
     measure("pixels", 1852, 1262, 256, kFlatBlock, kBrowserSteps, Stop::Pixels);
     if (QTest::currentTestFailed()) return;
     // Content that barely compresses fills the retained-frame budget first.
@@ -5315,10 +5291,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QCOMPARE(platform->targetAt(region, picker).pid, pid);
     const bool upward = qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_UP");
     const auto stop = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_STOP");
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     if (stop == "button")
         QTest::ignoreMessage(QtDebugMsg, "Scroll capture rejected a document button");
-#endif
     QTest::mouseClick(picker, Qt::LeftButton, upward ? Qt::ShiftModifier : Qt::NoModifier, point);
     QCOMPARE(scroll->upward(), upward);
     QTRY_VERIFY2(find("Controls"), qPrintable(scroll->message()));
