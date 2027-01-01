@@ -47,6 +47,12 @@ void VideoPlaybackItem::createPlayer()
     });
     connect(m_player, &IVideoPlayer::durationChanged,
             this, &VideoPlaybackItem::durationChanged);
+    // Observe frames in the same order as errors, before queued rendering.
+    connect(m_player, &IVideoPlayer::frameReady, this, [this](const QImage& frame) {
+        if (!m_playerReportedError || frame.isNull()) return;
+        m_playerReportedError = false;
+        emit playbackRecovered();
+    });
     connect(m_player, &IVideoPlayer::error, this, [this](const QString& message) {
         if (message.isEmpty()) return;
         m_playerReportedError = true;

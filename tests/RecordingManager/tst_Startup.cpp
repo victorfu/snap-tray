@@ -1899,7 +1899,10 @@ void TestRecordingStartup::asynchronousAudioStart()
     prepare(manager);
     manager.m_createAudioEngine = [audioState] { return new FakeStartupAudio(audioState); };
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
-    startWithFakeEngines(manager, encoderState, "unused-async-audio.mp4", true);
+    QTemporaryDir dir;
+    const auto video = dir.filePath("SnapTray_Recording_async.mp4");
+    beginSession(manager, video, QSize(16, 16), true);
+    startWithFakeEngines(manager, encoderState, video, true);
     if (QTest::currentTestFailed()) return;
     QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Starting);
     QPointer<IAudioCaptureEngine> audio(manager.m_audioEngine.get());
@@ -1936,6 +1939,9 @@ void TestRecordingStartup::asynchronousAudioStart()
         if (audio) emit audio->startCompleted(true); // Stale completion cannot reactivate it.
         QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Unavailable);
     }
+    const auto info = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(video));
+    QVERIFY(info);
+    QCOMPARE(info->audioCaptureFailed, result != 1 && !both);
     QCOMPARE(manager.state(), RecordingManager::State::Recording);
     manager.cancelRecording();
 }

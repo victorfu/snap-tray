@@ -1205,6 +1205,7 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
         : nullptr;
     if (!player) return;
     m_previewPlayer = player;
+    connect(player, &VideoPlaybackItem::playbackRecovered, this, &RecordingPreviewBackend::clearPlaybackError);
     // The preview shows masks burned into the real pixels, with the same
     // function as the exports, never a lookalike drawn on top.
     QPointer<RecordingPreviewBackend> weakThis(this);
@@ -1265,6 +1266,16 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
     refreshPreviewAudio();
 }
 
+void RecordingPreviewBackend::retryPreviewAudio()
+{
+    if (!canRetryPreviewAudio()) return;
+    m_previewAudioError.clear();
+    clearError();
+    if (m_sourceProbe && !m_sourceProbe->valid) m_sourceProbe.reset();
+    m_previewAudioCacheFailed = false;
+    refreshPreviewAudio();
+}
+
 void RecordingPreviewBackend::refreshPreviewAudio()
 {
     auto* player = m_view && m_view->rootObject()
@@ -1276,10 +1287,28 @@ void RecordingPreviewBackend::refreshPreviewAudio()
     const auto& probe = sourceProbe();
     // Validate before attaching a sidecar even at normal speed. Once a
     // mixer is attached, timeline edits only update its segment map.
+    const bool mixing = speedEdited || !m_audioClips.isEmpty();
+    const auto keepOriginal = [this, player](bool failed) {
+        if (m_previewAudio) {
+            player->setAudioSource({});
+            m_previewAudio.reset();
+        }
+        if (!failed) return;
+        if (m_previewAudioError.isEmpty())
+            m_previewAudioError = tr("Cannot prepare the original audio for preview. Try again.");
+        if (m_errorMessage.isEmpty()) setErrorMessage(m_previewAudioError);
+    };
+    // A pending or failed probe cannot establish that the video is silent.
+    // An imports-only mixer would replace the player's embedded audio.
+    if (!m_hasSeparateTracks && mixing && !probe.valid) {
+        keepOriginal(!m_sourceProbePending);
+        return;
+    }
     const bool needsOriginal = !m_hasSeparateTracks && probe.hasAudio;
     const bool useCache = needsOriginal && SnapTray::recordingAudioCached(m_videoPath, probe);
-    if (needsOriginal && !useCache && (speedEdited || !m_audioClips.isEmpty())
-        && !m_previewAudioCacheFailed) {
+    if (needsOriginal && !useCache && mixing) {
+        keepOriginal(m_previewAudioCacheFailed);
+        if (m_previewAudioCacheFailed) return;
         m_importingAudio = true;
         m_processStatus = tr("Preparing audio preview…");
         emit processStatusChanged(); emit processingChanged();
@@ -1297,7 +1326,8 @@ void RecordingPreviewBackend::refreshPreviewAudio()
             // A damaged file can decode shorter than its metadata. Never
             // schedule an endless rebuild from the refresh below.
             m_previewAudioCacheFailed = !result.ok || !SnapTray::recordingAudioCached(m_videoPath, sourceProbe());
-            if (!result.ok) setErrorMessage(tr("Cannot prepare audio preview: %1").arg(result.error));
+            if (!result.ok && !result.error.isEmpty())
+                m_previewAudioError = tr("Cannot prepare audio preview: %1").arg(result.error);
             refreshPreviewAudio();
         });
         watcher->setFuture(QtConcurrent::run([source, probe, cancel] {
@@ -1307,8 +1337,14 @@ void RecordingPreviewBackend::refreshPreviewAudio()
         }));
         return;
     }
-    m_previewAudio.reset();
     auto audio = std::make_shared<PreviewAudio>(m_videoPath, m_audioMix, useCache);
+    if ((useCache && !audio->mixed.isOpen()) || (m_hasSeparateTracks && !audio->mixer.hasSeparateTracks())) {
+        keepOriginal(mixing);
+        return;
+    }
+    if (canRetryPreviewAudio()) clearError();
+    m_previewAudioError.clear();
+    m_previewAudio.reset();
     if (!audio->mixer.setClips(m_audioClips) || !audio->mixer.isValid()) {
         player->setAudioSource({});
         if (!m_audioClips.isEmpty()) setErrorMessage(tr("The imported audio sidecar is missing or damaged."));
@@ -3004,6 +3040,13 @@ void RecordingPreviewBackend::clearError()
     setErrorMessage(QString());
 }
 
+void RecordingPreviewBackend::clearPlaybackError()
+{
+    if (m_playbackError.isEmpty()) return;
+    if (m_errorMessage == m_playbackError) setErrorMessage(m_previewAudioError);
+    m_playbackError.clear();
+}
+
 void RecordingPreviewBackend::reportPlaybackError(const QString &message)
 {
     if (message.isEmpty()) {
@@ -3458,10 +3501,7 @@ void RecordingPreviewBackend::updateVideoSize(const QSize &size)
             (void)sourceProbe();
         }
     }
-    if (!size.isEmpty() && !m_playbackError.isEmpty()) {
-        if (m_errorMessage == m_playbackError) clearError();
-        m_playbackError.clear();
-    }
+    if (!size.isEmpty()) clearPlaybackError();
     QTimer::singleShot(0, this, &RecordingPreviewBackend::applyPendingAutoZoom);
     if (m_videoSize == size) {
         return;

@@ -1807,8 +1807,8 @@ void MainApplication::showRecoveryDialog()
 #endif
     });
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
-    connect(viewModel, &SnapTray::RecordingRecoveryViewModel::setupRequested, viewModel, [this, viewModel] {
-        const auto rescan = [this] { m_recordingManager->scanForRecoveries(); };
+    connect(viewModel, &SnapTray::RecordingRecoveryViewModel::setupRequested, viewModel, [viewModel] {
+        const auto rescan = [viewModel] { viewModel->requestRescan(); };
         if (SnapTray::FFmpegSetup::ensure(viewModel, SnapTray::FFmpegSetup::Action::Recover, rescan)) rescan();
     });
 #endif
@@ -1819,7 +1819,8 @@ void MainApplication::showRecoveryDialog()
             if (!canOpenRecordingEditor()) return;
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
             if (!SnapTray::RecordingSession::isAnimatedFormat(path)
-                && !SnapTray::FFmpegSetup::ensure(viewModel, SnapTray::FFmpegSetup::Action::Recover, [this] { m_recordingManager->scanForRecoveries(); }))
+                && !SnapTray::FFmpegSetup::ensure(viewModel, SnapTray::FFmpegSetup::Action::Recover,
+                    [viewModel] { viewModel->requestRescan(); }))
                 return;
 #endif
             if (!m_recordingManager->openRecoveredRecording(path)) {

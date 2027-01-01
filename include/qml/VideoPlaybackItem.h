@@ -116,6 +116,7 @@ signals:
     void videoLoaded();
     void contentRectChanged();
     void backgroundColorChanged();
+    void playbackRecovered();
     void errorOccurred(const QString &message);
     void playbackFinished();
     void frameReady(const QImage &frame);

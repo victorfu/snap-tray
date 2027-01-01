@@ -378,6 +378,18 @@ void RecordingManager::setAudioStatus(const SnapTray::RecordingAudioStatus& stat
     if (m_audioStatus == status) {
         return;
     }
+    // A failed start can leave a decodable, silent AAC stream. Persist
+    // total startup failure before the next session heartbeat.
+    using AudioState = SnapTray::AudioSourceState;
+    const auto available = [](AudioState state) {
+        return state == AudioState::Starting || state == AudioState::Active;
+    };
+    if (m_session.audioRequired && !m_session.audioCaptureFailed && !m_audioStarted
+        && (status.microphone == AudioState::Unavailable || status.systemAudio == AudioState::Unavailable)
+        && !available(status.microphone) && !available(status.systemAudio)) {
+        m_session.audioCaptureFailed = true;
+        updateSession(m_session.state);
+    }
     m_audioStatus = status;
     emit audioStatusChanged();
 }

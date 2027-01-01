@@ -170,6 +170,13 @@ void TestRecordingSession::scanTrustsTheFileNotTheManifest()
     };
     const auto found = Session::scan(dir.path(), probe, {});
     QCOMPARE(found.size(), 5);
+    // The encoder can supply an AAC stream even after capture failed.
+    a.audioCaptureFailed = true;
+    QVERIFY(Session::write(a));
+    const auto rescanned = Session::scan(dir.path(), probe, {});
+    QVERIFY(std::any_of(rescanned.begin(), rescanned.end(), [&](const auto& item) {
+        return item.info.videoPath == playable && item.audioMissing;
+    }));
     for (const auto& item : found) {
         if (item.info.videoPath == playable) {
             QVERIFY(item.decodable);

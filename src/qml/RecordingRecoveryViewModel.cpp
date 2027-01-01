@@ -99,6 +99,14 @@ void RecordingRecoveryViewModel::rebuildRows()
     emit recordingsChanged();
 }
 
+void RecordingRecoveryViewModel::requestRescan()
+{
+    if (m_retrying) return;
+    m_retrying = true;
+    rebuildRows();
+    emit retryRequested();
+}
+
 void RecordingRecoveryViewModel::recover(int index)
 {
     if (m_retrying || index < 0 || index >= m_items.size()) return;
@@ -107,9 +115,7 @@ void RecordingRecoveryViewModel::recover(int index)
     if (needsSetup(item)) {
         emit setupRequested();
     } else if (item.probeTimedOut || item.probeUnavailable) {
-        m_retrying = true;
-        rebuildRows();
-        emit retryRequested();
+        requestRescan();
     } else if (item.decodable) {
         emit recoverRequested(item.info.videoPath);
     }

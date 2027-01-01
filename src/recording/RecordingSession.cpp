@@ -65,6 +65,7 @@ bool write(const RecordingSessionInfo& info, QString* error)
     object[QStringLiteral("width")] = info.frameSize.width();
     object[QStringLiteral("height")] = info.frameSize.height();
     object[QStringLiteral("frameRate")] = info.frameRate;
+    object[QStringLiteral("audioCaptureFailed")] = info.audioCaptureFailed;
     object[QStringLiteral("audioRequired")] = info.audioRequired;
     object[QStringLiteral("intermediate")] = info.intermediate;
     object[QStringLiteral("fragmented")] = info.fragmented;
@@ -135,6 +136,7 @@ std::optional<RecordingSessionInfo> read(const QString& manifestPath, QString* e
     info.frameSize = QSize(object.value(QStringLiteral("width")).toInt(),
                            object.value(QStringLiteral("height")).toInt());
     info.frameRate = object.value(QStringLiteral("frameRate")).toInt();
+    info.audioCaptureFailed = object.value(QStringLiteral("audioCaptureFailed")).toBool();
     info.audioRequired = object.value(QStringLiteral("audioRequired")).toBool();
     info.intermediate = object.value(QStringLiteral("intermediate")).toBool(true);
     info.fragmented = object.value(QStringLiteral("fragmented")).toBool();
@@ -330,7 +332,8 @@ QList<Recoverable> scan(const QString& directory, const Probe& probe, const IsAc
         const qint64 durationMs = result.durationFromManifest ? info->recordedMs : result.durationMs;
         item.decodable = result.decodable && (result.durationFromManifest || durationMs > 0);
         item.durationMs = item.decodable ? qMax<qint64>(0, durationMs) : 0;
-        item.audioMissing = item.decodable && info->audioRequired && !result.hasAudio;
+        item.audioMissing = item.decodable && info->audioRequired
+            && (info->audioCaptureFailed || !result.hasAudio);
         item.probeTimedOut = result.probeTimedOut;
         item.probeUnavailable = result.probeUnavailable;
         if (item.probeUnavailable) {

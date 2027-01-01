@@ -23,6 +23,7 @@ public:
     int count() const { return m_items.size(); }
 
     // Opens the recording in the preview (the dialog closes on success).
+    void requestRescan();
     Q_INVOKABLE void recover(int index);
     // Deletes the recording, its sidecars and its manifest, unless
     // another instance holds its session lock (the row is then marked busy).

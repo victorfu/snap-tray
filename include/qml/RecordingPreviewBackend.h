@@ -93,6 +93,7 @@ class RecordingPreviewBackend : public QObject
     // Closing the preview or quitting from the tray asks whether to keep exporting.
     Q_PROPERTY(bool exportCloseQuestionPending READ exportCloseQuestionPending NOTIFY exportCloseQuestionChanged)
     // The last export or save failed; Save can be tried again.
+    Q_PROPERTY(bool canRetryPreviewAudio READ canRetryPreviewAudio NOTIFY errorMessageChanged)
     Q_PROPERTY(bool canRetryDraft READ canRetryDraft NOTIFY errorMessageChanged)
     Q_PROPERTY(bool canRetrySave READ canRetrySave NOTIFY errorMessageChanged)
 
@@ -322,6 +323,8 @@ public:
     bool exportCloseQuestionPending() const { return m_exportCloseQuestionPending; }
     bool canRetryDraft() const { return m_draftFailed && m_errorMessage == draftWriteError(); }
     Q_INVOKABLE void retryDraft();
+    bool canRetryPreviewAudio() const { return !m_previewAudioError.isEmpty() && m_errorMessage == m_previewAudioError; }
+    Q_INVOKABLE void retryPreviewAudio();
     bool canRetrySave() const { return m_canRetrySave && !m_errorMessage.isEmpty(); }
     // Answers to the close-during-export question.
     Q_INVOKABLE void keepExporting();
@@ -997,7 +1000,9 @@ private:
     QString m_processStatus;
 
     // Error
+    void clearPlaybackError();
     QString m_playbackError;
+    QString m_previewAudioError;
     QString m_errorMessage;
 
     // State

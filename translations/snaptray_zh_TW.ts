@@ -5025,6 +5025,10 @@ English is always included and cannot be removed.</source>
         <translation>無法儲存音訊編輯以供當機復原。</translation>
     </message>
     <message>
+        <source>Cannot prepare the original audio for preview. Try again.</source>
+        <translation>無法準備預覽所需的原始音訊，請再試一次。</translation>
+    </message>
+    <message>
         <source>Cannot prepare audio preview: %1</source>
         <translation>無法準備音訊預覽：%1</translation>
     </message>

@@ -40,6 +40,9 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include <QWindow>
 #include "qml/RecordingPreviewBackend.h"
 #include "qml/RecordingRecoveryViewModel.h"
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+#include "qml/FFmpegSetup.h"
+#endif
 #include "IVideoEncoder.h"
 
 #include "cli/IPCProtocol.h"
@@ -6402,6 +6405,15 @@ void tst_MainApplicationTrayMenu::recoveryWithoutMediaTools()
     QSignalSpy setup(model, &SnapTray::RecordingRecoveryViewModel::setupRequested);
     model->recover(1);
     QCOMPARE(setup.count(), 1);
+    auto* installer = model->findChild<SnapTray::FFmpegSetup*>();
+    QVERIFY(installer);
+    qputenv("PATH", path);
+    emit installer->ready();
+    QCoreApplication::sendPostedEvents(model, QEvent::MetaCall);
+    QVERIFY(model->recordings().first().toMap().value("retrying").toBool());
+    model->discard(0);
+    QCOMPARE(model->count(), 2);
+    emit manager->recoveriesFound({animation, video});
 #endif
     QSignalSpy discarded(model, &SnapTray::RecordingRecoveryViewModel::discarded);
     model->discard(1);

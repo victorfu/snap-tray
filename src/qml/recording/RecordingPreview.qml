@@ -4963,14 +4963,16 @@ Item {
             IconButton {
                 id: retryButtonSlot
                 objectName: "previewRetrySaveButton"
-                visible: backend.canRetrySave || backend.canRetryDraft
+                visible: backend.canRetrySave || backend.canRetryDraft || backend.canRetryPreviewAudio
                 iconText: qsTr("Try Again")
                 height: 20
-                tooltipText: backend.canRetryDraft ? qsTr("Try Again") : qsTr("Save again with the current settings")
+                tooltipText: backend.canRetryDraft || backend.canRetryPreviewAudio ? qsTr("Try Again") : qsTr("Save again with the current settings")
                 tooltipPreferredAbove: false
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: {
-                    if (backend.canRetryDraft) {
+                    if (backend.canRetryPreviewAudio) {
+                        backend.retryPreviewAudio()
+                    } else if (backend.canRetryDraft) {
                         backend.retryDraft()
                     } else {
                         backend.clearError()

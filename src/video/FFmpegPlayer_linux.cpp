@@ -234,7 +234,8 @@ private:
         // Audio failure leaves video usable. The preview has a dedicated
         // silent-playback notice, whereas error() reports a failed video load.
         // A mixed source can already have opened the stream during prepare().
-        if (media.hasAudio && audio->load(path, &media) && !audioOpening && !audioReady) openAudio();
+        const bool embedded = media.hasAudio && audio->load(path, &media);
+        if ((embedded || audioSource) && !audioOpening && !audioReady) openAudio();
         decodedPosition = 0;
         nextFramePosition = video->nextTimestampMs();
         emit frameReady(prepared.first); emit durationChanged(duration()); emit mediaLoaded(); return true;

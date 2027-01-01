@@ -197,7 +197,13 @@ private slots:
         QVERIFY(errors.isEmpty());
     }
 
+    void silentVideoPlaysImportedAudio_data() {
+        QTest::addColumn<bool>("retry");
+        QTest::newRow("direct") << false;
+        QTest::newRow("retry with restored imports") << true;
+    }
     void silentVideoPlaysImportedAudio() {
+        QFETCH(bool, retry);
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;
         const QString path = dir.filePath("silent.mp4");
@@ -210,7 +216,15 @@ private slots:
         encoder.finish();
         std::atomic<qint64> readFrames{0};
         auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
-        QVERIFY(player->load(path));
+        if (retry) {
+            QSignalSpy errors(player.get(), &IVideoPlayer::error);
+            const auto missing = dir.filePath("retry.mp4");
+            QVERIFY(player->loadForPlayback(missing));
+            QTRY_COMPARE(errors.size(), 1);
+            QVERIFY(QFile::rename(path, missing));
+        } else {
+            QVERIFY(player->load(path));
+        }
         QVERIFY(!player->hasAudio());
         QVERIFY(!player->supportsAudioPlayback());
         QVERIFY(player->setAudioSource([&](qint64, int frames) {

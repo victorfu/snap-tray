@@ -36,6 +36,7 @@
 #include "video/Mp4VideoSamples.h"
 #include "video/AudioFileDecoder.h"
 #include "video/IVideoFrameReader.h"
+#include "video/IVideoPlayer.h"
 #include <QPainter>
 #include "video/IVideoTranscoder.h"
 
@@ -467,6 +468,7 @@ struct ExportGate {
     std::atomic_bool firstProbe{true};
     std::atomic_bool timedOut{false};
     bool blockProbe = false;
+    bool probeUnavailable = false;
     bool failTranscode = false;
 };
 
@@ -482,6 +484,10 @@ public:
             if (!m_gate->resumeProbe.tryAcquire(1, kExportGateTimeoutMs)) m_gate->timedOut.store(true);
         }
         VideoFileProbe result;
+        if (m_gate->probeUnavailable) {
+            result.probeUnavailable = true;
+            return result;
+        }
         result.valid = true;
         result.videoSize = QSize(160, 120);
         result.durationMs = 1000;
@@ -570,6 +576,7 @@ private slots:
     void stalledCodecProbe();
     void staleCacheBeforeSpeedEdit();
     void retryRefreshesSourceProbe();
+    void restoredImportsWaitForProbe();
 #endif
     void mp4OptionsReachTheOutput();
     void exportSizeIsTheSavedSize();
@@ -2286,6 +2293,62 @@ void tst_RecordingPreviewExport::staleCacheBeforeSpeedEdit()
     QVERIFY(SnapTray::recordingAudioCached(path, probe));
 }
 
+void tst_RecordingPreviewExport::restoredImportsWaitForProbe()
+{
+    QTemporaryDir dir;
+    const auto path = dir.filePath("mixed.mp4");
+    QVERIFY(createRecording(path, 0, kFrameSize, true).isEmpty());
+    const auto probe = IVideoTranscoder::create()->probe(path);
+    QVERIFY(probe.valid && probe.hasAudio);
+    QString error;
+    QVERIFY2(SnapTray::cacheRecordingAudio(path, probe, error), qPrintable(error));
+    QVERIFY(SnapTray::recordingAudioCached(path, probe));
+    SnapTray::AudioClipTrack track;
+    SnapTray::AudioClip clip;
+    clip.endMs = 100;
+    clip.assetFrames = clip.endMs * SnapTray::AudioTracks::kFramesPerMs;
+    track.clips.push_back(clip);
+    SnapTray::AudioTrackWriter imports(path + QLatin1String(SnapTray::AudioClipTrack::kSuffix));
+    QVERIFY(imports.open());
+    imports.write(QByteArray(clip.assetFrames * SnapTray::AudioTracks::kBytesPerFrame, '\1'), 0);
+    imports.close();
+    QFile json(path + ".imports.json");
+    QVERIFY(json.open(QIODevice::WriteOnly));
+    QVERIFY(json.write(QJsonDocument(track.toJson()).toJson()) > 0);
+    json.close();
+
+    const auto gate = std::make_shared<ExportGate>();
+    gate->blockProbe = true;
+    gate->probeUnavailable = true;
+    auto restore = qScopeGuard([gate] {
+        gate->resumeProbe.release();
+        RecordingPreviewBackend::transcoderFactoryOverride() = {};
+    });
+    RecordingPreviewBackend::transcoderFactoryOverride() = [gate] {
+        return std::make_unique<GatedTranscoder>(gate);
+    };
+    RecordingPreviewBackend backend(path);
+    QVERIFY(!backend.m_audioClips.isEmpty());
+    backend.show();
+    QVERIFY(gate->probeEntered.tryAcquire(1, kExportGateTimeoutMs));
+    QTRY_VERIFY(backend.duration() > 0 && !backend.m_videoSize.isEmpty());
+    QVERIFY(!backend.m_previewAudio);
+    backend.reportPlaybackError("seek timeout");
+    gate->resumeProbe.release();
+    QTRY_VERIFY(backend.sourceProbeReady() && backend.sourceProbe().probeUnavailable);
+    QVERIFY(!gate->timedOut.load());
+    QVERIFY(!backend.m_previewAudio);
+    QVERIFY(!backend.canRetryPreviewAudio());
+    backend.clearPlaybackError();
+    RecordingPreviewBackend::transcoderFactoryOverride() = {};
+    QTRY_VERIFY(backend.canRetryPreviewAudio());
+    auto* button = backend.m_view->rootObject()->findChild<QQuickItem*>("previewRetrySaveButton");
+    QVERIFY(button);
+    QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    QTRY_VERIFY(backend.m_previewAudio && backend.sourceProbe().hasAudio);
+    QVERIFY(backend.errorMessage().isEmpty());
+}
+
 void tst_RecordingPreviewExport::retryRefreshesSourceProbe()
 {
     QTemporaryDir dir;
@@ -2309,6 +2372,20 @@ void tst_RecordingPreviewExport::retryRefreshesSourceProbe()
     player->play();
     QTRY_VERIFY(player->duration() > 0 && backend.errorMessage().isEmpty());
     QTRY_VERIFY_WITH_TIMEOUT(backend.sourceProbe().hasAudio, 2000);
+    player->pause();
+    auto* decoder = player->findChild<IVideoPlayer*>();
+    QVERIFY(decoder);
+    emit decoder->error("seek timeout");
+    emit decoder->frameReady({});
+    QVERIFY(!backend.errorMessage().isEmpty());
+    QImage frame(kFrameSize, QImage::Format_RGB32);
+    frame.fill(Qt::black);
+    emit decoder->frameReady(frame);
+    QVERIFY(backend.errorMessage().isEmpty());
+    emit decoder->error("seek timeout");
+    backend.setErrorMessage("draft error");
+    emit decoder->frameReady(frame);
+    QCOMPARE(backend.errorMessage(), QStringLiteral("draft error"));
 }
 
 void tst_RecordingPreviewExport::stalledCodecProbe()

@@ -48,6 +48,7 @@ struct RecordingSessionInfo {
     // An area chosen before recording (#194): the preview's initial crop, in
     // video pixels. Empty = none (the whole recording).
     QRect initialCrop;
+    bool audioCaptureFailed = false; // An encoder may still write silent AAC packets.
 };
 
 namespace RecordingSession {
