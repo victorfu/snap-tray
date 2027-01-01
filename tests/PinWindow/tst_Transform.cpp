@@ -700,6 +700,64 @@ private slots:
 
     // #238: a frameless pin has no title, so VoiceOver read an unnamed dialog.
     // #253: every pin had the same name; the size tells them apart.
+    void testSourceResolutionExport_data() {
+        QTest::addColumn<bool>("keepSource");
+        QTest::addColumn<qreal>("zoom");
+        for (const bool keep : {false, true}) {
+            for (const qreal zoom : {0.3, 1.0, 1.5}) {
+                QTest::addRow("%s-%d", keep ? "source" : "display", qRound(zoom * 100)) << keep << zoom;
+            }
+        }
+    }
+
+    void testSourceResolutionExport() {
+        QFETCH(bool, keepSource);
+        QFETCH(qreal, zoom);
+        PinWindow window(createTestPixmap(400, 200), QPoint(), nullptr, false, false);
+        window.setKeepsSourceResolution(keepSource);
+        window.setZoomLevel(zoom);
+
+        const QSize expected = keepSource ? QSize(400, 200) : window.size();
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), expected);
+        QCOMPARE(window.exportLogicalSize(), expected);
+
+        window.rotateRight();
+        const QSize rotated = keepSource ? QSize(200, 400) : window.size();
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), rotated);
+    }
+
+    void testSourceResolutionExportScalesAnnotations() {
+        PinWindow window(createTestPixmap(400, 200, Qt::white), QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.initializeAnnotationComponents();
+        window.setKeepsSourceResolution(true);
+        window.setZoomLevel(0.5);
+        window.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(50, 25, 50, 25), ShapeType::Rectangle, Qt::blue, 1, true));
+
+        const QImage exported = window.getExportPixmapWithAnnotations().toImage();
+        QCOMPARE(exported.size(), QSize(400, 200));
+        // Displayed (50,25 50x25) at 50% covers source (100,50 100x50).
+        QCOMPARE(exported.pixelColor(150, 75), QColor(Qt::blue));
+        QCOMPARE(exported.pixelColor(75, 37), QColor(Qt::white));
+        QCOMPARE(exported.pixelColor(230, 75), QColor(Qt::white));
+    }
+
+    void testSourceResolutionExportSurvivesCropAndUndo() {
+        PinWindow window(createTestPixmap(400, 200), QPoint(), nullptr, false, false);
+        window.setKeepsSourceResolution(true);
+        window.setZoomLevel(0.5);
+        window.applyCrop(QRect(20, 20, 100, 60));
+        QVERIFY(window.transformedContentLogicalSize() != QSize(400, 200));
+        QVERIFY(window.transformedContentLogicalSize() != window.size());
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), window.transformedContentLogicalSize());
+
+        window.undoCrop();
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), QSize(400, 200));
+        window.redoCrop();
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), window.transformedContentLogicalSize());
+    }
+
     void testPinWindowHasAccessibleName() {
         PinWindow window(createTestPixmap(200, 150), QPoint(), nullptr, false, false);
         QVERIFY2(window.windowTitle().startsWith(QStringLiteral("Pinned image, ")),

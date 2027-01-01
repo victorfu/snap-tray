@@ -167,6 +167,11 @@ public:
     bool isLivePaused() const { return m_livePaused; }
     void setLiveFrameRate(int fps);
 
+    // A pin opened from an image file saves and copies that file's pixels,
+    // whatever its zoom. Crop, Cut Out and their undo do not change this.
+    void setKeepsSourceResolution(bool keep) { m_keepsSourceResolution = keep; }
+    bool keepsSourceResolution() const { return m_keepsSourceResolution; }
+
     // OCR language settings
     void updateOcrLanguages(const QStringList& languages);
 
@@ -366,6 +371,8 @@ private:
     void updateUndoRedoState();
     bool isAnnotationTool(ToolId toolId) const;
     QPixmap getExportPixmapWithAnnotations() const;
+    bool exportsNativeResolution() const { return m_nativeResolutionExport || m_keepsSourceResolution; }
+    QSize exportLogicalSize() const;
     QPixmap renderAnnotatedPixmap(QString* error) const;
     QPixmap renderNativeSnapshot(QString* error = nullptr) const;
     QPixmap beautifySourcePixmap() const;
@@ -795,6 +802,7 @@ private:
     // window size. Set for a merged pin and kept when Remove Background
     // drops its regions; a crop or strip clears it with the regions.
     bool m_nativeResolutionExport = false;
+    bool m_keepsSourceResolution = false;
     QPoint m_layoutModeMousePos;  // Widget/view coordinates for layout chrome hover
     QPoint m_regionLayoutOriginalWindowPos;
     bool m_hasRegionLayoutOriginalWindowPos = false;

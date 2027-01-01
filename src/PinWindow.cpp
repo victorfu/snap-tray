@@ -1299,10 +1299,16 @@ void PinWindow::updateSize(bool liveFrame)
     update();
 }
 
+QSize PinWindow::exportLogicalSize() const
+{
+    if (exportsNativeResolution()) return transformedContentLogicalSize();
+    return logicalSizeFromPixmap(!m_displayPixmap.isNull() ? m_displayPixmap : m_originalPixmap);
+}
+
 QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeResolution) const
 {
     const QPixmap scaledPixmapSource =
-        buildDisplayPixmap(nativeResolution || m_nativeResolutionExport
+        buildDisplayPixmap(nativeResolution || exportsNativeResolution()
             ? transformedContentLogicalSize() : size(), Qt::SmoothTransformation);
     QPixmap scaledPixmap = scaledPixmapSource;
 
@@ -1341,7 +1347,7 @@ void PinWindow::drawAnnotationsForExport(QPainter& painter, const QSize& logical
     }
 
     painter.save();
-    const bool native = nativeResolution || m_nativeResolutionExport;
+    const bool native = nativeResolution || exportsNativeResolution();
     // Map the displayed rectangle into the export before applying orientation.
     // A one-edge resize can stretch only one axis.
     const QSize displaySize = native && !size().isEmpty() ? size() : logicalSize;
@@ -2076,7 +2082,7 @@ void PinWindow::saveToFile()
         emit saveFailed(QString(), tr("No image available to save"));
         return;
     }
-    const QSize logicalSize = logicalSizeFromPixmap(sizeReferencePixmap);
+    const QSize logicalSize = exportLogicalSize();
 
     QScreen* exportScreen = pinExportScreen();
 
@@ -8537,7 +8543,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
     const int monitor = QGuiApplication::screens().indexOf(exportScreen);
     if (monitor >= 0) context.monitor = QString::number(monitor);
     if (!m_storedRegions.isEmpty()) context.regionIndex = m_storedRegions.first().index;
-    const QSize logicalSourceSize = logicalSizeFromPixmap(sizeReferencePixmap);
+    const QSize logicalSourceSize = exportLogicalSize();
     const QSize logicalOutputSize = BeautifyRenderer::calculateOutputSize(logicalSourceSize, settings);
     context.width = logicalOutputSize.width();
     context.height = logicalOutputSize.height();
