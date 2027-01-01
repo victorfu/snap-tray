@@ -1905,6 +1905,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>Экспорт невозможен, так как не удалось отрисовать мозаику. Попробуйте уменьшить масштаб.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>Нельзя изменить пропорции. Мозаика на изображении или в истории сместится.</translation>
     </message>

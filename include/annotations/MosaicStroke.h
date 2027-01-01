@@ -27,6 +27,7 @@ public:
 
     void draw(QPainter &painter) const override;
     bool renderFailed() const { return m_renderFailed; }
+    void clearRenderFailure() const { m_renderFailed = false; }
     QRect boundingRect() const override;
     std::unique_ptr<AnnotationItem> clone() const override;
     void translate(const QPointF& delta) override;
@@ -75,6 +76,7 @@ private:
     QPoint m_originalBoundsOrigin;
     qreal m_originalDpr = 1;
     void projectStroke();
+    int physicalPixelateBlockSize() const;
     template<typename Paint>
     bool visitStamps(int first, const QRect& bounds, Paint paint) const;
     QVector<QPoint> m_points;

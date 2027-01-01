@@ -1904,6 +1904,10 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>Vienti ei onnistu, koska mosaiikkia ei voitu piirtää. Kokeile loitontaa kuvaa.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>Kuvasuhdetta ei voi muuttaa. Kuvan tai sen historian mosaiikit siirtyisivät.</translation>
     </message>

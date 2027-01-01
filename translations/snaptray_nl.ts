@@ -1904,6 +1904,10 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>Exporteren is niet mogelijk omdat het mozaïek niet kon worden weergegeven. Probeer uit te zoomen.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>De verhoudingen kunnen niet worden gewijzigd. Mozaïeken in de afbeelding of de geschiedenis zouden verschuiven.</translation>
     </message>

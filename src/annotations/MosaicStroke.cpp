@@ -9,6 +9,8 @@
 #include <new>
 
 namespace {
+constexpr int kMinimumPixelateBlockPixels = 8;
+
 // Bound projected scratch images to 64 MiB of ARGB pixels per surface.
 // Blur also allocates a mask and intermediate rows for the same region.
 constexpr qint64 kMaxProjectedPixels = 16 * 1024 * 1024;
@@ -81,11 +83,21 @@ QRgb MosaicStroke::calculateBlockAverageColor(const QImage &image, int x, int y,
     );
 }
 
+int MosaicStroke::physicalPixelateBlockSize() const
+{
+    if (m_zoomOrigin.isEmpty())
+        return qMax(kMinimumPixelateBlockPixels, qRound(m_blockSize * m_devicePixelRatio));
+
+    // Project the sampling grid that actually obscured the original pixels,
+    // including the physical minimum and the original DPR rounding.
+    const int original = qMax(kMinimumPixelateBlockPixels, qRound(m_originalBlockSize * m_originalDpr));
+    const qreal scale = qMax(m_zoomScale.width(), m_zoomScale.height());
+    return qMax(kMinimumPixelateBlockPixels, qRound(original * scale * m_devicePixelRatio / m_originalDpr));
+}
+
 QImage MosaicStroke::applyPixelatedMosaic(const QRect &strokeBounds) const
 {
-    // Calculate effective block size with DPI scaling
-    const int effectiveBlockSize = qMax(
-        8, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), m_devicePixelRatio).width());
+    const int effectiveBlockSize = physicalPixelateBlockSize();
 
     // Convert stroke bounds to device pixels for sampling
     const QRect deviceStrokeBounds = CoordinateHelper::toPhysical(strokeBounds, m_devicePixelRatio);
@@ -541,6 +553,7 @@ void MosaicStroke::projectOntoSource(SharedPixmap pixmap, QSizeF scale)
 
 void MosaicStroke::setSourcePixmap(SharedPixmap pixmap)
 {
+    m_renderFailed = false;
     resetPixelateMask();
     m_blockColors.clear();
     m_tileBudgetExceeded = false;
@@ -689,10 +702,9 @@ QRgb MosaicStroke::pixelateBlockColor(int x, int y, int blockSize) const
 
 bool MosaicStroke::stampPixelate(const QRect& stamp) const
 {
-    const qreal dpr = m_devicePixelRatio;
     ++m_renderWork.stamps;
     if (stamp.isEmpty()) return true;
-    const int blockSize = qMax(8, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), dpr).width());
+    const int blockSize = physicalPixelateBlockSize();
     for (int ty = floorToGrid(stamp.top(), kTileSize); ty <= stamp.bottom(); ty += kTileSize) {
         for (int tx = floorToGrid(stamp.left(), kTileSize); tx <= stamp.right(); tx += kTileSize) {
             const quint64 key = tileKey(tx, ty);
@@ -753,7 +765,7 @@ void MosaicStroke::drawPixelateTiles(QPainter& painter, const QRect& bounds) con
 {
     if (!m_sourcePixmap || m_sourcePixmap->isNull() || m_tiles.isEmpty()) return;
     const QRect physical = CoordinateHelper::toPhysical(bounds, m_devicePixelRatio);
-    const int blockSize = qMax(8, CoordinateHelper::toPhysical(QSize(m_blockSize, m_blockSize), m_devicePixelRatio).width());
+    const int blockSize = physicalPixelateBlockSize();
     // The legacy effect is entirely empty when its aligned fetch misses source.
     const int left = floorToGrid(physical.left(), blockSize);
     const int top = floorToGrid(physical.top(), blockSize);
@@ -767,8 +779,9 @@ void MosaicStroke::drawPixelateTiles(QPainter& painter, const QRect& bounds) con
         && qFuzzyCompare(transform.m22(), m_devicePixelRatio)
         && transform.m12() == 0 && transform.m21() == 0
         && transform.dx() == qRound(transform.dx()) && transform.dy() == qRound(transform.dy())
-        && m_devicePixelRatio == qFloor(m_devicePixelRatio)
-        && !painter.testRenderHint(QPainter::SmoothPixmapTransform);
+        && m_devicePixelRatio == qFloor(m_devicePixelRatio);
+    // At 1:1 with integral origins the smoothing hint has no pixels to
+    // interpolate. Preview and export can both draw the bounded tiles.
     // The single-image mixed-DPR resampling can change pixels far from a new
     // segment even at integral source DPR. The next event must repaint them.
     m_requiresFullPreview = !nativePixels;

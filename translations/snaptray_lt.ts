@@ -1905,6 +1905,10 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>Nepavyko atvaizduoti mozaikos, todėl eksportuoti negalima. Pabandykite sumažinti mastelį.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>Negalima keisti proporcijų. Pasislinktų vaizdo arba jo istorijos mozaikos.</translation>
     </message>

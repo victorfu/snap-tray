@@ -1905,6 +1905,10 @@ Język angielski jest zawsze dołączony i nie można go usunąć.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>Nie można wyeksportować obrazu, ponieważ nie udało się wyrenderować mozaiki. Spróbuj zmniejszyć powiększenie.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>Nie można zmienić proporcji. Mozaiki na obrazie lub w jego historii przesunęłyby się.</translation>
     </message>

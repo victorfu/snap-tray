@@ -29,6 +29,7 @@
 #include "pinwindow/UIIndicators.h"
 #include "pinwindow/ClickThroughExitButton.h"
 #include "tools/ToolManager.h"
+#include "tools/handlers/MosaicToolHandler.h"
 #include <QScreen>
 #include <QColorSpace>
 
@@ -79,6 +80,81 @@ private slots:
         QCOMPARE(removed.size(), size_t(1));
         QVERIFY(layer->cancelEraseTransaction(std::move(removed)));
         QCOMPARE(layer->itemCount(), size_t(1));
+    }
+
+    void sparseMosaicPreviewMatchesExport()
+    {
+        QPixmap source(2000, 2000);
+        source.setDevicePixelRatio(2);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(500, 0, 1, 1000, Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{50, 50}, {950, 950}}, window.m_sharedSourcePixmap,
+            MosaicToolHandler::kDefaultBrushWidth, MosaicToolHandler::kDefaultBlockSize));
+        window.setZoomLevel(2.5);
+        QPixmap preview = window.getExportPixmap();
+        QCOMPARE(preview.size(), QSize(5000, 5000));
+        {
+            QPainter painter(&preview);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.setRenderHint(QPainter::Antialiasing);
+            window.drawPinAnnotations(painter);
+        }
+        const auto output = window.getExportPixmapWithAnnotations().toImage();
+        QVERIFY(!output.isNull());
+        QCOMPARE(preview.toImage(), output);
+        QCOMPARE(output.pixelColor(1000, 3000), QColor(Qt::white));
+        QVERIFY(output.pixelColor(2500, 2500).red() > 0);
+        // A screen with a different DPR still needs the oversized assembly.
+        // Export must not silently replace its failed preview with a diagonal.
+        QPixmap lowDpr(window.size());
+        lowDpr.fill(Qt::white);
+        {
+            QPainter painter(&lowDpr);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            window.drawPinAnnotations(painter);
+        }
+        QVERIFY(window.getExportPixmapWithAnnotations().isNull());
+        {
+            QPainter painter(&preview);
+            window.drawPinAnnotations(painter);
+        }
+        // Native merge needs a resampled surface larger than the scratch budget.
+        QVERIFY(window.exportPixmapForMerge().isNull());
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), output);
+    }
+
+    void pixelateMinimumSurvivesZoom()
+    {
+        QPixmap source(120, 120);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            for (int x = 0; x < source.width(); x += 12)
+                painter.fillRect(x, 0, 6, source.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.m_smoothing = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{33, 33}, {34, 33}}, window.m_sharedSourcePixmap,
+            ToolWidthDefaults::kMosaicBrushLarge, MosaicToolHandler::kDefaultBlockSize));
+        const auto mixed = window.getExportPixmapWithAnnotations().toImage().pixel(28, 33);
+        QVERIFY(qRed(mixed) > 0 && qRed(mixed) < 255);
+        window.setZoomLevel(2);
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage().pixel(56, 66), mixed);
+        QCOMPARE(window.exportPixmapForMerge().toImage().pixel(28, 33), mixed);
+        window.resetZoom();
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage().pixel(28, 33), mixed);
     }
 
     void mosaicFailureBlocksExport_data()

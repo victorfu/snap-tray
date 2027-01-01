@@ -6420,22 +6420,29 @@ bool PinWindow::isAnnotationTool(ToolId toolId) const
     return ToolTraits::isAnnotationTool(toolId);
 }
 
-bool PinWindow::mosaicExportFailed() const
+bool PinWindow::mosaicExportFailed(MosaicRenderPass pass) const
 {
     if (!m_annotationLayer) return false;
+    // Check the preview before export redraws the strokes with another DPR.
+    // Export-only failures (e.g. a resampled merge) belong to that attempt.
+    bool failed = false;
     for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
         const auto* stroke = dynamic_cast<const MosaicStroke*>(m_annotationLayer->itemAt(int(i)));
         if (stroke && stroke->isVisible() && stroke->renderFailed()) {
-            m_toast->showToast(SnapTray::QmlToast::Level::Error,
-                               tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
-            return true;
+            failed = true;
+            if (pass == MosaicRenderPass::Export) stroke->clearRenderFailure();
         }
     }
-    return false;
+    if (failed) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                           tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
+    }
+    return failed;
 }
 
 QPixmap PinWindow::getExportPixmapWithAnnotations() const
 {
+    if (mosaicExportFailed(MosaicRenderPass::Preview)) return {};
     QPixmap result = getExportPixmap();
     if (result.isNull()) {
         return result;
@@ -6447,7 +6454,7 @@ QPixmap PinWindow::getExportPixmapWithAnnotations() const
     drawAnnotationsForExport(painter, logicalSizeFromPixmap(result));
     painter.end();
 
-    return mosaicExportFailed() ? QPixmap() : result;
+    return mosaicExportFailed(MosaicRenderPass::Export) ? QPixmap() : result;
 }
 
 PinLayoutGeometry::Source PinWindow::mergeSourceGeometry() const
@@ -6466,6 +6473,7 @@ PinLayoutGeometry::Source PinWindow::mergeSourceGeometry() const
 
 QPixmap PinWindow::exportPixmapForMerge() const
 {
+    if (mosaicExportFailed(MosaicRenderPass::Preview)) return {};
     if (mergeSourceGeometry().pixels.isEmpty()) return {};
 
     // Merge output is reopened in a PinWindow, so avoid baking display effects
@@ -6503,7 +6511,7 @@ QPixmap PinWindow::exportPixmapForMerge() const
     }
     painter.end();
 
-    return mosaicExportFailed() ? QPixmap() : result;
+    return mosaicExportFailed(MosaicRenderPass::Export) ? QPixmap() : result;
 }
 
 QSize PinWindow::regionLayoutContentViewSize(const QSize& layoutSize) const

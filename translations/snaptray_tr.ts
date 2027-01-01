@@ -1903,6 +1903,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>Mozaik oluşturulamadığı için görüntü dışa aktarılamıyor. Uzaklaştırmayı deneyin.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>En boy oranı değiştirilemiyor. Görüntüdeki veya geçmişindeki mozaikler kayar.</translation>
     </message>

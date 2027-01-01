@@ -1935,6 +1935,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>無法繪製馬賽克，因此無法匯出。請嘗試縮小圖片。</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>無法更改長寬比，否則圖片或編輯記錄中的馬賽克會移位。</translation>
     </message>
