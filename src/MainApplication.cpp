@@ -1259,8 +1259,10 @@ void MainApplication::onImageLoaded(const QString& filePath, const QImage& image
 
     // Zoom before the first show: a pin shown at its full size can reach a
     // neighbouring monitor, and Qt would then create it at that monitor's DPI.
-    m_pinWindowManager->createPinWindow(
+    PinWindow* pin = m_pinWindowManager->createPinWindow(
         pixmap, position.value_or(placement.position), true, placement.zoomLevel);
+    // A large photo opens below 100%; saving it must not shrink the picture.
+    pin->setKeepsSourceResolution(true);
 }
 
 void MainApplication::onSettings()

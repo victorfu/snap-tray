@@ -106,6 +106,10 @@ JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot kee
 
 On a live pin, **Export As** and **Beautify → Export** pause Live Update to keep the current frame stable. Press `P` on the pin to resume after saving or cancelling.
 
+## Resolution of saved and copied pins
+
+A pin opened from an image file, with **Pin from Image...**, `snaptray pin -f` or by pasting a copied image file, is saved and copied at the image's own resolution, whatever its zoom. Stretching the pin by one edge does not change the saved proportions. Merged pins also keep their full resolution. Other pins are saved and copied at the size shown on screen.
+
 ## Annotation in pin window
 
 Choose tools under **Settings → Pin Windows → Toolbar**. Hiding Crop also hides it in the Image processing menu. Hiding a recognition tool removes its suggestions. If you hide the tool you were using, the pin returns to selection and forgets that tool. Hiding Beautify leaves an open draft intact and keeps the screenshot action card shortcut available.

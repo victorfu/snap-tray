@@ -422,6 +422,7 @@ private slots:
     void scriptedGui_recordsLastRegion();
     void screenPickerClosed_deletesWrapperAndViewModel();
     void trayDisableClickThroughItem();
+    void fileImagePinsKeepSourceResolution();
     void libraryCaptureRechecksBusyState()
     {
         installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -7208,6 +7209,22 @@ void tst_MainApplicationTrayMenu::trayDisableClickThroughItem()
     QVERIFY(application.m_disableClickThroughAction->isVisible());
     application.m_disableClickThroughAction->trigger();
     QVERIFY(!pin->isClickThrough());
+    application.m_pinWindowManager->closeAllWindows();
+}
+
+void tst_MainApplicationTrayMenu::fileImagePinsKeepSourceResolution()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    // Larger than any test screen, so the pin opens below 100%.
+    QImage image(6000, 3000, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    application.onImageLoaded(QStringLiteral("photo.png"), image, std::nullopt, nullptr);
+    QCOMPARE(application.m_pinWindowManager->windowCount(), 1);
+    PinWindow* pin = application.m_pinWindowManager->windows().first();
+    QVERIFY(pin->zoomLevel() < 1.0);
+    QVERIFY(pin->keepsSourceResolution());
     application.m_pinWindowManager->closeAllWindows();
 }
 
