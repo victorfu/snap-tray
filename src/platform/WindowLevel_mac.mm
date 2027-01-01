@@ -16,6 +16,7 @@
 #include "cursor/CursorSurfaceSupport.h"
 
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/CATransaction.h>
 #import <objc/runtime.h>
 
 #if !__has_feature(objc_arc)
@@ -215,6 +216,13 @@ NSView* nsViewForWindow(QWindow* window)
     return wid ? (__bridge NSView *)reinterpret_cast<void *>(wid) : nil;
 }
 }  // namespace
+
+void flushPendingWindowChanges()
+{
+    if (canUseNativeMacWindowApis()) {
+        [CATransaction flush];
+    }
+}
 
 void restoreNativeToolWindow(QWidget *widget)
 {

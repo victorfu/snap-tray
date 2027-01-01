@@ -784,6 +784,7 @@ if(APPLE)
             "-framework ApplicationServices"
             "-framework Carbon"
             "-framework AppKit"
+            "-framework QuartzCore"
             "-framework Vision"
             "-framework ServiceManagement"
             "-framework CoreMedia"

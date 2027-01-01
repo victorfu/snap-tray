@@ -182,11 +182,14 @@ void QmlOverlayPanel::show()
 
 void QmlOverlayPanel::hide()
 {
+    const bool wasVisible = isVisible();
     if (m_view) {
         m_view->hide();
     }
     CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
-    if (m_parentWidget) {
+    // The selector also calls hide() during drag paints. Restoring the
+    // cursor sends a mouse move that would schedule yet another paint.
+    if (wasVisible && m_parentWidget) {
         QTimer::singleShot(0, this, [this]() {
             CursorSurfaceSupport::restoreWidgetCursorIfPointerOver(m_parentWidget);
         });
