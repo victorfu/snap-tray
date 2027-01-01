@@ -1,6 +1,7 @@
 #pragma once
 #include <QMetaType>
 #include <array>
+#include <optional>
 namespace SnapTray {
 struct AudioSourceDiagnostics {
     qint64 gapCount = 0, gapFrames = 0, maxGapFrames = 0;
@@ -9,6 +10,8 @@ struct AudioSourceDiagnostics {
 };
 struct AudioCaptureDiagnostics {
     std::array<AudioSourceDiagnostics, 2> sources{}; // microphone, system
+    // Cumulative for this capture. Unset for engines without source tracking.
+    std::optional<bool> receivedSourcePcm;
 };
 }
 Q_DECLARE_METATYPE(SnapTray::AudioCaptureDiagnostics)

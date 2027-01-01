@@ -3181,9 +3181,9 @@ void RecordingPreviewBackend::save()
     // anything is not known here. The export job decides after its probe,
     // moving the recording if they do not and checking the room if they do,
     // so a save that only needs a move is never refused (PR #197 review).
-    m_exportSpaceCheckDeferred = mp4OptionsMayApply && !sourceProbeReady() && m_selectedFormat == MP4
+    const bool deferSpaceCheck = mp4OptionsMayApply && !sourceProbeReady() && m_selectedFormat == MP4
         && !hasTrim() && !hasCrop() && !effectsActive() && !hasTimelineEdits() && !audioMixActive();
-    if (writesNewFile && !m_exportSpaceCheckDeferred) {
+    if (writesNewFile && !deferSpaceCheck) {
         const QString directory = QFileInfo(m_videoPath).absolutePath();
         const qint64 freeBytes = freeBytesForPathOverride() ? freeBytesForPathOverride()(directory)
                                                             : QStorageInfo(directory).bytesAvailable();
@@ -4348,7 +4348,6 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
     // A snapshot, like the effects: changes in the preview do not reach this job.
     const SnapTray::Mp4ExportOptions mp4Options = effectiveMp4Options();
     const bool recordedAsIntermediate = m_recordedAsIntermediate;
-    const bool checkExportSpace = std::exchange(m_exportSpaceCheckDeferred, false);
     const TranscoderFactory createTranscoder = transcoderFactoryOverride()
         ? transcoderFactoryOverride()
         : TranscoderFactory(&IVideoTranscoder::create);
@@ -4356,7 +4355,7 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
 
     (void)QtConcurrent::run([weakThis, request, outputPath, croppedSize, unsupportedError, failedTemplate,
                              keptMessage, cancelToken, createTranscoder, smartSave, outputQuality,
-                             mp4Options, recordedAsIntermediate, checkExportSpace]() mutable {
+                             mp4Options, recordedAsIntermediate]() mutable {
         // Queued onto the GUI thread; never blocks, so it is safe from the
         // transcoder's worker threads (see IVideoTranscoder::ProgressCallback).
         auto post = [](auto fn) {
@@ -4366,6 +4365,7 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             }
             return false;
         };
+        const bool unedited = smartSave;
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
         // Moving the original would include the truncated fragment that
         // the player omitted. Require a verified export of the playable prefix.
@@ -4421,30 +4421,6 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
                                                                        : request.cropRect.size(),
                                             sourceProbe.frameRate, sourceProbe.videoCodec)) {
                 smartSave = false;
-                // The room check Save left to this job: the options do change
-                // the stream, so this is an export (PR #197 review).
-                if (checkExportSpace) {
-                    const QString directory = QFileInfo(request.inputPath).absolutePath();
-                    const qint64 freeBytes = freeBytesForPathOverride() ? freeBytesForPathOverride()(directory)
-                                                                        : QStorageInfo(directory).bytesAvailable();
-                    const qint64 needed = SnapTray::DiskSpaceGuard::kFloorBytes
-                        + qMax<qint64>(0, QFileInfo(request.inputPath).size());
-                    if (freeBytes >= 0 && freeBytes < needed) {
-                        qWarning() << "RecordingPreviewBackend: not enough space to export:" << freeBytes << "<" << needed;
-                        const QString message = tr("Not enough free disk space to export (%1 free, about %2 needed). "
-                                                   "Free up space and try again; your recording is kept.")
-                                                    .arg(QLocale().formattedDataSize(freeBytes),
-                                                         QLocale().formattedDataSize(needed));
-                        post([weakThis, message, cancelToken]() {
-                            if (!weakThis) return;
-                            weakThis->finishProcessing();
-                            if (cancelToken->load()) return;
-                            weakThis->m_canRetrySave = true;
-                            weakThis->setErrorMessage(message);
-                        });
-                        return;
-                    }
-                }
             }
             // An explicit quality is judged by its bitrate like an intermediate:
             // Low re-encodes a recording above Low's target (PR #197 review).
@@ -4465,18 +4441,33 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
                 moveReason = "meets the output quality target";
             }
         }
-        if (smartSave && !moveInstead && !unsupported) {
-            // Re-encoding an unedited recording writes a second file. Without
-            // room for it, save the recording as recorded (a move needs no
-            // space) instead of filling the disk with an export.
+        if (unedited && !moveInstead && !unsupported) {
+            // The worker can discover a mandatory export (changed stream or
+            // truncated fragment) even when Save expected a move. Only an
+            // optional quality conversion can fall back to the original.
             const QString directory = QFileInfo(request.outputPath).absolutePath();
             const qint64 freeBytes = freeBytesForPathOverride() ? freeBytesForPathOverride()(directory)
                                                                 : QStorageInfo(directory).bytesAvailable();
             const qint64 needed = SnapTray::DiskSpaceGuard::kFloorBytes
                 + qMax<qint64>(0, QFileInfo(request.inputPath).size());
             if (freeBytes >= 0 && freeBytes < needed) {
-                moveInstead = true;
-                moveReason = "not enough free space to re-encode";
+                if (smartSave) {
+                    moveInstead = true;
+                    moveReason = "not enough free space to re-encode";
+                } else {
+                    const QString message = tr("Not enough free disk space to export (%1 free, about %2 needed). "
+                                               "Free up space and try again; your recording is kept.")
+                                                .arg(QLocale().formattedDataSize(freeBytes),
+                                                     QLocale().formattedDataSize(needed));
+                    post([weakThis, message, cancelToken]() {
+                        if (!weakThis) return;
+                        weakThis->finishProcessing();
+                        if (cancelToken->load()) return;
+                        weakThis->m_canRetrySave = true;
+                        weakThis->setErrorMessage(message);
+                    });
+                    return;
+                }
             }
         }
         if (moveInstead) {

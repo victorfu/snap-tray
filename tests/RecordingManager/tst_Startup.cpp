@@ -40,6 +40,9 @@ struct AudioCaptureTestState {
     int created = 0;
     int destroyed = 0;
     bool asynchronous = false;
+    bool failStart = false;
+    bool deliverBeforeFailure = false;
+    bool sourcePcm = false;
     bool split = false;
     IAudioCaptureEngine::AudioSource initial = IAudioCaptureEngine::AudioSource::Both;
 };
@@ -57,6 +60,16 @@ public:
     bool supportsSeparateTracks() const override { return m_state->split; }
     bool start() override {
         m_running = true;
+        if (m_state->failStart) {
+            if (m_state->deliverBeforeFailure) {
+                // Captured silence and mixer padding have identical sample bytes.
+                SnapTray::AudioCaptureDiagnostics diagnostics;
+                diagnostics.receivedSourcePcm = m_state->sourcePcm;
+                emit diagnosticsReady(diagnostics);
+                emit audioDataReady(QByteArray(480 * 4, '\0'), 0);
+            }
+            return false;
+        }
         if (m_state->initial != AudioSource::Both) emit activeSourceChanged(m_state->initial);
         return true;
     }
@@ -168,6 +181,8 @@ private slots:
     void stopBeforeQueuedAudioStart();
     void interruptedAudioStartup_data();
     void interruptedAudioStartup();
+    void captureLossRecovery_data();
+    void captureLossRecovery();
     void initialAudioFallback_data();
     void initialAudioFallback();
     void lostSystemAudioDeviceKeepsTheMicrophone_data();
@@ -525,6 +540,83 @@ void TestRecordingStartup::interruptedAudioStartup()
     QCOMPARE(notices, int(mic));
     manager.closeAudioTracks();
     QCOMPARE(SnapTray::AudioTracks::exist(path), completed);
+    manager.cancelRecording();
+}
+
+void TestRecordingStartup::captureLossRecovery_data()
+{
+    QTest::addColumn<bool>("failStart");
+    QTest::addColumn<bool>("pcm");
+    QTest::addColumn<bool>("disconnect");
+    QTest::addColumn<bool>("queuedDuringStart");
+    QTest::newRow("sync-failure") << true << false << false << false;
+    QTest::newRow("sync-failure-padding-only") << true << false << false << true;
+    QTest::newRow("sync-failure-after-pcm") << true << true << false << true;
+    QTest::newRow("last-source-lost") << false << true << true << false;
+    QTest::newRow("single-source-loss") << false << true << false << false;
+}
+
+void TestRecordingStartup::captureLossRecovery()
+{
+    QFETCH(bool, failStart);
+    QFETCH(bool, pcm);
+    QFETCH(bool, disconnect);
+    QFETCH(bool, queuedDuringStart);
+    using Source = IAudioCaptureEngine::AudioSource;
+    namespace Session = SnapTray::RecordingSession;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto path = dir.filePath("SnapTray_Recording_loss.mp4");
+    RecordingSettingsManager::instance().setAudioSource(2);
+    auto state = std::make_shared<AudioCaptureTestState>();
+    state->failStart = failStart;
+    state->deliverBeforeFailure = queuedDuringStart;
+    state->sourcePcm = pcm;
+    RecordingManager manager;
+    prepare(manager);
+    beginSession(manager, path, QSize(16, 16), true);
+    manager.m_createAudioEngine = [state] { return new FakeStartupAudio(state); };
+    QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
+    startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), path, true);
+    if (QTest::currentTestFailed()) return;
+    const auto manifest = Session::manifestPathFor(path);
+    if (queuedDuringStart) QVERIFY(manager.m_health->snapshot(0).audioQueued > 0);
+    if (!failStart) {
+        auto* engine = manager.m_audioEngine.get();
+        QVERIFY(engine);
+        emit engine->audioDataReady(QByteArray(480 * 4, '\1'), 0);
+        emit engine->activeSourceChanged(Source::Microphone);
+        manager.pauseRecording();
+        const auto paused = Session::read(manifest);
+        QVERIFY(paused && !paused->audioCaptureInterrupted && !paused->audioCaptureFailed);
+        manager.resumeRecording();
+        if (disconnect) emit engine->activeSourceChanged(Source::None);
+    }
+    const bool interrupted = disconnect || (failStart && pcm);
+    const auto info = Session::read(manifest);
+    QVERIFY(info);
+    QCOMPARE(info->audioCaptureInterrupted, interrupted);
+    QCOMPARE(info->audioCaptureFailed, !pcm);
+    if (failStart || disconnect) {
+        QVERIFY(!warnings.isEmpty());
+        const auto message = warnings.last().first().toString();
+        QCOMPARE(message.contains("from this point"), interrupted);
+        QCOMPARE(message.contains("will be silent"), !pcm);
+    }
+    manager.stopRecording();
+    manager.endSession(false);
+    // Simulate a playable file with an AAC track even on total startup failure.
+    QFile video(path);
+    QVERIFY(video.open(QIODevice::WriteOnly));
+    video.write("video");
+    video.close();
+    const auto found = Session::scan(dir.path(), [](const QString&) {
+        return Session::ProbeResult{true, 1000, true};
+    }, {});
+    QCOMPARE(found.size(), 1);
+    const auto status = SnapTray::RecordingRecoveryViewModel::statusText(found.first());
+    QCOMPARE(status.contains("audio recording stopped early"), interrupted);
+    QCOMPARE(status.contains("audio is missing"), !pcm);
     manager.cancelRecording();
 }
 

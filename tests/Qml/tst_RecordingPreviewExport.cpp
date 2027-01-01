@@ -471,6 +471,7 @@ struct ExportGate {
     bool probeUnavailable = false;
     std::optional<VideoFileProbe> media;
     bool failTranscode = false;
+    std::atomic_bool transcodeStarted{false};
 };
 
 class GatedTranscoder : public IVideoTranscoder
@@ -501,6 +502,7 @@ public:
     VideoTranscodeResult transcode(const VideoTranscodeRequest& request, const ProgressCallback&) override
     {
         VideoTranscodeResult result;
+        m_gate->transcodeStarted = true;
         if (m_gate->failTranscode) result.errorMessage = QStringLiteral("injected failure");
         else result.success = QFile::copy(request.inputPath, request.outputPath);
         return result;
@@ -576,6 +578,7 @@ private slots:
     void pointerEffectsOnlyReencodeWhenDrawn();
     void advancedPointerEffectsMatchAcrossPreviewAndOutputs_data();
 #ifdef Q_OS_LINUX
+    void truncatedSaveNeedsSpace();
     void stalledCodecProbe();
     void staleCacheBeforeSpeedEdit();
     void retryRefreshesSourceProbe();
@@ -2272,6 +2275,73 @@ void tst_RecordingPreviewExport::projectThumbnailFailureAndLegacyRefresh()
 // #190: a smaller size, a lower frame rate and HEVC reach the MP4, with the
 // pointer and a mask drawn where they belong in the smaller picture.
 #ifdef Q_OS_LINUX
+void tst_RecordingPreviewExport::truncatedSaveNeedsSpace()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    SnapTray::RecordingSessionInfo session;
+    const auto path = dir.filePath("SnapTray_Recording_partial.mp4");
+    session.videoPath = path;
+    session.frameRate = kFrameRate;
+    std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
+    QVERIFY(encoder && encoder->setFragmentedOutput(true));
+    QVERIFY(encoder->start(path, kFrameSize, kFrameRate));
+    QImage frame(kFrameSize, QImage::Format_RGB32);
+    frame.fill(Qt::blue);
+    constexpr int seconds = 4;
+    for (int i = 0; i < seconds * kFrameRate; ++i)
+        QVERIFY(writeFixtureFrame(*encoder, frame, i * kFrameIntervalMs));
+    encoder->finish();
+    QVERIFY(encoder->lastError().isEmpty());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadWrite));
+    const auto bytes = file.readAll();
+    QVERIFY(bytes.count("moof") >= 2);
+    const auto cut = bytes.lastIndexOf("mdat") + 4;
+    QVERIFY(file.resize(cut));
+    file.close();
+    QVERIFY(SnapTray::Mp4VideoSamples::truncatedFragmentOffset(path) > 0);
+    QVERIFY(SnapTray::RecordingSession::write(session));
+
+    auto restore = qScopeGuard([] {
+        RecordingPreviewBackend::freeBytesForPathOverride() = {};
+        RecordingPreviewBackend::transcoderFactoryOverride() = {};
+    });
+    RecordingPreviewBackend backend(path, false);
+    QTRY_VERIFY(backend.sourceProbeReady());
+    const auto duration = backend.sourceProbe().durationMs;
+    QVERIFY(duration > 0 && duration < seconds * 1000);
+    loadRecording(backend, RecordingPreviewBackend::MP4, kFrameSize, duration);
+    auto gate = std::make_shared<ExportGate>();
+    gate->media = backend.sourceProbe();
+    RecordingPreviewBackend::transcoderFactoryOverride() = [gate] {
+        return std::make_unique<OptionsGatedTranscoder>(gate);
+    };
+    RecordingPreviewBackend::freeBytesForPathOverride() = [](const QString&) { return qint64(1); };
+    QSignalSpy saved(&backend, &RecordingPreviewBackend::saveRequested);
+    backend.save();
+    QTRY_VERIFY(!backend.isProcessing());
+    QVERIFY(!gate->transcodeStarted.load());
+    QVERIFY(saved.isEmpty());
+    QVERIFY(backend.errorMessage().contains("Not enough free disk space"));
+    QVERIFY(backend.canRetrySave());
+    QVERIFY(SnapTray::RecordingSession::hasSession(path));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), bytes.left(cut));
+    file.close();
+
+    RecordingPreviewBackend::transcoderFactoryOverride() = {};
+    RecordingPreviewBackend::freeBytesForPathOverride() = {};
+    backend.save();
+    QVERIFY(exportSucceeded(backend, saved, 10000));
+    const auto output = saved.first().first().toString();
+    QVERIFY(output != path);
+    const auto probe = IVideoTranscoder::create()->probe(output);
+    QVERIFY(probe.valid);
+    QVERIFY(qAbs(probe.durationMs - duration) <= kFrameIntervalMs);
+    backend.completeSave(RecordingPreviewBackend::SaveOutcome::Cancelled);
+}
+
 void tst_RecordingPreviewExport::staleCacheBeforeSpeedEdit()
 {
     QTemporaryDir dir;

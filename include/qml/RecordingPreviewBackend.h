@@ -866,8 +866,6 @@ private:
     mutable bool m_sourceSamplesPending = false;
     // Read on first use, off the GUI thread; null until then.
     std::shared_ptr<const SnapTray::Mp4VideoSamples> sourceSamples() const;
-    // Save left the room check for MP4 options to the export job.
-    bool m_exportSpaceCheckDeferred = false;
     const VideoFileProbe& sourceProbe() const;
     SnapTray::Mp4ExportOptions m_mp4Options;
     SnapTray::AnimatedExportOptions m_gifOptions, m_webpOptions;

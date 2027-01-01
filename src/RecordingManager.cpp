@@ -1434,6 +1434,11 @@ void RecordingManager::configureAudioCapture()
                         "Check microphone permission and the selected input device."));
                     break;
                 case IAudioCaptureEngine::AudioSource::None:
+                    if (m_audioStarted && m_session.audioRequired && !m_session.audioCaptureInterrupted) {
+                        // The AAC track still exists, so a recovery probe cannot detect this loss.
+                        m_session.audioCaptureInterrupted = true;
+                        updateSession(m_session.state);
+                    }
                     m_audioEnabled = false;
                     if (m_controlBar) {
                         m_controlBar->setAudioEnabled(false);
@@ -1623,26 +1628,11 @@ void RecordingManager::startRecordingAfterCountdown()
     // Start audio capture here to synchronize with video timer
     if (m_audioEngine) {
         startAudioTracks();
-        m_audioStartPending = m_audioEngine->startsAsynchronously();
-        if (m_audioStartPending) m_audioStartTimer.start();
-        if (m_audioEngine->start()) {
-            if (m_audioEngine && !m_audioEngine->startsAsynchronously())
-                applyStartedAudioSources();
-        } else {
-            qWarning() << "RecordingManager: Failed to start audio capture";
-            m_audioStartPending = false;
-            discardStartupAudioTracks();
-            transitionAudioSources(SnapTray::AudioSourceState::Starting,
-                                   SnapTray::AudioSourceState::Unavailable);
-            reportAudioWarning(tr(
-                "Audio is unavailable. This recording will be silent. "
-                "Check system permissions and the selected audio device."));
-            m_audioEnabled = false;
-            cleanupAudio();
-            if (m_controlBar) {
-                m_controlBar->setAudioEnabled(false);
-            }
-        }
+        const bool asynchronous = m_audioEngine->startsAsynchronously();
+        m_audioStartPending = true;
+        if (asynchronous) m_audioStartTimer.start();
+        const bool started = m_audioEngine->start();
+        if (!started || !asynchronous) finishAudioStart(started);
     }
 
     // After audio start: the first sample enumerates windows synchronously and must not delay audio.
@@ -2551,13 +2541,18 @@ void RecordingManager::finishAudioStart(bool success)
         applyStartedAudioSources();
         return;
     }
-    qWarning() << "RecordingManager: asynchronous audio startup failed";
+    qWarning() << "RecordingManager: audio startup failed";
     discardStartupAudioTracks();
     m_audioEnabled = false;
     // Disposal can deliver the last buffered microphone packets. Check
     // the encoder queue count only after those callbacks have drained.
     cleanupAudio();
-    const bool delivered = m_health && m_health->snapshot(SnapTray::captureClockNowNs()).audioQueued > 0;
+    bool delivered = false;
+    if (m_health) {
+        const auto snapshot = m_health->snapshot(SnapTray::captureClockNowNs());
+        // A mixer can fill the entire startup interval with synthesized silence.
+        delivered = snapshot.audioQueued > 0 && snapshot.audioSources.receivedSourcePcm.value_or(true);
+    }
     if (m_session.audioRequired) {
         m_session.audioCaptureInterrupted = delivered;
         m_session.audioCaptureFailed = !delivered;
