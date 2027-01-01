@@ -90,6 +90,8 @@ private slots:
     void testDraw_MultilineText();
     void testDraw_EnlargedTextMatchesNativeRaster_data();
     void testDraw_EnlargedTextMatchesNativeRaster();
+    void testDraw_ReducedTextKeepsStrokes_data();
+    void testDraw_ReducedTextKeepsStrokes();
     void testDraw_HugeScaleKeepsCacheBounded();
 
 };
@@ -755,6 +757,54 @@ void TestTextBoxAnnotation::testDraw_EnlargedTextMatchesNativeRaster()
     }
     QVERIFY(inked > 100);
     QVERIFY2(largestDifference <= 8, qPrintable(QString::number(largestDifference)));
+}
+
+void TestTextBoxAnnotation::testDraw_ReducedTextKeepsStrokes_data()
+{
+    QTest::addColumn<int>("divisor");
+    QTest::addColumn<qreal>("limit");
+    // Unfiltered, the errors were 0.136 and 0.176.
+    QTest::newRow("half") << 2 << 0.02;
+    QTest::newRow("third") << 3 << 0.16;
+}
+
+// A pin annotated while zoomed in is exported smaller, with no smoothing hint.
+void TestTextBoxAnnotation::testDraw_ReducedTextKeepsStrokes()
+{
+    QFETCH(int, divisor);
+    QFETCH(qreal, limit);
+    const QSize pixels(160, 60);
+    TextBoxAnnotation text(QPointF(0, 0), QStringLiteral("Hill"), QFont(QStringLiteral("Arial"), 60), Qt::black);
+
+    // Reference: every full-size pixel contributes to the reduced image.
+    QImage full(pixels * divisor, QImage::Format_ARGB32_Premultiplied);
+    full.fill(Qt::transparent);
+    {
+        QPainter painter(&full);
+        text.draw(painter);
+    }
+    const QImage expected = full.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+
+    QImage actual(pixels, QImage::Format_ARGB32_Premultiplied);
+    actual.fill(Qt::transparent);
+    {
+        QPainter painter(&actual);
+        painter.scale(1.0 / divisor, 1.0 / divisor);
+        text.draw(painter);
+    }
+
+    qint64 ink = 0;
+    qint64 difference = 0;
+    for (int y = 0; y < pixels.height(); ++y) {
+        for (int x = 0; x < pixels.width(); ++x) {
+            const int want = qAlpha(expected.pixel(x, y));
+            ink += want;
+            difference += qAbs(want - qAlpha(actual.pixel(x, y)));
+        }
+    }
+    QVERIFY(ink > 0);
+    const qreal error = qreal(difference) / ink;
+    QVERIFY2(error < limit, qPrintable(QString::number(error)));
 }
 
 void TestTextBoxAnnotation::testDraw_HugeScaleKeepsCacheBounded()

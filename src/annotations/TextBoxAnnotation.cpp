@@ -134,6 +134,7 @@ void TextBoxAnnotation::draw(QPainter &painter) const
     }
 
     painter.save();
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 
     // Apply rotation, mirror and scale around center
     QPointF c = center();
