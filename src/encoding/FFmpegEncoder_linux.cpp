@@ -159,6 +159,46 @@ QStringList codecOptions(QSize size, bool hevc, const QString& codec)
     if (hevc) args << "-tag:v" << "hvc1";
     return args;
 }
+
+QStringList encoderArgs()
+{
+    return {"-hide_banner", "-loglevel", "error", "-xerror", "-nostdin", "-y", "-filter_threads", "4"};
+}
+
+struct HardwareEncoder {
+    QString codec;
+    QStringList options;
+    bool unknown = false;
+};
+
+HardwareEncoder probeHardware(QSize size, bool hevc)
+{
+    const auto preference = qEnvironmentVariable("SNAPTRAY_FFMPEG_ENCODER");
+    const QString family = hevc ? "hevc" : "h264";
+    // Only select a hardware encoder after opening it on a real frame.
+    QStringList candidates;
+    if (preference.isEmpty() || preference.endsWith("_vaapi")) {
+        for (const auto& node : QDir("/dev/dri").entryList({"renderD*"}, QDir::System | QDir::Readable))
+            candidates << "/dev/dri/" + node;
+    }
+    if (preference.endsWith("_nvenc") || (preference.isEmpty() && QFile::exists("/dev/nvidiactl")))
+        candidates << "nvenc";
+    bool unknown = false;
+    for (const auto& device : candidates) {
+        const bool vaapi = device != "nvenc";
+        const QString candidate = family + (vaapi ? "_vaapi" : "_nvenc");
+        QStringList options;
+        if (vaapi) options << "-vaapi_device" << device;
+        auto check = encoderArgs() + options;
+        check << "-f" << "lavfi" << "-i" << QString("color=s=%1x%2").arg(size.width()).arg(size.height())
+              << codecOptions(size, hevc, candidate) << "-frames:v" << "1" << "-f" << "null" << "-";
+        Process probe;
+        if (!probe.launch(check)) unknown = true;
+        else if (probe.complete(kProbeTimeoutMs)) return {candidate, options};
+        else if (probe.error() == QProcess::Timedout) unknown = true;
+    }
+    return {{}, {}, unknown};
+}
 }
 
 struct FFmpegEncoder::State
@@ -193,7 +233,14 @@ std::optional<bool> FFmpegEncoder::probeHevc()
 {
     const auto encoders = query("ffmpeg", {"-hide_banner", "-encoders"});
     if (encoders.isEmpty()) return std::nullopt;
-    return encoders.contains(" libx265 ");
+    if (encoders.contains(" libx265 ")) return true;
+    if (!encoders.contains(" hevc_nvenc ") && !encoders.contains(" hevc_vaapi ")) return false;
+    // Opening a small test frame checks driver access as well as codec
+    // registration. start() repeats the check at the requested export size.
+    constexpr QSize kProbeSize(640, 360);
+    const auto hardware = probeHardware(kProbeSize, true);
+    if (hardware.unknown) return std::nullopt;
+    return !hardware.codec.isEmpty();
 }
 QString FFmpegEncoder::encoderName() const { return m_encoderName.isEmpty() ? "System FFmpeg" : m_encoderName; }
 bool FFmpegEncoder::isRunning() const { return m_state != nullptr; }
@@ -243,33 +290,10 @@ bool FFmpegEncoder::start(const QString& path, const QSize& size, int frameRate)
     }
     m_state = std::move(state);
 
-    QStringList args{"-hide_banner", "-loglevel", "error", "-xerror", "-nostdin", "-y", "-filter_threads", "4"};
-    QString codec = m_hevc ? "libx265" : "libx264";
-    const auto preference = qEnvironmentVariable("SNAPTRAY_FFMPEG_ENCODER");
-    const QString family = m_hevc ? "hevc" : "h264";
-    // Only select a hardware encoder after opening it on a real frame.
-    QStringList candidates;
-    if (preference.isEmpty() || preference.endsWith("_vaapi")) {
-        for (const auto& node : QDir("/dev/dri").entryList({"renderD*"}, QDir::System | QDir::Readable))
-            candidates << "/dev/dri/" + node;
-    }
-    if ((preference.isEmpty() || preference.endsWith("_nvenc")) && QFile::exists("/dev/nvidiactl"))
-        candidates << "nvenc";
-    for (const auto& device : candidates) {
-        const bool vaapi = device != "nvenc";
-        const QString candidate = family + (vaapi ? "_vaapi" : "_nvenc");
-        QStringList options;
-        if (vaapi) options << "-vaapi_device" << device;
-        auto check = args + options;
-        check << "-f" << "lavfi" << "-i" << QString("color=s=%1x%2").arg(size.width()).arg(size.height())
-              << codecOptions(size, m_hevc, candidate) << "-frames:v" << "1" << "-f" << "null" << "-";
-        Process probe;
-        if (probe.launch(check) && probe.complete(kProbeTimeoutMs)) {
-            codec = candidate;
-            args += options;
-            break;
-        }
-    }
+    const auto hardware = probeHardware(size, m_hevc);
+    QStringList args = encoderArgs() + hardware.options;
+    QString codec = hardware.codec;
+    if (codec.isEmpty()) codec = m_hevc ? "libx265" : "libx264";
     if (codec == "libx264") {
         const auto encoders = query("ffmpeg", {"-hide_banner", "-encoders"});
         if (!encoders.isEmpty() && !encoders.contains(" libx264 ")) {
@@ -326,7 +350,7 @@ void FFmpegEncoder::writeFrame(const QImage& image, qint64 timestampMs)
         fail(QCoreApplication::translate("FFmpeg", "Cannot prepare video frame buffers."));
         return;
     }
-    if (s.origin < 0 && timestampMs >= 0) s.origin = m_audioRate ? 0 : timestampMs;
+    if (s.origin < 0 && timestampMs >= 0) s.origin = (m_fragmented || m_audioRate) ? 0 : timestampMs;
     const qint64 pts = qMax(s.last + 1, timestampMs >= 0 ? timestampMs - s.origin
         : qRound64(m_framesWritten * 1000.0 / s.fps));
     if (!s.send(Matroska::block(false, pts * 1000, pixels.sizeInBytes()),

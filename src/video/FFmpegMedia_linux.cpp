@@ -25,8 +25,11 @@ VideoFileProbe inspect(const QString& path, bool* transformed = nullptr, QString
     const bool started = probe.launch({"-v", "error", "-show_streams", "-show_entries", "format=duration",
                        "-of", "json", "-i", QFileInfo(path).absoluteFilePath()}, "ffprobe");
     if (!started || !probe.complete(kReadTimeoutMs)) {
-        media.probeUnavailable = !started;
         media.probeTimedOut = probe.error() == QProcess::Timedout;
+        // A loader failure can exit after a successful exec. Check the tool
+        // independently before treating a nonzero status as a bad recording.
+        media.probeUnavailable = !media.probeTimedOut
+            && (!started || query("ffprobe", {"-version"}).isEmpty());
         qWarning().noquote() << "FFmpeg metadata probe:" << probe.failure();
         if (error) {
             *error = media.probeTimedOut
@@ -111,12 +114,18 @@ qsizetype receive(Process& process, char* bytes, qsizetype count, QString& error
     return total;
 }
 
-QStringList audioArgs(const QString& path, qint64 start)
+QStringList audioArgs(const QString& path, qint64 start, bool sessionClock = false)
 {
     QStringList args{"-nostdin", "-xerror", "-v", "error"};
-    if (start > 0) args << "-ss" << QString::number(double(start) / kAudioRate, 'f', 6);
+    // Imported audio starts at its own origin. Recording playback uses the
+    // same absolute PTS as video, including silence before the first packet.
+    const auto seconds = QString::number(double(start) / kAudioRate, 'f', 6);
+    if (sessionClock) args << "-copyts" << "-seek_timestamp" << "1";
+    if (start > 0) args << "-ss" << seconds;
+    QString filter = QStringLiteral("aresample=48000:async=1:first_pts=0");
+    if (start > 0) filter.prepend("asetpts=PTS-" + seconds + "/TB,");
     args << "-i" << QFileInfo(path).absoluteFilePath() << "-map" << "0:a:0"
-         << "-af" << "aresample=48000:async=1:first_pts=0" << "-ac" << "2" << "-f" << "s16le" << "pipe:1";
+         << "-af" << filter << "-ac" << "2" << "-f" << "s16le" << "pipe:1";
     return args;
 }
 }
@@ -203,10 +212,12 @@ QImage FrameReader::frameAt(qint64 ms)
         if (ms > kSeekThresholdMs) {
             // A still frame can span the entire seek window. Keep the keyframe
             // preroll so the loop below can select the last frame at or before ms.
-            args << "-noaccurate_seek" << "-ss" << QString::number((ms - kSeekThresholdMs) / 1000.0, 'f', 3);
+            args << "-noaccurate_seek" << "-seek_timestamp" << "1"
+                 << "-ss" << QString::number((ms - kSeekThresholdMs) / 1000.0, 'f', 3);
         }
         args << "-i" << input << "-map" << "0:v:0" << "-vf" << "settb=1/1000,showinfo=checksum=0"
-             << passthroughTiming() << "-threads" << "1" << "-pix_fmt" << "bgra" << "-f" << "rawvideo" << "pipe:1";
+             << passthroughTiming(allowSeeking ? &cancelled : nullptr) << "-threads" << "1" << "-pix_fmt" << "bgra" << "-f" << "rawvideo" << "pipe:1";
+        if (cancelled) return {};
         if (!decoder->launch(args)) { error = decoderFailure(*decoder); return {}; }
         if (!advance()) return {};
     }
@@ -247,7 +258,7 @@ QByteArray AudioReader::read(qint64 start, int count)
     const auto detach = qScopeGuard([&] { if (decoder) decoder->moveToThread(nullptr); });
     if (!decoder || start != nextFrame) {
         decoder = std::make_unique<Process>();
-        if (!decoder->launch(audioArgs(input, start))) { message = decoderFailure(*decoder); return {}; }
+        if (!decoder->launch(audioArgs(input, start, true))) { message = decoderFailure(*decoder); return {}; }
     }
     nextFrame = start + count;
     QByteArray pcm(count * kStereoBytes, '\0');

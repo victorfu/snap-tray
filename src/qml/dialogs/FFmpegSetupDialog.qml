@@ -9,7 +9,7 @@ DialogBase {
     required property var viewModel
     property bool stillMissing: false
 
-    title: qsTr("Install FFmpeg")
+    title: viewModel ? viewModel.title : ""
     iconText: "MP4"
     dialogWidth: 480
     onCloseRequested: viewModel.cancel()

@@ -307,7 +307,7 @@ With MP4 selected, the **Export…** panel sets the exported file, with its size
 - **Size**: Original, 1080p, 720p or a custom width. The aspect ratio is kept, and the video is never made larger than it was recorded (or cropped).
 - **Frame rate**: Original, 60, 30 or 15 fps, never above the recording's own rate.
 - **Quality**: Default (the quality from Settings > Recording), Low, Medium or High.
-- **Codec**: Windows exports H.264, without requiring an additional codec purchase. On macOS and Linux, HEVC is also offered when the system can encode it; it makes smaller files at the same quality but does not open in some older players. The codec selector appears only when HEVC is available.
+- **Codec**: Windows exports H.264, without requiring an additional codec purchase. On macOS and Linux, HEVC is also offered when the system can encode it; it makes smaller files at the same quality but does not open in some older players. If the HEVC check fails on Linux, choose H.264 or select **Check HEVC support again**.
 
 The estimate is the target bitrate over the exported length, so the real file is usually a little smaller. Your last choices are remembered. Choices that change nothing for a recording (for example 1080p for a 720p recording) keep an unedited recording on the fast path, saved without re-encoding. Pointer effects, zooms and masks are drawn on the full-size picture before it is scaled, so they stay in place in a smaller video. Size, frame rate and quality options are available on macOS, Windows and Linux. Previously saved HEVC export choices use H.264 on Windows.
 

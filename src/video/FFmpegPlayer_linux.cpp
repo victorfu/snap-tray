@@ -224,7 +224,11 @@ private:
     bool install(const QString& path, Prepared prepared) {
         video = std::move(prepared.reader);
         audio = std::make_unique<SnapTray::FFmpeg::AudioReader>();
-        if (prepared.first.isNull()) { emit error(video->lastError()); return false; }
+        if (prepared.first.isNull()) {
+            failedPath = path;
+            emit error(video->lastError());
+            return false;
+        }
         media = video->metadata();
         requestedPosition = positionBase = audioCursor = 0;
         // Audio failure leaves video usable. The preview has a dedicated
@@ -238,6 +242,12 @@ private:
 public:
     void play() override {
         if (loading) { playWhenReady = true; return; }
+        if (!failedPath.isEmpty()) {
+            const auto retry = failedPath;
+            loadForPlayback(retry);
+            playWhenReady = true;
+            return;
+        }
         if (!hasVideo() || m_state == State::Playing) return;
         pendingSteps = 0;
         seekPending = true; // Retry a failed reader even when Play follows a stalled seek.
@@ -254,6 +264,7 @@ public:
     }
     void stop() override {
         ++loadId;
+        failedPath.clear();
         loading = playWhenReady = false;
         pendingSteps = 0;
         timer.stop(); ++generation; m_state = State::Stopped; positionBase = 0;
@@ -333,6 +344,7 @@ private:
             emit audioPlaybackSupportedChanged();
         });
     }
+    QString failedPath;
     quint64 loadId = 0;
     bool loading = false, playWhenReady = false;
     bool audioOpening = false;

@@ -4085,7 +4085,7 @@ Item {
                 }
                 FieldGroup {
                     objectName: "previewMp4CodecGroup"
-                    visible: backend.mp4HevcAvailable
+                    visible: backend.mp4HevcAvailable || backend.hevcCheckFailed
                     title: qsTr("Codec")
                     Row {
                         id: codecRow
@@ -4097,7 +4097,7 @@ Item {
                             width: (codecRow.width - codecRow.spacing) / 2
                             text: "H.264"
                             tooltipText: qsTr("Plays everywhere")
-                            selected: backend.mp4Codec === 0 || !backend.mp4HevcAvailable
+                            selected: backend.mp4Codec === 0
                             exclusive: true
                             onClicked: backend.mp4Codec = 0
                         }
@@ -4109,12 +4109,19 @@ Item {
                             text: "HEVC"
                             tooltipText: backend.mp4HevcAvailable
                                 ? qsTr("Smaller files at the same quality; some older players cannot open them")
-                                : qsTr("HEVC export is not available on this system")
-                            selected: backend.mp4Codec === 1 && backend.mp4HevcAvailable
+                                : qsTr("Could not check HEVC support")
+                            selected: backend.mp4Codec === 1
                             exclusive: true
                             onClicked: backend.mp4Codec = 1
                         }
                     }
+                }
+                SegmentButton {
+                    objectName: "previewRetryHevc"
+                    visible: backend.hevcCheckFailed
+                    width: parent.width
+                    text: qsTr("Check HEVC support again")
+                    onClicked: backend.retryHevcCheck()
                 }
                 Text {
                     objectName: "previewMp4Estimate"

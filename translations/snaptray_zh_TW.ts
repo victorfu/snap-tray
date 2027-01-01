@@ -3135,6 +3135,14 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreview</name>
     <message>
+        <source>Could not check HEVC support</source>
+        <translation>無法確認是否支援 HEVC</translation>
+    </message>
+    <message>
+        <source>Check HEVC support again</source>
+        <translation>重新檢查 HEVC 支援狀態</translation>
+    </message>
+    <message>
         <source>Follow cursor</source>
         <translation>跟隨游標</translation>
     </message>
@@ -3549,10 +3557,6 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Smaller files at the same quality; some older players cannot open them</source>
         <translation>相同品質下檔案更小；部分較舊的播放器無法開啟</translation>
-    </message>
-    <message>
-        <source>HEVC export is not available on this system</source>
-        <translation>此系統無法匯出 HEVC</translation>
     </message>
     <message>
         <source>%1 × %2, %3 fps · %4 (estimate)</source>
@@ -8220,11 +8224,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>FFmpegSetupDialog</name>
+    <name>SnapTray::FFmpegSetup</name>
     <message>
-        <source>Install FFmpeg</source>
-        <translation>安裝 FFmpeg</translation>
+        <source>Install FFmpeg to record</source>
+        <translation>安裝 FFmpeg 以開始錄影</translation>
     </message>
+    <message>
+        <source>Install FFmpeg to check recordings</source>
+        <translation>安裝 FFmpeg 以檢查錄影</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg to open the project</source>
+        <translation>安裝 FFmpeg 以開啟專案</translation>
+    </message>
+    <message>
+        <source>Install FFmpeg to save</source>
+        <translation>安裝 FFmpeg 以儲存錄影</translation>
+    </message>
+</context>
+<context>
+    <name>FFmpegSetupDialog</name>
     <message>
         <source>SnapTray needs FFmpeg for screen recording and editing on Linux. On Ubuntu, open Terminal and run this command.</source>
         <translation>在 Linux 上，SnapTray 需要 FFmpeg 才能錄製與編輯影片。請在 Ubuntu 開啟終端機並執行下列指令。</translation>

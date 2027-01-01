@@ -2274,6 +2274,10 @@ case " $* " in
             touch "$0.started"
             exec sleep 10
         fi
+        if [ ! -e "$0.failed" ]; then
+            touch "$0.failed"
+            exit 1
+        fi
         echo ' V..... libx265 HEVC'
         exit 0 ;;
 esac
@@ -2295,7 +2299,21 @@ exec ffmpeg "$@"
     QTRY_VERIFY(QFile::exists(script.fileName() + ".started"));
     QCOMPARE_LT(elapsed.elapsed(), 2500);
     QCOMPARE(backend.effectiveMp4Options().codec, SnapTray::Mp4ExportOptions::Codec::Hevc);
-    QTRY_VERIFY_WITH_TIMEOUT(backend.mp4HevcAvailable(), 7000);
+    auto* root = backend.m_view->rootObject();
+    auto* open = root->findChild<QQuickItem*>("previewExportOptions");
+    QVERIFY(open && QMetaObject::invokeMethod(open, "clicked"));
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(script.fileName() + ".failed"), 7000);
+    auto* retry = root->findChild<QQuickItem*>("previewRetryHevc");
+    auto* h264 = root->findChild<QQuickItem*>("previewMp4H264");
+    QVERIFY(retry && h264);
+    QTRY_VERIFY(retry->isVisible() && h264->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(h264, "clicked"));
+    QCOMPARE(backend.effectiveMp4Options().codec, SnapTray::Mp4ExportOptions::Codec::H264);
+    QVERIFY(QMetaObject::invokeMethod(retry, "clicked"));
+    QTRY_VERIFY(backend.mp4HevcAvailable());
+    QVERIFY(!retry->isVisible());
+    QCOMPARE(backend.mp4Codec(), 0);
+    backend.setMp4Codec(1);
     auto* button = backend.m_view->rootObject()->findChild<QObject*>("previewMp4Hevc");
     QVERIFY(button && button->property("selected").toBool());
 }

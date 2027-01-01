@@ -36,6 +36,7 @@ class TestLinuxRecordingPrototype : public QObject
     Q_OBJECT
 private slots:
     void missingFFmpeg();
+    void recoveryReplacesRecordingRequest();
     void previewLoadKeepsGuiResponsive();
     void previewReplacesPendingLoad();
     void captureFullScreen();
@@ -52,7 +53,10 @@ void TestLinuxRecordingPrototype::previewLoadKeepsGuiResponsive()
     QTemporaryDir dir;
     QFile script(dir.filePath("ffprobe"));
     QVERIFY(script.open(QIODevice::WriteOnly));
-    script.write("#!/bin/sh\n/bin/sleep 1\necho invalid >&2\nexit 1\n");
+    // Stall only the first load. Subsequent calls model a loader failure
+    // that also prevents ffprobe -version from working.
+    script.write("#!/bin/sh\nif [ ! -f \"$0.attempted\" ]; then\n"
+                 "    : > \"$0.attempted\"\n    exec /bin/sleep 15\nfi\nexit 127\n");
     script.close();
     QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
     const auto path = qgetenv("PATH");
@@ -60,14 +64,26 @@ void TestLinuxRecordingPrototype::previewLoadKeepsGuiResponsive()
     qputenv("PATH", dir.path().toUtf8() + ':' + path);
     VideoPlaybackItem item;
     QSignalSpy errors(&item, &VideoPlaybackItem::errorOccurred);
-    const auto file = dir.filePath("private.mp4");
+    const auto file = QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4");
+    QVERIFY(!file.isEmpty());
     bool responsive = false;
     QTimer::singleShot(50, &item, [&] { responsive = errors.isEmpty(); });
     item.setSource(file);
-    QTRY_VERIFY(!errors.isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(!errors.isEmpty(), 8000);
+    QVERIFY(errors.first().first().toString().contains("timed out"));
     QCOMPARE(errors.size(), 1);
     QVERIFY(!errors.first().first().toString().contains(file));
     QVERIFY(responsive);
+    const auto unavailable = IVideoTranscoder::create()->probe(file);
+    QVERIFY(unavailable.probeUnavailable);
+    QVERIFY(!unavailable.probeTimedOut);
+    qputenv("PATH", path);
+    QSignalSpy loaded(&item, &VideoPlaybackItem::videoLoaded);
+    item.setLooping(true);
+    item.togglePlayPause();
+    QTRY_COMPARE_WITH_TIMEOUT(loaded.size(), 1, 3000);
+    QTRY_VERIFY(item.isPlaying());
+    QCOMPARE(errors.size(), 1);
 }
 
 void TestLinuxRecordingPrototype::previewReplacesPendingLoad()
@@ -89,6 +105,26 @@ void TestLinuxRecordingPrototype::previewReplacesPendingLoad()
     item.stop();
 }
 
+void TestLinuxRecordingPrototype::recoveryReplacesRecordingRequest()
+{
+    QTemporaryDir dir;
+    const auto path = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
+    qputenv("PATH", dir.path().toUtf8());
+    QObject recording, recovery;
+    int starts = 0, scans = 0;
+    using Setup = SnapTray::FFmpegSetup;
+    QVERIFY(!Setup::ensure(&recording, SnapTray::FFmpegSetup::Action::Record, [&] { ++starts; }));
+    QVERIFY(!Setup::ensure(&recovery, SnapTray::FFmpegSetup::Action::Recover, [&] { ++scans; }));
+    auto* model = recovery.findChild<Setup*>();
+    QVERIFY(model);
+    QVERIFY(model->title().contains("check recordings"));
+    qputenv("PATH", path);
+    QVERIFY(model->retry());
+    QTRY_COMPARE(scans, 1);
+    QCOMPARE(starts, 0);
+}
+
 void TestLinuxRecordingPrototype::missingFFmpeg()
 {
     QTemporaryDir dir;
@@ -99,8 +135,8 @@ void TestLinuxRecordingPrototype::missingFFmpeg()
     QObject owner;
     int retries = 0;
     const auto action = [&] { ++retries; };
-    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, action));
-    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, action));
+    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, SnapTray::FFmpegSetup::Action::Record, action));
+    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, SnapTray::FFmpegSetup::Action::Record, action));
     QCOMPARE(owner.findChildren<SnapTray::FFmpegSetup*>().size(), 1);
     QQuickView* view = nullptr;
     for (auto* window : QGuiApplication::topLevelWindows()) {
@@ -132,13 +168,13 @@ void TestLinuxRecordingPrototype::missingFFmpeg()
     QTest::keyClick(view, Qt::Key_Escape);
     QTRY_VERIFY(!owner.findChild<SnapTray::FFmpegSetup*>());
     QCOMPARE(retries, 0);
-    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, action));
+    QVERIFY(!SnapTray::FFmpegSetup::ensure(&owner, SnapTray::FFmpegSetup::Action::Record, action));
     auto* model = owner.findChild<SnapTray::FFmpegSetup*>();
     QVERIFY(model);
     qputenv("PATH", path);
     QVERIFY(model->retry());
     QTRY_COMPARE(retries, 1);
-    QVERIFY(SnapTray::FFmpegSetup::ensure(&owner, action));
+    QVERIFY(SnapTray::FFmpegSetup::ensure(&owner, SnapTray::FFmpegSetup::Action::Record, action));
 }
 
 void TestLinuxRecordingPrototype::captureFullScreen()

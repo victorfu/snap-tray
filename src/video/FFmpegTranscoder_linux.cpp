@@ -167,8 +167,11 @@ public:
         if (copyAudio) {
             if (fault == VideoTranscodeFault::AudioInputUnsupported)
                 return fail(QStringLiteral("Cannot configure audio passthrough."));
-            args << "-ss" << QString::number(start / 1000.0, 'f', 3)
-                 << "-t" << QString::number((end - start) / 1000.0, 'f', 3)
+            // Rebase the absolute audio timestamps by the trim point only.
+            // FFmpeg otherwise also subtracts the first stream's start time.
+            args << "-copyts" << "-seek_timestamp" << "1"
+                 << "-ss" << QString::number(start / 1000.0, 'f', 3)
+                 << "-itsoffset" << QString::number(-start / 1000.0, 'f', 3)
                  << "-i" << QFileInfo(request.inputPath).absoluteFilePath();
         }
         args << "-map" << "0:v:0";
@@ -177,6 +180,7 @@ public:
             // Input seeking can return packets from the preceding video keyframe.
             // Drop negative, rebased AAC timestamps instead of hiding them in an edit list.
             if (start > 0) args << "-ss" << "0" << "-copypriorss:a" << "0";
+            args << "-t" << QString::number((end - start) / 1000.0, 'f', 3);
         }
         args << "-c" << "copy" << muxed;
         Process mux;

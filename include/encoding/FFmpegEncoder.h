@@ -31,7 +31,7 @@ public:
     void setBitrate(int bitrate) { m_bitrate = qMax(0, bitrate); }
     // H.264 (default) or HEVC (#190); set before start().
     void setHevc(bool hevc) { m_hevc = hevc; }
-    // True when this FFmpeg can encode HEVC in software (hardware may add more).
+    // Software or usable hardware. A tool failure leaves support unknown.
     static std::optional<bool> probeHevc();
     static bool isHevcAvailable() { return probeHevc().value_or(false); }
     void setAudioFormat(int sampleRate, int channels, int bitsPerSample) override;

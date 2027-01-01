@@ -10,15 +10,33 @@ bool FFmpegSetup::installed()
     return !FFmpeg::executable().isEmpty() && !FFmpeg::executable("ffprobe").isEmpty();
 }
 
-bool FFmpegSetup::ensure(QObject* owner, std::function<void()> retry)
+QString FFmpegSetup::title() const
+{
+    switch (m_action) {
+    case Action::Record: return tr("Install FFmpeg to record");
+    case Action::Recover: return tr("Install FFmpeg to check recordings");
+    case Action::OpenProject: return tr("Install FFmpeg to open the project");
+    case Action::Save: return tr("Install FFmpeg to save");
+    }
+    Q_UNREACHABLE();
+}
+
+bool FFmpegSetup::ensure(QObject* owner, Action action, std::function<void()> retry)
 {
     static QPointer<QmlDialog> active;
     if (active) {
-        active->showCenteredOnScreen(QGuiApplication::primaryScreen());
-        return false;
+        // Even two requests from the same owner can target different projects.
+        auto* model = active->findChild<FFmpegSetup*>();
+        disconnect(model->m_continuation);
+        if (active->parent() == owner && model->m_action == action) {
+            model->m_continuation = connect(model, &FFmpegSetup::ready, owner, std::move(retry), Qt::QueuedConnection);
+            active->showCenteredOnScreen(QGuiApplication::primaryScreen());
+            return false;
+        }
+        active->close();
     }
     if (installed()) return true;
-    auto* model = new FFmpegSetup;
+    auto* model = new FFmpegSetup(action);
     auto* dialog = new QmlDialog(QUrl("qrc:/SnapTrayQml/dialogs/FFmpegSetupDialog.qml"),
                                  model, "viewModel", owner);
     model->setParent(dialog);
@@ -29,7 +47,7 @@ bool FFmpegSetup::ensure(QObject* owner, std::function<void()> retry)
     });
     connect(model, &FFmpegSetup::dismissed, dialog, &QmlDialog::close);
     connect(model, &FFmpegSetup::ready, dialog, &QmlDialog::close);
-    connect(model, &FFmpegSetup::ready, owner, std::move(retry), Qt::QueuedConnection);
+    model->m_continuation = connect(model, &FFmpegSetup::ready, owner, std::move(retry), Qt::QueuedConnection);
     dialog->showCenteredOnScreen(QGuiApplication::primaryScreen());
     return false;
 }

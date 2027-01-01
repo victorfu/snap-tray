@@ -73,7 +73,7 @@ private slots:
 
     void seekAfterDecoderTimeout_data() {
         QTest::addColumn<QString>("action");
-        for (const auto* action : {"seek", "play", "close"})
+        for (const auto* action : {"seek", "play", "close", "closeDuringProbe"})
             QTest::newRow(action) << QString::fromLatin1(action);
     }
 
@@ -94,14 +94,17 @@ private slots:
         QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
         QFile script(dir.filePath("ffmpeg"));
         QVERIFY(script.open(QIODevice::WriteOnly));
-        script.write("#!/bin/sh\ncase \" $* \" in *' -version '*) exit 1 ;; esac\ntouch \"$0.started\"\nexec /bin/sleep 15\n");
+        script.write("#!/bin/sh\n");
+        if (action != "closeDuringProbe")
+            script.write("case \" $* \" in *' -version '*) exit 1 ;; esac\n");
+        script.write("touch \"$0.started\"\nexec /bin/sleep 15\n");
         script.close();
         QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
         const auto path = qgetenv("PATH");
         const auto restore = qScopeGuard([&] { qputenv("PATH", path); });
         qputenv("PATH", dir.path().toUtf8() + ':' + path);
         player->seek(8000);
-        if (action == "close") {
+        if (action.startsWith("close")) {
             QTRY_VERIFY(QFile::exists(script.fileName() + ".started"));
             QElapsedTimer elapsed;
             elapsed.start();
@@ -453,6 +456,62 @@ private slots:
         const qint64 stopped = samples;
         QTest::qWait(30); QCOMPARE(samples.load(), stopped);
     }
+    void delayedTracks_data() {
+        QTest::addColumn<QString>("mode");
+        for (const auto* mode : {"preview", "seek", "trim", "trimBeforeAudio"})
+            QTest::newRow(mode) << QString::fromLatin1(mode);
+    }
+
+    void delayedTracks() {
+        QFETCH(QString, mode);
+        QTemporaryDir dir;
+        auto path = dir.filePath("late.mp4");
+        FFmpegEncoder encoder;
+        encoder.setAudioFormat(48000, 2, 16);
+        QVERIFY(encoder.setFragmentedOutput(true));
+        QImage frame(160, 120, QImage::Format_RGB32);
+        QVERIFY(encoder.start(path, frame.size(), 25));
+        constexpr int eventMs = 1500;
+        constexpr int framesPerMs = 48;
+        for (int ms = 500; ms < 2500; ms += 40) {
+            QByteArray samples(40 * framesPerMs * 4, '\0');
+            if (ms == eventMs) samples.fill('\x30');
+            encoder.writeAudioSamples(samples, ms * framesPerMs);
+            if (ms >= 1100) {
+                frame.fill(ms < eventMs ? Qt::red : Qt::blue);
+                encoder.writeFrame(frame, ms);
+            }
+        }
+        encoder.finish();
+        QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+        auto transcoder = IVideoTranscoder::create();
+        QVERIFY(transcoder->probe(path).audioStartMs > 400);
+        const int start = mode == "preview" ? 0 : mode == "trimBeforeAudio" ? 200 : 800;
+        if (mode.startsWith("trim")) {
+            VideoTranscodeRequest request{path, dir.filePath("trim.mp4"), start, 2200, {}};
+            const auto result = transcoder->transcode(request, {});
+            QVERIFY2(result.success, qPrintable(result.errorMessage));
+            path = request.outputPath;
+        }
+        const int offset = mode == "seek" ? start : 0;
+        SnapTray::FFmpeg::FrameReader reader;
+        QVERIFY(reader.load(path));
+        const int expected = eventMs - start;
+        QVERIFY(reader.frameAt(expected + offset - 60).pixelColor(0,0).red() > 200);
+        QVERIFY(reader.frameAt(expected + offset + 60).pixelColor(0,0).blue() > 200);
+        SnapTray::FFmpeg::AudioReader audio;
+        QVERIFY(audio.load(path));
+        QByteArray pcm;
+        for (int ms = 0; ms < expected + 100; ms += 400) {
+            const auto chunk = audio.read((offset + ms) * framesPerMs, 400 * framesPerMs);
+            QCOMPARE(chunk.size(), 400 * framesPerMs * 4);
+            pcm += chunk;
+        }
+        int first = 0;
+        while (first * 4 < pcm.size() && qAbs(qFromLittleEndian<qint16>(pcm.data() + first * 4)) < 4000) ++first;
+        QCOMPARE_LE(qAbs(first / framesPerMs - expected), 30);
+    }
+
     void audioVideoRoundTripAndPlayback() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;

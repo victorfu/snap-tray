@@ -3,6 +3,7 @@
 #include <QStandardPaths>
 #include <QFileInfo>
 #include <QDateTime>
+#include <QDeadlineTimer>
 
 namespace SnapTray::FFmpeg {
 namespace {
@@ -16,7 +17,7 @@ QString executable(const QString& name)
     return QStandardPaths::findExecutable(name);
 }
 
-QStringList passthroughTiming()
+QStringList passthroughTiming(const std::atomic_bool* cancelled)
 {
     // Probe the option parser once per worker and executable revision. Ubuntu
     // 22.04's FFmpeg predates fps_mode, while newer builds can reject vsync.
@@ -27,7 +28,18 @@ QStringList passthroughTiming()
     if (checked != revision) {
         Process probe;
         const bool started = probe.launch({"-fps_mode", "passthrough", "-version"});
-        modern = started && probe.complete(kStartupMs);
+        if (started && cancelled) {
+            constexpr int kCancelPollMs = 50;
+            QDeadlineTimer deadline(kStartupMs);
+            while (probe.state() != QProcess::NotRunning && !deadline.hasExpired()) {
+                if (*cancelled) {
+                    probe.kill();
+                    return {};
+                }
+                probe.waitForFinished(qMin<qint64>(kCancelPollMs, deadline.remainingTime()));
+            }
+        }
+        modern = started && probe.complete(cancelled ? 0 : kStartupMs);
         // Only remember an explicit parser verdict. A busy or unavailable
         // executable must get a fresh probe on the next call.
         if (modern || (started && probe.state() == QProcess::NotRunning

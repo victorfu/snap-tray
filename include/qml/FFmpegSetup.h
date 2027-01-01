@@ -10,7 +10,10 @@ public:
     // Returns true when the caller can proceed immediately. Otherwise resume
     // the original action only after a successful, explicit retry.
     static bool installed();
-    static bool ensure(QObject* owner, std::function<void()> retry);
+    enum class Action { Record, Recover, OpenProject, Save };
+    static bool ensure(QObject* owner, Action action, std::function<void()> retry);
+    Q_PROPERTY(QString title READ title CONSTANT)
+    QString title() const;
     Q_INVOKABLE void copyCommand();
     Q_INVOKABLE void cancel() { emit dismissed(); }
     Q_INVOKABLE bool retry();
@@ -19,5 +22,9 @@ public:
 signals:
     void dismissed();
     void ready();
+private:
+    explicit FFmpegSetup(Action action) : m_action(action) {}
+    Action m_action;
+    QMetaObject::Connection m_continuation;
 };
 }

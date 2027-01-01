@@ -2,11 +2,12 @@
 
 #include <QProcess>
 #include <functional>
+#include <atomic>
 
 namespace SnapTray::FFmpeg {
 QString executable(const QString& name = QStringLiteral("ffmpeg"));
 QString installationHint();
-QStringList passthroughTiming();
+QStringList passthroughTiming(const std::atomic_bool* cancelled = nullptr);
 class Process final : public QProcess
 {
 public:

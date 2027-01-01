@@ -240,6 +240,7 @@ class RecordingPreviewBackend : public QObject
     Q_PROPERTY(int mp4Codec READ mp4Codec WRITE setMp4Codec NOTIFY mp4OptionsChanged)
     // What this system's MP4 export can change: size and frame rate, HEVC.
     Q_PROPERTY(bool mp4OutputOptionsAvailable READ mp4OutputOptionsAvailable NOTIFY mp4OptionsChanged)
+    Q_PROPERTY(bool hevcCheckFailed READ hevcCheckFailed NOTIFY mp4CapabilitiesChanged)
     Q_PROPERTY(bool mp4HevcAvailable READ mp4HevcAvailable NOTIFY mp4CapabilitiesChanged)
     Q_PROPERTY(bool mp4OptionsActive READ mp4OptionsActive NOTIFY mp4EstimateChanged)
     Q_PROPERTY(QSize mp4OutputSize READ mp4OutputSize NOTIFY mp4EstimateChanged)
@@ -696,6 +697,8 @@ public:
     void setMp4Codec(int value);
     bool mp4OutputOptionsAvailable() const;
     bool mp4HevcAvailable() const;
+    bool hevcCheckFailed() const { return m_hevcCheckFailed; }
+    Q_INVOKABLE void retryHevcCheck();
     // The options as this system applies them (unsupported ones fall back).
     SnapTray::Mp4ExportOptions effectiveMp4Options() const;
     // True when the options change the MP4 stream (size, frame rate, codec):
@@ -846,6 +849,7 @@ private:
         bool segments = false;
         bool audioMix = false;
     };
+    bool m_hevcCheckFailed = false;
     mutable std::optional<Mp4Capabilities> m_mp4Capabilities;
     const Mp4Capabilities& mp4Capabilities() const;
     // The source file's probe, read once (for the frame rate and estimate).
@@ -992,6 +996,7 @@ private:
     QString m_processStatus;
 
     // Error
+    QString m_playbackError;
     QString m_errorMessage;
 
     // State

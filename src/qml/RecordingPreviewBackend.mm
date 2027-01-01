@@ -508,6 +508,7 @@ const RecordingPreviewBackend::Mp4Capabilities& RecordingPreviewBackend::mp4Capa
                 connect(job, &QFutureWatcherBase::finished, owner, [owner, job] {
                     job->deleteLater();
                     owner->m_mp4Capabilities->hevc = job->result();
+                    owner->m_hevcCheckFailed = !job->result().has_value();
                     emit owner->mp4CapabilitiesChanged();
                     emit owner->mp4EstimateChanged();
                 });
@@ -573,6 +574,15 @@ bool RecordingPreviewBackend::formatCanDrawEffects() const
 bool RecordingPreviewBackend::mp4OutputOptionsAvailable() const
 {
     return mp4Capabilities().outputOptions;
+}
+
+void RecordingPreviewBackend::retryHevcCheck()
+{
+    if (!m_hevcCheckFailed) return;
+    m_hevcCheckFailed = false;
+    m_mp4Capabilities.reset();
+    (void)mp4Capabilities();
+    emit mp4CapabilitiesChanged();
 }
 
 bool RecordingPreviewBackend::mp4HevcAvailable() const
@@ -2992,7 +3002,8 @@ void RecordingPreviewBackend::reportPlaybackError(const QString &message)
         return;
     }
 
-    setErrorMessage(tr("Failed to load preview video: %1").arg(message));
+    m_playbackError = tr("Failed to load preview video: %1").arg(message);
+    setErrorMessage(m_playbackError);
 }
 
 // ---------- QML state updates ----------
@@ -3054,7 +3065,7 @@ void RecordingPreviewBackend::save()
         return;
     }
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
-    if (!SnapTray::FFmpegSetup::ensure(this, [this] { save(); })) return;
+    if (!SnapTray::FFmpegSetup::ensure(this, SnapTray::FFmpegSetup::Action::Save, [this] { save(); })) return;
 #endif
     // Saving answers a pending "discard?" question with "keep".
     cancelDiscard();
@@ -3430,6 +3441,10 @@ void RecordingPreviewBackend::toggleTrim()
 
 void RecordingPreviewBackend::updateVideoSize(const QSize &size)
 {
+    if (!size.isEmpty() && !m_playbackError.isEmpty()) {
+        if (m_errorMessage == m_playbackError) clearError();
+        m_playbackError.clear();
+    }
     QTimer::singleShot(0, this, &RecordingPreviewBackend::applyPendingAutoZoom);
     if (m_videoSize == size) {
         return;

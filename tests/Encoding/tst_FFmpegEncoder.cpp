@@ -27,6 +27,7 @@ class TestFFmpegEncoder : public QObject
 private slots:
     void cliLifecycle();
     void missingAacFallsBackToVideo();
+    void hardwareOnlyHevc();
     void modernFrameTiming();
     void timingProbeRetriesAfterTimeout();
     void delayedVideo_data();
@@ -137,17 +138,20 @@ echo "ffmpeg version"
 void TestFFmpegEncoder::delayedVideo_data()
 {
     QTest::addColumn<bool>("missing");
-    QTest::newRow("late PCM") << false;
-    QTest::newRow("silent fallback") << true;
+    QTest::addColumn<bool>("audio");
+    QTest::newRow("late PCM") << false << true;
+    QTest::newRow("silent fallback") << true << true;
+    QTest::newRow("video only") << true << false;
 }
 
 void TestFFmpegEncoder::delayedVideo()
 {
     QFETCH(bool, missing);
+    QFETCH(bool, audio);
     QTemporaryDir dir;
     const auto path = dir.filePath("late.mp4");
     FFmpegEncoder encoder;
-    encoder.setAudioFormat(48000, 2, 16);
+    if (audio) encoder.setAudioFormat(48000, 2, 16);
     QVERIFY(encoder.setFragmentedOutput(true));
     QImage frame(128, 96, QImage::Format_RGB32);
     frame.fill(Qt::red);
@@ -172,13 +176,13 @@ void TestFFmpegEncoder::delayedVideo()
     encoder.finish();
     QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
     const auto streams = probe(path)["streams"].toArray();
-    QCOMPARE(streams.size(), 2);
+    QCOMPARE(streams.size(), audio ? 2 : 1);
     const auto start = [&](int index) {
         return qRound(streams[index].toObject()["start_time"].toString().toDouble() * 1000);
     };
     // AAC priming can shift the origin by one packet.
     constexpr int primingMs = 22;
-    QCOMPARE_LE(qAbs(start(1)), primingMs);
+    if (audio) QCOMPARE_LE(qAbs(start(1)), primingMs);
     QCOMPARE_LE(qAbs(start(0) - firstMs), primingMs);
     const auto packets = query("ffprobe", {"-v", "error", "-select_streams", "v", "-show_entries",
                                            "packet=pts_time", "-of", "csv=p=0", path}).trimmed().split('\n');
@@ -258,6 +262,38 @@ exit 0
     } else {
         QVERIFY(IVideoTranscoder::create()->probe(destination.fileName()).valid);
     }
+}
+
+void TestFFmpegEncoder::hardwareOnlyHevc()
+{
+    QTemporaryDir dir;
+    QFile script(dir.filePath("ffmpeg"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write(R"(#!/bin/sh
+case " $* " in
+  *" -encoders "*) echo ' V..... hevc_nvenc NVIDIA HEVC' ;;
+  *" -version "*) exit 0 ;;
+  *" -c:v hevc_nvenc "*" -frames:v 1 "*) test -f "$0.ready" ;;
+  *) exit 1 ;;
+esac
+)");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto path = qgetenv("PATH");
+    const auto preference = qgetenv("SNAPTRAY_FFMPEG_ENCODER");
+    const auto restore = qScopeGuard([&] {
+        qputenv("PATH", path);
+        if (preference.isNull()) qunsetenv("SNAPTRAY_FFMPEG_ENCODER");
+        else qputenv("SNAPTRAY_FFMPEG_ENCODER", preference);
+    });
+    qputenv("PATH", dir.path().toUtf8());
+    qputenv("SNAPTRAY_FFMPEG_ENCODER", "hevc_nvenc");
+    QVERIFY(!FFmpegEncoder::isHevcAvailable());
+    QFile ready(script.fileName() + ".ready");
+    QVERIFY(ready.open(QIODevice::WriteOnly));
+    QVERIFY(FFmpegEncoder::isHevcAvailable());
+    qputenv("SNAPTRAY_FFMPEG_ENCODER", "software");
+    QVERIFY(!FFmpegEncoder::isHevcAvailable());
 }
 
 void TestFFmpegEncoder::modernFrameTiming()

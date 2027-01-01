@@ -1081,7 +1081,7 @@ void MainApplication::onFullScreenRecording()
     }
 
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
-    if (!SnapTray::FFmpegSetup::ensure(this, [this] { onFullScreenRecording(); })) return;
+    if (!SnapTray::FFmpegSetup::ensure(this, SnapTray::FFmpegSetup::Action::Record, [this] { onFullScreenRecording(); })) return;
 #endif
     startScreenRecordingFlow(nullptr);
 }
@@ -1809,7 +1809,7 @@ void MainApplication::showRecoveryDialog()
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
     connect(viewModel, &SnapTray::RecordingRecoveryViewModel::setupRequested, viewModel, [this, viewModel] {
         const auto rescan = [this] { m_recordingManager->scanForRecoveries(); };
-        if (SnapTray::FFmpegSetup::ensure(viewModel, rescan)) rescan();
+        if (SnapTray::FFmpegSetup::ensure(viewModel, SnapTray::FFmpegSetup::Action::Recover, rescan)) rescan();
     });
 #endif
     connect(viewModel, &SnapTray::RecordingRecoveryViewModel::retryRequested,
@@ -1819,7 +1819,7 @@ void MainApplication::showRecoveryDialog()
             if (!canOpenRecordingEditor()) return;
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
             if (!SnapTray::RecordingSession::isAnimatedFormat(path)
-                && !SnapTray::FFmpegSetup::ensure(viewModel, [this] { m_recordingManager->scanForRecoveries(); }))
+                && !SnapTray::FFmpegSetup::ensure(viewModel, SnapTray::FFmpegSetup::Action::Recover, [this] { m_recordingManager->scanForRecoveries(); }))
                 return;
 #endif
             if (!m_recordingManager->openRecoveredRecording(path)) {
@@ -1859,7 +1859,7 @@ void MainApplication::openRecordingProject(const QString& projectDir)
 {
     if (!canOpenRecordingEditor()) return;
 #ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
-    if (!SnapTray::FFmpegSetup::ensure(this, [this, projectDir] { openRecordingProject(projectDir); })) return;
+    if (!SnapTray::FFmpegSetup::ensure(this, SnapTray::FFmpegSetup::Action::OpenProject, [this, projectDir] { openRecordingProject(projectDir); })) return;
 #endif
     auto project = SnapTray::RecordingProjects::load(projectDir);
     bool recoveredSource = false;
