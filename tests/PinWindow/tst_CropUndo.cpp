@@ -18,6 +18,7 @@
 #include "annotations/AnnotationLayer.h"
 #include "annotations/MarkerStroke.h"
 #include "annotations/MosaicRectAnnotation.h"
+#include "annotations/MosaicStroke.h"
 #include "annotations/PolylineAnnotation.h"
 #include "pinwindow/RegionLayoutManager.h"
 #include "pinwindow/RegionLayoutRenderer.h"
@@ -214,6 +215,87 @@ private slots:
     void testApplyCrop_RefreshesMosaicSourceInsideRemoveCommand();
     void testApplyCrop_RefreshesMosaicSourceInsideUndoneAddCommand();
     void testRegionLayoutApply_MovesAnnotationAfterSuccessfulRecompose();
+    void firstMosaicLayoutAtRoundedZoom()
+    {
+        auto source = createPatternPixmap(211, 100);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        auto stroke = std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{111, 30}, {111, 60}}, window.m_sharedSourcePixmap, 2);
+        auto* mask = stroke.get();
+        window.m_annotationLayer->addItem(std::move(stroke));
+        window.setMultiRegionData({makeRegion(source.toImage(), kLeftRegionRect, 1),
+                                   makeRegion(source.toImage(), QRect(111, 0, 100, 100), 2)});
+        window.setZoomLevel(0.75);
+        window.enterRegionLayoutMode();
+        auto* manager = window.m_regionLayoutManager;
+        QVERIFY(manager);
+        manager->selectRegion(1);
+        manager->startDrag({160, 50});
+        manager->updateDrag({180, 50});
+        manager->finishDrag();
+        const auto preview = window.exportPixmapForMerge().toImage();
+        QVERIFY(preview.pixel(131, 45) != source.toImage().pixel(111, 45));
+        window.exitRegionLayoutMode(true);
+        window.resetZoom();
+        QCOMPARE(mask->exactOrigin(), QPointF(131, 30));
+        QVERIFY(window.exportPixmapForMerge().toImage().pixel(131, 45) != source.toImage().pixel(111, 45));
+        window.handleToolbarUndo();
+        QCOMPARE(mask->exactOrigin(), QPointF(111, 30));
+        window.handleToolbarRedo();
+        QCOMPARE(mask->exactOrigin(), QPointF(131, 30));
+    }
+
+    void mosaicLayoutAcrossZoom_data()
+    {
+        QTest::addColumn<bool>("undo");
+        QTest::newRow("fractional-move") << true;
+        QTest::newRow("redo-near-gap") << false;
+    }
+
+    void mosaicLayoutAcrossZoom()
+    {
+        QFETCH(bool, undo);
+        const QPixmap source = createPatternPixmap(211, 100);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setZoomLevel(undo ? 0.75 : 1.0);
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        const int x = undo ? 120 : 114;
+        const qreal sourceX = qreal(x) * source.width() / window.width();
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{x, 30}, {x, 60}}, window.m_sharedSourcePixmap, 2));
+        window.setMultiRegionData({makeRegion(source.toImage(), kLeftRegionRect, 1),
+                                   makeRegion(source.toImage(), QRect(111, 0, 100, 100), 2)});
+        window.enterRegionLayoutMode();
+        auto* manager = window.m_regionLayoutManager;
+        QVERIFY(manager);
+        const int shift = undo ? 3 : 40;
+        manager->selectRegion(1);
+        manager->startDrag({160, 50});
+        manager->updateDrag({160 + shift, 50});
+        manager->finishDrag();
+        window.exitRegionLayoutMode(true);
+        const auto* stroke = dynamic_cast<const MosaicStroke*>(layer->itemAt(0));
+        QVERIFY(stroke);
+        const qreal movedX = (sourceX + shift) * window.width() / (source.width() + shift);
+        QCOMPARE(stroke->exactOrigin().x(), movedX);
+        QCOMPARE(stroke->points().first().x(), qRound(movedX));
+        if (undo) {
+            window.setZoomLevel(3.0);
+            window.handleToolbarUndo();
+            QCOMPARE(stroke->exactOrigin().x(), sourceX * 3);
+            QCOMPARE(stroke->points().first().x(), qRound(sourceX * 3));
+        } else {
+            window.handleToolbarUndo();
+            window.setZoomLevel(0.1);
+            window.handleToolbarRedo();
+            window.resetZoom();
+            QCOMPARE(stroke->points().first().x(), x + shift);
+        }
+    }
+
     void automaticLayoutUndoPreservesAnnotationHistory();
     void automaticLayoutUndoBeforeOpeningToolbar();
     void automaticLayoutPreservesExistingRedoSnapshots();

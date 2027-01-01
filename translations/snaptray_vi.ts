@@ -1903,6 +1903,10 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>Không thể xuất ảnh vì không thể hiển thị hiệu ứng khảm. Hãy thử thu nhỏ ảnh.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>Không thể thay đổi tỷ lệ vì các vùng khảm trong ảnh hoặc lịch sử chỉnh sửa sẽ bị lệch.</translation>
     </message>

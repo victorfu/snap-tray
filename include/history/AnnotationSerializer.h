@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QSizeF>
 #include <QVector>
 #include <memory>
 #include <optional>
@@ -16,6 +17,9 @@ using SharedPixmap = std::shared_ptr<const QPixmap>;
 namespace SnapTray {
 
 QByteArray serializeAnnotationLayer(const AnnotationLayer& layer);
+
+// Comparison only. History and replay need the complete display-space document.
+QByteArray annotationEditSnapshot(const AnnotationLayer& layer, QSizeF mosaicScale);
 
 // Decodes a stored annotations document without touching any layer, so a
 // caller can check it before giving up what is on screen. Fails for anything

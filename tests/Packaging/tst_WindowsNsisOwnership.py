@@ -54,6 +54,11 @@ class OwnershipTests(unittest.TestCase):
             installer = capture_abort((PACKAGING / "installer.nsi").read_text())
             installer = installer.replace("RequestExecutionLevel admin", "RequestExecutionLevel user")
             installer = installer.replace(" HKLM ", " HKCU ")
+            # The fixture ships no running app and owns no firewall rules.
+            # Keep process enumeration and firewall services out of this test.
+            installer = re.sub(
+                r"""(?m)^[ \t]*nsExec::ExecToLog '"\$SYSDIR\\(?:taskkill|netsh)\.exe"[^\n]*""",
+                "", installer)
             # A cross-compiler also requires syntactically valid Windows destinations.
             # Like the real constants, these follow the shell context.
             installer = installer.replace("$SMPROGRAMS", "$fixtureMenu").replace("$DESKTOP", "$fixtureDesktop")

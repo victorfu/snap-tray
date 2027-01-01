@@ -467,6 +467,7 @@ void tst_QmlTranslations::testCropDraftControlsTranslatedForAllLocales()
         {"PinWindow", "Annotations cross this strip. Move or delete them first."},
         {"PinWindow", "Live Update stopped. A mosaic in the image or its history crosses a strip boundary."},
         {"PinWindow", "Cannot change proportions. Mosaics in the image or its history would move."},
+        {"PinWindow", "Cannot export because a mosaic could not be rendered. Try zooming out."},
         {"PinWindow", "The image would become too large"},
         {"PinWindow", "Reset zoom to 100% to cut out a strip"},
         {"PinToolOptionsViewModel", "Reset zoom to 100% to cut out a strip"},

@@ -412,19 +412,36 @@ std::unique_ptr<AnnotationItem> deserializeAnnotationItem(const QJsonObject& obj
     return nullptr;
 }
 
-} // namespace
+QJsonObject editSnapshotItem(const AnnotationItem* item, QSizeF scale)
+{
+    // A mosaic's persistent ID identifies its brush settings and shape. Its
+    // only geometry edits are translation and appending samples to a stroke.
+    // Compare the unrounded anchor in image units, ignoring projection noise.
+    const auto anchor = [scale](QPointF point) {
+        constexpr qreal unitsPerPixel = 1'000'000;
+        return QJsonArray{qRound64(point.x() / scale.width() * unitsPerPixel),
+                          qRound64(point.y() / scale.height() * unitsPerPixel)};
+    };
+    if (const auto* stroke = dynamic_cast<const MosaicStroke*>(item)) {
+        return {{"type", QStringLiteral("mosaic_stroke")},
+                {"origin", anchor(stroke->exactOrigin())},
+                {"samples", static_cast<qint64>(stroke->points().size())}};
+    }
+    if (const auto* rect = dynamic_cast<const MosaicRectAnnotation*>(item)) {
+        return {{"type", QStringLiteral("mosaic_rect")}, {"origin", anchor(rect->exactOrigin())}};
+    }
+    return serializeAnnotationItem(item);
+}
 
-namespace SnapTray {
-
-QByteArray serializeAnnotationLayer(const AnnotationLayer& layer)
+QByteArray serializeLayer(const AnnotationLayer& layer, std::optional<QSizeF> mosaicScale)
 {
     QJsonArray items;
-    layer.forEachItem([&items](const AnnotationItem* item) {
+    layer.forEachItem([&items, mosaicScale](const AnnotationItem* item) {
         if (!item || !item->isVisible()) {
             return;
         }
 
-        QJsonObject object = serializeAnnotationItem(item);
+        QJsonObject object = mosaicScale ? editSnapshotItem(item, *mosaicScale) : serializeAnnotationItem(item);
         if (!object.isEmpty()) {
             object.insert("id", item->persistentId().toString(QUuid::WithoutBraces));
             items.append(object);
@@ -433,6 +450,20 @@ QByteArray serializeAnnotationLayer(const AnnotationLayer& layer)
 
     const QJsonObject root{{QStringLiteral("items"), items}};
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
+}
+
+} // namespace
+
+namespace SnapTray {
+
+QByteArray serializeAnnotationLayer(const AnnotationLayer& layer)
+{
+    return serializeLayer(layer, std::nullopt);
+}
+
+QByteArray annotationEditSnapshot(const AnnotationLayer& layer, QSizeF mosaicScale)
+{
+    return serializeLayer(layer, mosaicScale);
 }
 
 std::optional<std::vector<std::unique_ptr<AnnotationItem>>> decodeAnnotationItems(

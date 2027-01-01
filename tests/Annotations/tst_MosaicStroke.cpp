@@ -165,6 +165,37 @@ private slots:
     void incrementalParity_data();
     void incrementalParity();
     void incrementalWorkAndDuplicates();
+    void stretchedEraser()
+    {
+        auto source = std::make_shared<const QPixmap>(patternedSource(1.));
+        MosaicStroke stroke({{60, 100}, {150, 100}}, source, 18);
+        stroke.projectOntoSource(source, {2, 1});
+        QVERIFY(!stroke.intersectsCircle({140, 135}, 10));
+        QVERIFY(stroke.intersectsCircle({140, 125}, 10));
+    }
+
+    void projectedCacheFitsSource()
+    {
+        auto source = std::make_shared<const QPixmap>(patternedSource(1.));
+        MosaicStroke stroke({{1, 1}, {2, 1}}, source, 30, 6, MosaicBlurType::Gaussian);
+        stroke.projectOntoSource(source, {20, 20});
+        const auto image = renderStroke(stroke, kLogicalSize, 1.);
+        QVERIFY(!stroke.renderFailed());
+        QVERIFY(qAlpha(image.pixel(20, 20)) > 0);
+        QVERIFY(stroke.estimatedRetainedBytes() < 2 * 1024 * 1024);
+    }
+
+    void extremeProjectedPixelate()
+    {
+        auto source = std::make_shared<const QPixmap>(patternedSource(1.));
+        MosaicStroke stroke({{1, 1}, {2, 1}}, source, 30, 6);
+        stroke.projectOntoSource(source, {400, 400});
+        const auto image = renderStroke(stroke, kLogicalSize, 1.);
+        QVERIFY(!stroke.renderFailed());
+        QVERIFY(qAlpha(image.pixel(20, 20)) > 0);
+        QVERIFY(stroke.renderWork().tileWrites <= 2);
+    }
+
     void boundedCache();
     void benchmark();
     void coverageSurvivesTargetDprChange_data();

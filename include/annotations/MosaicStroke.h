@@ -26,6 +26,8 @@ public:
                  int width = 24, int blockSize = 12, BlurType blurType = BlurType::Pixelate);
 
     void draw(QPainter &painter) const override;
+    bool renderFailed() const { return m_renderFailed; }
+    void clearRenderFailure() const { m_renderFailed = false; }
     QRect boundingRect() const override;
     std::unique_ptr<AnnotationItem> clone() const override;
     void translate(const QPointF& delta) override;
@@ -48,18 +50,35 @@ public:
     // invalidation when the legacy fractional-DPR mapping changes.
     QRect previewAffectedBoundingRect() const;
     void setSourcePixmap(SharedPixmap pixmap);
+    void projectOntoSource(SharedPixmap pixmap, QSizeF scale);
 
     void addPoint(const QPoint &point);
     QVector<QPoint> points() const { return m_points; }
+    QPointF exactCenter() const;
+    QPointF exactOrigin() const;
     int width() const { return m_width; }
     int blockSize() const { return m_blockSize; }
     BlurType blurType() const { return m_blurType; }
 
     // Collision detection for eraser (path-based intersection)
     bool intersectsCircle(const QPoint &center, int radius) const;
+    bool intersectsEraser(const QPainterPath& path) const;
     QPainterPath strokePath() const;
 
 private:
+    // Keep the original integer samples across zooms. Only the projection used
+    // for painting and hit testing rounds to whole tool coordinates.
+    QVector<QPoint> m_zoomOrigin;
+    QPointF m_zoomTranslation;
+    QSizeF m_zoomScale{1, 1};
+    int m_originalWidth = 0;
+    int m_originalBlockSize = 0;
+    QPoint m_originalBoundsOrigin;
+    qreal m_originalDpr = 1;
+    void projectStroke();
+    int physicalPixelateBlockSize() const;
+    template<typename Paint>
+    bool visitStamps(int first, const QRect& bounds, Paint paint) const;
     QVector<QPoint> m_points;
     SharedPixmap m_sourcePixmap;  // Shared to avoid memory duplication
     int m_width;      // Brush width
@@ -77,8 +96,9 @@ private:
     mutable bool m_tileBudgetExceeded = false;
     mutable bool m_requiresFullPreview = true;
     mutable RenderWork m_renderWork;
-    bool updatePixelateTiles() const;
-    bool stampPixelate(const QPointF& point, const QRect& bounds) const;
+    mutable bool m_renderFailed = false;
+    bool updatePixelateTiles(const QRect& bounds) const;
+    bool stampPixelate(const QRect& stamp) const;
     QRgb pixelateBlockColor(int x, int y, int blockSize) const;
     void drawPixelateTiles(QPainter& painter, const QRect& bounds) const;
     void resetPixelateMask() const;

@@ -723,6 +723,21 @@ QPointF RegionLayoutManager::annotationTranslationBetween(
     const AnnotationItem& annotation, const QVector<LayoutRegion>& before,
     const QVector<LayoutRegion>& after, qreal viewScale, bool normalizeToRecomposedOrigin)
 {
+    const qreal scale = viewScale > 0.0 ? viewScale : 1.0;
+    return modelTranslationBetween(QRectF(annotation.boundingRect()).center() / scale,
+                                   before, after, normalizeToRecomposedOrigin) * scale;
+}
+
+QPointF RegionLayoutManager::modelTranslation(QPointF center, bool normalizeToRecomposedOrigin) const
+{
+    return modelTranslationBetween(center, m_state.originalSnapshot, m_state.regions,
+                                   normalizeToRecomposedOrigin);
+}
+
+QPointF RegionLayoutManager::modelTranslationBetween(
+    QPointF originalCenterModel, const QVector<LayoutRegion>& before,
+    const QVector<LayoutRegion>& after, bool normalizeToRecomposedOrigin)
+{
     if (after.isEmpty() || before.isEmpty()) {
         return {};
     }
@@ -742,9 +757,6 @@ QPointF RegionLayoutManager::annotationTranslationBetween(
     const QPointF outputOrigin = normalizeToRecomposedOrigin
         ? QPointF(finalBounds.topLeft())
         : QPointF();
-    const qreal scale = viewScale > 0.0 ? viewScale : 1.0;
-    const QPointF originalCenterView = QRectF(annotation.boundingRect()).center();
-    const QPointF originalCenterModel = originalCenterView / scale;
     int regionIndex = -1;
 
     // Regions are painted in vector order, so the last containing region is
@@ -774,7 +786,7 @@ QPointF RegionLayoutManager::annotationTranslationBetween(
 
     // Annotation geometry and visual weight remain unchanged. Only its center
     // follows the corresponding point in the resized region.
-    return targetCenterModel * scale - originalCenterView;
+    return targetCenterModel - originalCenterModel;
 }
 
 // ============================================================================

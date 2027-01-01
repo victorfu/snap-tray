@@ -22,6 +22,8 @@
 
 #include "PinWindow.h"
 #include "annotations/ArrowAnnotation.h"
+#include "annotations/MosaicRectAnnotation.h"
+#include "annotations/MosaicStroke.h"
 #include "annotation/AnnotationSelectionController.h"
 #include "annotation/AnnotationStyleEditor.h"
 #include "annotations/TextBoxAnnotation.h"
@@ -267,6 +269,8 @@ private slots:
     void mergePreservesPendingPolyline();
     void closeAllDuringSave_data();
     void closeAllDuringSave();
+    void savedMosaicZoom_data();
+    void savedMosaicZoom();
     void saveOnCloseCanRetry();
     void closeDuringFailedSaveOrClipboardRender();
     void lateTextEditSurvivesCloseDuringSave();
@@ -943,6 +947,59 @@ void TestPinWindowStyleSync::closeAllDuringSave()
     else pin->saveToFile();
     QVERIFY(blocked);
     QVERIFY(manager.closeAllWindows());
+}
+
+void TestPinWindowStyleSync::savedMosaicZoom_data()
+{
+    QTest::addColumn<bool>("stroke");
+    QTest::newRow("stroke") << true;
+    QTest::newRow("rectangle") << false;
+}
+
+void TestPinWindowStyleSync::savedMosaicZoom()
+{
+    QFETCH(bool, stroke);
+    ScopedCloseProtection guard;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    enableAutoSave(dir.path());
+    PinWindow window(createTestPixmap(), {});
+    window.setAttribute(Qt::WA_DeleteOnClose, false);
+    window.initializeAnnotationComponents();
+    auto* layer = window.m_annotationLayer;
+    if (stroke) {
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{31, 29}, {75, 61}}, window.m_sharedSourcePixmap, 9));
+    } else {
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(
+            QRect(31, 29, 44, 32), window.m_sharedSourcePixmap));
+    }
+    QSignalSpy saved(&window, &PinWindow::saveCompleted);
+    window.saveToFile();
+    QTRY_COMPARE(saved.count(), 1);
+    QVERIFY(!window.hasUnsavedEdits());
+    window.setZoomLevel(0.65);
+    QCOMPARE(window.zoomLevel(), 0.65);
+    QVERIFY(!window.hasUnsavedEdits());
+
+    // Saving a projected mask must also survive zoom while the write is pending.
+    window.saveToFile();
+    window.setZoomLevel(2.25);
+    QCOMPARE(window.zoomLevel(), 2.25);
+    QTRY_COMPARE(saved.count(), 2);
+    QVERIFY(!window.hasUnsavedEdits());
+    layer->itemAt(0)->translate(QPointF(1, 0));
+    QVERIFY(window.hasUnsavedEdits());
+    window.resetZoom();
+    QVERIFY(window.hasUnsavedEdits());
+    window.setZoomLevel(2.25);
+    layer->itemAt(0)->translate(QPointF(-1, 0));
+    QVERIFY(!window.hasUnsavedEdits());
+    layer->undo();
+    QVERIFY(window.hasUnsavedEdits());
+    layer->redo();
+    QVERIFY(!window.hasUnsavedEdits());
+    QVERIFY(window.close());
 }
 
 void TestPinWindowStyleSync::saveOnCloseCanRetry()

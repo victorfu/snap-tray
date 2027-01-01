@@ -29,8 +29,15 @@
 #include "pinwindow/UIIndicators.h"
 #include "pinwindow/ClickThroughExitButton.h"
 #include "tools/ToolManager.h"
+#include "tools/handlers/MosaicToolHandler.h"
 #include <QScreen>
 #include <QColorSpace>
+#include <QQuickView>
+#include <QQuickItem>
+#include <QtQml/qqmlextensionplugin.h>
+#include "qml/QmlToast.h"
+
+Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
 namespace {
 class PinFrameFixture final : public ICaptureEngine {
@@ -61,6 +68,282 @@ private:
     }
 
 private slots:
+    void stretchedMosaicEraseGesture()
+    {
+        const auto source = createTestPixmap(320, 240);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{60, 100}, {150, 100}}, window.m_sharedSourcePixmap, 18));
+        window.setFixedSize(640, 240);
+        window.m_pendingHighQualityUpdate = true;
+        window.onResizeFinished();
+        layer->beginEraseTransaction();
+        QVERIFY(layer->removeItemsIntersecting({140, 135}, 20).empty());
+        auto removed = layer->removeItemsIntersecting({140, 135}, {140, 125}, 20);
+        QCOMPARE(removed.size(), size_t(1));
+        QVERIFY(layer->cancelEraseTransaction(std::move(removed)));
+        QCOMPARE(layer->itemCount(), size_t(1));
+    }
+
+    void orientedMosaicZoomRoundTrip_data()
+    {
+        QTest::addColumn<bool>("flip");
+        QTest::newRow("horizontal-flip") << true;
+        QTest::newRow("quarter-turn") << false;
+    }
+
+    void orientedMosaicZoomRoundTrip()
+    {
+        QFETCH(bool, flip);
+        QPixmap source(5000, 5000);
+        source.setDevicePixelRatio(2);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(1250, 0, 1, 2500, Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{125, 125}, {2375, 2375}}, window.m_sharedSourcePixmap,
+            MosaicToolHandler::kDefaultBrushWidth, MosaicToolHandler::kDefaultBlockSize));
+        if (flip) window.flipHorizontal();
+        else window.rotateRight();
+        const auto before = window.getExportPixmapWithAnnotations().toImage();
+        QVERIFY(!before.isNull());
+        const int red = before.pixelColor(2499, 2500).red();
+        QVERIFY(red > 0 && red < 255);
+        QCOMPARE(window.exportPixmapForMerge().toImage(), before);
+        window.setZoomLevel(0.5);
+        window.resetZoom();
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), before);
+        QCOMPARE(window.exportPixmapForMerge().toImage(), before);
+    }
+
+    void fractionalMosaicLeftEdge()
+    {
+        QPixmap source(250, 250);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(4, 0, 1, 250, Qt::black);
+        }
+        source.setDevicePixelRatio(1.25);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_smoothing = false;
+        window.m_watermarkSettings.enabled = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{13, 13}, {13, 14}}, window.m_sharedSourcePixmap,
+            MosaicToolHandler::kDefaultBrushWidth, MosaicToolHandler::kDefaultBlockSize));
+        const auto original = window.getExportPixmapWithAnnotations().toImage();
+        QCOMPARE(original.size(), source.size());
+        QVERIFY(qRed(original.pixel(4, 16)) > 0);
+        window.setZoomLevel(4);
+        const auto zoomed = window.getExportPixmapWithAnnotations().toImage();
+        const auto background = window.getExportPixmap().toImage();
+        QCOMPARE(zoomed.size(), QSize(1000, 1000));
+        for (int y = 0; y < original.height(); ++y) {
+            const bool covered = qRed(original.pixel(4, y)) != 0;
+            for (int row = 4 * y; row < 4 * y + 4; ++row)
+                for (int x = 16; x < 20; ++x)
+                    QCOMPARE(zoomed.pixel(x, row) != background.pixel(x, row), covered);
+        }
+    }
+
+    void mosaicFailureFeedback_data()
+    {
+        QTest::addColumn<bool>("copy");
+        QTest::newRow("background-scan") << false;
+        QTest::newRow("copy") << true;
+    }
+
+    void mosaicFailureFeedback()
+    {
+        QFETCH(bool, copy);
+        if (copy) {
+            REQUIRE_ISOLATED_QT_CLIPBOARD();
+            QApplication::clipboard()->setText(QStringLiteral("untouched"));
+        }
+        PinWindow window(createTestPixmap(320, 240), QPoint(), nullptr, false, false);
+        window.initializeAnnotationComponents();
+        auto stroke = std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{10, 10}, {50, 50}}, window.m_sharedSourcePixmap);
+        auto* mask = stroke.get();
+        window.m_annotationLayer->addItem(std::move(stroke));
+        mask->setSourcePixmap(nullptr);
+        const auto previous = QStringLiteral("previous notification");
+        window.m_toast->showToast(SnapTray::QmlToast::Level::Info, previous);
+        QQuickItem* toast = nullptr;
+        for (auto* surface : QGuiApplication::allWindows()) {
+            auto* view = qobject_cast<QQuickView*>(surface);
+            if (view && view->rootObject() && view->rootObject()->property("title").toString() == previous)
+                toast = view->rootObject();
+        }
+        QVERIFY(toast);
+        if (copy) {
+            window.copyToClipboard();
+            QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("untouched"));
+            QCOMPARE(toast->property("title").toString(),
+                     PinWindow::tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
+        } else {
+            window.recognition()->requestCode({});
+            window.recognition()->requestText({});
+            QCOMPARE(toast->property("title").toString(), previous);
+        }
+    }
+
+    void sparseMosaicPreviewMatchesExport()
+    {
+        QPixmap source(2000, 2000);
+        source.setDevicePixelRatio(2);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(500, 0, 1, 1000, Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{50, 50}, {950, 950}}, window.m_sharedSourcePixmap,
+            MosaicToolHandler::kDefaultBrushWidth, MosaicToolHandler::kDefaultBlockSize));
+        window.setZoomLevel(2.5);
+        QPixmap preview = window.getExportPixmap();
+        QCOMPARE(preview.size(), QSize(5000, 5000));
+        {
+            QPainter painter(&preview);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.setRenderHint(QPainter::Antialiasing);
+            window.drawPinAnnotations(painter);
+        }
+        const auto output = window.getExportPixmapWithAnnotations().toImage();
+        QVERIFY(!output.isNull());
+        QCOMPARE(preview.toImage(), output);
+        QCOMPARE(output.pixelColor(1000, 3000), QColor(Qt::white));
+        QVERIFY(output.pixelColor(2500, 2500).red() > 0);
+        // A screen with a different DPR still needs the oversized assembly.
+        // Export must not silently replace its failed preview with a diagonal.
+        QPixmap lowDpr(window.size());
+        lowDpr.fill(Qt::white);
+        {
+            QPainter painter(&lowDpr);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            window.drawPinAnnotations(painter);
+        }
+        QVERIFY(window.getExportPixmapWithAnnotations().isNull());
+        window.m_isLiveMode = true;
+        QSignalSpy failed(&window, &PinWindow::saveFailed);
+        window.exportImage();
+        QVERIFY(window.isLivePaused());
+        QVERIFY(!window.m_imageExport);
+        QCOMPARE(failed.size(), 1);
+        QCOMPARE(failed.first().at(1).toString(),
+                 PinWindow::tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
+        window.stopLiveCapture();
+        {
+            QPainter painter(&preview);
+            window.drawPinAnnotations(painter);
+        }
+        // Native merge needs a resampled surface larger than the scratch budget.
+        QVERIFY(window.exportPixmapForMerge().isNull());
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), output);
+    }
+
+    void pixelateMinimumSurvivesZoom()
+    {
+        QPixmap source(120, 120);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            for (int x = 0; x < source.width(); x += 12)
+                painter.fillRect(x, 0, 6, source.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.m_smoothing = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{33, 33}, {34, 33}}, window.m_sharedSourcePixmap,
+            ToolWidthDefaults::kMosaicBrushLarge, MosaicToolHandler::kDefaultBlockSize));
+        const auto mixed = window.getExportPixmapWithAnnotations().toImage().pixel(28, 33);
+        QVERIFY(qRed(mixed) > 0 && qRed(mixed) < 255);
+        window.setZoomLevel(2);
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage().pixel(56, 66), mixed);
+        QCOMPARE(window.exportPixmapForMerge().toImage().pixel(28, 33), mixed);
+        window.resetZoom();
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage().pixel(28, 33), mixed);
+    }
+
+    void mosaicFailureBlocksExport_data()
+    {
+        QTest::addColumn<bool>("oversized");
+        QTest::newRow("missing-source") << false;
+        QTest::newRow("over-budget") << true;
+    }
+
+    void mosaicFailureBlocksExport()
+    {
+        QFETCH(bool, oversized);
+        PinWindow window(createTestPixmap(320, 240), QPoint(), nullptr, false, false);
+        window.initializeAnnotationComponents();
+        auto stroke = std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{1, 1}, {2, 2}}, window.m_sharedSourcePixmap, 30, 6, MosaicBlurType::Gaussian);
+        auto* mask = stroke.get();
+        window.m_annotationLayer->addItem(std::move(stroke));
+        if (oversized) {
+            // One column over the 16 Mi pixel scratch limit. The projected
+            // brush covers the source without allocating a full mask.
+            auto large = std::make_shared<QPixmap>(4097, 4096);
+            QVERIFY(!large->isNull());
+            large->fill(Qt::white);
+            mask->projectOntoSource(large, {400, 400});
+        } else {
+            mask->setSourcePixmap(nullptr);
+        }
+        QVERIFY(window.getExportPixmapWithAnnotations().isNull());
+        QVERIFY(window.exportPixmapForMerge().isNull());
+        mask->projectOntoSource(window.m_sharedSourcePixmap,
+                                oversized ? QSizeF(1.0 / 400, 1.0 / 400) : QSizeF(1, 1));
+        window.m_annotationLayer->invalidateCache();
+        QVERIFY(!window.exportPixmapForMerge().isNull());
+    }
+
+    void eraseMosaicAcrossZoom()
+    {
+        auto source = createTestPixmap(320, 240);
+        QPainter painter(&source);
+        painter.fillRect(200, 0, 1, 240, Qt::black);
+        painter.end();
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Eraser));
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{200, 60}, {200, 100}}, window.m_sharedSourcePixmap, 8));
+        const auto before = window.exportPixmapForMerge().toImage();
+        QVERIFY(before.pixel(200, 80) != qRgb(0, 0, 0));
+        window.m_toolManager->handleMousePress(QPoint(200, 80));
+        QVERIFY(layer->isEmpty());
+        window.setZoomLevel(1.1);
+        window.m_toolManager->handleMouseRelease(QPoint(200, 80));
+        window.resetZoom();
+        window.handleToolbarUndo();
+        const auto* stroke = dynamic_cast<const MosaicStroke*>(layer->itemAt(0));
+        QVERIFY(stroke);
+        QCOMPARE(stroke->exactOrigin(), QPointF(200, 60));
+        QCOMPARE(window.exportPixmapForMerge().toImage(), before);
+    }
+
     void disconnectedSourceDoesNotFollowWindow()
     {
         PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
@@ -661,6 +944,52 @@ private slots:
         QCOMPARE(window.m_sharedSourcePixmap->toImage().pixelColor(0, 0), QColor(Qt::blue));
     }
 
+    void firstLiveMosaicAfterStretch()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(200, 0, 1, size.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.resetZoom();
+        window.setFixedSize(2 * size.width(), size.height());
+        window.m_pendingHighQualityUpdate = true;
+        window.onResizeFinished();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Mosaic));
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.size(), size);
+
+        auto* tools = window.m_toolManager;
+        tools->handleMousePress(QPoint(200, 60));
+        tools->handleMouseMove(QPoint(200, 100));
+        QPixmap preview = window.getExportPixmap();
+        const QPoint sample = QPoint(200, 80) * dpr;
+        const auto original = preview.toImage().pixel(sample);
+        {
+            QPainter painter(&preview);
+            tools->drawCurrentPreview(painter);
+        }
+        QVERIFY(preview.toImage().pixel(sample) != original);
+        tools->handleMouseRelease(QPoint(200, 100));
+        QCOMPARE(window.m_annotationLayer->itemCount(), size_t(1));
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage().pixel(sample),
+                 preview.toImage().pixel(sample));
+        window.stopLiveCapture();
+    }
+
     void testLiveMosaicsUseCurrentUnrotatedFrame_data() {
         QTest::addColumn<qreal>("zoom");
         QTest::addColumn<bool>("rectangle");
@@ -970,7 +1299,7 @@ private slots:
         QVERIFY(window.isLiveMode());
         window.handleToolbarRedo();
         QCOMPARE(layer->itemCount(), size_t(1));
-        QCOMPARE(layer->itemAt(0)->boundingRect().top(), 20);
+        QCOMPARE(layer->itemAt(0)->boundingRect().top(), qRound(20 * window.zoomLevel()));
         QVERIFY(!window.canRedoCrop());
         QVERIFY(!layer->canRedo());
         window.stopLiveCapture();
@@ -1006,6 +1335,8 @@ private slots:
         const int y = crossing ? 80 : 120;
         tools->handleMousePress(QPoint(40, y));
         QVERIFY(tools->isDrawing());
+        window.setZoomLevel(2.0);
+        QCOMPARE(window.zoomLevel(), 1.0);
         auto* capture = new PinFrameFixture(&window);
         window.m_captureEngine = capture;
         window.m_isLiveMode = true;
@@ -1139,9 +1470,14 @@ private slots:
         if (redo) layer->undo();
         QVERIFY(window.applyCropSourcePixels(QRect(0, 94, 320, 143)));
         if (redo) layer->redo();
-        QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, -84));
+        // Use the projected center, since the conservative brush margin
+        // grows when the rounded canvas places a stamp between pixels.
+        const auto origin = [layer](int index) {
+            return static_cast<const MosaicStroke*>(layer->itemAt(index))->exactOrigin();
+        };
+        const qreal croppedY = (150.0 * 237 / 213 - 94) * 129 / 143;
+        QCOMPARE(origin(0), QPointF(50, croppedY));
         stroke(70);
-        const auto added = layer->itemAt(1)->boundingRect();
         QVERIFY(window.applyCropSourcePixels(QRect(0, 10, 320, 133)));
         if (erase) {
             layer->setSelectedIndex(0);
@@ -1155,7 +1491,8 @@ private slots:
         QVERIFY(window.isLiveMode());
         if (erase) layer->undo();
         QCOMPARE(layer->itemAt(0)->boundingRect(), before);
-        QCOMPARE(layer->itemAt(1)->boundingRect(), added.translated(0, 85));
+        const qreal restoredY = (70.0 * 143 / 129 + 94) * 213 / 237;
+        QCOMPARE(origin(1), QPointF(50, restoredY));
         if (screen->devicePixelRatio() == 1) {
             // Compare the first masked scanline, above the second stroke.
             const QImage output = window.getExportPixmapWithAnnotations().toImage();
@@ -1249,7 +1586,12 @@ private slots:
             QCOMPARE(window.canUndoCrop(), !plain);
         } else {
             QCOMPARE(before.top(), 132);
-            QCOMPARE(layer->itemAt(0)->boundingRect(), before.translated(0, 40));
+            const auto* stroke = dynamic_cast<const MosaicStroke*>(layer->itemAt(0));
+            QVERIFY(stroke);
+            // The cut canvas rounded to 176 rows. Restore the 44 source rows
+            // before mapping to the full 216-row display.
+            QCOMPARE(stroke->exactOrigin().y(), (y * 196.0 / 176 + 44) * 216 / 240);
+            QCOMPARE(stroke->points().first(), QPoint(50, y + 40));
             window.stopLiveCapture();
         }
     }
@@ -1538,8 +1880,330 @@ private slots:
         QVERIFY(!window.m_resizeFinishTimer->isActive());
         QVERIFY(window.m_sharedSourcePixmap != originalSource);
         QCOMPARE(window.m_sharedSourcePixmap->deviceIndependentSize().toSize(), logicalSize * 2);
-        // This existing stroke must sample the newly enlarged canvas immediately.
-        QCOMPARE(render().pixelColor(sample * dpr), QColor(Qt::red));
+        // The mask follows its blue source, including rotated and flipped pins.
+        QCOMPARE(render().pixelColor(sample * 2 * dpr), QColor(Qt::blue));
+    }
+
+    void mosaicExportCoverage_data()
+    {
+        QTest::addColumn<qreal>("initialZoom");
+        QTest::addColumn<qreal>("exportZoom");
+        QTest::addColumn<bool>("rotate");
+        QTest::addColumn<bool>("stroke");
+        for (bool stroke : {true, false}) {
+            const char* kind = stroke ? "stroke" : "legacy-rect";
+            QTest::addRow("%s-normal", kind) << 1.0 << 1.0 << false << stroke;
+            QTest::addRow("%s-rotated", kind) << 1.0 << 1.0 << true << stroke;
+            QTest::addRow("%s-draw-at-2x", kind) << 2.0 << 2.0 << false << stroke;
+            QTest::addRow("%s-zoom", kind) << 1.0 << 2.0 << false << stroke;
+            QTest::addRow("%s-reset", kind) << 2.0 << 1.0 << false << stroke;
+            QTest::addRow("%s-zoom-rotate", kind) << 1.0 << 2.0 << true << stroke;
+        }
+    }
+
+    void mosaicExportCoverage()
+    {
+        QFETCH(qreal, initialZoom);
+        QFETCH(qreal, exportZoom);
+        QFETCH(bool, rotate);
+        QFETCH(bool, stroke);
+        const QSize canvas(320, 240);
+        const QRect mask(112, 84, 48, 48);
+        QPixmap source(canvas);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            for (int x = 0; x < canvas.width(); x += 4)
+                painter.fillRect(x, 0, 2, canvas.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.setZoomLevel(initialZoom);
+        window.initializeAnnotationComponents();
+        if (stroke) {
+            const QPoint start = mask.center() * initialZoom;
+            window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+                QVector<QPoint>{start, start + QPoint(2, 0)}, window.m_sharedSourcePixmap,
+                qRound(16 * initialZoom), 12, MosaicBlurType::Pixelate));
+        } else {
+            window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
+                QRect(mask.topLeft() * initialZoom, mask.size() * initialZoom),
+                window.m_sharedSourcePixmap, 12, MosaicBlurType::Pixelate));
+        }
+        if (exportZoom != initialZoom) window.setZoomLevel(exportZoom);
+        if (rotate) window.rotateRight();
+        const auto result = window.getExportPixmapWithAnnotations().toImage();
+        const QSize oriented = rotate ? canvas.transposed() : canvas;
+        QCOMPARE(result.size(), oriented * exportZoom);
+        // Locate the original stripes independently of the annotation transform.
+        const QPoint center = mask.center();
+        const QPoint target = rotate ? QPoint(canvas.height() - 1 - center.y(), center.x()) : center;
+        const auto covered = [&](const QImage& image, qreal scale) {
+            const QRect interior(target * scale - QPoint(4, 4), QSize(9, 9));
+            if (!image.rect().contains(interior)) return false;
+            for (int y = interior.top(); y <= interior.bottom(); ++y) {
+                for (int x = interior.left(); x <= interior.right(); ++x) {
+                    const int value = qRed(image.pixel(x, y));
+                    if (value == 0 || value == 255) return false;
+                }
+            }
+            return true;
+        };
+        const auto merged = window.exportPixmapForMerge().toImage();
+        QCOMPARE(merged.size(), oriented);
+        QVERIFY(covered(result, exportZoom));
+        QVERIFY(covered(merged, 1.0));
+        if (rotate || initialZoom != 1.0 || exportZoom != 1.0) return;
+
+        // Drag the right edge. While the source cache is deferred, the visible
+        // mask and the exported mask must both follow the horizontal stretch.
+        const QPoint edge(canvas.width() - 1, canvas.height() / 2);
+        const QPoint global = window.mapToGlobal(edge);
+        QMouseEvent press(QEvent::MouseButtonPress, QPointF(edge), QPointF(global),
+                          Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        window.mousePressEvent(&press);
+        QVERIFY(window.m_isResizing);
+        const QPoint delta(canvas.width(), 0);
+        QMouseEvent move(QEvent::MouseMove, QPointF(edge + delta), QPointF(global + delta),
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        window.mouseMoveEvent(&move);
+        QCOMPARE(window.size(), QSize(640, 240));
+        const auto verify = [&] {
+            const QPoint stretched(center.x() * 2, center.y());
+            QImage view(window.size(), QImage::Format_ARGB32_Premultiplied);
+            view.fill(Qt::transparent);
+            window.render(&view);
+            for (const auto& image : {view, window.getExportPixmapWithAnnotations().toImage()}) {
+                for (int x = stretched.x() - 4; x <= stretched.x() + 4; ++x) {
+                    const int gray = image.pixelColor(x, stretched.y()).red();
+                    QVERIFY(gray > 0 && gray < 255);
+                }
+            }
+        };
+        verify();
+        QMouseEvent release(QEvent::MouseButtonRelease, QPointF(edge + delta), QPointF(global + delta),
+                            Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        window.mouseReleaseEvent(&release);
+        QVERIFY(!window.m_isResizing);
+        verify();
+    }
+
+    void mosaicResizeReset()
+    {
+        QPixmap source(2000, 1012);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(800, 0, 20, source.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        const QRect original(400, 980, 100, 20);
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap));
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{700, 990}, {900, 990}}, window.m_sharedSourcePixmap, 10, 12));
+        // Commit the rounded canvas a corner drag produces at 5%.
+        window.m_zoomLevel = 0.05;
+        window.setFixedSize(100, 51);
+        window.m_pendingHighQualityUpdate = true;
+        window.onResizeFinished();
+        if (!window.m_contextMenu) window.createContextMenu();
+        QAction* smoothing = nullptr;
+        for (auto* action : window.m_contextMenu->findChildren<QAction*>())
+            if (action->text() == PinWindow::tr("Smoothing")) smoothing = action;
+        QVERIFY(smoothing);
+        for (int pass = 0; pass < 2; ++pass) {
+            if (pass) smoothing->trigger();
+            const auto merged = window.exportPixmapForMerge().toImage();
+            QCOMPARE(merged.size(), source.size());
+            QVERIFY(merged.pixel(810, 999) != qRgb(0, 0, 0));
+        }
+        window.resetZoom();
+        QCOMPARE(window.size(), source.size());
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+    }
+
+    void mosaicMergeAfterFractionalCrop()
+    {
+        QPixmap source(1200, 2000);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(600, 0, 20, source.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setZoomLevel(0.09);
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{40, 120}, {70, 120}}, window.m_sharedSourcePixmap, 4, 12));
+        QVERIFY(window.applyCropSourcePixels(QRect(0, 1006, 1200, 900)));
+        // The last stamp ends at display row 124 - 90.54 = 33.46.
+        // A whole-pixel shift loses the part below native row 366.
+        const QImage merged = window.exportPixmapForMerge().toImage();
+        QCOMPARE(merged.size(), QSize(1200, 900));
+        QVERIFY(merged.pixel(610, 370) != qRgb(0, 0, 0));
+        QCOMPARE(merged.pixel(610, 380), qRgb(0, 0, 0));
+    }
+
+    void mosaicFractionalCrop_data()
+    {
+        QTest::addColumn<int>("height");
+        QTest::addColumn<qreal>("zoom");
+        QTest::addColumn<int>("top");
+        QTest::addColumn<QRect>("crop");
+        QTest::newRow("fractional-offset") << 2000 << 0.09 << 1100 << QRect(0, 1006, 1200, 900);
+        QTest::newRow("rounded-height") << 2004 << 0.10 << 1600 << QRect(0, 1503, 1200, 501);
+    }
+
+    void mosaicFractionalCrop()
+    {
+        QFETCH(int, height);
+        QFETCH(qreal, zoom);
+        QFETCH(int, top);
+        QFETCH(QRect, crop);
+        QPixmap source(1200, height);
+        source.fill(Qt::white);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        const QRect original(400, top, 100, 40);
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(original, window.m_sharedSourcePixmap));
+        window.setZoomLevel(zoom);
+        QVERIFY(window.applyCropSourcePixels(crop));
+        window.resetZoom();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original.translated(-crop.topLeft()));
+        window.handleToolbarUndo();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original);
+        window.handleToolbarRedo();
+        QCOMPARE(layer->itemAt(0)->boundingRect(), original.translated(-crop.topLeft()));
+    }
+
+    void mosaicDiagonalCoverage_data()
+    {
+        QTest::addColumn<bool>("gaussian");
+        QTest::newRow("pixelate") << false;
+        QTest::newRow("gaussian") << true;
+    }
+
+    void mosaicDiagonalCoverage()
+    {
+        QFETCH(bool, gaussian);
+        QPixmap source(200, 200);
+        source.fill(Qt::white);
+        {
+            QPainter stripes(&source);
+            for (int x = 0; x < source.width(); x += 5)
+                stripes.fillRect(x, 0, 1, source.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        layer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{100, 100}, {110, 110}}, window.m_sharedSourcePixmap, 10, 12,
+            gaussian ? MosaicBlurType::Gaussian : MosaicBlurType::Pixelate));
+        window.setZoomLevel(1.5);
+        QImage actual(window.size(), QImage::Format_ARGB32_Premultiplied);
+        actual.fill(Qt::transparent);
+        QPainter painter(&actual);
+        window.drawPinAnnotations(painter);
+        painter.end();
+        // The original squares start at 90, 95 and 100. Project their outer edges.
+        const QRegion expected = QRegion(135, 135, 30, 30) + QRect(142, 142, 31, 31)
+            + QRect(150, 150, 30, 30);
+        const QImage background = window.getExportPixmap().toImage();
+        const QImage output = window.getExportPixmapWithAnnotations().toImage();
+        const QImage merged = window.exportPixmapForMerge().toImage();
+        const QImage native = source.toImage();
+        const QRegion original = QRegion(90, 90, 20, 20) + QRect(95, 95, 20, 20)
+            + QRect(100, 100, 20, 20);
+        QCOMPARE(output.size(), actual.size());
+        QCOMPARE(merged.size(), native.size());
+        for (int y = 0; y < actual.height(); ++y) {
+            for (int x = 0; x < actual.width(); ++x) {
+                const bool covered = expected.contains(QPoint(x, y));
+                QCOMPARE(qAlpha(actual.pixel(x, y)), covered ? 255 : 0);
+                QCOMPARE(output.pixel(x, y) != background.pixel(x, y), covered);
+            }
+        }
+        for (int y = 0; y < merged.height(); ++y)
+            for (int x = 0; x < merged.width(); ++x)
+                QCOMPARE(merged.pixel(x, y) != native.pixel(x, y), original.contains(QPoint(x, y)));
+    }
+
+    void mosaicZoomHistory_data()
+    {
+        QTest::addColumn<qreal>("dpr");
+        for (qreal dpr : {1.0, 1.25, 1.5, 2.0})
+            QTest::addRow("dpr-%.2f", dpr) << dpr;
+    }
+
+    void mosaicZoomHistory()
+    {
+        QFETCH(qreal, dpr);
+        const QSize canvas(320, 240);
+        QPixmap source(canvas * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            for (int x = 0; x < canvas.width(); x += 4)
+                painter.fillRect(x, 0, 2, canvas.height(), Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.initializeAnnotationComponents();
+        auto* layer = window.m_annotationLayer;
+        const QRect rect(81, 65, 40, 32);
+        const QVector<QPoint> points{{181, 121}, {201, 141}};
+        layer->addItem(std::make_unique<MosaicRectAnnotation>(rect, window.m_sharedSourcePixmap));
+        layer->addItem(std::make_unique<MosaicStroke>(points, window.m_sharedSourcePixmap, 9));
+        const auto original = window.getExportPixmapWithAnnotations().toImage();
+        window.setZoomLevel(1.25);
+        const auto* projected = dynamic_cast<const MosaicRectAnnotation*>(layer->itemAt(0));
+        QVERIFY(projected);
+        QCOMPARE(projected->rect(), QRectF(QPointF(rect.topLeft()) * 1.25,
+                                           QSizeF(rect.size()) * 1.25).toAlignedRect());
+        const auto* projectedLine = dynamic_cast<const MosaicStroke*>(layer->itemAt(1));
+        QVERIFY(projectedLine);
+        QVERIFY(projectedLine->width() >= 9 * 1.25);
+        window.resetZoom();
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), original);
+        const auto check = [&](qreal zoom, QPoint offset) {
+            QCOMPARE(layer->itemCount(), size_t(2));
+            const auto* box = dynamic_cast<const MosaicRectAnnotation*>(layer->itemAt(0));
+            const auto* line = dynamic_cast<const MosaicStroke*>(layer->itemAt(1));
+            QVERIFY(box && line);
+            QCOMPARE(box->rect(), QRect((rect.topLeft() - offset) * zoom, rect.size() * zoom));
+            QCOMPARE(line->points().first(), (points.first() - offset) * zoom);
+            QCOMPARE(line->points().last(), (points.last() - offset) * zoom);
+            QCOMPARE(line->width(), qRound(9 * zoom));
+        };
+        window.handleToolbarUndo();
+        QCOMPARE(layer->itemCount(), size_t(1));
+        window.setZoomLevel(2.0);
+        window.handleToolbarRedo();
+        check(2.0, {});
+        const QRect crop(32, 24, 240, 176);
+        window.applyCrop(QRect(crop.topLeft() * 2, crop.size() * 2));
+        QCOMPARE(window.size(), crop.size() * 2);
+        window.setZoomLevel(1.0);
+        check(1.0, crop.topLeft());
+        window.handleToolbarUndo();
+        check(1.0, {});
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), original);
+        window.setZoomLevel(0.75);
+        window.handleToolbarRedo();
+        window.setZoomLevel(2.0);
+        check(2.0, crop.topLeft());
+        window.handleToolbarUndo();
+        for (qreal zoom : {0.35, 1.15, 0.65, 2.25, 1.0})
+            window.setZoomLevel(zoom);
+        check(1.0, {});
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), original);
     }
 
     void testManualMosaicSamplesZoomedCanvas_data() {
@@ -1590,7 +2254,7 @@ private slots:
         replayed.setDevicePixelRatio(dpr);
         replayed.fill(Qt::transparent);
         { QPainter painter(&replayed); window.m_annotationLayer->draw(painter); }
-        QCOMPARE(replayed.pixelColor(start * dpr), QColor(zoom < 1.0 ? Qt::red : Qt::blue));
+        QCOMPARE(replayed.pixelColor(start * (2.0 / zoom) * dpr), QColor(Qt::blue));
     }
 
     void testMosaicCanvasFollowsZoomedCrop() {

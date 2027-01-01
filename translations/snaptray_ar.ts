@@ -1908,6 +1908,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>Cannot export because a mosaic could not be rendered. Try zooming out.</source>
+        <translation>تعذّر التصدير بسبب تعذّر عرض تأثير الفسيفساء. جرّب تصغير الصورة.</translation>
+    </message>
+    <message>
         <source>Cannot change proportions. Mosaics in the image or its history would move.</source>
         <translation>لا يمكن تغيير الأبعاد النسبية لأن مواضع التمويه في الصورة أو سجلّها ستتغير.</translation>
     </message>

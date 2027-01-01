@@ -2,6 +2,8 @@
 
 #include <QImage>
 #include <QPainter>
+#include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "recording/CursorEffects.h"
@@ -383,17 +385,27 @@ void TestCursorEffects::springPrecomputationBudget()
     s.smoothing = CursorEffectSettings::Smoothing::High;
     s.steadyShape = true;
     s.straighten = CursorEffectSettings::Straighten::High;
-    QElapsedTimer timer;
-    timer.start();
-    CursorEffectRenderer r(t, s);
-    const double elapsedMs = timer.nsecsElapsed() / 1e6;
-    qInfo("10-minute 120 Hz spring precomputation: %.3f ms", elapsedMs);
+    // A single scheduling stall on a shared runner can dominate wall time.
+    // Measure independent constructions and keep the full range in the log.
+    constexpr int kSamples = 5;
+    std::array<double, kSamples> timesMs{};
+    for (double& elapsedMs : timesMs) {
+        QElapsedTimer timer;
+        timer.start();
+        CursorEffectRenderer renderer(t, s);
+        elapsedMs = timer.nsecsElapsed() / 1e6;
+        QVERIFY(renderer.pointerPosition(599000).has_value());
+    }
+    std::sort(timesMs.begin(), timesMs.end());
+    const double medianMs = timesMs[kSamples / 2];
+    qInfo("10-minute 120 Hz spring precomputation: median %.3f ms (range %.3f to %.3f ms)",
+          medianMs, timesMs.front(), timesMs.back());
 #ifdef NDEBUG
-    QVERIFY(elapsedMs < 30.0);
+    constexpr double kBudgetMs = 30.0;
 #else
-    QVERIFY(elapsedMs < 1000.0);
+    constexpr double kBudgetMs = 1000.0;
 #endif
-    QVERIFY(r.pointerPosition(599000).has_value());
+    QVERIFY(medianMs < kBudgetMs);
 }
 
 void TestCursorEffects::settingsRoundTrip()

@@ -349,6 +349,7 @@ private:
     void hideToolbarPreservingToolState();
     void initializeAnnotationComponents();
     void refreshMosaicSources(bool liveFrame = false);
+    void drawPinAnnotations(QPainter& painter) const;
     void dismissBeautifyPanelIfVisible();
     void clearSelectedToolForBeautify();
     void syncToolbarActiveButtonForVisibleState();
@@ -365,6 +366,8 @@ private:
     void updateUndoRedoState();
     bool isAnnotationTool(ToolId toolId) const;
     QPixmap getExportPixmapWithAnnotations() const;
+    QPixmap renderAnnotatedPixmap(QString* error) const;
+    QPixmap renderNativeSnapshot(QString* error = nullptr) const;
     QPixmap beautifySourcePixmap() const;
     QScreen* pinExportScreen() const;
     QColorSpace pinExportColorSpace() const;
@@ -405,6 +408,8 @@ private:
     bool hasOwnedAnnotations() const;
     QString stretchedMosaicBlocker() const;
     bool rejectStretchedMosaics();
+    enum class MosaicRenderPass { Preview, Export };
+    bool mosaicExportFailed(MosaicRenderPass pass, QString* error) const;
     // Grid for the crop draft's corner; see CropDraftModel::setPositionStep().
     QSize cropPositionStep() const;
     bool commitCropGeometry(const QRectF& exactPhysicalCropRect,
@@ -580,6 +585,7 @@ private:
     QSize m_contentLogicalSize;
     QRectF m_sourceSampleRect;
     qreal m_zoomLevel;
+    QSizeF m_mosaicScale{1, 1};
     QRect m_lastAnnotationInteractionVisualRect;
     QPoint m_dragStartPos;
     QPoint m_initialPosition;
@@ -710,6 +716,14 @@ private:
         quint64 historyCeiling = 0;
         qreal zoom = 1.0;
         quint64 lastId = 0;
+
+        QPointF translation(bool mosaic, QSizeF scale) const
+        {
+            // Translate before projecting onto the next canvas. A crop and
+            // its undo can start on grids with different rounding.
+            return mosaic ? QPointF(offset.x() * scale.width(), offset.y() * scale.height())
+                          : QPointF(displayOffset.toPoint());
+        }
     };
     struct LiveStrip {
         qreal cropOffset = 0;
@@ -739,7 +753,6 @@ private:
         QVector<LayoutRegion> croppedStoredRegions;
         bool croppedHasMultiRegionData = false;
         bool croppedNativeResolutionExport = false;
-        QPointF annotationOffsetDisplay;
         std::optional<LiveCrop> liveCrop;
         std::uint64_t annotationHistoryState = 0;
         bool isLayout = false;
