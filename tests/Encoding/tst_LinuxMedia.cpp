@@ -169,6 +169,17 @@ private slots:
         QVERIFY(!changes.isEmpty());
         QVERIFY(!player->supportsAudioPlayback());
         QVERIFY(player->hasVideo());
+        changes.clear();
+        player->play();
+        QTRY_VERIFY(player->position() > 100);
+        QVERIFY(!player->supportsAudioPlayback());
+        QTRY_VERIFY_WITH_TIMEOUT(!player->audioPlaybackPending(), 3500);
+        QCOMPARE(changes.size(), 2); // One attempt, no background retry.
+        player->pause();
+        qputenv("PULSE_SERVER", original);
+        player->play();
+        QTRY_VERIFY(player->supportsAudioPlayback());
+        QTRY_VERIFY(player->position() > 100);
         QVERIFY(errors.isEmpty());
     }
 
@@ -587,7 +598,14 @@ private slots:
         QCOMPARE_LE(qAbs(first / framesPerMs - expected), 30);
     }
 
+    void audioVideoRoundTripAndPlayback_data() {
+        QTest::addColumn<bool>("paused");
+        QTest::newRow("disconnect-playing") << false;
+        QTest::newRow("disconnect-paused") << true;
+    }
+
     void audioVideoRoundTripAndPlayback() {
+        QFETCH(bool, paused);
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;
         const QString path = dir.filePath("av.mp4");
@@ -660,6 +678,7 @@ private slots:
         player->seek(100);
         QTRY_VERIFY(qvariant_cast<QImage>(frames.last().first()).pixelColor(0,0).red() > 200);
         player->play();
+        if (paused) player->pause();
         server.terminate();
         QVERIFY(server.waitForFinished());
         qputenv("PULSE_SERVER", previous);
@@ -672,7 +691,8 @@ private slots:
         QVERIFY(errors.isEmpty());
         player->play();
         QTRY_VERIFY(player->supportsAudioPlayback());
-        QTest::qWait(150);
+        QTRY_VERIFY(player->position() > 650);
+        QCOMPARE(player->state(), IVideoPlayer::State::Playing);
         player->pause();
         const auto position = player->position(); QTest::qWait(100); QCOMPARE(player->position(), position);
         player->setPlaybackRate(2.0f); player->setVolume(0.5f); player->setMuted(true);

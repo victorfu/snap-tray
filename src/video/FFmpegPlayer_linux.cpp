@@ -16,7 +16,7 @@ namespace {
 // always be stopped, including when the server or output device disappears.
 class AudioOutput : public QObject {
 public:
-    AudioOutput() {
+    explicit AudioOutput(std::function<void()> onDisconnect) : disconnected(std::move(onDisconnect)) {
         connect(&deadline, &QTimer::timeout, this, [this] { finish(false); });
     }
     ~AudioOutput() { close(); }
@@ -74,7 +74,8 @@ public:
     bool healthy() const {
         if (!stream) return false;
         pa_threaded_mainloop_lock(loop);
-        const bool result = PA_STREAM_IS_GOOD(pa_stream_get_state(stream));
+        const bool result = PA_CONTEXT_IS_GOOD(pa_context_get_state(context))
+            && PA_STREAM_IS_GOOD(pa_stream_get_state(stream));
         pa_threaded_mainloop_unlock(loop); return result;
     }
     bool write(QByteArray data, float volume) {
@@ -108,7 +109,12 @@ private:
     }
     void stateChanged() {
         QMetaObject::invokeMethod(this, [this, token = generation] {
-            if (token != generation || !completion) return;
+            if (token != generation) return;
+            if (!completion) {
+                // State changes continue while the playback timer is paused.
+                if (!healthy()) disconnected();
+                return;
+            }
             pa_threaded_mainloop_lock(loop);
             const auto state = pa_context_get_state(context);
             bool failed = !PA_CONTEXT_IS_GOOD(state);
@@ -133,6 +139,7 @@ private:
             if (failed || streamState == PA_STREAM_READY) finish(!failed);
         }, Qt::QueuedConnection);
     }
+    std::function<void()> disconnected;
     QTimer deadline;
     std::function<void(bool)> completion;
     quint64 generation = 0;
@@ -251,6 +258,8 @@ public:
             return;
         }
         if (!hasVideo() || m_state == State::Playing) return;
+        // Play may arrive before the queued disconnect notification.
+        if (audioReady && !output.healthy()) audioDisconnected();
         if (retryAudio && !audioReady && !audioOpening && (media.hasAudio || audioSource))
             openAudio();
         pendingSteps = 0;
@@ -344,7 +353,7 @@ private:
             const auto current = position();
             audioOpening = false;
             audioReady = ready;
-            if (ready) retryAudio = false;
+            retryAudio = !ready;
             if (ready) seekTo(current);
             emit audioPlaybackSupportedChanged();
         });
@@ -374,17 +383,14 @@ private:
             pendingSteps = 0;
         }
     }
+    void audioDisconnected() {
+        pause();
+        output.close();
+        audioReady = false;
+        retryAudio = true;
+        emit audioPlaybackSupportedChanged();
+    }
     void tick() {
-        if (audioReady && !output.healthy()) {
-            // Keep the audio-unavailable notice independent of video frames.
-            // A subsequent Play can reconnect to a replacement device.
-            pause();
-            output.close();
-            audioReady = false;
-            retryAudio = true;
-            emit audioPlaybackSupportedChanged();
-            return;
-        }
         requestedPosition = position(); emit positionChanged(requestedPosition);
         if (requestedPosition >= duration()) {
             if (loop) seek(0);
@@ -440,7 +446,7 @@ private:
     QMutex audioSourceMutex;
     AudioSource audioSource;
     VideoFileProbe media;
-    AudioOutput output;
+    AudioOutput output{[this] { audioDisconnected(); }};
     QFutureWatcher<Decoded> watcher;
     QTimer timer;
     QElapsedTimer clock;
