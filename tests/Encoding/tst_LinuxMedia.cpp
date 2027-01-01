@@ -3,6 +3,8 @@
 #include "video/IVideoPlayer.h"
 #include "video/IVideoTranscoder.h"
 #include "video/FFmpegMedia.h"
+#include "video/AudioFileDecoder.h"
+#include "recording/AudioTracks.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QLocalServer>
@@ -458,7 +460,7 @@ private slots:
     }
     void delayedTracks_data() {
         QTest::addColumn<QString>("mode");
-        for (const auto* mode : {"preview", "seek", "trim", "trimBeforeAudio"})
+        for (const auto* mode : {"preview", "cache", "cacheLegacy", "seek", "nearSeek", "trim", "trimBeforeAudio"})
             QTest::newRow(mode) << QString::fromLatin1(mode);
     }
 
@@ -486,24 +488,42 @@ private slots:
         QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
         auto transcoder = IVideoTranscoder::create();
         QVERIFY(transcoder->probe(path).audioStartMs > 400);
-        const int start = mode == "preview" ? 0 : mode == "trimBeforeAudio" ? 200 : 800;
+        const bool cached = mode.startsWith("cache");
+        const int start = mode == "preview" || cached ? 0
+            : mode == "nearSeek" ? 1400 : mode == "trimBeforeAudio" ? 200 : 800;
         if (mode.startsWith("trim")) {
             VideoTranscodeRequest request{path, dir.filePath("trim.mp4"), start, 2200, {}};
             const auto result = transcoder->transcode(request, {});
             QVERIFY2(result.success, qPrintable(result.errorMessage));
             path = request.outputPath;
         }
-        const int offset = mode == "seek" ? start : 0;
+        const int offset = mode.startsWith("trim") ? 0 : start;
         SnapTray::FFmpeg::FrameReader reader;
         QVERIFY(reader.load(path));
         const int expected = eventMs - start;
         QVERIFY(reader.frameAt(expected + offset - 60).pixelColor(0,0).red() > 200);
         QVERIFY(reader.frameAt(expected + offset + 60).pixelColor(0,0).blue() > 200);
         SnapTray::FFmpeg::AudioReader audio;
-        QVERIFY(audio.load(path));
+        SnapTray::AudioTrackReader cache;
+        if (cached) {
+            if (mode == "cacheLegacy") {
+                // Prior Linux builds stored two seconds of PCM without the
+                // initial gap. A readable cache can still have the wrong clock.
+                SnapTray::AudioTrackWriter old(path + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix));
+                QVERIFY(old.open());
+                old.write(QByteArray(2000 * framesPerMs * 4, '\0'), 0);
+                old.close();
+            }
+            QString error;
+            QVERIFY2(SnapTray::cacheRecordingAudio(path, transcoder->probe(path), error), qPrintable(error));
+            QVERIFY(cache.open(path + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)));
+        } else {
+            QVERIFY(audio.load(path));
+        }
         QByteArray pcm;
         for (int ms = 0; ms < expected + 100; ms += 400) {
-            const auto chunk = audio.read((offset + ms) * framesPerMs, 400 * framesPerMs);
+            const auto chunk = cache.isOpen() ? cache.read(ms * framesPerMs, 400 * framesPerMs)
+                                             : audio.read((offset + ms) * framesPerMs, 400 * framesPerMs);
             QCOMPARE(chunk.size(), 400 * framesPerMs * 4);
             pcm += chunk;
         }

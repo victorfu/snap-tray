@@ -942,7 +942,7 @@ private:
     bool m_importingAudio = false;
     std::shared_ptr<std::atomic_bool> m_audioImportCancelToken = std::make_shared<std::atomic_bool>(false);
     void refreshPreviewAudio();
-    bool m_previewAudioCacheFailed = false;
+    bool m_previewAudioCacheAttempted = false;
     void storeAudioClipsForRecovery();
     void editAudioMix(const std::function<void(SnapTray::AudioMixSettings&)>& change);
     // The preview plays the tracks mixed at m_audioMix (shared with the player's thread).

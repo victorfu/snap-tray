@@ -1,4 +1,5 @@
 #include "video/AudioFileDecoder.h"
+#include "video/IVideoTranscoder.h"
 #include "recording/AudioTracks.h"
 #include <QFileInfo>
 #include <QScopeGuard>
@@ -11,16 +12,31 @@ bool decodeAudioFile(const QString&, const AudioPcmSink&, QString& error)
     error = QStringLiteral("Audio decoding is unavailable in this build."); return false;
 }
 #endif
-bool cacheRecordingAudio(const QString& videoPath, qint64 audioStartMs, QString& error,
+bool recordingAudioCached(const QString& videoPath, const VideoFileProbe& probe)
+{
+    AudioTrackReader existing;
+    if (!existing.open(videoPath + QLatin1String(AudioClipTrack::kMixedSuffix))) return false;
+    const auto frames = existing.frames();
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    // Earlier Linux caches could omit the leading gap. Rebuild when the
+    // cached PCM falls short of the audio endpoint by more than AAC padding.
+    if (probe.audioStartMs > 0 && frames / AudioTracks::kFramesPerMs + kAudioCoverageToleranceMs < probe.audioEndMs)
+        return false;
+#else
+    Q_UNUSED(probe)
+#endif
+    return frames > 0;
+}
+
+bool cacheRecordingAudio(const QString& videoPath, const VideoFileProbe& probe, QString& error,
                          const std::function<bool()>& cancelled)
 {
     if (cancelled && cancelled()) return false;
     const QString path = videoPath + QLatin1String(AudioClipTrack::kMixedSuffix);
-    AudioTrackReader existing;
-    if (existing.open(path) && existing.frames() > 0) return true;
+    if (recordingAudioCached(videoPath, probe)) return true;
     const QString staging = path + QStringLiteral(".part");
     AudioTrackWriter writer(staging);
-    qint64 at = qMax<qint64>(0, audioStartMs) * AudioTracks::kFramesPerMs;
+    qint64 at = qMax<qint64>(0, probe.audioStartMs) * AudioTracks::kFramesPerMs;
     bool ok = writer.open();
     if (ok) ok = decodeAudioFile(videoPath, [&](const QByteArray& pcm, std::optional<qint64> position) {
         if (cancelled && cancelled()) return false;

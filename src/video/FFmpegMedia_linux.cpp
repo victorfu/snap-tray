@@ -42,7 +42,13 @@ VideoFileProbe inspect(const QString& path, bool* transformed = nullptr, QString
     media.durationMs = qRound64(doc["format"].toObject()["duration"].toString().toDouble() * 1000);
     for (const auto& value : doc["streams"].toArray()) {
         const auto stream = value.toObject();
+        const auto start = stream["start_time"].toString().toDouble();
+        const auto duration = stream["duration"].toString().toDouble();
+        const qint64 endMs = qRound64((start + duration) * 1000);
         if (stream["codec_type"] == "video" && media.videoSize.isEmpty()) {
+            // A fragmented MP4 can report the span of its packets as the
+            // container duration. The player uses absolute PTS from time zero.
+            if (duration > 0) media.durationMs = qMax(media.durationMs, endMs);
             media.videoSize = QSize(stream["width"].toInt(), stream["height"].toInt());
             media.videoCodec = stream["codec_name"].toString();
             for (const auto& field : {"r_frame_rate", "avg_frame_rate"}) {
@@ -60,12 +66,14 @@ VideoFileProbe inspect(const QString& path, bool* transformed = nullptr, QString
             }
         } else if (stream["codec_type"] == "audio" && !media.hasAudio) {
             media.hasAudio = true;
-            media.audioStartMs = qRound64(stream["start_time"].toString().toDouble() * 1000);
-            media.audioEndMs = stream.contains("duration")
-                ? media.audioStartMs + qRound64(stream["duration"].toString().toDouble() * 1000)
-                : media.durationMs;
+            media.audioStartMs = qRound64(start * 1000);
+            if (duration > 0) {
+                media.audioEndMs = endMs;
+                media.durationMs = qMax(media.durationMs, endMs);
+            }
         }
     }
+    if (media.hasAudio && media.audioEndMs < 0) media.audioEndMs = media.durationMs;
     media.valid = !media.videoSize.isEmpty() && media.durationMs > 0
         && qint64(media.videoSize.width()) * media.videoSize.height() <= kMaxFrameBytes / 4;
     return media;
@@ -121,9 +129,13 @@ QStringList audioArgs(const QString& path, qint64 start, bool sessionClock = fal
     // same absolute PTS as video, including silence before the first packet.
     const auto seconds = QString::number(double(start) / kAudioRate, 'f', 6);
     if (sessionClock) args << "-copyts" << "-seek_timestamp" << "1";
-    if (start > 0) args << "-ss" << seconds;
+    // FFmpeg's accurate input seek can discard samples past the requested
+    // absolute PTS when both streams start late. Keep decoder preroll and
+    // let the filter trim or pad at the requested sample instead.
+    if (start > 0) args << "-noaccurate_seek" << "-ss" << seconds;
     QString filter = QStringLiteral("aresample=48000:async=1:first_pts=0");
-    if (start > 0) filter.prepend("asetpts=PTS-" + seconds + "/TB,");
+    if (!sessionClock) filter.prepend("asetpts=PTS-STARTPTS,");
+    else if (start > 0) filter.prepend("asetpts=PTS-" + seconds + "/TB,");
     args << "-i" << QFileInfo(path).absoluteFilePath() << "-map" << "0:a:0"
          << "-af" << filter << "-ac" << "2" << "-f" << "s16le" << "pipe:1";
     return args;
@@ -280,7 +292,9 @@ bool decodeAudioFile(const QString& path, const AudioPcmSink& sink, QString& err
     while (error.isEmpty()) {
         const auto n = receive(decoder, data.data(), data.size(), error);
         if (!n) break;
-        if (!sink(data.left(n), position)) return false;
+        // This stream is relative to its first decoded sample. The recording
+        // cache supplies the probed start, while imported clips start at zero.
+        if (!sink(data.left(n), std::nullopt)) return false;
         position += n / kStereoBytes;
     }
     return error.isEmpty() && position > 0;

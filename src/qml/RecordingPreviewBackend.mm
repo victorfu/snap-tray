@@ -1269,15 +1269,12 @@ void RecordingPreviewBackend::refreshPreviewAudio()
     const bool speedEdited = std::any_of(timeline.segments().begin(), timeline.segments().end(),
         [](const auto& part) { return !qFuzzyCompare(part.speed, 1.0); });
     const auto& probe = sourceProbe();
-    SnapTray::AudioTrackReader cache;
     if (!m_hasSeparateTracks && probe.hasAudio && (speedEdited || !m_audioClips.isEmpty())
-        && !m_previewAudioCacheFailed
-        && (!cache.open(m_videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)) || cache.frames() == 0)) {
+        && !m_previewAudioCacheAttempted && !SnapTray::recordingAudioCached(m_videoPath, probe)) {
         m_importingAudio = true;
         m_processStatus = tr("Preparing audio preview…");
         emit processStatusChanged(); emit processingChanged();
         const QString source = m_videoPath;
-        const qint64 audioStart = probe.audioStartMs;
         const auto cancel = m_audioImportCancelToken;
         cancel->store(false);
         struct CacheResult { bool ok; QString error; };
@@ -1288,13 +1285,15 @@ void RecordingPreviewBackend::refreshPreviewAudio()
             m_importingAudio = false;
             emit processingChanged();
             if (cancel->load()) return;
-            m_previewAudioCacheFailed = !result.ok;
+            // A damaged file can decode shorter than its metadata. Never
+            // schedule an endless rebuild from the refresh below.
+            m_previewAudioCacheAttempted = true;
             if (!result.ok) setErrorMessage(tr("Cannot prepare audio preview: %1").arg(result.error));
             refreshPreviewAudio();
         });
-        watcher->setFuture(QtConcurrent::run([source, audioStart, cancel] {
+        watcher->setFuture(QtConcurrent::run([source, probe, cancel] {
             QString error;
-            const bool ok = SnapTray::cacheRecordingAudio(source, audioStart, error, [cancel] { return cancel->load(); });
+            const bool ok = SnapTray::cacheRecordingAudio(source, probe, error, [cancel] { return cancel->load(); });
             return CacheResult{ok, error};
         }));
         return;
@@ -2529,7 +2528,7 @@ void RecordingPreviewBackend::addAudioClip(const QUrl& file)
         const auto probe = media ? media->probe(source) : VideoFileProbe{};
         std::optional<SnapTray::AudioClip> clip;
         if (separate || !probe.hasAudio
-            || SnapTray::cacheRecordingAudio(source, probe.audioStartMs, error, cancelled)) {
+            || SnapTray::cacheRecordingAudio(source, probe, error, cancelled)) {
             clip = SnapTray::importAudioClip(input, source, error, cancelled);
         }
         return ImportResult{clip, error};

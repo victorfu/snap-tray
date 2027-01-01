@@ -190,6 +190,9 @@ void TestFFmpegEncoder::delayedVideo()
     for (const auto& packet : packets) times.append(qRound(packet.toDouble() * 1000));
     std::sort(times.begin(), times.end());
     QCOMPARE(times.size(), 60);
+    const auto end = IVideoTranscoder::create()->probe(path).durationMs;
+    QCOMPARE(std::count_if(times.begin(), times.end(), [end](int pts) { return pts >= end; }), 0);
+    QCOMPARE_LE(qAbs(end - (firstMs + 2000)), primingMs);
     const auto eventMs = clock.toEncoderMs(clock.recordingTimeAt((firstMs + 1000 + pauseMs) * nsPerMs));
     QCOMPARE_LE(qAbs(times.at(resumedFrame) - eventMs), primingMs);
 }
