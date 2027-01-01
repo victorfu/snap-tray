@@ -49,7 +49,6 @@ constexpr int kMargin = 14;
 constexpr int kControlsWidth = 450;
 constexpr int kMinimumControlsWidth = 380;
 constexpr int kToolbarHeight = 64;
-constexpr int kFailureHeight = 110;
 constexpr int kMinimumPreviewHeight = 160;
 constexpr int kMaximumPreviewHeight = 480;
 constexpr auto kPreviewSetting = "scrollCapture/showThumbnail";
@@ -822,15 +821,17 @@ void WindowScrollCapture::retry()
 
 void WindowScrollCapture::discard(const QString& reason)
 {
-    if (m_view && m_screen) {
-        QRect bounds = m_view->geometry();
-        bounds.setTop(bounds.bottom() - kFailureHeight + 1);
-        if (bounds.top() < m_screen->availableGeometry().top())
-            bounds.moveTop(m_screen->availableGeometry().top());
-        m_view->setGeometry(bounds);
-    }
     resetFrames();
     setPhase(Failed, reason);
+    if (!m_view || !m_screen || !m_view->rootObject()) return;
+
+    // Capture has stopped, so the recovery panel may grow into the old viewport.
+    const QRect available = m_screen->availableGeometry();
+    QRect bounds = m_view->geometry();
+    const int height = m_view->rootObject()->property("recoveryHeight").toInt();
+    bounds.setTop(bounds.bottom() - qBound(kToolbarHeight, height, available.height()) + 1);
+    if (bounds.top() < available.top()) bounds.moveTop(available.top());
+    m_view->setGeometry(bounds);
 }
 
 void WindowScrollCapture::fail(const QString& reason)

@@ -9,36 +9,62 @@ GlassSurface {
     readonly property string phase: controller.status
     readonly property bool failed: phase === "failed"
     readonly property bool expanded: height > controller.toolbarHeight && !failed
-    readonly property string hint: qsTr("Do not scroll manually or switch windows.")
+    readonly property string hint: controller.message || qsTr("Do not scroll manually or switch windows.")
+    readonly property int recoveryHeight: Math.ceil(instruction.y + instruction.implicitHeight + toolbar.height + 20)
     glassBg: ComponentTokens.panelGlassBackground
     glassBgTop: ComponentTokens.panelGlassBackgroundTop
     glassHighlight: ComponentTokens.panelGlassHighlight
     glassBorder: ComponentTokens.panelGlassBorder
     glassRadius: 14
 
+    Text {
+        id: failureTitle
+        objectName: "failureTitle"
+        visible: hud.failed
+        anchors.top: parent.top
+        anchors.topMargin: 12
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: parent.width - 24
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        font.pixelSize: 15
+        font.weight: Font.DemiBold
+        color: SemanticTokens.textError
+        text: qsTr("Capture stopped")
+    }
+
+    // The instruction stays visible even when there is only a title bar to dock in.
+    Text {
+        id: instruction
+        objectName: "captureInstruction"
+        anchors.top: parent.top
+        anchors.topMargin: hud.failed ? failureTitle.y + failureTitle.height + 5 : hud.expanded ? 12 : 2
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: parent.width - 24
+        height: hud.expanded || hud.failed ? implicitHeight : toolbar.y - y - 1
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        font.pixelSize: 13
+        fontSizeMode: hud.expanded || hud.failed ? Text.FixedSize : Text.Fit
+        minimumPixelSize: 11
+        color: hud.controller.message ? SemanticTokens.textPrimary : SemanticTokens.textSecondary
+        text: hud.hint
+    }
+
     Item {
         id: preview
         objectName: "livePreview"
         visible: hud.expanded
-        anchors.top: parent.top
+        anchors.top: instruction.bottom
         anchors.bottom: toolbar.top
+        anchors.bottomMargin: 6
         width: parent.width
         clip: true
 
-        Text {
-            id: hintLabel
-            anchors.top: parent.top
-            anchors.topMargin: 12
-            width: parent.width - 24
-            anchors.horizontalCenter: parent.horizontalCenter
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            font.pixelSize: 13
-            color: SemanticTokens.textSecondary
-            text: hud.hint
-        }
         Item {
-            anchors.top: hintLabel.bottom
+            anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.margins: 14
             anchors.horizontalCenter: parent.horizontalCenter
@@ -57,6 +83,7 @@ GlassSurface {
                 Behavior on width { NumberAnimation { duration: SemanticTokens.reducedMotion ? 0 : SemanticTokens.durationFast } }
                 Behavior on height { NumberAnimation { duration: SemanticTokens.reducedMotion ? 0 : SemanticTokens.durationFast } }
                 Rectangle {
+                    objectName: "growingEdge"
                     width: parent.width
                     height: 3
                     y: hud.controller.upward ? -height : parent.height
@@ -75,60 +102,67 @@ GlassSurface {
 
     RowLayout {
         id: toolbar
+        objectName: "captureActions"
+        anchors.bottomMargin: hud.failed ? 10 : 3
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width - 20
-        height: hud.failed ? parent.height : hud.controller.toolbarHeight
+        height: hud.failed ? 40 : 30
         spacing: 8
         Text {
             visible: !hud.failed
             text: hud.controller.upward ? "↑" : "↓"
-            font.pixelSize: 28
+            font.pixelSize: 23
             font.weight: Font.DemiBold
             color: SemanticTokens.accentDefault
             Accessible.ignored: true
         }
-        ColumnLayout {
+        RowLayout {
+            visible: !hud.failed
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            spacing: 3
+            spacing: toolbar.spacing
             Text {
+                id: heading
                 Layout.fillWidth: true
-                font.pixelSize: 15
+                Layout.minimumWidth: 0
+                font.pixelSize: 14
                 font.weight: Font.DemiBold
-                color: hud.failed ? SemanticTokens.textError : SemanticTokens.textPrimary
+                color: SemanticTokens.textPrimary
                 elide: Text.ElideRight
-                text: hud.failed ? qsTr("Capture stopped")
-                    : hud.phase === "attaching" ? qsTr("Finding scrollable area")
+                text: hud.phase === "attaching" ? qsTr("Finding scrollable area")
                     : hud.phase === "arming" ? qsTr("Getting ready…")
                     : hud.phase === "checking" ? qsTr("Checking final frame")
                     : !hud.controller.canFinish ? qsTr("Checking capture")
                     : (hud.controller.upward ? qsTr("Scrolling up") : qsTr("Scrolling down"))
+                visible: !pixelCount.visible || implicitWidth + pixelCount.implicitWidth + toolbar.spacing <= parent.width
             }
             Text {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                maximumLineCount: hud.failed ? 3 : 1
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
+                id: pixelCount
+                objectName: "pixelCount"
+                visible: hud.controller.pixels > 0 && !hud.failed
+                Layout.fillWidth: !heading.visible
                 font.pixelSize: 13
-                color: SemanticTokens.textSecondary
-                text: hud.controller.message || (hud.controller.pixels > 0
-                    ? qsTr("%1 pixels").arg(hud.controller.pixels.toLocaleString(Qt.locale(), "f", 0)) : hud.expanded ? "" : hud.hint)
+                color: SemanticTokens.textPrimary
+                text: qsTr("%1 pixels").arg(hud.controller.pixels.toLocaleString(Qt.locale(), "f", 0))
             }
         }
+        Item { visible: hud.failed; Layout.fillWidth: true }
         DialogButton {
+            Layout.preferredHeight: toolbar.height
             objectName: "cancel"
             text: qsTr("Cancel")
             onClicked: hud.controller.cancel()
         }
         DialogButton {
+            Layout.preferredHeight: toolbar.height
             objectName: "retry"
             visible: hud.failed
             text: qsTr("Reselect")
             onClicked: hud.controller.retry()
         }
         DialogButton {
+            Layout.preferredHeight: toolbar.height
             objectName: "finish"
             visible: !hud.failed
             enabled: hud.controller.canFinish
@@ -137,6 +171,7 @@ GlassSurface {
             onClicked: hud.controller.finish()
         }
         DialogButton {
+            Layout.preferredHeight: toolbar.height
             objectName: "toggleThumbnail"
             visible: hud.controller.canExpand
             enabled: hud.phase === "arming" || hud.phase === "capturing"
