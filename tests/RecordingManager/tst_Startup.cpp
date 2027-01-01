@@ -42,6 +42,7 @@ struct AudioCaptureTestState {
     bool asynchronous = false;
     bool failStart = false;
     bool deliverBeforeFailure = false;
+    bool sourcePcm = false;
     bool split = false;
     IAudioCaptureEngine::AudioSource initial = IAudioCaptureEngine::AudioSource::Both;
 };
@@ -60,7 +61,13 @@ public:
     bool start() override {
         m_running = true;
         if (m_state->failStart) {
-            if (m_state->deliverBeforeFailure) emit audioDataReady(QByteArray(480 * 4, '\1'), 0);
+            if (m_state->deliverBeforeFailure) {
+                // Captured silence and mixer padding have identical sample bytes.
+                SnapTray::AudioCaptureDiagnostics diagnostics;
+                diagnostics.receivedSourcePcm = m_state->sourcePcm;
+                emit diagnosticsReady(diagnostics);
+                emit audioDataReady(QByteArray(480 * 4, '\0'), 0);
+            }
             return false;
         }
         if (m_state->initial != AudioSource::Both) emit activeSourceChanged(m_state->initial);
@@ -541,10 +548,12 @@ void TestRecordingStartup::captureLossRecovery_data()
     QTest::addColumn<bool>("failStart");
     QTest::addColumn<bool>("pcm");
     QTest::addColumn<bool>("disconnect");
-    QTest::newRow("sync-failure") << true << false << false;
-    QTest::newRow("sync-failure-after-pcm") << true << true << false;
-    QTest::newRow("last-source-lost") << false << true << true;
-    QTest::newRow("single-source-loss") << false << true << false;
+    QTest::addColumn<bool>("queuedDuringStart");
+    QTest::newRow("sync-failure") << true << false << false << false;
+    QTest::newRow("sync-failure-padding-only") << true << false << false << true;
+    QTest::newRow("sync-failure-after-pcm") << true << true << false << true;
+    QTest::newRow("last-source-lost") << false << true << true << false;
+    QTest::newRow("single-source-loss") << false << true << false << false;
 }
 
 void TestRecordingStartup::captureLossRecovery()
@@ -552,6 +561,7 @@ void TestRecordingStartup::captureLossRecovery()
     QFETCH(bool, failStart);
     QFETCH(bool, pcm);
     QFETCH(bool, disconnect);
+    QFETCH(bool, queuedDuringStart);
     using Source = IAudioCaptureEngine::AudioSource;
     namespace Session = SnapTray::RecordingSession;
     QTemporaryDir dir;
@@ -560,7 +570,8 @@ void TestRecordingStartup::captureLossRecovery()
     RecordingSettingsManager::instance().setAudioSource(2);
     auto state = std::make_shared<AudioCaptureTestState>();
     state->failStart = failStart;
-    state->deliverBeforeFailure = pcm;
+    state->deliverBeforeFailure = queuedDuringStart;
+    state->sourcePcm = pcm;
     RecordingManager manager;
     prepare(manager);
     beginSession(manager, path, QSize(16, 16), true);
@@ -569,6 +580,7 @@ void TestRecordingStartup::captureLossRecovery()
     startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), path, true);
     if (QTest::currentTestFailed()) return;
     const auto manifest = Session::manifestPathFor(path);
+    if (queuedDuringStart) QVERIFY(manager.m_health->snapshot(0).audioQueued > 0);
     if (!failStart) {
         auto* engine = manager.m_audioEngine.get();
         QVERIFY(engine);

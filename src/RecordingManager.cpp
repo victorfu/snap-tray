@@ -2547,7 +2547,12 @@ void RecordingManager::finishAudioStart(bool success)
     // Disposal can deliver the last buffered microphone packets. Check
     // the encoder queue count only after those callbacks have drained.
     cleanupAudio();
-    const bool delivered = m_health && m_health->snapshot(SnapTray::captureClockNowNs()).audioQueued > 0;
+    bool delivered = false;
+    if (m_health) {
+        const auto snapshot = m_health->snapshot(SnapTray::captureClockNowNs());
+        // A mixer can fill the entire startup interval with synthesized silence.
+        delivered = snapshot.audioQueued > 0 && snapshot.audioSources.receivedSourcePcm.value_or(true);
+    }
     if (m_session.audioRequired) {
         m_session.audioCaptureInterrupted = delivered;
         m_session.audioCaptureFailed = !delivered;

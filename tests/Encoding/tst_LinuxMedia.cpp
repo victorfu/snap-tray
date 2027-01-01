@@ -263,7 +263,11 @@ private slots:
         QVERIFY(engine.isAvailable());
         QVERIFY(engine.defaultInputDevice().isEmpty());
         QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::Microphone));
+        QSignalSpy diagnostics(&engine, &IAudioCaptureEngine::diagnosticsReady);
         QVERIFY(!engine.start());
+        // Flushing the elapsed setup interval produces padding without any source.
+        QVERIFY(!diagnostics.isEmpty());
+        QVERIFY(diagnostics.last().first().value<SnapTray::AudioCaptureDiagnostics>().receivedSourcePcm == false);
         QVERIFY(engine.setDevice(monitor));
         QVERIFY(!engine.start());
         QVERIFY(engine.setDevice(microphone));
@@ -286,6 +290,7 @@ private slots:
                  IAudioCaptureEngine::AudioSource::SystemAudio);
         QTRY_VERIFY_WITH_TIMEOUT(receivedSystemOnly.load(), 6000);
         engine.stop();
+        QVERIFY(diagnostics.last().first().value<SnapTray::AudioCaptureDiagnostics>().receivedSourcePcm == true);
         QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::SystemAudio));
         QVERIFY(engine.start());
         engine.stop();

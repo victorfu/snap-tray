@@ -160,7 +160,8 @@ bool PulseAudioCaptureEngine::start() {
         TimestampedPcmMixer mixer(config);
         bool paused = false;
         bool reportedMixerDrop = false;
-        auto deliver = [this, &mixer, &reportedMixerDrop, split = config.splitSources](
+        bool receivedSourcePcm = false;
+        auto deliver = [this, &mixer, &reportedMixerDrop, &receivedSourcePcm, split = config.splitSources](
                            TimestampedPcmMixer::ProcessResult result) {
             using Code = TimestampedPcmMixer::ResultCode;
             if (!reportedMixerDrop && result.code == Code::FutureTimestamp) {
@@ -170,7 +171,11 @@ bool PulseAudioCaptureEngine::start() {
                 reportedMixerDrop = true;
                 emit warning(QStringLiteral("Audio capture fell behind; a short section may be silent."));
             }
-            if (!result.output.isEmpty()) emit diagnosticsReady(mixer.stats().perSource);
+            if (!result.output.isEmpty()) {
+                auto diagnostics = mixer.stats().perSource;
+                diagnostics.receivedSourcePcm = receivedSourcePcm;
+                emit diagnosticsReady(diagnostics);
+            }
             // Keep the arrival clock running for latency correction. Only
             // limit delivery, so late packets can still fill the pre-stop tail.
             for (auto& chunk : result.output) {
@@ -226,7 +231,12 @@ bool PulseAudioCaptureEngine::start() {
                     const qint64 now = d->activeNs();
                     const qint64 start = qMax<qint64>(0, now - (negative ? -qint64(latency)*1000 : qint64(latency)*1000));
                     QByteArray pcm = data ? QByteArray(static_cast<const char*>(data), bytes) : QByteArray(bytes, '\0');
-                    deliver(mixer.push(source, {pcm, start, {48000, 2}}, now));
+                    auto result = mixer.push(source, {pcm, start, {48000, 2}}, now);
+                    // A PulseAudio hole has a length but no data. Real PCM can be all zeros.
+                    using Code = TimestampedPcmMixer::ResultCode;
+                    if (data && (result.code == Code::Accepted || result.code == Code::AcceptedWithDrops))
+                        receivedSourcePcm = true;
+                    deliver(std::move(result));
                 }
                 return pa_stream_drop(stream) == 0;
             };
