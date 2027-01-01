@@ -195,6 +195,7 @@ private slots:
     void testSelectionCompletionShowsToolbarBeforeChromePaint();
     void testSelectionCompletionPositionsToolbarBeforeChromePaint();
     void testSelectionDragUsesArrowCursor();
+    void testHiddenControlsDoNotSendMouseMovesDuringDrag();
     void testReleaseOverFloatingUiFinishesSelectionDrag();
     void testReleaseOverFloatingUiFinishesDrawingDrag();
     void testReleaseOverFloatingUiCancelsSingleClickAnnotation_data();
@@ -991,8 +992,13 @@ private slots:
     void testLinuxCursorCompanionDragUsesOneCursorPosition();
     void testLinuxCaptureSurfaceRemainsManaged();
     void testLinuxTransparentCaptureHelpersDoNotBypassWindowManager();
-    void testLinuxSelectionToolbarPrewarmsAfterShow();
-    void testLinuxSelectionToolbarPositionedBeforeShow();
+#endif
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+    void testSelectionToolbarPrewarm_data();
+    void testSelectionToolbarPrewarm();
+    void testSelectionToolbarPositionedBeforeShow();
+#endif
+#ifdef Q_OS_LINUX
     void testLinuxSelectionManipulationRestoresToolbarWithoutRepaint_data();
     void testLinuxSelectionManipulationRestoresToolbarWithoutRepaint();
 #endif
@@ -2423,14 +2429,33 @@ void TestRegionSelectorStyleSync::testLinuxTransparentCaptureHelpersDoNotBypassW
     QVERIFY(!chromeWindow.windowFlags().testFlag(Qt::X11BypassWindowManagerHint));
 }
 
-void TestRegionSelectorStyleSync::testLinuxSelectionToolbarPrewarmsAfterShow()
+#endif
+
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+void TestRegionSelectorStyleSync::testSelectionToolbarPrewarm_data()
 {
+    QTest::addColumn<bool>("quickPin");
+    QTest::addColumn<bool>("quickOCR");
+    QTest::newRow("normal") << false << false;
+#ifdef Q_OS_MACOS
+    QTest::newRow("quick pin") << true << false;
+    QTest::newRow("quick OCR") << false << true;
+#endif
+}
+
+void TestRegionSelectorStyleSync::testSelectionToolbarPrewarm()
+{
+    QFETCH(bool, quickPin);
+    QFETCH(bool, quickOCR);
     QScreen* screen = QGuiApplication::primaryScreen();
     if (!screen) {
         QSKIP("No screen available for toolbar prewarm test.");
     }
 
     RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    if (quickPin) selector.setQuickPinMode(true);
+    if (quickOCR) selector.setQuickOCRMode();
     QVERIFY(!RegionSelectorTestAccess::toolbarWindow(selector));
 
     QPixmap capture(screen->geometry().size());
@@ -2439,13 +2464,22 @@ void TestRegionSelectorStyleSync::testLinuxSelectionToolbarPrewarmsAfterShow()
     selector.show();
     QCoreApplication::processEvents();
 
-    QTRY_VERIFY_WITH_TIMEOUT(RegionSelectorTestAccess::toolbarWindow(selector), 1000);
+#ifdef Q_OS_MACOS
+    QVERIFY(!RegionSelectorTestAccess::toolbarWindow(selector));
+    RegionSelectorTestAccess::dispatchWidgetMousePress(selector, QPoint(100, 100));
+    QCoreApplication::processEvents();
+#endif
+    if (quickPin || quickOCR) {
+        QVERIFY(!RegionSelectorTestAccess::toolbarWindow(selector));
+    } else {
+        QTRY_VERIFY_WITH_TIMEOUT(RegionSelectorTestAccess::toolbarWindow(selector), 1000);
+    }
     QVERIFY(!RegionSelectorTestAccess::toolbarVisible(selector));
 
     selector.close();
 }
 
-void TestRegionSelectorStyleSync::testLinuxSelectionToolbarPositionedBeforeShow()
+void TestRegionSelectorStyleSync::testSelectionToolbarPositionedBeforeShow()
 {
     RegionSelector selector;
     selector.m_currentScreen = QGuiApplication::primaryScreen();
@@ -2472,6 +2506,9 @@ void TestRegionSelectorStyleSync::testLinuxSelectionToolbarPositionedBeforeShow(
     QVERIFY(selector.geometry().contains(geometryWhenShown));
 }
 
+#endif
+
+#ifdef Q_OS_LINUX
 void TestRegionSelectorStyleSync::testLinuxSelectionManipulationRestoresToolbarWithoutRepaint_data()
 {
     QTest::addColumn<bool>("resize");
@@ -2831,6 +2868,37 @@ void TestRegionSelectorStyleSync::testSelectionCompletionPositionsToolbarBeforeC
     QCOMPARE(RegionSelectorTestAccess::toolbarGeometry(selector), toolbarGeometry);
     QVERIFY(RegionSelectorTestAccess::toolbarVisible(selector));
 #endif
+}
+
+void TestRegionSelectorStyleSync::testHiddenControlsDoNotSendMouseMovesDuringDrag()
+{
+    struct MoveCounter : QObject {
+        int moves = 0;
+        bool eventFilter(QObject*, QEvent* event) override
+        {
+            if (event->type() == QEvent::MouseMove) ++moves;
+            return false;
+        }
+    } counter;
+
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.setAttribute(Qt::WA_DontShowOnScreen);
+    initializeRevealed(selector, QGuiApplication::primaryScreen());
+    selector.move(QCursor::pos() - selector.rect().center());
+    selector.show();
+    selector.m_selectionManager->startSelection(QPoint(20, 20));
+    selector.m_selectionManager->updateSelection(QPoint(100, 100));
+    QVERIFY(!selector.m_qmlToolbar->isVisible());
+    QVERIFY(!selector.m_regionControlPanel->isVisible());
+    selector.installEventFilter(&counter);
+
+    // A drag paint hides both controls. A queued cursor restore would
+    // synthesize a move at the stationary pointer and invalidate the border.
+    selector.hideSelectionFloatingUi(false);
+    QCoreApplication::sendPostedEvents(selector.m_qmlToolbar.get(), QEvent::MetaCall);
+    QCoreApplication::sendPostedEvents(selector.m_regionControlPanel.get(), QEvent::MetaCall);
+    QCOMPARE(counter.moves, 0);
 }
 
 void TestRegionSelectorStyleSync::testSelectionDragUsesArrowCursor()

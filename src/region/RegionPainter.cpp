@@ -136,19 +136,6 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
 #endif
         }
 
-        if (useDirectDimming) {
-            // macOS screen snapshots are opaque. Composite the same background +
-            // dim color directly into the widget's dirty region instead of first
-            // materializing another full-screen Retina pixmap. The clear region is
-            // restored from the original background below, preserving the cached
-            // path's paint order and pixels while avoiding its cold allocation.
-            drawBackgroundTiles(painter, background, updateRegion);
-            drawDimmingTiles(painter, updateRegion);
-        } else {
-            ensureDimmedBackgroundCache(background);
-            drawBackgroundTiles(painter, m_dimmedBackgroundCache, updateRegion);
-        }
-
         QRegion clearRegion;
         if (m_selectionManager->hasActiveSelection() && selectionRect.isValid()) {
             clearRegion = updateRegion.intersected(QRegion(selectionRect.normalized()));
@@ -156,7 +143,14 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
             clearRegion = updateRegion.intersected(QRegion(m_highlightedWindowRect));
         }
 
-        if (!clearRegion.isEmpty()) {
+        if (useDirectDimming) {
+            // Draw the snapshot once. The selected pixels already have their
+            // final brightness, even when a drag invalidates only a thin strip.
+            drawBackgroundTiles(painter, background, updateRegion);
+            drawDimmingTiles(painter, updateRegion.subtracted(clearRegion));
+        } else {
+            ensureDimmedBackgroundCache(background);
+            drawBackgroundTiles(painter, m_dimmedBackgroundCache, updateRegion);
             drawBackgroundTiles(painter, background, clearRegion);
         }
     }

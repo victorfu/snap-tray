@@ -184,6 +184,9 @@ signals:
     void copyRequested(const QPixmap &screenshot);
 
 protected:
+#ifdef Q_OS_MACOS
+    bool event(QEvent* event) override;
+#endif
     void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;

@@ -614,7 +614,7 @@ void QmlFloatingToolbar::prewarm()
         m_view->resize(resolvedSize);
     }
 
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     m_view->create();
 #endif
 }
@@ -637,6 +637,7 @@ bool QmlFloatingToolbar::handleNavigationKey(QKeyEvent* event, QmlFloatingSubToo
 
 void QmlFloatingToolbar::hide()
 {
+    const bool wasVisible = isVisible();
     clearKeyboardFocus();
     if (m_overflow) m_overflow->hide();
     hideTooltip();
@@ -645,7 +646,9 @@ void QmlFloatingToolbar::hide()
         m_view->unsetCursor();
     }
     CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
-    if (m_parentWidget) {
+    // The selector also calls hide() during drag paints. Restoring the
+    // cursor sends a mouse move that would schedule yet another paint.
+    if (wasVisible && m_parentWidget) {
         QTimer::singleShot(0, this, [this]() {
             CursorSurfaceSupport::restoreWidgetCursorIfPointerOver(m_parentWidget);
         });

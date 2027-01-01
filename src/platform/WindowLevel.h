@@ -92,6 +92,10 @@ void preserveMinimumViewSizeOnScreenChange(QQuickView* view);
 #endif
 
 #ifdef Q_OS_MACOS
+// Submit pending layer and window changes on the GUI thread after Qt has
+// finished drawing or showing a window. This does not wait for presentation.
+void flushPendingWindowChanges();
+
 // Recover a Qt-visible tool window that lost native focus or was ordered out.
 void restoreNativeToolWindow(QWidget *widget);
 #endif

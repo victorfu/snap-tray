@@ -3573,6 +3573,33 @@ void RegionSelector::syncRegionControlPanelDuringPaint()
     m_traceProbe->floatingUiSnapshots.append(snapshot);
 }
 
+#ifdef Q_OS_MACOS
+bool RegionSelector::event(QEvent* event)
+{
+    // Wait for QWidget to flush its backing store. Inside paintEvent the
+    // new pixels are still being drawn. Keep Qt's normal update coalescing.
+    if (event->type() == QEvent::UpdateRequest && m_selectionManager &&
+        m_selectionManager->isSelecting() && isVisible()) {
+        const bool handled = QWidget::event(event);
+        flushPendingWindowChanges();
+        return handled;
+    }
+
+    // Submit the newly shown toolbar before the next host repaint. Until
+    // then macOS can still route a fast click to the selector underneath.
+    if (event->type() == QEvent::MouseButtonRelease && m_qmlToolbar &&
+        !m_qmlToolbar->isVisible()) {
+        const QPointer<RegionSelector> guard(this);
+        const bool handled = QWidget::event(event);
+        if (guard && m_qmlToolbar && m_qmlToolbar->isVisible()) {
+            flushPendingWindowChanges();
+        }
+        return handled;
+    }
+    return QWidget::event(event);
+}
+#endif
+
 void RegionSelector::paintEvent(QPaintEvent* event)
 {
     snaptray::region::CapturePerfScope perfScope("RegionSelector.paintEvent");
@@ -4925,6 +4952,19 @@ void RegionSelector::mousePressEvent(QMouseEvent* event)
     m_inputHandler->handleMousePress(event, focusTarget);
     if (measurePress && (m_selectionManager->isSelecting() || m_inputHandler->hasPendingWindowClick()))
         m_captureTimeline.mark("Capture.selectionPressAccepted");
+#ifdef Q_OS_MACOS
+    // Loading QML on show competes with the first capture frame. Start
+    // only after a selection press, while the toolbar is still hidden.
+    if (event->button() == Qt::LeftButton && !m_quickPinMode && !m_quickOCRMode &&
+        m_qmlToolbar && !m_qmlToolbar->window()) {
+        QTimer::singleShot(0, this, [this] {
+            if (!m_isClosing && isVisible() && m_qmlToolbar && !m_qmlToolbar->window() &&
+                (m_selectionManager->isSelecting() || m_inputHandler->hasPendingWindowClick())) {
+                m_qmlToolbar->prewarm();
+            }
+        });
+    }
+#endif
     m_lastMagnifierRect = m_inputHandler->lastMagnifierRect();
 }
 
