@@ -1399,16 +1399,8 @@ Kích thước tệp: %3</translation>
         <translation>Hủy chụp cuộn</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Chụp cuộn</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Chụp cuộn (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Chụp cuộn (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5993,16 +5985,8 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <translation>Chọn cửa sổ và tự động cuộn nội dung</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Chụp cuộn</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Chụp cuộn (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Chụp cuộn (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7857,10 +7841,6 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Chọn văn bản trên trang cách xa các nút và cửa sổ bật lên.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Chọn trang trong Chrome hoặc Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

@@ -1400,16 +1400,8 @@ Tamanho do ficheiro: %3</translation>
         <translation>Cancelar captura com deslocamento</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Captura com deslocamento</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Captura com deslocamento (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Captura com deslocamento (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Tokens de data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation>
         <translation>Selecionar uma janela e deslocar o conteúdo automaticamente</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Captura com deslocamento</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Captura com deslocamento (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Captura com deslocamento (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Tokens de data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Selecione texto afastado de botões e janelas pop-up.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Selecione uma página no Chrome ou Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

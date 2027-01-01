@@ -1071,16 +1071,8 @@ File size: %3</source>
         <translation>取消长截图</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>长截图</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>长截图（Debug）</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>长截图（Beta）</translation>
     </message>
     <message>
         <source>Finish or close the current recording first.</source>
@@ -6009,16 +6001,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>选择窗口并自动滚动内容</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>长截图</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>长截图（Debug）</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>长截图（Beta）</translation>
     </message>
     <message>
         <source>Bring the recording control bar back into view</source>
@@ -7367,10 +7351,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>请避开按钮和弹窗，选择网页正文。</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>请在 Chrome 或 Edge 中选择网页。</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

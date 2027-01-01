@@ -40,7 +40,7 @@ class WindowScrollBackend
 {
 public:
     struct Attachment {
-        enum Status { Pending, Invalid, BrowserControl, UnsupportedApp, Attached } status = Pending;
+        enum Status { Pending, Invalid, BrowserControl, Attached } status = Pending;
         QRect viewport;
         QRect crop;
     };
@@ -67,7 +67,8 @@ public:
     // to a movement larger than the space left in the image.
     virtual int minimumScrollRows() const { return 1; }
     static constexpr int kDefaultMaxSteps = 128;
-    virtual int maxScrollSteps() const { return kDefaultMaxSteps; }
+    static constexpr int kBrowserMaxSteps = 512;
+    virtual int maxScrollSteps() const { return isBrowserDocument() ? kBrowserMaxSteps : kDefaultMaxSteps; }
     // Nonzero only for the first recovery observation. The input must
     // expose at least revealRows physical rows without exceeding maxRows.
     enum class InputResult { Sent, Limit, LostPosition, Failed };
@@ -83,17 +84,23 @@ public:
     virtual void reserveFixedRows(int) {}
     virtual ScrollCorners corners() const { return {}; }
     virtual bool hasFullViewport() const { return false; }
-    // Only browser targets can collect extra regional evidence.
-    virtual bool supportsRegionalCapture() const { return false; }
+    // Each native backend must confirm a browser document before enabling
+    // regional recovery, longer captures and bounded animation handling.
+    virtual bool isBrowserDocument() const { return false; }
     // Requires a pixel-calibrated position to corroborate every body shift.
     virtual bool supportsFixedBands() const { return false; }
     // Web pages change their bars while scrolling. Accept a band that
     // changes, floats or arrives late. Its rows are copied once from the
     // first or the last frame. The body is still compared exactly.
-    virtual bool supportsChangingBands() const { return false; }
+    // A full viewport keeps the strict pinned-header path for range verification.
+    virtual bool supportsChangingBands() const { return isBrowserDocument() && !hasFullViewport(); }
     // Limits for small areas that change by themselves, such as a pulsing
     // dot. Without a value every comparison stays exact.
-    virtual std::optional<snaptray::scrollcapture::SpotLimits> animatedSpotLimits() const { return std::nullopt; }
+    virtual std::optional<snaptray::scrollcapture::SpotLimits> animatedSpotLimits() const
+    {
+        if (!isBrowserDocument()) return std::nullopt;
+        return snaptray::scrollcapture::SpotLimits{};
+    }
     // Optional exact crop in screen-local physical pixels. The logical
     // attachment must enclose every pixel for occlusion and HUD checks.
     virtual QRect nativePixelCrop() const { return {}; }

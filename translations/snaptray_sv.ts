@@ -1400,16 +1400,8 @@ Filstorlek: %3</translation>
         <translation>Avbryt rullande skärmbild</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Rullande skärmbild</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Rullande skärmbild (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Rullande skärmbild (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <translation>Välj ett fönster och rulla innehållet automatiskt</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Rullande skärmbild</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Rullande skärmbild (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Rullande skärmbild (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Välj sidtext på avstånd från knappar och popupfönster.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Välj en sida i Chrome eller Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

@@ -3,9 +3,6 @@
 add_library(snaptray_scroll_controller STATIC EXCLUDE_FROM_ALL
     RegionalSequence.cpp RegionalSequence.h
     WindowScrollCapture.h WindowScrollCapture.cpp WindowScrollBackend.h)
-target_compile_definitions(snaptray_scroll_controller PUBLIC SNAPTRAY_HAS_SCROLL_CONTROLLER
-    $<$<CONFIG:Debug>:SNAPTRAY_DEBUG_SCROLL_CAPTURE>
-    PRIVATE $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
 target_include_directories(snaptray_scroll_controller PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(snaptray_scroll_controller PUBLIC snaptray_ui Qt6::Concurrent)
 if(APPLE)

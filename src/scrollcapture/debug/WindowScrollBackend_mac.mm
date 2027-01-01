@@ -44,19 +44,8 @@ public:
     int minimumScrollRows() const override { return m_screen ? qCeil(m_screen->devicePixelRatio()) : 1; }
     InputResult scroll(bool upward, int maxRows, int revealRows, bool requireAnchors) override;
     ScrollCorners corners() const override { return m_corners; }
-    bool supportsRegionalCapture() const override { return m_browser; }
+    bool isBrowserDocument() const override { return m_browser; }
     bool supportsFixedBands() const override { return m_browser; }
-    bool supportsChangingBands() const override { return m_browser; }
-    // Web pages pulse dots and spin icons. Native lists are compared exactly.
-    std::optional<snaptray::scrollcapture::SpotLimits> animatedSpotLimits() const override
-    {
-        return m_browser ? std::make_optional(snaptray::scrollcapture::SpotLimits{}) : std::nullopt;
-    }
-    int maxScrollSteps() const override
-    {
-        constexpr int kBrowserMaxSteps = 512;
-        return m_browser ? kBrowserMaxSteps : kDefaultMaxSteps;
-    }
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     // Web AX frames and scrollbar thumbs do not independently prove the
     // document height. Keep the default partial coverage even at an edge.

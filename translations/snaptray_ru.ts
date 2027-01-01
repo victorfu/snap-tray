@@ -1401,16 +1401,8 @@ File size: %3</source>
         <translation>Отменить захват с прокруткой</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Захват с прокруткой</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Захват с прокруткой (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Захват с прокруткой (Beta)</translation>
     </message>
 </context>
 <context>
@@ -6001,16 +5993,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Выбрать окно и автоматически прокручивать его содержимое</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Захват с прокруткой</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Захват с прокруткой (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Захват с прокруткой (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7871,10 +7855,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Выберите текст вдали от кнопок и всплывающих окон.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Выберите страницу в Chrome или Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

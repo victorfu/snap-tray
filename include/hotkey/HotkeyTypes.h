@@ -32,7 +32,7 @@ enum class HotkeyAction {
     RegionCapture = 100,
     CaptureFullScreen = 101,
     DelayedRegionCapture = 102,
-#if defined(SNAPTRAY_WINDOWS_SCROLL_CANDIDATE) || ((defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG))
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     ScrollCapture = 103,
 #endif
     QuickOCR = 104,
@@ -138,11 +138,11 @@ inline constexpr HotkeyMetadata kDefaultHotkeys[] = {
         "delayedRegionCaptureHotkey",
         ""  // Optional, no default
     },
-#if defined(SNAPTRAY_WINDOWS_SCROLL_CANDIDATE) || ((defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG))
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     {
         HotkeyAction::ScrollCapture,
         HotkeyCategory::Capture,
-        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Scrolling Capture"),
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Scrolling Capture (Debug)"),
         QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Select a window and scroll its content automatically"),
         "scrollCaptureHotkey",
         ""

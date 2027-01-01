@@ -1347,16 +1347,8 @@ File size: %3</source>
         <translation>ยกเลิกการจับภาพแบบเลื่อน</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>จับภาพแบบเลื่อน</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>จับภาพแบบเลื่อน (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>จับภาพแบบเลื่อน (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5788,16 +5780,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>เลือกหน้าต่างและเลื่อนเนื้อหาโดยอัตโนมัติ</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>จับภาพแบบเลื่อน</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>จับภาพแบบเลื่อน (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>จับภาพแบบเลื่อน (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7620,10 +7604,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>เลือกข้อความที่อยู่ห่างจากปุ่มและป๊อปอัป</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>เลือกหน้าเว็บใน Chrome หรือ Edge</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

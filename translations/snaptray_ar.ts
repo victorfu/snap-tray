@@ -1404,16 +1404,8 @@ File size: %3</source>
         <translation>إلغاء الالتقاط بالتمرير</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>التقاط بالتمرير</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>التقاط بالتمرير (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>التقاط بالتمرير (Beta)</translation>
     </message>
 </context>
 <context>
@@ -6013,16 +6005,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>تحديد نافذة وتمرير محتواها تلقائيًا</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>التقاط بالتمرير</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>التقاط بالتمرير (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>التقاط بالتمرير (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7892,10 +7876,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>حدد نصًا في الصفحة بعيدًا عن الأزرار والنوافذ المنبثقة.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>حدد صفحة في Chrome أو Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

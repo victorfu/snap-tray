@@ -1399,16 +1399,8 @@ Dosya boyutu: %3</translation>
         <translation>Kaydırarak yakalamayı iptal et</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Kaydırarak yakalama</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Kaydırarak yakalama (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Kaydırarak yakalama (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5993,16 +5985,8 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>Bir pencere seçin ve içeriğini otomatik olarak kaydırın</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Kaydırarak yakalama</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Kaydırarak yakalama (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Kaydırarak yakalama (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7857,10 +7841,6 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Düğmelerden ve açılır pencerelerden uzak bir metin seçin.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Chrome veya Edge’de bir sayfa seçin.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

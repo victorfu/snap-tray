@@ -1400,16 +1400,8 @@ Bestandsgrootte: %3</translation>
         <translation>Scrollopname annuleren</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Scrollopname</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Scrollopname (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Scrollopname (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <translation>Een venster selecteren en automatisch door de inhoud scrollen</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Scrollopname</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Scrollopname (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Scrollopname (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Selecteer tekst uit de buurt van knoppen en pop-ups.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Selecteer een pagina in Chrome of Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

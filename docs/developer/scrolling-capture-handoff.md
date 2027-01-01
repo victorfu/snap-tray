@@ -41,7 +41,7 @@ already contains that work.
 
 Read the checkout's `AGENTS.md`, [issue #265](https://github.com/victorfu/snap-tray/issues/265),
 the [acceptance record](validation/scroll-capture.md) and the
-[current interaction design](../superpowers/specs/2026-12-12-scrolling-capture-design.md).
+[current Debug workflow](longshot-debug.md).
 Check the repository, branch and local changes before editing.
 
 ```bat
@@ -84,20 +84,15 @@ Check which milestones below are already present before implementing them.
 
 No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
 false. Debug builds on Windows and macOS expose the developer command.
-The Windows CMake option `SNAPTRAY_WINDOWS_SCROLL_CANDIDATE` defaults to
-`OFF`. In a separate non-Debug candidate build, setting it to `ON` links
-the desktop controller and its QML. With the capability off, check that
-the tray item and hotkey settings row are absent and a previously saved
-shortcut remains unregistered. The default Release omits the controller.
-For a local [Windows Longshot beta](longshot-beta.md), run
-`scripts\build-longshot-beta.bat` from the repository root, then
-`packaging\windows\package-longshot-beta.bat` with Inno Setup 6 installed.
-The isolated `build/longshot-beta` cache explicitly enables
-`SNAPTRAY_WINDOWS_LONGSHOT_BETA`. This exposes the Beta action on
-supported Windows desktops with window detection and capture exclusion.
-The installer under `build/longshot-beta/installer` uses a separate
-per-user identity. It has no update feed or production distribution
-approval. Do not enable this option in normal packaging caches.
+Use the [LongShot Debug guide](longshot-debug.md) on both platforms.
+Only Debug links the desktop controller. Other configurations omit its QML,
+tray command and hotkey, even if a shortcut was previously saved.
+Both backends enable regional recovery and bounded animation handling for
+confirmed browser documents. Windows requires a validated Chromium renderer.
+A document eligible for full coverage keeps strict pinned-header checks.
+Partial browser targets can also track changing headers and footers.
+Results with unverified animated areas remain partial.
+
 The historical HTML
 prototype and offline viewer still demonstrate manual rectangles. Neither
 defines the live product workflow.
@@ -125,7 +120,7 @@ defines the live product workflow.
   stop still reach the preview, which names the cause and the edge where
   the segment ends. Without a verified join there is no image.
   Copy, save and pin each require an explicit action. Keep Light/Dark support.
-- In Chrome and Safari on macOS, tolerate small animated areas. An area
+- In confirmed browser documents, tolerate small animated areas. An area
   counts only after it was seen changing while the page was at rest, is at
   most 48 pt a side, and at most four are known at a time. While the page
   settles, a small change in a new place must last longer than 600 ms,
@@ -156,8 +151,7 @@ defines the live product workflow.
   Freeze only the overlap. Newly exposed rows keep the captured pixels,
   so an icon crossing the seam may show two animation phases. A repair that would
   exceed the limits fails the step. The notice counts the areas. They are
-  not verified pixels. Every other backend returns no limits and behaves as
-  before. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
+  unverified. Native lists still require exact comparisons. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
 
 ## Regional browser recovery
 
@@ -246,7 +240,7 @@ All paths below are relative to the repository root.
 | Motion and assembly | [RowHashShiftEstimator](../../src/scrollcapture/RowHashShiftEstimator.cpp), [ScrollContentAssembler](../../src/scrollcapture/ScrollContentAssembler.cpp) |
 | Animated areas | [AnimatedSpots](../../src/scrollcapture/AnimatedSpots.cpp) |
 | Shared UI | [Select.qml](../../src/scrollcapture/debug/Select.qml), [Controls.qml](../../src/scrollcapture/debug/Controls.qml), [Preview.qml](../../src/scrollcapture/debug/Preview.qml) |
-| Entry and build gates | [ScrollCaptureEntry.h](../../include/scrollcapture/ScrollCaptureEntry.h), [MainApplication.cpp](../../src/MainApplication.cpp), [HotkeyManager.cpp](../../src/hotkey/HotkeyManager.cpp), [root CMake](../../CMakeLists.txt), [backend CMake](../../src/scrollcapture/debug/CMakeLists.txt), [test CMake](../../tests/CMakeLists.txt) |
+| Entry and build gates | [HotkeyTypes.h](../../include/hotkey/HotkeyTypes.h), [MainApplication.cpp](../../src/MainApplication.cpp), [HotkeyManager.cpp](../../src/hotkey/HotkeyManager.cpp), [root CMake](../../CMakeLists.txt), [backend CMake](../../src/scrollcapture/debug/CMakeLists.txt), [test CMake](../../tests/CMakeLists.txt) |
 | Test entry points | [Tray and lifecycle](../../tests/App/tst_MainApplicationTrayMenu.cpp), [hotkey categories](../../tests/Hotkey/tst_HotkeyManager.cpp), [scroll tests](../../tests/ScrollCapture), [probe guide](../../tools/scroll-probe/README.md) |
 
 ## Windows implementation sequence
@@ -295,8 +289,9 @@ missed it even after repeated lookups. Never send a trial scroll to learn
 which pane moves. Test both sides of the pane boundary.
 
 Windows checks for stationary headers and footers on the first pair with
-position data. Each detailed bar must repeat exactly, and the moving body
-must pass the same unique shift, overlap, UIA and endpoint checks.
+position data. Full viewports require repeating bars. Partial documents
+with a validated renderer can use the shared changing-band checks. The moving
+body must still pass the unique shift, overlap, UIA and endpoint checks.
 The one-eighth first-step cap applies to regional targets. An embedded
 Windows Group without regional capture can take up to one quarter of the body.
 Later ordinary Windows steps use up to 37.5% of the moving body. The verifiers
@@ -401,7 +396,8 @@ Phase one work for Windows, in order.
    displays and on a negative-origin display. Record whether the result is correct,
    partial or refused. An incorrect image blocks phase one. Support on
    those displays does not.
-7. Retain the 128-step and 64 Mi-pixel limits for this Debug trial.
+7. Check the 512-step limit for confirmed browser documents and the
+   128-step limit for other targets. Both retain the 64 Mi-pixel cap.
    Rechecking a rejected frame after the same input consumes no extra
    step. The controller divides the remaining pixel budget into whole
    physical rows before requesting input. Confirm that a shortened

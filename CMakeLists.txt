@@ -14,16 +14,9 @@ include(CTest)
 # ============================================================================
 # Version Configuration
 # ============================================================================
-if(WIN32)
-    option(SNAPTRAY_WINDOWS_LONGSHOT_BETA "Enable Longshot in an internal Windows beta build" OFF)
-endif()
-# Keep the beta's single instance and user data separate from ordinary installs.
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     set(APP_DISPLAY_NAME "SnapTray-Debug")
     set(APP_BUNDLE_ID "com.victorfu.snaptray.debug")
-elseif(WIN32 AND SNAPTRAY_WINDOWS_LONGSHOT_BETA)
-    set(APP_DISPLAY_NAME "SnapTray-Longshot-Beta")
-    set(APP_BUNDLE_ID "com.victorfu.snaptray.longshot.beta")
 else()
     set(APP_DISPLAY_NAME "SnapTray")
     set(APP_BUNDLE_ID "com.victorfu.snaptray")
@@ -1594,22 +1587,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 # Build the real controller without linking the probe or offline viewer.
-# Windows candidates can exercise the production gate. Shipping builds
-# omit the controller by default, even when a Debug hotkey was saved.
 if(APPLE OR WIN32)
-    set(scroll_controller "$<CONFIG:Debug>")
-    if(WIN32)
-        option(SNAPTRAY_WINDOWS_SCROLL_CANDIDATE "Link the gated Windows scroll controller outside Debug" OFF)
-        if(SNAPTRAY_WINDOWS_SCROLL_CANDIDATE OR SNAPTRAY_WINDOWS_LONGSHOT_BETA)
-            set(scroll_controller 1)
-            target_compile_definitions(snaptray_core PUBLIC SNAPTRAY_WINDOWS_SCROLL_CANDIDATE)
-        endif()
-        if(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
-            target_compile_definitions(snaptray_core PUBLIC SNAPTRAY_WINDOWS_LONGSHOT_BETA)
-        endif()
-    endif()
+    # Keep the tray, hotkey metadata and controller on the same configuration gate.
+    target_compile_definitions(snaptray_core PUBLIC $<$<CONFIG:Debug>:SNAPTRAY_DEBUG_SCROLL_CAPTURE>)
     add_subdirectory(src/scrollcapture/debug)
-    target_link_libraries(${PROJECT_NAME} PRIVATE $<${scroll_controller}:snaptray_scroll_controller>)
+    target_link_libraries(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_controller>)
 endif()
 
 # Disable qDebug() output in Release builds

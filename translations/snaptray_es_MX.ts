@@ -1400,16 +1400,8 @@ Tamaño del archivo: %3</translation>
         <translation>Cancelar captura con desplazamiento</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Captura con desplazamiento</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Captura con desplazamiento (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Captura con desplazamiento (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <translation>Seleccionar una ventana y desplazar su contenido automáticamente</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Captura con desplazamiento</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Captura con desplazamiento (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Captura con desplazamiento (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Selecciona texto lejos de botones y ventanas emergentes.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Selecciona una página en Chrome o Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

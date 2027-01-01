@@ -1401,16 +1401,8 @@ Rozmiar pliku: %3</translation>
         <translation>Anuluj przechwytywanie z przewijaniem</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Zrzut z przewijaniem</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Zrzut z przewijaniem (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Zrzut z przewijaniem (Beta)</translation>
     </message>
 </context>
 <context>
@@ -6001,16 +5993,8 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <translation>Wybierz okno i automatycznie przewijaj jego zawartość</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Zrzut z przewijaniem</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Zrzut z przewijaniem (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Zrzut z przewijaniem (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7871,10 +7855,6 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Wybierz tekst strony z dala od przycisków i wyskakujących okien.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Wybierz stronę w Chrome lub Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

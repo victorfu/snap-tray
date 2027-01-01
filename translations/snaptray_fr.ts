@@ -1400,16 +1400,8 @@ Taille du fichier : %3</translation>
         <translation>Annuler la capture défilante</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Capture défilante</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Capture défilante (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Capture défilante (Beta)</translation>
     </message>
 </context>
 <context>
@@ -5997,16 +5989,8 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <translation>Sélectionner une fenêtre et faire défiler son contenu automatiquement</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Capture défilante</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Capture défilante (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Capture défilante (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7864,10 +7848,6 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Sélectionnez du texte loin des boutons et fenêtres contextuelles.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Sélectionnez une page dans Chrome ou Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

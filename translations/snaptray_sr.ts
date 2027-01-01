@@ -1401,16 +1401,8 @@ File size: %3</source>
         <translation>Откажи снимање са померањем</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Снимање са померањем</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Снимање са померањем (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Снимање са померањем (Beta)</translation>
     </message>
 </context>
 <context>
@@ -6001,16 +5993,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Изаберите прозор и аутоматски померајте његов садржај</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>Снимање са померањем</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>Снимање са померањем (Debug)</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>Снимање са померањем (Beta)</translation>
     </message>
 </context>
 <context>
@@ -7871,10 +7855,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>Изаберите текст даље од дугмади и искачућих прозора.</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>Изаберите страницу у прегледачу Chrome или Edge.</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>

@@ -803,7 +803,7 @@ target_link_libraries(App_MainApplicationTrayMenu PRIVATE
     Qt6::Test
 )
 if(APPLE OR WIN32)
-    target_link_libraries(App_MainApplicationTrayMenu PRIVATE $<${scroll_controller}:snaptray_scroll_controller>)
+    target_link_libraries(App_MainApplicationTrayMenu PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_controller>)
 endif()
 if(APPLE)
     target_sources(App_MainApplicationTrayMenu PRIVATE App/FinderClipboard_mac.mm)
@@ -826,7 +826,7 @@ if(APPLE)
     add_test(NAME App_LibraryFocus COMMAND App_MainApplicationTrayMenu libraryCloseReturnsFocus)
     set_tests_properties(App_LibraryFocus PROPERTIES TIMEOUT 60 LABELS "integration")
 endif()
-if((APPLE OR WIN32) AND (CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_CONFIGURATION_TYPES OR SNAPTRAY_WINDOWS_LONGSHOT_BETA))
+if((APPLE OR WIN32) AND (CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_CONFIGURATION_TYPES))
     # Frame-fed controller tests include real settling and retry intervals.
     set_tests_properties(App_MainApplicationTrayMenu PROPERTIES TIMEOUT 180)
 endif()

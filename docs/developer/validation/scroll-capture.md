@@ -1,6 +1,6 @@
 # Scrolling capture acceptance
 
-**Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps and an isolated [Windows test candidate](#windows-internal-candidate-at-125). Keep `supportsScrollCapture=false` and the normal Release entry disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
+**Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) [Debug apps](../longshot-debug.md) only. Keep `supportsScrollCapture=false` and the normal Release entry disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
 
 **Phase one covers browsers only: Edge and Chrome on Windows, Safari and Chrome on macOS.** It is complete when those four combinations meet the [phase one criteria](#phase-one-scope). Other applications are tracked in [issue #542](https://github.com/victorfu/snap-tray/issues/542) and listed under [outside phase one](#outside-phase-one). Their existing evidence stays in this record.
 
@@ -35,8 +35,8 @@ Phase one is complete when all of the following hold.
   filled in. Opening Release and the capability is a separate decision
   after that.
 
-The macOS browser trial uses a 512-step backstop as of 2026-12-28.
-Windows retains its 128-step limit. Both enforce the 64 Mi-pixel image
+Confirmed browser documents on both platforms use a 512-step backstop.
+Other targets retain the 128-step limit. Both enforce the 64 Mi-pixel image
 limit and report "Capture limit reached." See
 [bars that change](#live-runs-with-edge-margins).
 
@@ -118,7 +118,7 @@ on an unlocked test desktop free of private data.
 
 ```powershell
 $runner = 'tests/ScrollCapture/run_windows_attempt.ps1'
-& $runner -Root $root -AttemptId 125-Chrome-00-1 -BrowserId $browserId -TestBinary build/longshot-beta/bin/App_MainApplicationTrayMenu.exe
+& $runner -Root $root -AttemptId 125-Chrome-00-1 -BrowserId $browserId -TestBinary build/bin/App_MainApplicationTrayMenu.exe
 python tests/ScrollCapture/windows_acceptance.py $root
 ```
 
@@ -221,6 +221,9 @@ the memory CSV. The offline run cannot establish App memory use.
 
 ### Windows internal candidate at 125%
 
+This section records the retired installer. Commands below use the current
+Debug binary for repeat runs. Keep its evidence separate from the historical results.
+
 2026-12-28, working tree on `7edb0912`, Windows 11 build 26300, MSVC
 Release configuration with the internal beta option, Qt 6.12.0,
 1920 × 1200 at 120 DPI and 1920 × 1140 work area. Each run used a new
@@ -285,7 +288,7 @@ Append `--rounded` only for the Edge W3C case. Omit `--chrome maximized`
 for Edge and append `--up` for upward fixture runs.
 
 ```bat
-build\longshot-beta\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive > "%SNAPTRAY_SCROLL_TEST_EVIDENCE%\log" 2>&1
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive > "%SNAPTRAY_SCROLL_TEST_EVIDENCE%\log" 2>&1
 python tests/ScrollCapture/verify_windows_document.py "%REF%" "%RUN%" sticky --scale 125 --chrome maximized
 python tests/ScrollCapture/verify_windows_inner.py "%INNER%"
 python tests/ScrollCapture/verify_windows_public.py "%RUN%" --automatic --early-finish --scale 125 --work-area 1920 1140 --column %LEFT% %TOP% %RIGHT% %BOTTOM% --wheel-shift 250 --reference "%REF%"
@@ -310,12 +313,8 @@ candidate by SHA-256 because the earlier trial used the same version.
 | Installed SnapTray-Longshot-Beta.exe | `307ADED6E948FB39009B537E18F0AE7F7A8FFF8FFD26929ACD1F92AAC1181B0C` |
 | App_MainApplicationTrayMenu.exe | `FD46951E1F34C1A2E77B8175DB1AE9585816824103FF7BF494D3FFD3F9411AAC` |
 
-Run `scripts\build-longshot-beta.bat` and then
-`packaging\windows\package-longshot-beta.bat` with Inno Setup 6.
-For an isolated test, pass `/VERYSILENT /NORESTART /TESTINSTALL=1` and
-`/DIR=` with an unused absolute destination to the installer. This skips
-Start menu and uninstaller registration. Launch the installed binary
-directly. Its hash matched the built executable.
+This historical Windows installer has been retired. Its installed executable
+matched the built binary. Use the [Debug app](../longshot-debug.md) for new runs.
 
 The installed app ran six consecutive Chrome cases via F24 with Traditional
 Chinese UI. Ordinary, sticky, inner and early finish each saved one PNG.
@@ -2868,9 +2867,9 @@ delivered a segment was run once with `STOP=stationary` until it stopped.
 - Playwright stopped after 7 joins in Safari with "The source window or
   its contents changed." The cause was not found.
 
-**Bars that change, same day, working tree on `9426d891`.** A backend can
-now report `supportsChangingBands`. Only the macOS browser backend does.
-Windows keeps the strict rules and was not run.
+**Bars that change, same day, working tree on `9426d891`.** Only the macOS
+browser backend reported `supportsChangingBands` in that revision.
+Windows kept the strict rules and was not run.
 
 - A band only has to be stationary on the first join. Later it may
   change or leave. The export shows the leading band as it first

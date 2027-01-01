@@ -1071,16 +1071,8 @@ File size: %3</source>
         <translation>取消長截圖</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>長截圖</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>長截圖（Debug）</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>長截圖（Beta）</translation>
     </message>
     <message>
         <source>Finish or close the current recording first.</source>
@@ -6005,16 +5997,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>選取區域以複製或編輯其中的文字</translation>
     </message>
     <message>
-        <source>Scrolling Capture</source>
-        <translation>長截圖</translation>
-    </message>
-    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>長截圖（Debug）</translation>
-    </message>
-    <message>
-        <source>Scrolling Capture (Beta)</source>
-        <translation>長截圖（Beta）</translation>
     </message>
     <message>
         <source>Bring the recording control bar back into view</source>
@@ -7367,10 +7351,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>請避開按鈕和彈出視窗，選取網頁正文。</translation>
-    </message>
-    <message>
-        <source>Select a page in Chrome or Edge.</source>
-        <translation>請在 Chrome 或 Edge 中選取網頁。</translation>
     </message>
     <message>
         <source>Scrolling capture · SnapTray</source>
