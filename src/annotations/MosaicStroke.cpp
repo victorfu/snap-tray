@@ -267,7 +267,11 @@ bool MosaicStroke::visitStamps(int first, const QRect& bounds, Paint paint) cons
 
         // Map half-open edges outward, snapping away round-trip floating point noise.
         const auto edge = [&](int pixel, int start, qreal factor, qreal shift, int target) {
-            const qreal value = ((start + pixel / dpr) * factor + shift - target) * m_devicePixelRatio;
+            // Both raster origins are rounded independently at fractional DPR.
+            // Project the actual masked pixel edges, including that rounding.
+            const qreal source = (qRound(start * dpr) + pixel) / dpr;
+            const qreal value = (source * factor + shift) * m_devicePixelRatio
+                - qRound(target * m_devicePixelRatio);
             const qreal nearest = qRound(value);
             return qFuzzyIsNull(value - nearest) || qFuzzyCompare(value, nearest) ? nearest : value;
         };
@@ -553,7 +557,8 @@ void MosaicStroke::projectOntoSource(SharedPixmap pixmap, QSizeF scale)
 
 void MosaicStroke::setSourcePixmap(SharedPixmap pixmap)
 {
-    m_renderFailed = false;
+    // A source refresh (including Live Update pause) is not a successful
+    // repaint. Keep preview failures until draw() actually retries the mask.
     resetPixelateMask();
     m_blockColors.clear();
     m_tileBudgetExceeded = false;
@@ -774,10 +779,15 @@ void MosaicStroke::drawPixelateTiles(QPainter& painter, const QRect& bounds) con
     if (!fetch.intersects(m_sourcePixmap->rect())) return;
 
     const QTransform transform = painter.deviceTransform();
+    // Mirroring and quarter turns preserve the pixel grid too. Drawing the
+    // sparse tiles directly avoids allocating the entire diagonal's bounds.
+    const auto unit = [this](qreal value) { return qFuzzyCompare(qAbs(value), m_devicePixelRatio); };
+    const bool aligned = (unit(transform.m11()) && unit(transform.m22())
+                          && transform.m12() == 0 && transform.m21() == 0)
+        || (unit(transform.m12()) && unit(transform.m21())
+            && transform.m11() == 0 && transform.m22() == 0);
     const bool nativePixels = painter.compositionMode() == QPainter::CompositionMode_SourceOver
-        && qFuzzyCompare(transform.m11(), m_devicePixelRatio)
-        && qFuzzyCompare(transform.m22(), m_devicePixelRatio)
-        && transform.m12() == 0 && transform.m21() == 0
+        && transform.isAffine() && aligned
         && transform.dx() == qRound(transform.dx()) && transform.dy() == qRound(transform.dy())
         && m_devicePixelRatio == qFloor(m_devicePixelRatio);
     // At 1:1 with integral origins the smoothing hint has no pixels to

@@ -2131,9 +2131,10 @@ void PinWindow::saveToFile()
     }
 
     // The snapshot is taken on the GUI thread; encoding and writing are not.
-    const QPixmap pixmapToSave = getExportPixmapWithAnnotations();
+    QString error;
+    const QPixmap pixmapToSave = renderAnnotatedPixmap(&error);
     if (pixmapToSave.isNull()) {
-        emit saveFailed(request.filePath, tr("No image available to save"));
+        emit saveFailed(request.filePath, error.isEmpty() ? tr("No image available to save") : error);
         return;
     }
     request.source = pixmapToSave.toImage();
@@ -2147,7 +2148,13 @@ void PinWindow::exportImage()
     pauseLiveCapture();
     finishPendingPolyline();
     finishPendingTextEdit();
-    openImageExport(getExportPixmapWithAnnotations());
+    QString error;
+    const auto composed = renderAnnotatedPixmap(&error);
+    if (!error.isEmpty()) {
+        emit saveFailed(QString(), error);
+        return;
+    }
+    openImageExport(composed);
 }
 
 void PinWindow::openImageExport(const QPixmap& composed)
@@ -2201,9 +2208,10 @@ void PinWindow::copyToClipboard()
     if (m_backgroundRemovalInProgress) return;
     finishPendingPolyline();
     finishPendingTextEdit();
-    QPixmap pixmapToCopy = getExportPixmapWithAnnotations();
+    QString error;
+    const QPixmap pixmapToCopy = renderAnnotatedPixmap(&error);
     if (pixmapToCopy.isNull()) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Copy failed"));
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, error.isEmpty() ? tr("Copy failed") : error);
         return;
     }
 
@@ -2472,7 +2480,7 @@ RecognitionSession* PinWindow::recognition()
             m_annotationLayer ? m_annotationLayer->revision() : 0,
             m_originalPixmap.rect(), OCRSettingsManager::instance().languages(),
             0, m_rotationAngle, m_flipHorizontal, m_flipVertical, sourceSampleRect()};
-    }, [this] { return exportPixmapForMerge(); },
+    }, [this] { return renderNativeSnapshot(); },
     [this](const QPixmap& image, const OCRCallback& done) {
         if (auto* manager = ensureOCRManager()) {
             manager->setRecognitionLanguages(OCRSettingsManager::instance().languages());
@@ -6420,7 +6428,7 @@ bool PinWindow::isAnnotationTool(ToolId toolId) const
     return ToolTraits::isAnnotationTool(toolId);
 }
 
-bool PinWindow::mosaicExportFailed(MosaicRenderPass pass) const
+bool PinWindow::mosaicExportFailed(MosaicRenderPass pass, QString* error) const
 {
     if (!m_annotationLayer) return false;
     // Check the preview before export redraws the strokes with another DPR.
@@ -6433,16 +6441,22 @@ bool PinWindow::mosaicExportFailed(MosaicRenderPass pass) const
             if (pass == MosaicRenderPass::Export) stroke->clearRenderFailure();
         }
     }
-    if (failed) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Error,
-                           tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
-    }
+    if (failed && error)
+        *error = tr("Cannot export because a mosaic could not be rendered. Try zooming out.");
     return failed;
 }
 
 QPixmap PinWindow::getExportPixmapWithAnnotations() const
 {
-    if (mosaicExportFailed(MosaicRenderPass::Preview)) return {};
+    QString error;
+    const auto result = renderAnnotatedPixmap(&error);
+    if (!error.isEmpty()) m_toast->showToast(SnapTray::QmlToast::Level::Error, error);
+    return result;
+}
+
+QPixmap PinWindow::renderAnnotatedPixmap(QString* error) const
+{
+    if (mosaicExportFailed(MosaicRenderPass::Preview, error)) return {};
     QPixmap result = getExportPixmap();
     if (result.isNull()) {
         return result;
@@ -6454,7 +6468,7 @@ QPixmap PinWindow::getExportPixmapWithAnnotations() const
     drawAnnotationsForExport(painter, logicalSizeFromPixmap(result));
     painter.end();
 
-    return mosaicExportFailed(MosaicRenderPass::Export) ? QPixmap() : result;
+    return mosaicExportFailed(MosaicRenderPass::Export, error) ? QPixmap() : result;
 }
 
 PinLayoutGeometry::Source PinWindow::mergeSourceGeometry() const
@@ -6473,7 +6487,15 @@ PinLayoutGeometry::Source PinWindow::mergeSourceGeometry() const
 
 QPixmap PinWindow::exportPixmapForMerge() const
 {
-    if (mosaicExportFailed(MosaicRenderPass::Preview)) return {};
+    QString error;
+    const auto result = renderNativeSnapshot(&error);
+    if (!error.isEmpty()) m_toast->showToast(SnapTray::QmlToast::Level::Error, error);
+    return result;
+}
+
+QPixmap PinWindow::renderNativeSnapshot(QString* error) const
+{
+    if (mosaicExportFailed(MosaicRenderPass::Preview, error)) return {};
     if (mergeSourceGeometry().pixels.isEmpty()) return {};
 
     // Merge output is reopened in a PinWindow, so avoid baking display effects
@@ -6511,7 +6533,7 @@ QPixmap PinWindow::exportPixmapForMerge() const
     }
     painter.end();
 
-    return mosaicExportFailed(MosaicRenderPass::Export) ? QPixmap() : result;
+    return mosaicExportFailed(MosaicRenderPass::Export, error) ? QPixmap() : result;
 }
 
 QSize PinWindow::regionLayoutContentViewSize(const QSize& layoutSize) const

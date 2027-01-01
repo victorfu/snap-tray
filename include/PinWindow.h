@@ -366,6 +366,8 @@ private:
     void updateUndoRedoState();
     bool isAnnotationTool(ToolId toolId) const;
     QPixmap getExportPixmapWithAnnotations() const;
+    QPixmap renderAnnotatedPixmap(QString* error) const;
+    QPixmap renderNativeSnapshot(QString* error = nullptr) const;
     QPixmap beautifySourcePixmap() const;
     QScreen* pinExportScreen() const;
     QColorSpace pinExportColorSpace() const;
@@ -407,7 +409,7 @@ private:
     QString stretchedMosaicBlocker() const;
     bool rejectStretchedMosaics();
     enum class MosaicRenderPass { Preview, Export };
-    bool mosaicExportFailed(MosaicRenderPass pass) const;
+    bool mosaicExportFailed(MosaicRenderPass pass, QString* error) const;
     // Grid for the crop draft's corner; see CropDraftModel::setPositionStep().
     QSize cropPositionStep() const;
     bool commitCropGeometry(const QRectF& exactPhysicalCropRect,

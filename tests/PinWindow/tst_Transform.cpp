@@ -32,6 +32,12 @@
 #include "tools/handlers/MosaicToolHandler.h"
 #include <QScreen>
 #include <QColorSpace>
+#include <QQuickView>
+#include <QQuickItem>
+#include <QtQml/qqmlextensionplugin.h>
+#include "qml/QmlToast.h"
+
+Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
 namespace {
 class PinFrameFixture final : public ICaptureEngine {
@@ -82,6 +88,117 @@ private slots:
         QCOMPARE(layer->itemCount(), size_t(1));
     }
 
+    void orientedMosaicZoomRoundTrip_data()
+    {
+        QTest::addColumn<bool>("flip");
+        QTest::newRow("horizontal-flip") << true;
+        QTest::newRow("quarter-turn") << false;
+    }
+
+    void orientedMosaicZoomRoundTrip()
+    {
+        QFETCH(bool, flip);
+        QPixmap source(5000, 5000);
+        source.setDevicePixelRatio(2);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(1250, 0, 1, 2500, Qt::black);
+        }
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{125, 125}, {2375, 2375}}, window.m_sharedSourcePixmap,
+            MosaicToolHandler::kDefaultBrushWidth, MosaicToolHandler::kDefaultBlockSize));
+        if (flip) window.flipHorizontal();
+        else window.rotateRight();
+        const auto before = window.getExportPixmapWithAnnotations().toImage();
+        QVERIFY(!before.isNull());
+        const int red = before.pixelColor(2499, 2500).red();
+        QVERIFY(red > 0 && red < 255);
+        QCOMPARE(window.exportPixmapForMerge().toImage(), before);
+        window.setZoomLevel(0.5);
+        window.resetZoom();
+        QCOMPARE(window.getExportPixmapWithAnnotations().toImage(), before);
+        QCOMPARE(window.exportPixmapForMerge().toImage(), before);
+    }
+
+    void fractionalMosaicLeftEdge()
+    {
+        QPixmap source(250, 250);
+        source.fill(Qt::white);
+        {
+            QPainter painter(&source);
+            painter.fillRect(4, 0, 1, 250, Qt::black);
+        }
+        source.setDevicePixelRatio(1.25);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.m_smoothing = false;
+        window.m_watermarkSettings.enabled = false;
+        window.resetZoom();
+        window.initializeAnnotationComponents();
+        window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{13, 13}, {13, 14}}, window.m_sharedSourcePixmap,
+            MosaicToolHandler::kDefaultBrushWidth, MosaicToolHandler::kDefaultBlockSize));
+        const auto original = window.getExportPixmapWithAnnotations().toImage();
+        QCOMPARE(original.size(), source.size());
+        QVERIFY(qRed(original.pixel(4, 16)) > 0);
+        window.setZoomLevel(4);
+        const auto zoomed = window.getExportPixmapWithAnnotations().toImage();
+        const auto background = window.getExportPixmap().toImage();
+        QCOMPARE(zoomed.size(), QSize(1000, 1000));
+        for (int y = 0; y < original.height(); ++y) {
+            const bool covered = qRed(original.pixel(4, y)) != 0;
+            for (int row = 4 * y; row < 4 * y + 4; ++row)
+                for (int x = 16; x < 20; ++x)
+                    QCOMPARE(zoomed.pixel(x, row) != background.pixel(x, row), covered);
+        }
+    }
+
+    void mosaicFailureFeedback_data()
+    {
+        QTest::addColumn<bool>("copy");
+        QTest::newRow("background-scan") << false;
+        QTest::newRow("copy") << true;
+    }
+
+    void mosaicFailureFeedback()
+    {
+        QFETCH(bool, copy);
+        if (copy) {
+            REQUIRE_ISOLATED_QT_CLIPBOARD();
+            QApplication::clipboard()->setText(QStringLiteral("untouched"));
+        }
+        PinWindow window(createTestPixmap(320, 240), QPoint(), nullptr, false, false);
+        window.initializeAnnotationComponents();
+        auto stroke = std::make_unique<MosaicStroke>(
+            QVector<QPoint>{{10, 10}, {50, 50}}, window.m_sharedSourcePixmap);
+        auto* mask = stroke.get();
+        window.m_annotationLayer->addItem(std::move(stroke));
+        mask->setSourcePixmap(nullptr);
+        const auto previous = QStringLiteral("previous notification");
+        window.m_toast->showToast(SnapTray::QmlToast::Level::Info, previous);
+        QQuickItem* toast = nullptr;
+        for (auto* surface : QGuiApplication::allWindows()) {
+            auto* view = qobject_cast<QQuickView*>(surface);
+            if (view && view->rootObject() && view->rootObject()->property("title").toString() == previous)
+                toast = view->rootObject();
+        }
+        QVERIFY(toast);
+        if (copy) {
+            window.copyToClipboard();
+            QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("untouched"));
+            QCOMPARE(toast->property("title").toString(),
+                     PinWindow::tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
+        } else {
+            window.recognition()->requestCode({});
+            window.recognition()->requestText({});
+            QCOMPARE(toast->property("title").toString(), previous);
+        }
+    }
+
     void sparseMosaicPreviewMatchesExport()
     {
         QPixmap source(2000, 2000);
@@ -122,6 +239,15 @@ private slots:
             window.drawPinAnnotations(painter);
         }
         QVERIFY(window.getExportPixmapWithAnnotations().isNull());
+        window.m_isLiveMode = true;
+        QSignalSpy failed(&window, &PinWindow::saveFailed);
+        window.exportImage();
+        QVERIFY(window.isLivePaused());
+        QVERIFY(!window.m_imageExport);
+        QCOMPARE(failed.size(), 1);
+        QCOMPARE(failed.first().at(1).toString(),
+                 PinWindow::tr("Cannot export because a mosaic could not be rendered. Try zooming out."));
+        window.stopLiveCapture();
         {
             QPainter painter(&preview);
             window.drawPinAnnotations(painter);
