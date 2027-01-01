@@ -414,6 +414,7 @@ private:
                                                const QString& contextPropertyName);
     SnapTray::QmlEmojiPickerPopup* createEmojiPickerPopup();
     void syncSelectionToolbarHoverState(const QPoint& globalPos);
+    bool forwardToolbarMouseEvent(QMouseEvent* event);
     bool isCursorOverSelectionToolbar(const QPoint& globalPos) const;
     bool isSelectionMoveHoverExtensionAt(const QPoint& localPos) const;
     bool isGlobalPosOverFloatingUi(const QPoint& globalPos) const;
@@ -457,6 +458,7 @@ private:
     std::unique_ptr<AnnotationSelectionController> m_multiSelection;   // #370
     std::unique_ptr<SnapTray::QmlFloatingToolbar> m_qmlToolbar;
     std::unique_ptr<SnapTray::QmlFloatingSubToolbar> m_qmlSubToolbar;
+    QPointer<QWindow> m_forwardedToolbarPress;
     bool m_toolbarUserDragged = false;
     bool m_cursorOverSelectionToolbar = false;
 
