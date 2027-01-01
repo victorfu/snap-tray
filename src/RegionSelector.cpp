@@ -4897,6 +4897,48 @@ void RegionSelector::finishSelection()
     close();
 }
 
+bool RegionSelector::forwardToolbarMouseEvent(QMouseEvent* event)
+{
+    // AppKit can deliver a click to the selector while the new toolbar
+    // becomes hittable. Keep the whole gesture with the same Quick window.
+    const QPointF global = event->globalPosition();
+    if (event->type() == QEvent::MouseButtonPress) {
+        if (event->button() != Qt::LeftButton ||
+            SnapTray::currentPlatformKind() != SnapTray::PlatformKind::MacOS) {
+            return false;
+        }
+        m_forwardedToolbarPress.clear();
+        if (!isCursorOverSelectionToolbar(global.toPoint()) || hasBlockingTransientUiOpen())
+            return false;
+        QWindow* toolbar = m_qmlToolbar->window();
+        if (!toolbar || !toolbar->isExposed())
+            return false;
+        m_forwardedToolbarPress = toolbar;
+    }
+
+    QWindow* window = m_forwardedToolbarPress.data();
+    if (!window)
+        return false;
+    if (event->type() == QEvent::MouseButtonRelease) {
+        if (event->button() != Qt::LeftButton)
+            return false;
+        m_forwardedToolbarPress.clear();
+    } else if (!(event->buttons() & Qt::LeftButton) || !window->isVisible()) {
+        m_forwardedToolbarPress.clear();
+        return false;
+    }
+
+    event->accept();
+    if (window->isVisible()) {
+        const QPointF local = window->mapFromGlobal(global);
+        QMouseEvent forwarded(event->type(), local, local, global, event->button(),
+                              event->buttons(), event->modifiers(), event->pointingDevice());
+        forwarded.setTimestamp(event->timestamp());
+        QCoreApplication::sendEvent(window, &forwarded);
+    }
+    return true;
+}
+
 void RegionSelector::mousePressEvent(QMouseEvent* event)
 {
     if (cutoutBusy() && event->button() != Qt::RightButton) {
@@ -4910,6 +4952,9 @@ void RegionSelector::mousePressEvent(QMouseEvent* event)
     }
     if (m_exportInProgress) {
         event->ignore();
+        return;
+    }
+    if (forwardToolbarMouseEvent(event)) {
         return;
     }
 
@@ -4979,6 +5024,9 @@ void RegionSelector::mouseMoveEvent(QMouseEvent* event)
         event->ignore();
         return;
     }
+    if (forwardToolbarMouseEvent(event)) {
+        return;
+    }
 
     stopInitialCursorBootstrapSync();
 
@@ -5021,6 +5069,9 @@ void RegionSelector::mouseReleaseEvent(QMouseEvent* event)
     }
     if (m_exportInProgress) {
         event->ignore();
+        return;
+    }
+    if (forwardToolbarMouseEvent(event)) {
         return;
     }
 

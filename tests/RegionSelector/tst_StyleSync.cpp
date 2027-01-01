@@ -983,6 +983,7 @@ private slots:
 #endif
     void testInitialRevealTimeoutRevealsReadySelector();
 #ifdef Q_OS_MACOS
+    void testMacToolbarClickDeliveredToSelector();
     void testMacInitialCursorCompanionUsesHostUntilDetachedUiAppears();
 #endif
 #ifdef Q_OS_LINUX
@@ -1199,6 +1200,41 @@ void TestRegionSelectorStyleSync::testHostFallbackUsesOverlayRenderHints()
 }
 
 #ifdef Q_OS_MACOS
+void TestRegionSelectorStyleSync::testMacToolbarClickDeliveredToSelector()
+{
+    RegionSelector selector;
+    QVERIFY(showToolbarForTool(selector, ToolId::Selection).isValid());
+    auto* view = qobject_cast<QQuickView*>(selector.m_qmlToolbar->window());
+    QVERIFY(view);
+    QTRY_VERIFY(view->isExposed());
+    auto* arrow = findToolbarButton(view->rootObject(), ToolId::Arrow);
+    QVERIFY(arrow && arrow->isVisible() && arrow->isEnabled());
+    const QPoint global = arrow->mapToGlobal(arrow->boundingRect().center()).toPoint();
+    const QPoint button = selector.mapFromGlobal(global);
+    const QRect selection = selector.m_selectionManager->selectionRect();
+    QSignalSpy selected(selector.m_toolbarViewModel, &RegionToolbarViewModel::toolSelected);
+
+    mouse(selector, QEvent::MouseButtonPress, button);
+    mouse(selector, QEvent::MouseMove, selection.center());
+    mouse(selector, QEvent::MouseButtonRelease, selection.center());
+    QCOMPARE(selected.size(), 0);
+    QCOMPARE(selector.m_selectionManager->selectionRect(), selection);
+
+    mouse(selector, QEvent::MouseButtonPress, button);
+    QCOMPARE(selected.size(), 0);
+    mouse(selector, QEvent::MouseButtonRelease, button);
+    QCOMPARE(selected.size(), 1);
+    QCOMPARE(selector.m_inputState.currentTool, ToolId::Arrow);
+    QCOMPARE(selector.m_selectionManager->selectionRect(), selection);
+
+    mouse(selector, QEvent::MouseButtonPress, selection.center());
+    QVERIFY(selector.m_inputState.isDrawing);
+    mouse(selector, QEvent::MouseButtonRelease, selection.center());
+    // A single canvas click starts a polyline with the Arrow tool.
+    QVERIFY(selector.m_toolManager->isDrawing());
+    QCOMPARE(selected.size(), 1);
+}
+
 void TestRegionSelectorStyleSync::testMacInitialCursorCompanionUsesHostUntilDetachedUiAppears()
 {
     RegionSelector selector;
