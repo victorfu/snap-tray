@@ -7725,12 +7725,12 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <translation>Opname controleren</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Omhoog · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Omhoog</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Omlaag · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Omlaag</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7747,6 +7747,18 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
     <message>
         <source>Finish now</source>
         <translation>Nu afronden</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Voorbeeld verbergen</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Voorbeeld tonen</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

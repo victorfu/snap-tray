@@ -7725,12 +7725,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Έλεγχος λήψης</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Προς τα πάνω · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Προς τα πάνω</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Προς τα κάτω · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Προς τα κάτω</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7747,6 +7747,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Finish now</source>
         <translation>Ολοκλήρωση</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Απόκρυψη προεπισκόπησης</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Εμφάνιση προεπισκόπησης</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

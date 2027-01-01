@@ -54,6 +54,9 @@ class WindowScrollCapture final : public QObject
     Q_PROPERTY(bool upward READ upward NOTIFY changed)
     Q_PROPERTY(int pixels READ pixels NOTIFY changed)
     Q_PROPERTY(QImage image READ image NOTIFY changed)
+    Q_PROPERTY(int toolbarHeight READ toolbarHeight CONSTANT)
+    Q_PROPERTY(bool canExpand READ canExpand NOTIFY changed)
+    Q_PROPERTY(QSize thumbnailSize READ thumbnailSize NOTIFY changed)
     Q_PROPERTY(QImage thumbnail READ thumbnail NOTIFY changed)
 public:
     explicit WindowScrollCapture(PinWindowManager* pins, QObject* parent = nullptr);
@@ -75,6 +78,10 @@ public:
     bool upward() const { return m_upward; }
     int pixels() const { return m_sequence.active() ? m_sequence.height() : m_rows; }
     QImage image() const { return m_result; }
+    int toolbarHeight() const;
+    bool canExpand() const { return m_dock.height() > toolbarHeight(); }
+    QSize thumbnailSize() const { return m_thumb.size(); }
+    Q_INVOKABLE void toggleThumbnail();
     QImage thumbnail() const { return m_upward ? m_thumb.flipped(Qt::Vertical) : m_thumb; }
 
     Q_INVOKABLE void hover(QPoint local);
@@ -157,10 +164,12 @@ private:
                                 const QImage& rawPrevious, int& pinnedRows);
     void deliverResult(const QString& text);
     void saveImage(bool chooseDestination);
+    void layoutControls(bool expanded);
 
     PinWindowManager* m_pins;
     QPointer<QQuickView> m_view;
     QPointer<QScreen> m_screen;
+    QRect m_dock;
     QRect m_screenRect;
     qreal m_scale = 1;
     QRect m_region;

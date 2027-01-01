@@ -7732,12 +7732,12 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Kontrola snímku</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Nahoru · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Nahoru</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Dolů · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Dolů</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7754,6 +7754,18 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Finish now</source>
         <translation>Dokončit</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Skrýt náhled</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Zobrazit náhled</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

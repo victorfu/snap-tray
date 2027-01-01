@@ -7725,12 +7725,12 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <translation>Tarkistetaan kaappausta</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Ylöspäin · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Ylöspäin</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Alaspäin · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Alaspäin</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7747,6 +7747,18 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     <message>
         <source>Finish now</source>
         <translation>Lopeta nyt</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Piilota esikatselu</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Näytä esikatselu</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

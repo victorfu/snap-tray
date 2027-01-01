@@ -124,8 +124,8 @@ void tst_QmlTranslations::testScrollingCaptureInChinese()
                  simplified ? QStringLiteral("长截图（Debug）") : QStringLiteral("長截圖（Debug）"));
         QCOMPARE(translator.translate("Select", "Open System Settings"),
                  simplified ? QStringLiteral("打开系统设置") : QStringLiteral("開啟系統設定"));
-        QCOMPARE(translator.translate("Controls", "Scrolling down · %1 px"),
-                 simplified ? QStringLiteral("向下截图 · %1 px") : QStringLiteral("向下擷取 · %1 px"));
+        QCOMPARE(translator.translate("Controls", "Scrolling down"),
+                 simplified ? QStringLiteral("向下截图") : QStringLiteral("向下擷取"));
         QCOMPARE(translator.translate("Preview", "Copy segment"),
                  simplified ? QStringLiteral("复制片段") : QStringLiteral("複製片段"));
         QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Saved to %1"),

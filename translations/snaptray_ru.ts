@@ -7732,12 +7732,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Проверка снимка</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Вверх · %1 пкс</translation>
+        <source>Scrolling up</source>
+        <translation>Вверх</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Вниз · %1 пкс</translation>
+        <source>Scrolling down</source>
+        <translation>Вниз</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7754,6 +7754,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Finish now</source>
         <translation>Завершить</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Скрыть предпросмотр</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Показать предпросмотр</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 пкс</translation>
     </message>
 </context>
 <context>

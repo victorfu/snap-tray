@@ -272,6 +272,8 @@ private slots:
     void scrollCaptureEntryPolicy();
 #if defined(SNAPTRAY_DEBUG_SCROLL_CAPTURE) || defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
     void scrollCaptureGuards();
+    void scrollCaptureToolbar_data();
+    void scrollCaptureToolbar();
     void scrollBackendLifecycle();
     void regionalDoubleOcclusion_data();
     void regionalDoubleOcclusion();
@@ -819,6 +821,91 @@ static QRect liveScrollFixture(const QRect& available)
 {
     const QRect fixture(180, 240, 850, 400);
     return fixture.translated(available.topLeft()).intersected(available);
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureToolbar_data()
+{
+    QTest::addColumn<QString>("locale");
+    QTest::addColumn<int>("pageWidth");
+    QTest::newRow("traditional-chinese") << QStringLiteral("zh_TW") << 1000;
+    QTest::newRow("narrow-dutch") << QStringLiteral("nl") << 1180;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureToolbar()
+{
+    QFETCH(QString, locale);
+    QFETCH(int, pageWidth);
+    using SnapTray::WindowScrollCapture;
+    const QRect screen(-1600, 20, 1600, 900);
+    const QRect page(-1580, 50, pageWidth, 800);
+    const auto right = WindowScrollCapture::placeControls(screen, page);
+    QVERIFY(screen.contains(right) && right.left() > page.right());
+    QCOMPARE(right.bottom(), page.bottom());
+    const auto shifted = page.translated(screen.width() - pageWidth - 40, 0);
+    const auto left = WindowScrollCapture::placeControls(screen, shifted);
+    QVERIFY(screen.contains(left) && left.right() < shifted.left());
+
+    QTest::failOnWarning(QRegularExpression(".*(ReferenceError|TypeError|qrc:/scroll/|Final member).*"));
+    WindowScrollCapture c(nullptr);
+    QTranslator translator;
+    const QDir translations(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    QVERIFY(translator.load(translations.filePath(QStringLiteral("snaptray_%1.qm").arg(locale))));
+    QVERIFY(QCoreApplication::installTranslator(&translator));
+    c.m_screen = QGuiApplication::primaryScreen();
+    c.m_dock = right;
+    c.m_dock.moveTopLeft(c.m_screen->availableGeometry().topLeft());
+    c.m_thumb = QImage(180, 450, QImage::Format_RGB32);
+    c.m_thumb.fill(Qt::white);
+    c.m_rows = 6280;
+    c.setPhase(WindowScrollCapture::Capturing);
+    auto* view = new QQuickView(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+    c.m_view = view;
+    view->setFlags(Qt::FramelessWindowHint);
+    view->setResizeMode(QQuickView::SizeRootObjectToView);
+    view->setInitialProperties({{"controller", QVariant::fromValue(static_cast<QObject*>(&c))}});
+    view->setSource(QUrl("qrc:/scroll/Controls.qml"));
+    QCOMPARE(view->status(), QQuickView::Ready);
+    c.layoutControls(true);
+    view->show();
+    auto* root = view->rootObject();
+    auto* toggle = root->findChild<QQuickItem*>("toggleThumbnail");
+    auto* preview = root->findChild<QQuickItem*>("livePreview");
+    auto* finish = root->findChild<QQuickItem*>("finish");
+    QVERIFY(toggle && preview && finish);
+    QTRY_VERIFY(preview->isVisible() && toggle->isVisible());
+    auto* thumbnail = root->findChild<QQuickItem*>("liveThumbnail");
+    QVERIFY(thumbnail);
+    QTRY_VERIFY(thumbnail->height() > thumbnail->width() && thumbnail->width() > 1);
+    QVERIFY(toggle->mapToScene(toggle->boundingRect().topRight()).x() <= root->width());
+    const auto buttonPosition = finish->mapToGlobal(QPointF());
+    const auto clickToggle = [&] {
+        QTest::mouseClick(view, Qt::LeftButton, {}, toggle->mapToScene(toggle->boundingRect().center()).toPoint());
+    };
+    clickToggle();
+    QTRY_VERIFY(!preview->isVisible());
+    QCOMPARE(view->height(), c.toolbarHeight());
+    QCOMPARE(finish->mapToGlobal(QPointF()), buttonPosition);
+    QCOMPARE(SnapTray::getSettings().value("scrollCapture/showThumbnail"), QVariant(false));
+    clickToggle();
+    QTRY_VERIFY(preview->isVisible());
+    QCOMPARE(finish->mapToGlobal(QPointF()), buttonPosition);
+    QCOMPARE(SnapTray::getSettings().value("scrollCapture/showThumbnail"), QVariant(true));
+
+    const QRect narrow(0, 0, 400, 300);
+    c.m_dock = WindowScrollCapture::placeControls(narrow, narrow.adjusted(0, 87, 0, 0));
+    QVERIFY(narrow.contains(c.m_dock));
+    c.m_dock.moveTopLeft(c.m_screen->availableGeometry().topLeft());
+    c.layoutControls(true);
+    c.setPhase(WindowScrollCapture::Arming);
+    QTRY_VERIFY(!toggle->isVisible() && !preview->isVisible());
+    QCOMPARE(SnapTray::getSettings().value("scrollCapture/showThumbnail"), QVariant(true));
+    c.discard(WindowScrollCapture::tr("No room for the toolbar. Shrink the window and try again."));
+    auto* retry = root->findChild<QQuickItem*>("retry");
+    QVERIFY(retry && retry->isVisible() && !finish->isVisible());
+    QTRY_VERIFY(root->height() > c.toolbarHeight());
+    QVERIFY(!preview->isVisible() && !toggle->isVisible());
+    c.cancel();
+    QVERIFY(QCoreApplication::removeTranslator(&translator));
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureGuards()

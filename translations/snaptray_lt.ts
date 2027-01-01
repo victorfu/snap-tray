@@ -7732,12 +7732,12 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <translation>Tikrinama ekrano kopija</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Aukštyn · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Aukštyn</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Žemyn · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Žemyn</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7754,6 +7754,18 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Finish now</source>
         <translation>Baigti dabar</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Slėpti peržiūrą</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Rodyti peržiūrą</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

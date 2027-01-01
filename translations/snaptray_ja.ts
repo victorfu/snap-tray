@@ -7718,12 +7718,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>撮影結果を確認中</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>上へ移動中 · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>上へ移動中</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>下へ移動中 · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>下へ移動中</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7740,6 +7740,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Finish now</source>
         <translation>今すぐ終了</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>プレビューを非表示</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>プレビューを表示</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

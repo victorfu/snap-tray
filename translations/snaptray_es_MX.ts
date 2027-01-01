@@ -7725,12 +7725,12 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <translation>Verificando captura</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Hacia arriba · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Hacia arriba</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Hacia abajo · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Hacia abajo</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7747,6 +7747,18 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     <message>
         <source>Finish now</source>
         <translation>Finalizar</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Ocultar vista previa</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Mostrar vista previa</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

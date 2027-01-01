@@ -1,6 +1,7 @@
 #include "WindowScrollCapture.h"
 
 #include "PinWindowManager.h"
+#include "settings/Settings.h"
 #include "PlatformFeatures.h"
 #include "capture/ScreenSnapshot.h"
 #include "hotkey/HotkeyManager.h"
@@ -45,6 +46,13 @@ constexpr int kRetryMs = 900;
 constexpr int kActivateMs = 350;
 // A backstop only. A long page stops at the image size limit first.
 constexpr int kMargin = 14;
+constexpr int kControlsWidth = 450;
+constexpr int kMinimumControlsWidth = 380;
+constexpr int kToolbarHeight = 64;
+constexpr int kFailureHeight = 110;
+constexpr int kMinimumPreviewHeight = 160;
+constexpr int kMaximumPreviewHeight = 480;
+constexpr auto kPreviewSetting = "scrollCapture/showThumbnail";
 constexpr double kPositionTolerancePx = 0.5;
 // Device pixels. Covers the drop shadow or border of a sticky bar.
 constexpr int kMaxShadeRows = 48;
@@ -447,7 +455,7 @@ Q_COREAPP_STARTUP_FUNCTION(registerScrollRaster)
 QImage extendThumbnail(const QImage& previous, const QImage& frame, int rows, int added)
 {
     // Only the thumbnail is rescaled. Assembly always retains original pixels.
-    const QSize size = QSize(frame.width(), rows).scaled(144, 160, Qt::KeepAspectRatio)
+    const QSize size = QSize(frame.width(), rows).scaled(kControlsWidth, kMaximumPreviewHeight, Qt::KeepAspectRatio)
         .expandedTo(QSize(1, 1));
     QImage thumb(size, QImage::Format_ARGB32);
     if (thumb.isNull()) return {};
@@ -526,21 +534,52 @@ bool WindowScrollCapture::canFinish() const
 
 QRect WindowScrollCapture::placeControls(const QRect& available, const QRect& region)
 {
-    // A maximized browser may only leave its title bar above the selection.
-    for (const QSize& size : {QSize(490, 100), QSize(490, 64)}) {
-        if (available.width() < size.width() || available.height() < size.height()) continue;
-        const int x = qBound(available.left(), region.center().x() - size.width() / 2,
-                             available.right() - size.width() + 1);
-        const int y = qBound(available.top(), region.center().y() - size.height() / 2,
-                             available.bottom() - size.height() + 1);
-        const QPoint positions[] = {
-            {x, region.bottom() + kMargin}, {x, region.top() - size.height() - kMargin},
-            {region.right() + kMargin, y}, {region.left() - size.width() - kMargin, y}
-        };
-        for (const auto& pos : positions)
-            if (available.contains(QRect(pos, size))) return QRect(pos, size);
+    const int width = qMin(kControlsWidth, available.width());
+    if (width < kMinimumControlsWidth || available.height() < kToolbarHeight) return {};
+    const auto heightFor = [](int space) {
+        if (space < kToolbarHeight) return 0;
+        if (space < kToolbarHeight + kMinimumPreviewHeight) return kToolbarHeight;
+        return qMin(space, kToolbarHeight + kMaximumPreviewHeight);
+    };
+    const int height = heightFor(available.height());
+    const int bottom = qBound(available.top() + height - 1, region.bottom(), available.bottom());
+    const int rightSpace = available.right() - region.right() - kMargin + 1;
+    const int leftSpace = region.left() - available.left() - kMargin + 1;
+    if (rightSpace >= kMinimumControlsWidth)
+        return {region.right() + kMargin, bottom - height + 1, qMin(width, rightSpace), height};
+    if (leftSpace >= kMinimumControlsWidth) {
+        const int sideWidth = qMin(width, leftSpace);
+        return {region.left() - sideWidth - kMargin + 1, bottom - height + 1, sideWidth, height};
     }
+
+    // A maximized browser may only leave its title bar above the selection.
+    const int x = qBound(available.left(), region.center().x() - width / 2,
+                         available.right() - width + 1);
+    const int below = heightFor(available.bottom() - region.bottom() - kMargin + 1);
+    const int above = heightFor(region.top() - available.top() - kMargin + 1);
+    if (below > above) return {x, region.bottom() + kMargin, width, below};
+    if (above) return {x, region.top() - kMargin - above + 1, width, above};
     return {};
+}
+
+int WindowScrollCapture::toolbarHeight() const
+{
+    return kToolbarHeight;
+}
+
+void WindowScrollCapture::layoutControls(bool expanded)
+{
+    QRect bounds = m_dock;
+    if (!expanded) bounds.setTop(bounds.bottom() - kToolbarHeight + 1);
+    m_view->setGeometry(bounds);
+}
+
+void WindowScrollCapture::toggleThumbnail()
+{
+    if (!m_view || !canExpand() || (m_phase != Arming && m_phase != Capturing)) return;
+    const bool expand = m_view->height() == kToolbarHeight;
+    layoutControls(expand);
+    getSettings().setValue(kPreviewSetting, expand);
 }
 
 void WindowScrollCapture::closeView()
@@ -646,7 +685,7 @@ void WindowScrollCapture::select(QPoint local, bool upward)
     setPhase(Attaching);
     // Keep Cancel and Escape available while attaching to the source.
     const auto available = m_screen->availableGeometry();
-    QRect pending(0, 0, 490, 64);
+    QRect pending(0, 0, qMin(available.width(), kControlsWidth), kToolbarHeight);
     pending.moveCenter(available.center());
     if (hit.y() > available.center().y()) pending.moveTop(available.top() + kMargin);
     else pending.moveBottom(available.bottom() - kMargin);
@@ -696,7 +735,8 @@ void WindowScrollCapture::attach()
         fail(tr("No room for the toolbar. Shrink the window and try again."));
         return;
     }
-    m_view->setGeometry(dock);
+    m_dock = dock;
+    layoutControls(getSettings().value(kPreviewSetting, true).toBool());
     setPhase(Arming, m_backend->hasHoverSensitiveList()
         ? tr("Move the pointer off the list to avoid highlighting rows.") : QString{});
     m_attempt = m_session.start(m_backend->maxScrollSteps(), 1, false);
@@ -719,6 +759,7 @@ void WindowScrollCapture::resetFrames()
     m_rejectedPosition.reset();
     m_requestedRows = 0;
     m_region = {};
+    m_dock = {};
     m_finishRequested = m_sent = false;
     m_busy = false;
     m_unsettled.invalidate();
@@ -781,6 +822,13 @@ void WindowScrollCapture::retry()
 
 void WindowScrollCapture::discard(const QString& reason)
 {
+    if (m_view && m_screen) {
+        QRect bounds = m_view->geometry();
+        bounds.setTop(bounds.bottom() - kFailureHeight + 1);
+        if (bounds.top() < m_screen->availableGeometry().top())
+            bounds.moveTop(m_screen->availableGeometry().top());
+        m_view->setGeometry(bounds);
+    }
     resetFrames();
     setPhase(Failed, reason);
 }

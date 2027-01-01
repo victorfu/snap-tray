@@ -7725,12 +7725,12 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
         <translation>Aufnahme wird geprüft</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Nach oben · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Nach oben</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Nach unten · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Nach unten</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7747,6 +7747,18 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     <message>
         <source>Finish now</source>
         <translation>Beenden</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Vorschau ausblenden</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Vorschau einblenden</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

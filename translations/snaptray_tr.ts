@@ -7718,12 +7718,12 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>Görüntü denetleniyor</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>Yukarı · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>Yukarı</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>Aşağı · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>Aşağı</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7740,6 +7740,18 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Finish now</source>
         <translation>Şimdi bitir</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Önizlemeyi gizle</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Önizlemeyi göster</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>

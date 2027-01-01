@@ -7228,12 +7228,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>正在检查画面</translation>
     </message>
     <message>
-        <source>Scrolling up · %1 px</source>
-        <translation>向上截图 · %1 px</translation>
+        <source>Scrolling up</source>
+        <translation>向上截图</translation>
     </message>
     <message>
-        <source>Scrolling down · %1 px</source>
-        <translation>向下截图 · %1 px</translation>
+        <source>Scrolling down</source>
+        <translation>向下截图</translation>
     </message>
     <message>
         <source>Do not scroll manually or switch windows.</source>
@@ -7250,6 +7250,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Finish now</source>
         <translation>提前完成</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>收起预览</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>展开预览</translation>
+    </message>
+    <message>
+        <source>%1 pixels</source>
+        <translation>%1 px</translation>
     </message>
 </context>
 <context>
