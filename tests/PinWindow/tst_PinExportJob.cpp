@@ -10,6 +10,9 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#ifdef Q_OS_MACOS
+#include <QProcess>
+#endif
 #include <QTemporaryDir>
 #include <QThread>
 
@@ -398,7 +401,24 @@ void TestPinExportJob::staleReservedClipboardCopyIsSuperseded()
 void TestPinExportJob::anyOtherClipboardChangeSupersedesAReservedCopy()
 {
     REQUIRE_DISPOSABLE_CLIPBOARD();
-    QGuiApplication::clipboard()->setText(QStringLiteral("Previous clipboard value"));
+    auto* clipboard = QGuiApplication::clipboard();
+    const auto previous = QStringLiteral("Previous clipboard value");
+#ifdef Q_OS_MACOS
+    // Start with a different pasteboard owner so the Qt write below must
+    // take ownership. Two writes by Qt can appear as one native revision.
+    QProcess owner;
+    owner.start(QStringLiteral("/usr/bin/pbcopy"), QStringList{});
+    QVERIFY2(owner.waitForStarted(), qPrintable(owner.errorString()));
+    const auto bytes = previous.toUtf8();
+    QCOMPARE(owner.write(bytes), bytes.size());
+    owner.closeWriteChannel();
+    QVERIFY2(owner.waitForFinished(), qPrintable(owner.errorString()));
+    QCOMPARE(owner.exitStatus(), QProcess::NormalExit);
+    QCOMPARE(owner.exitCode(), 0);
+#else
+    clipboard->setText(previous);
+#endif
+    QTRY_COMPARE(clipboard->text(), previous);
     // Native backends distinguish a delayed signal from a new clipboard revision.
     const quint64 reserved = PlatformFeatures::reserveClipboardRequest();
     QVERIFY(PlatformFeatures::isLatestClipboardRequest(reserved));
@@ -406,8 +426,10 @@ void TestPinExportJob::anyOtherClipboardChangeSupersedesAReservedCopy()
     emit QGuiApplication::clipboard()->dataChanged();
     QVERIFY(PlatformFeatures::isLatestClipboardRequest(reserved));
 #endif
-    QGuiApplication::clipboard()->setText(QStringLiteral("Pin export clipboard ordering test"));
+    const auto replacement = QStringLiteral("Pin export clipboard ordering test");
+    clipboard->setText(replacement);
     QVERIFY(!PlatformFeatures::isLatestClipboardRequest(reserved));
+    QCOMPARE(clipboard->text(), replacement);
 
     std::optional<PlatformFeatures::ClipboardCopyResult> result;
     PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
@@ -415,6 +437,7 @@ void TestPinExportJob::anyOtherClipboardChangeSupersedesAReservedCopy()
         [&](PlatformFeatures::ClipboardCopyResult copied) { result = copied; }, reserved);
     QTRY_VERIFY(result.has_value());
     QCOMPARE(*result, PlatformFeatures::ClipboardCopyResult::Superseded);
+    QCOMPARE(clipboard->text(), replacement);
 }
 
 QTEST_MAIN(TestPinExportJob)
