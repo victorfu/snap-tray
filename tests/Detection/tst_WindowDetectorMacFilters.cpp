@@ -9,6 +9,8 @@ class tst_WindowDetectorMacFilters : public QObject
 private slots:
     void testTopLevelRejectsNearTransparentWindow();
     void testTopLevelRejectsOffscreenWindow();
+    void testScreenshotOverlay_data();
+    void testScreenshotOverlay();
     void testAXRejectsHiddenElement();
     void testAXCacheRequiresSameWindow();
     void testAXRejectsVisibleFalseElement();
@@ -46,6 +48,39 @@ void tst_WindowDetectorMacFilters::testTopLevelRejectsOffscreenWindow()
     QVERIFY(!shouldRejectTopLevelByOnscreen(true));
     // A window that does not report the flag is kept.
     QVERIFY(!shouldRejectTopLevelByOnscreen(std::nullopt));
+}
+
+void tst_WindowDetectorMacFilters::testScreenshotOverlay_data()
+{
+    QTest::addColumn<QString>("bundleId");
+    QTest::addColumn<int>("layer");
+    QTest::addColumn<QRectF>("bounds");
+    QTest::addColumn<QRectF>("display");
+    QTest::addColumn<bool>("reject");
+
+    const QString screenshot = QStringLiteral("com.apple.screencaptureui");
+    const QRectF primary(0, 0, 1920, 1080);
+    const QRectF secondary(-1440, -100, 1440, 900);
+    QTest::newRow("overlay") << screenshot << 24 << primary << primary << true;
+    QTest::newRow("secondary-overlay") << screenshot << 24 << secondary << secondary << true;
+    QTest::newRow("other-owner") << QStringLiteral("org.example.app") << 24 << primary << primary << false;
+    QTest::newRow("unknown-owner") << QString() << 24 << primary << primary << false;
+    QTest::newRow("menu-bar") << screenshot << 24 << QRectF(0, 0, 1920, 30) << primary << false;
+    QTest::newRow("popup") << screenshot << 24 << QRectF(50, 30, 400, 500) << primary << false;
+    QTest::newRow("context-menu-layer") << screenshot << 101 << primary << primary << false;
+    QTest::newRow("offset") << screenshot << 24 << primary.translated(1, 0) << primary << false;
+    QTest::newRow("missing-display") << screenshot << 24 << QRectF() << QRectF() << false;
+}
+
+void tst_WindowDetectorMacFilters::testScreenshotOverlay()
+{
+    QFETCH(QString, bundleId);
+    QFETCH(int, layer);
+    QFETCH(QRectF, bounds);
+    QFETCH(QRectF, display);
+    QFETCH(bool, reject);
+    const auto lookup = [&bundleId] { return bundleId; };
+    QCOMPARE(WindowDetectorMacFilters::isScreenshotOverlay(layer, bounds, display, lookup), reject);
 }
 
 void tst_WindowDetectorMacFilters::testAXCacheRequiresSameWindow()

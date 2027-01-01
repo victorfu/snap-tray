@@ -492,6 +492,28 @@ QString readWindowString(CFDictionaryRef windowInfo, const void *key)
     return QString::fromCFString(strRef);
 }
 
+// Shift-Command-5 can leave a display-sized window above ordinary apps.
+// Use CoreGraphics coordinates on both sync and worker-thread refreshes.
+bool isSystemScreenshotOverlay(pid_t pid, int layer, CGRect bounds)
+{
+    if (layer != WindowDetectorMacFilters::kScreenshotOverlayLayer || pid <= 0) {
+        return false;
+    }
+
+    CGDirectDisplayID display = 0;
+    uint32_t count = 0;
+    const CGPoint center = CGPointMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds));
+    if (CGGetDisplaysWithPoint(center, 1, &display, &count) != kCGErrorSuccess || !count) {
+        return false;
+    }
+
+    return WindowDetectorMacFilters::isScreenshotOverlay(
+        layer, QRectF::fromCGRect(bounds), QRectF::fromCGRect(CGDisplayBounds(display)), [pid] {
+            NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+            NSString *bundleId = app.bundleIdentifier;
+            return bundleId ? QString::fromNSString(bundleId) : QString();
+        });
+}
 
 std::optional<DetectedElement> buildDetectedTopLevelElement(
     CFDictionaryRef windowInfo, pid_t ownPid, DetectionFlags detectionFlags)
@@ -542,6 +564,10 @@ std::optional<DetectedElement> buildDetectedTopLevelElement(
 
     const int minSize = getMinimumSize(elementType);
     if (cgBounds.size.width < minSize || cgBounds.size.height < minSize) {
+        return std::nullopt;
+    }
+
+    if (isSystemScreenshotOverlay(windowPid, windowLayer, cgBounds)) {
         return std::nullopt;
     }
 

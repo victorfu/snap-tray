@@ -17,6 +17,7 @@ enum class AxCandidateTier {
 };
 
 inline constexpr double kMinVisibleWindowAlpha = 0.05;
+inline constexpr int kScreenshotOverlayLayer = 24;
 inline constexpr int kAxCacheLifetimeMs = 200;
 inline constexpr double kContainerRoleAreaRatioLimit = 0.60;
 inline constexpr double kRegularRoleAreaRatioLimit = 0.90;
@@ -28,6 +29,14 @@ inline bool canReuseAxHit(qint64 cachedPid, quint32 cachedWindowId,
 {
     return cachedWindowId != 0 && cachedWindowId == targetWindowId &&
            cachedPid == targetPid && ageMs < kAxCacheLifetimeMs;
+}
+
+template<typename BundleIdLookup>
+bool isScreenshotOverlay(int layer, const QRectF &bounds, const QRectF &display,
+                         BundleIdLookup lookupBundleId)
+{
+    return layer == kScreenshotOverlayLayer && display.isValid() && bounds == display &&
+           lookupBundleId() == QStringLiteral("com.apple.screencaptureui");
 }
 
 inline bool shouldRejectTopLevelByAlpha(const std::optional<double> &alpha)
