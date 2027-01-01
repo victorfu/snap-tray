@@ -98,7 +98,7 @@ bool writeFixtureFrame(IVideoEncoder& encoder, const QImage& frame, qint64 times
 // With audio, only the first `audioFrameCount` video frames get audio; the
 // rest are video only, as when audio capture stops before the recording does.
 QString createRecording(const QString& path, qint64 firstFrameMs, const QSize& frameSize = kFrameSize,
-                        bool withAudio = false, int audioFrameCount = kFrameCount)
+                        bool withAudio = false, int audioFrameCount = kFrameCount, int audioStartMs = 0)
 {
     std::unique_ptr<IVideoEncoder> encoder(IVideoEncoder::createNativeEncoder());
     if (!encoder) {
@@ -126,7 +126,7 @@ QString createRecording(const QString& path, qint64 firstFrameMs, const QSize& f
         if (withAudio && encoder->isAudioEnabled() && i < audioFrameCount) {
             encoder->writeAudioSamples(
                 QByteArray(kAudioFramesPerVideoFrame * kAudioChannels * kAudioBytesPerSample, '\0'),
-                qint64(i) * kAudioFramesPerVideoFrame);
+                qint64(i) * kAudioFramesPerVideoFrame + qint64(audioStartMs) * kAudioSampleRate / 1000);
         }
     }
 
@@ -568,6 +568,8 @@ private slots:
     void advancedPointerEffectsMatchAcrossPreviewAndOutputs_data();
 #ifdef Q_OS_LINUX
     void stalledCodecProbe();
+    void staleCacheBeforeSpeedEdit();
+    void retryRefreshesSourceProbe();
 #endif
     void mp4OptionsReachTheOutput();
     void exportSizeIsTheSavedSize();
@@ -2259,6 +2261,56 @@ void tst_RecordingPreviewExport::projectThumbnailFailureAndLegacyRefresh()
 // #190: a smaller size, a lower frame rate and HEVC reach the MP4, with the
 // pointer and a mask drawn where they belong in the smaller picture.
 #ifdef Q_OS_LINUX
+void tst_RecordingPreviewExport::staleCacheBeforeSpeedEdit()
+{
+    QTemporaryDir dir;
+    const auto path = dir.filePath("delayed.mp4");
+    constexpr int delayMs = 500;
+    QVERIFY(createRecording(path, delayMs, kFrameSize, true, kFrameCount, delayMs).isEmpty());
+    SnapTray::AudioTrackWriter old(path + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix));
+    QVERIFY(old.open());
+    old.write(QByteArray(kFrameCount * kAudioFramesPerVideoFrame * SnapTray::AudioTracks::kBytesPerFrame, '\1'), 0);
+    old.close();
+
+    RecordingPreviewBackend backend(path);
+    backend.show();
+    QTRY_VERIFY(backend.sourceProbeReady() && backend.duration() > 0);
+    const auto probe = backend.sourceProbe();
+    QVERIFY(probe.audioStartMs > 400);
+    QVERIFY(!SnapTray::recordingAudioCached(path, probe));
+    // Opening at normal speed must not attach the stale PCM. Switching
+    // speed later must still trigger cache preparation.
+    QVERIFY(!backend.m_previewAudio);
+    backend.setPartSpeed(0, 2.0);
+    QTRY_VERIFY_WITH_TIMEOUT(!backend.importingAudio() && backend.m_previewAudio, 10000);
+    QVERIFY(SnapTray::recordingAudioCached(path, probe));
+}
+
+void tst_RecordingPreviewExport::retryRefreshesSourceProbe()
+{
+    QTemporaryDir dir;
+    const auto path = dir.filePath("retry.mp4");
+    QVERIFY(createRecording(path, 0, kFrameSize, true).isEmpty());
+    QFile script(dir.filePath("ffprobe"));
+    QVERIFY(script.open(QIODevice::WriteOnly));
+    script.write("#!/bin/sh\nexit 127\n");
+    script.close();
+    QVERIFY(script.setPermissions(QFile::ReadOwner | QFile::ExeOwner));
+    const auto original = qgetenv("PATH");
+    const auto restore = qScopeGuard([&] { qputenv("PATH", original); });
+    qputenv("PATH", dir.path().toUtf8() + ':' + original);
+    RecordingPreviewBackend backend(path);
+    backend.show();
+    QTRY_VERIFY(backend.sourceProbeReady() && !backend.errorMessage().isEmpty());
+    QVERIFY(backend.sourceProbe().probeUnavailable);
+    qputenv("PATH", original);
+    auto* player = backend.m_view->rootObject()->findChild<VideoPlaybackItem*>("previewVideoPlayer");
+    QVERIFY(player);
+    player->play();
+    QTRY_VERIFY(player->duration() > 0 && backend.errorMessage().isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(backend.sourceProbe().hasAudio, 2000);
+}
+
 void tst_RecordingPreviewExport::stalledCodecProbe()
 {
     QTemporaryDir dir;

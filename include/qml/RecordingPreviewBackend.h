@@ -857,6 +857,7 @@ private:
     // empty until it is ready, then mp4EstimateChanged() (PR #197 review).
     mutable std::optional<VideoFileProbe> m_sourceProbe;
     mutable bool m_sourceProbePending = false;
+    bool m_retryProbeAfterLoad = false;
     // Read with the probe: how many bytes each part of the source holds.
     mutable std::shared_ptr<const SnapTray::Mp4VideoSamples> m_sourceSamples;
     mutable bool m_sourceSamplesPending = false;
@@ -942,7 +943,7 @@ private:
     bool m_importingAudio = false;
     std::shared_ptr<std::atomic_bool> m_audioImportCancelToken = std::make_shared<std::atomic_bool>(false);
     void refreshPreviewAudio();
-    bool m_previewAudioCacheAttempted = false;
+    bool m_previewAudioCacheFailed = false;
     void storeAudioClipsForRecovery();
     void editAudioMix(const std::function<void(SnapTray::AudioMixSettings&)>& change);
     // The preview plays the tracks mixed at m_audioMix (shared with the player's thread).

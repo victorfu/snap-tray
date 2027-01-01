@@ -92,10 +92,10 @@ struct RecordingPreviewBackend::PreviewAudio {
     SnapTray::AudioTrackMixer mixer;
     SnapTray::TimelineMap timeline;
     SnapTray::AudioTrackReader mixed;
-    PreviewAudio(const QString& videoPath, const SnapTray::AudioMixSettings& settings)
+    PreviewAudio(const QString& videoPath, const SnapTray::AudioMixSettings& settings, bool useCache)
         : mixer(videoPath, settings)
     {
-        if (!mixer.hasSeparateTracks() && mixed.open(videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)))
+        if (useCache && mixed.open(videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)))
             mixer.setFallback([this](qint64 start, int count) { return mixed.read(start, count); });
     }
 };
@@ -548,8 +548,13 @@ const VideoFileProbe& RecordingPreviewBackend::sourceProbe() const
             if (QCoreApplication* app = QCoreApplication::instance()) {
                 QMetaObject::invokeMethod(app, [weakThis, probe]() {
                     if (!weakThis) return;
-                    weakThis->m_sourceProbe = probe;
                     weakThis->m_sourceProbePending = false;
+                    const bool retry = std::exchange(weakThis->m_retryProbeAfterLoad, false);
+                    if (retry && (probe.probeTimedOut || probe.probeUnavailable)) {
+                        (void)weakThis->sourceProbe();
+                        return;
+                    }
+                    weakThis->m_sourceProbe = probe;
                     weakThis->refreshPreviewAudio();
                     emit weakThis->mp4EstimateChanged();
                 }, Qt::QueuedConnection);
@@ -1269,8 +1274,12 @@ void RecordingPreviewBackend::refreshPreviewAudio()
     const bool speedEdited = std::any_of(timeline.segments().begin(), timeline.segments().end(),
         [](const auto& part) { return !qFuzzyCompare(part.speed, 1.0); });
     const auto& probe = sourceProbe();
-    if (!m_hasSeparateTracks && probe.hasAudio && (speedEdited || !m_audioClips.isEmpty())
-        && !m_previewAudioCacheAttempted && !SnapTray::recordingAudioCached(m_videoPath, probe)) {
+    // Validate before attaching a sidecar even at normal speed. Once a
+    // mixer is attached, timeline edits only update its segment map.
+    const bool needsOriginal = !m_hasSeparateTracks && probe.hasAudio;
+    const bool useCache = needsOriginal && SnapTray::recordingAudioCached(m_videoPath, probe);
+    if (needsOriginal && !useCache && (speedEdited || !m_audioClips.isEmpty())
+        && !m_previewAudioCacheFailed) {
         m_importingAudio = true;
         m_processStatus = tr("Preparing audio preview…");
         emit processStatusChanged(); emit processingChanged();
@@ -1287,7 +1296,7 @@ void RecordingPreviewBackend::refreshPreviewAudio()
             if (cancel->load()) return;
             // A damaged file can decode shorter than its metadata. Never
             // schedule an endless rebuild from the refresh below.
-            m_previewAudioCacheAttempted = true;
+            m_previewAudioCacheFailed = !result.ok || !SnapTray::recordingAudioCached(m_videoPath, sourceProbe());
             if (!result.ok) setErrorMessage(tr("Cannot prepare audio preview: %1").arg(result.error));
             refreshPreviewAudio();
         });
@@ -1299,7 +1308,7 @@ void RecordingPreviewBackend::refreshPreviewAudio()
         return;
     }
     m_previewAudio.reset();
-    auto audio = std::make_shared<PreviewAudio>(m_videoPath, m_audioMix);
+    auto audio = std::make_shared<PreviewAudio>(m_videoPath, m_audioMix, useCache);
     if (!audio->mixer.setClips(m_audioClips) || !audio->mixer.isValid()) {
         player->setAudioSource({});
         if (!m_audioClips.isEmpty()) setErrorMessage(tr("The imported audio sidecar is missing or damaged."));
@@ -3440,6 +3449,15 @@ void RecordingPreviewBackend::toggleTrim()
 
 void RecordingPreviewBackend::updateVideoSize(const QSize &size)
 {
+    // The player and editor probe independently. A successful load is a
+    // reason to retry a transient editor failure, even if it arrives later.
+    if (!size.isEmpty()) {
+        m_retryProbeAfterLoad = m_sourceProbePending;
+        if (m_sourceProbe && (m_sourceProbe->probeTimedOut || m_sourceProbe->probeUnavailable)) {
+            m_sourceProbe.reset();
+            (void)sourceProbe();
+        }
+    }
     if (!size.isEmpty() && !m_playbackError.isEmpty()) {
         if (m_errorMessage == m_playbackError) clearError();
         m_playbackError.clear();
