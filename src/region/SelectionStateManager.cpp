@@ -294,6 +294,20 @@ void SelectionStateManager::updateResize(const QPoint& pos, const ResizeTransfor
             guides = candidate.snappedEdges & edges;
         }
     }
+    // QRect normalization excludes the crossed endpoints. Restore the outer
+    // pixel when a confined handle has reached the opposite screen edge.
+    if (m_pointerConfined && !m_bounds.isEmpty() && !raw.isValid()) {
+        const QPoint edge = clampPointToBounds(pos);
+        finalRect = raw.normalized();
+        if (raw.width() < 0) {
+            if (edge.x() == m_bounds.left()) finalRect.setLeft(edge.x());
+            if (edge.x() == m_bounds.right()) finalRect.setRight(edge.x());
+        }
+        if (raw.height() < 0) {
+            if (edge.y() == m_bounds.top()) finalRect.setTop(edge.y());
+            if (edge.y() == m_bounds.bottom()) finalRect.setBottom(edge.y());
+        }
+    }
     const QRect normalized = finalRect.normalized();
     if (normalized.width() < kMinimumResizeSize || normalized.height() < kMinimumResizeSize) {
         clearSnapGuides();

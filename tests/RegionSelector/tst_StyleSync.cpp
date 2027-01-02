@@ -3039,9 +3039,10 @@ void TestRegionSelectorStyleSync::confinedResizeReachesScreenEdge_data()
     QTest::newRow("failed-clip") << right << end << false << QRect(40, 40, 276, 120);
     QTest::newRow("top-left") << QPoint(36, 37) << QPoint(0, 0) << true << QRect(0, 0, 200, 160);
     QTest::newRow("bottom-right") << QPoint(203, 162) << QPoint(319, 239) << true << QRect(40, 40, 280, 200);
-    // A flipped QRect normalizes one pixel inside each crossed edge.
-    QTest::newRow("flip-right-to-left") << QPoint(195, 99) << QPoint(0, 99) << true << QRect(1, 40, 39, 120);
-    QTest::newRow("flip-both") << QPoint(44, 43) << QPoint(319, 239) << true << QRect(200, 160, 119, 79);
+    QTest::newRow("flip-centered") << QPoint(199, 99) << QPoint(0, 99) << true << QRect(0, 40, 40, 120);
+    QTest::newRow("flip-unconfined") << QPoint(199, 99) << QPoint(0, 99) << false << QRect(1, 40, 39, 120);
+    QTest::newRow("flip-right-to-left") << QPoint(195, 99) << QPoint(0, 99) << true << QRect(0, 40, 40, 120);
+    QTest::newRow("flip-both") << QPoint(44, 43) << QPoint(319, 239) << true << QRect(200, 160, 120, 80);
     QTest::newRow("flip-interior") << QPoint(195, 99) << QPoint(1, 99) << true << QRect(6, 40, 34, 120);
     QTest::newRow("one-axis") << QPoint(203, 162) << QPoint(319, 200) << true << QRect(40, 40, 280, 158);
 }
