@@ -20,11 +20,11 @@
 #include <qt_windows.h>
 #include <psapi.h>
 #endif
-#include "settings/FileSettingsManager.h"
 #include "qml/QmlOverlayManager.h"
+#endif
+#include "settings/FileSettingsManager.h"
 #include <QtQml/qqmlextensionplugin.h>
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
-#endif
 #include "PlatformFeatures.h"
 #include "qml/QmlRecordingAreaSelector.h"
 #include "platform/PlatformCapabilities.h"
@@ -456,6 +456,7 @@ private slots:
     }
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
+    void areaReturnsToSetup();
     void areaSelectorHoldsRecordingRecovery();
     void timedOutRecoveryNotice();
     void recoveryWithoutMediaTools();
@@ -467,6 +468,7 @@ private slots:
 #endif
     void previewRejectsLateAreaSelection();
     void quitPreservesActiveRecording();
+    void previewCommitsOneFile();
     void previewCloseDiscardsTemporaryFile_data();
     void previewCloseDiscardsTemporaryFile();
     void cliClipboardPinPosition_data();
@@ -6402,6 +6404,53 @@ void tst_MainApplicationTrayMenu::handleCLICommand_removedRecordCommandIsIgnored
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
+void tst_MainApplicationTrayMenu::areaReturnsToSetup()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    if (!screen) QSKIP("Requires a desktop");
+    auto& settings = RecordingSettingsManager::instance();
+    const bool ask = settings.showSetupBeforeRecording();
+    const bool area = settings.preselectArea();
+    auto restore = qScopeGuard([&] {
+        settings.setShowSetupBeforeRecording(ask);
+        settings.setPreselectArea(area);
+    });
+    settings.setShowSetupBeforeRecording(false);
+    settings.setPreselectArea(true);
+    MainApplication application;
+    application.m_captureManager = new CaptureManager(nullptr, &application);
+    application.m_recordingManager = new RecordingManager(&application);
+    application.startRecordingOn(screen);
+    QVERIFY(application.m_areaSelector);
+    auto* root = application.m_areaSelector->rootItem();
+    QVERIFY(root);
+    QTRY_COMPARE(root->window()->geometry(), screen->geometry());
+    QTRY_COMPARE(root->size(), QSizeF(screen->size()));
+    QVERIFY(QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, 20), Q_ARG(QVariant, 40),
+                                      Q_ARG(QVariant, 340), Q_ARG(QVariant, 220)));
+    QVERIFY(QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 1)));
+    QVERIFY(QMetaObject::invokeMethod(root, "setupRequested"));
+    QVERIFY(!application.m_areaSelector);
+    QVERIFY(application.m_screenPickerViewModel);
+    QVERIFY(application.m_areaDraft);
+    QCOMPARE(application.m_areaDraft->selection, QRectF(20, 40, 320, 180));
+    QCOMPARE(application.m_recordingManager->state(), RecordingManager::State::Idle);
+    application.onScreenPickerChosen(screen);
+    QVERIFY(application.m_areaSelector);
+    QVERIFY(!application.m_areaDraft);
+    root = application.m_areaSelector->rootItem();
+    QVERIFY(root);
+    QVERIFY(root->property("returnedFromSetup").toBool());
+    QCOMPARE(root->property("ratioIndex").toInt(), 1);
+    QCOMPARE(root->property("selX").toReal(), 20.);
+    QCOMPARE(root->property("selY").toReal(), 40.);
+    QCOMPARE(root->property("selW").toReal(), 320.);
+    QCOMPARE(root->property("selH").toReal(), 180.);
+    QCOMPARE(application.m_recordingManager->state(), RecordingManager::State::Idle);
+    application.closeAreaSelector();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
 // PR #205 review: while the recording area selector is open (the recording
 // manager is still idle and the screen picker gone), screenshots, canvas
 // and pins wait, as they do for the screen picker.
@@ -6608,7 +6657,9 @@ void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus()
     case LibraryUse::Capture:
         emit library->captureRequested();
         QTRY_VERIFY(selectorHasFocus());
-        captures->cancelCapture();
+        QTest::keyClick(captures->m_regionSelector, Qt::Key_Escape);
+        QTRY_VERIFY(library->isVisible() && QGuiApplication::focusWindow() == library->view());
+        library->view()->close();
         break;
     case LibraryUse::Reedit:
         backend->edit(0);
@@ -7276,6 +7327,58 @@ void tst_MainApplicationTrayMenu::quitPreservesActiveRecording()
 
 QTEST_MAIN_WRAPPER(tst_MainApplicationTrayMenu, QTEST_QAPP_SETUP(SnapTrayApplication))
 #include "tst_MainApplicationTrayMenu.moc"
+
+void tst_MainApplicationTrayMenu::previewCommitsOneFile()
+{
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto source = dir.filePath("input.mp4");
+    QVERIFY(QFile::copy(QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4"), source));
+    auto& files = FileSettingsManager::instance();
+    auto& settings = RecordingSettingsManager::instance();
+    const bool keep = settings.keepProjects();
+    const bool autoSave = files.loadAutoSaveRecordings();
+    const auto path = files.loadRecordingPath();
+    const auto pattern = files.loadFilenameTemplate();
+    const auto restore = qScopeGuard([&] {
+        files.saveAutoSaveRecordings(autoSave);
+        files.saveRecordingPath(path);
+        files.saveFilenameTemplate(pattern);
+        settings.setKeepProjects(keep);
+    });
+    files.saveRecordingPath(dir.path());
+    files.saveAutoSaveRecordings(true);
+    files.saveFilenameTemplate("finished.{ext}");
+    settings.setKeepProjects(false);
+    MainApplication application;
+    auto* manager = new RecordingManager(&application);
+    application.m_recordingManager = manager;
+    manager->setState(RecordingManager::State::Previewing);
+    application.showRecordingPreview(source, RecordingPreviewBackend::MP4, false);
+    auto* editor = application.m_previewBackend;
+    QVERIFY(editor);
+    QTRY_VERIFY(editor->duration() > 0);
+    application.showRecordingPreview(dir.filePath("other.mp4"), RecordingPreviewBackend::GIF, false);
+    QCOMPARE(application.m_previewBackend, editor);
+    QCOMPARE(editor->videoPath(), source);
+    QSignalSpy early(manager, &RecordingManager::recordingStopped);
+    QSignalSpy committed(editor, &RecordingPreviewBackend::exportCommitted);
+    QSignalSpy closed(editor, &RecordingPreviewBackend::closed);
+    editor->save();
+    QTRY_COMPARE_WITH_TIMEOUT(committed.count(), 1, 15000);
+    QCOMPARE(early.count(), 0);
+    QCOMPARE(closed.count(), 1);
+    const auto output = dir.filePath("finished.mp4");
+    QCOMPARE(committed.first()[1].toString(), output);
+    QCOMPARE(committed.first()[2].toLongLong(), QFileInfo(output).size());
+    QVERIFY(QFileInfo(output).size() > 0);
+    QVERIFY(!application.m_previewBackend);
+    QCOMPARE(manager->state(), RecordingManager::State::Idle);
+#else
+    QSKIP("Uses the native recording player");
+#endif
+}
 
 void tst_MainApplicationTrayMenu::previewCloseDiscardsTemporaryFile_data()
 {

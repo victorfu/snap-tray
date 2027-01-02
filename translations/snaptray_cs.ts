@@ -65,6 +65,38 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Porovnat</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Přizpůsobit</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Použít na připnutý obrázek</translation>
+    </message>
+    <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Snímek z historie. Pro uložení stylu vyberte soubor.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Styly se změnily. Vyberte znovu.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Nahradit „%1“?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Použít obrázek</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Aktualizovat</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Oceán</translation>
     </message>
@@ -695,6 +727,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Délka</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Snímky obrazovky s odstraněným pozadím nelze upravit.</translation>
     </message>
@@ -934,6 +970,38 @@ Velikost souboru: %3</translation>
         <source>Export...</source>
         <translation>Exportovat...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Podrobnosti</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Pořízeno</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Projekt vytvořen</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Kopie vytvořena</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Poslední změna</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Uchování</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Smazat upravitelný projekt? Smaže se celý záznam i úpravy.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Limit čištění ve dnech: %1</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1134,10 @@ Velikost souboru: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Některé dočasné soubory se nepodařilo odstranit.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Nejprve dokončete nebo zavřete aktuální nahrávku.</translation>
@@ -2630,6 +2702,22 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Přepnout na nahrávání celé obrazovky?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Počáteční ořez</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Oblast nahrávání</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Přetažením nastavte počáteční ořez</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Volně</translation>
     </message>
@@ -2707,6 +2795,30 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 </context>
 <context>
     <name>RecordingControlBar</name>
+    <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Oblast záznamu (logická) · %1 · Cíl %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Částečný výpadek</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Kontrola zvuku…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Chyba zvuku</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Spouštění zvuku…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Zvuk vypnut</translation>
+    </message>
     <message>
         <source>Paused %1</source>
         <translation>Pozastaveno %1</translation>
@@ -3076,6 +3188,30 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Původní video v projektu není maskováno.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Pro porovnání s originálem použijte ořez.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Neznámý zdroj ukazatele</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Ukazatel je součástí videa</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Po exportu zvolte umístění</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Uchování projektu se změnilo. Před exportem ho zkontrolujte.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Sledovat kurzor</translation>
@@ -4765,6 +4901,10 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Pro ochranu originálu zvolte jiné umístění.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Masky zatím nelze v tomto systému použít pro MP4. Exportujte jako GIF nebo WebP, nebo masky odstraňte a exportujte MP4. Nic nebylo exportováno.</translation>
     </message>
@@ -5433,6 +5573,10 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Neplatná šablona. Použije se výchozí název souboru.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Ukládání</translation>
     </message>
@@ -5590,6 +5734,46 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Zkusit znovu</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Změnit</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Další: Vybrat oblast</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Nastavení se ukládá automaticky</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Při spuštění je nutné oprávnění</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Klávesy se nenahrávají</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Rozpoznat displeje</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Další možnosti</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Nastavení záznamu</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Náhled není k dispozici</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Náhled textu</translation>
@@ -6144,6 +6328,34 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <source>Recovered from the previous save</source>
         <translation>Obnoveno z předchozího uložení</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Automatické čištění vypnuto</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Automatické čištění pozastaveno</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>V době uchování</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Lze vyčistit</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Projekt vyžaduje novější verzi SnapTray.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Projekt nelze přečíst. Zkontrolujte oprávnění a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Soubor záznamu není dostupný</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6189,9 +6401,33 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <source>Recovered from the previous save</source>
         <translation>Obnoveno z předchozího uložení</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Otevřít odpovídající obnovenou kopii s uloženými úpravami?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Předchozí kopie nebude nahrazena.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Zkopíruje se jen původní video s vloženým zvukem. Původní projekt zůstane.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Neověřené soubory se vynechají, včetně kláves, ukazatele a samostatného zvuku: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Záznam nelze ověřit. Zkontrolujte původní soubory a zkuste to znovu.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Kontrola záznamu…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Otevřeno v jiném okně SnapTray. Zavřete ho tam a zkuste to znovu.</translation>
@@ -6235,6 +6471,38 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Zrcadlený</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Hlavní</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Náhled není k dispozici</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Na střed</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Dole</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Nahoře</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Vpravo</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Vlevo</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Nepřipojeno: %1</translation>

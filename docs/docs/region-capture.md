@@ -70,6 +70,16 @@ On Windows, press `F6` before starting a selection to cycle through **UI element
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
 
+## Beautify a selection
+
+After selecting an area, choose **Beautify** on the toolbar or in **More**. The quick strip lets you choose a style, change the background, adjust padding and corners, and toggle the shadow. Choose another annotation tool to keep drawing over the framed preview. The filled wand stays on while the second row switches to that tool. Choose the wand again to return to the quick strip, or use **×** on the strip to turn the effect off.
+
+The frame fits the available display area. Its size label describes the output and preview scale. Your original selection is unchanged. **Copy**, **Save** and **Pin** include the frame.
+
+Choose **Customize** to compare the original, undo appearance changes, adjust the background and alignment, or manage saved styles. **Done** applies the changes to the selection. **Esc** returns to the previous look after any open menus or dialogs have closed. Selecting a toolbar tool in the editor applies the look and returns to the capture for that action.
+
+A pin made from a framed selection retains the frame separately. For a cutout, mosaic or rounded source crop, SnapTray combines the foreground and its annotations to keep hidden pixels out of the pin. The frame remains adjustable.
+
 ## Remove the background on macOS 14 or later
 
 After selecting a fresh capture, choose **Remove Background** on the toolbar or in **More**. Processing runs locally. Press `Esc` once while the spinner is visible to cancel. A checkerboard shows transparent areas when processing finishes. Choose the same button again to restore the original background. The next capture starts with removal off.
@@ -196,14 +206,15 @@ retry results support plain text and HTML text only.
 
 **Library** in the tray menu opens one window for what SnapTray keeps: the screenshots in its history and the recordings kept as editable projects.
 
-- The sidebar has **All Captures**, **Screenshots** and **Recordings**, each with a count. **Smart Folders** (Last 7 Days, Large Files, Replayable) filter the screenshots.
+- The top tabs show counts for **All Captures**, **Screenshots** and **Recordings**. In Screenshots, use **Smart Folders** to filter by Last 7 Days, Large Files or Replayable. The **+** button starts a region capture. Press Esc to cancel and return to the Library.
+- Date sorts group items by day. Projects use their creation date. Recovery copies with no original date appear last. Sorting by size removes date headings.
 - Use the arrow keys to move through the grid or list. `Home` and `End` jump to the first and last items, and `Page Up` and `Page Down` move by a screen. Switching views keeps your selection.
 - Press `Space` for a larger preview of the saved thumbnail, including a still image for recordings. Browse with the arrow keys and press `Space` or `Esc` to close the preview.
 - Press `Shift+F10` or the Menu key on a selected capture to open its actions. Use the arrows and `Enter` to choose an action or `Esc` to close the menu.
-- Select a capture, then use the bar at the top, the right-click menu or the keys. `Return` opens it: **Edit** for a screenshot, **Open in Editor** for a project. `Delete` asks to delete it.
+- Select a capture, then use the actions below the details or results, the right-click menu or the keys. `Return` opens it: **Edit** for a screenshot, **Open in Editor** for a project. `Delete` asks to delete it.
 - Each card says what it is: **Screenshot** or **Editable project**. A project also says whether it has been saved, and under which name.
 - Deleting always asks first with **Cancel** focused and says what stays. Deleting a screenshot removes SnapTray's copy; files you saved from it stay. Deleting a project removes its full recording and edits; the file you saved from it stays.
-- In a narrow window the sections become a row of buttons above the actions.
+- The panel button toggles details in wide windows. At intermediate widths details open over the grid. Press Esc to dismiss them. On small windows the button opens the large preview.
 
 ## Next step
 

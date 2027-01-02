@@ -31,6 +31,10 @@
 #include "region/ShapeAnnotationEditor.h"
 #include "qml/PinToolOptionsViewModel.h"
 #include "qml/RegionToolbarViewModel.h"
+#include "qml/CanvasToolbarViewModel.h"
+#include "qml/PinToolbarViewModel.h"
+#include "settings/PinWindowSettingsManager.h"
+#include "settings/RegionCaptureSettingsManager.h"
 #include "qml/ToolbarOverflowLayout.h"
 #include "tools/ToolId.h"
 #include "ui/DesignSystem.h"
@@ -66,13 +70,22 @@ Item {
     property var overflowButtons: []
     property int toolbarWidth: -1
     property bool menuOpen: false
+    property bool isolated: false
+    property bool dragHandle: true
+    property int optionsLimit: 10000
+    property int menuFocus: -1
     property int toolbarX: 0
     property int toolbarY: 0
     property string tooltipText: ""
     property int tooltipX: 0
     property int tooltipY: 0
 
-    Image { anchors.fill: parent; source: scene.background; cache: false }
+    Image { anchors.fill: parent; source: scene.background; cache: false; visible: !scene.isolated }
+    Rectangle {
+        anchors.fill: parent
+        visible: scene.isolated
+        color: SemanticTokens.isDarkMode ? "#17161F" : "#E9E7F3"
+    }
 
     FloatingToolbar {
         id: bar
@@ -81,13 +94,14 @@ Item {
         displayButtons: scene.displayButtons
         overflowButtons: scene.overflowButtons
         constrainedWidth: scene.toolbarWidth
-        showDragHandle: true
+        showDragHandle: scene.dragHandle
         x: scene.toolbarX
         y: scene.toolbarY
     }
     ToolOptionsStrip {
         objectName: "evidenceStrip"
-        maximumWidth: scene.width - bar.x - 10
+        visible: !scene.isolated || (!scene.menuOpen && scene.optionsModel.hasContent)
+        maximumWidth: Math.min(scene.optionsLimit, scene.width - bar.x - 10)
         viewModel: scene.optionsModel
         x: bar.x
         y: bar.y + bar.height + 6
@@ -100,6 +114,8 @@ Item {
         y: bar.y + bar.height + 6
         Component.onCompleted: setSource("qrc:/SnapTrayQml/toolbar/ToolbarOverflowMenu.qml",
                                          { viewModel: scene.toolbarModel, maximumWidth: 240 })
+        Binding { target: menu.item; property: "viewModel"; value: scene.toolbarModel; when: menu.item !== null }
+        Binding { target: menu.item; property: "selectedIndex"; value: scene.menuFocus; when: menu.item !== null }
         Binding { target: menu.item; property: "buttons"; value: scene.overflowButtons; when: menu.item !== null }
     }
     // A style strip tooltip as the app shows it (its own window there; inline here).
@@ -307,6 +323,8 @@ class tst_ToolbarEvidence : public QObject
 {
     Q_OBJECT
 private slots:
+    void hostStates_data();
+    void hostStates();
     void toolbarStates_data();
     void toolbarStates();
     void operationVideo();
@@ -380,6 +398,207 @@ void tst_ToolbarEvidence::toolbarStates()
         scene.renderBackground();
         save(scene, QStringLiteral("04-narrow-selected"));
     }
+}
+
+// Compare host commands and actual QML hit rectangles at each width. Run
+// against both revisions with the same Qt scale and compare the JSON files.
+void tst_ToolbarEvidence::hostStates_data()
+{
+    toolbarStates_data();
+}
+
+void tst_ToolbarEvidence::hostStates()
+{
+    const auto out = qEnvironmentVariable("SNAPTRAY_TOOLBAR_DESIGN_DIR");
+    if (out.isEmpty()) QSKIP("Set SNAPTRAY_TOOLBAR_DESIGN_DIR to capture annotation bars");
+    QFETCH(bool, dark);
+    QTranslator translation;
+    const auto qm = qEnvironmentVariable("SNAPTRAY_TOOLBAR_TRANSLATION");
+    if (!qm.isEmpty()) {
+        QVERIFY(translation.load(qm));
+        QCoreApplication::installTranslator(&translation);
+    }
+    const auto original = ToolbarStyleConfig::loadStyle();
+    auto& pinSettings = PinWindowSettingsManager::instance();
+    auto& captureSettings = RegionCaptureSettingsManager::instance();
+    const auto pinHidden = pinSettings.hiddenToolbarTools();
+    const auto captureHidden = captureSettings.hiddenToolbarTools();
+    const auto restore = qScopeGuard([&] {
+        pinSettings.setHiddenToolbarTools(pinHidden);
+        captureSettings.setHiddenToolbarTools(captureHidden);
+        ToolbarStyleConfig::saveStyle(original);
+        DesignSystem::instance().refreshTheme();
+        QCoreApplication::removeTranslator(&translation);
+    });
+    pinSettings.setHiddenToolbarTools({});
+    captureSettings.setHiddenToolbarTools({});
+    setTheme(dark);
+    const QString suffix = dark ? "-dark" : "-light";
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    PinToolbarViewModel pin;
+    CanvasToolbarViewModel canvas;
+    Scene scene(tmp.path(), kNormalSize);
+    QVERIFY(scene.open());
+    auto* root = scene.m_view.rootObject();
+    auto* bar = scene.find("evidenceToolbar");
+    auto* strip = scene.find("evidenceStrip");
+    QVERIFY(bar && strip);
+    root->setProperty("isolated", true);
+    auto& capture = scene.m_toolbar;
+    auto& options = scene.m_options;
+    options.setCurrentColor(options.colorPalette().first().value<QColor>());
+    options.setCurrentWidth(4);
+    pin.setCanUndo(true);
+    canvas.setCanUndo(true);
+    QJsonObject manifest;
+    const auto layout = [&](ToolbarViewModelBase& model, int limit) {
+        const auto result = computeToolbarOverflow(model.buttons(), limit, model.activeTool(), {},
+                                                   model.overflowKeepTool());
+        // A real popup belongs to one host. Detach its old rows before
+        // reusing this fixture for a host with a different capability set.
+        root->setProperty("overflowButtons", QVariantList{});
+        root->setProperty("displayButtons", QVariantList{});
+        root->setProperty("toolbarModel", QVariant::fromValue<QObject*>(&model));
+        root->setProperty("displayButtons", result.visibleButtons);
+        root->setProperty("overflowButtons", result.overflowButtons);
+        root->setProperty("dragHandle", result.showDragHandle);
+        root->setProperty("toolbarWidth", result.width);
+        return result;
+    };
+    const auto take = [&](ToolbarViewModelBase& model, const QString& name, int tool,
+                          int limit = 980, bool more = false, int focus = -1) {
+        model.setActiveTool(tool);
+        const auto result = layout(model, limit);
+        bar->setProperty("keyboardButton", focus);
+        root->setProperty("optionsLimit", limit);
+        root->setProperty("menuFocus", more ? 0 : -1);
+        root->setProperty("menuOpen", more);
+        root->setProperty("toolbarX", 20);
+        root->setProperty("toolbarY", 16);
+        scene.m_view.resize(1020, 540);
+        QCoreApplication::processEvents();
+        strip->ensurePolished();
+        const int width = more ? qMax(result.width, 240) : qMax(result.width,
+            options.hasContent() ? qCeil(strip->width()) : 0);
+        if (more) root->setProperty("toolbarX", 20 + width - result.width);
+        scene.m_view.resize(width + 40, more ? 476 : options.hasContent() ? 114 : 68);
+        QTest::mouseMove(&scene.m_view, QPoint(2, 2));
+        const auto image = scene.grab();
+        QVERIFY(!image.isNull());
+        QVERIFY(image.save(QDir(out).filePath(name + suffix + ".png")));
+        QCOMPARE(bar->height(), &model == &capture ? 36 : 32);
+        QCOMPARE(bar->width(), result.width);
+        if (strip->isVisible()) {
+            QCOMPARE(strip->height(), 36);
+            QVERIFY(strip->x() + strip->width() <= scene.m_view.width());
+        }
+        QJsonArray buttons;
+        for (const auto& entry : result.visibleButtons) {
+            const auto map = entry.toMap();
+            const int id = map.value("id").toInt();
+            auto* target = scene.find(QStringLiteral("toolbarDisabledHover_%1").arg(id));
+            QVERIFY(target);
+            const auto rect = target->mapRectToItem(bar, target->boundingRect());
+            QCOMPARE(rect.size(), QSizeF(28, &model == &capture ? 28 : 24));
+            buttons.append(QJsonArray{id, rect.x(), rect.y(), rect.width(), rect.height(), target->isEnabled()});
+        }
+        QJsonArray menu;
+        for (const auto& entry : result.overflowButtons) menu.append(entry.toMap()["id"].toInt());
+        manifest[name] = QJsonObject{{"buttons", buttons}, {"menu", menu}, {"width", result.width},
+            {"stripWidth", strip->isVisible() ? strip->width() : 0}, {"height", bar->height()}};
+    };
+    const auto tool = [&](ToolbarViewModelBase& model, const char* name, ToolId id) {
+        options.showForTool(int(id));
+        take(model, QString::fromLatin1(name), int(id));
+    };
+
+    tool(capture, "05-arrow", ToolId::Arrow);
+    take(capture, "06-focus", int(ToolId::Arrow), 980, false, int(ToolId::Pencil));
+    options.setShapeFillMode(1);
+    tool(capture, "07-shape", ToolId::Shape);
+    options.setBold(true);
+    options.setFontSize(18);
+    tool(capture, "08-text", ToolId::Text);
+    tool(capture, "09-mosaic", ToolId::Mosaic);
+    tool(capture, "10-badge", ToolId::StepBadge);
+    options.clearSections();
+    capture.setSuggestedTools({int(ToolId::OCR), int(ToolId::QRCode)});
+    take(capture, "11-assist", -1);
+    capture.setSuggestedTools({});
+    capture.setCutoutState(true, true, true);
+    take(capture, "12-cutout-busy", -1);
+    capture.setCutoutState(false, false, true);
+    take(capture, "13-capture-more", int(ToolId::Arrow), 360, true, -2);
+    tool(pin, "14-pin", ToolId::Arrow);
+    tool(pin, "15-measure", ToolId::Measure);
+    options.setMeasureMode(PinToolOptionsViewModel::MeasureAuto);
+    take(pin, "16-measure-auto", int(ToolId::Measure));
+    options.showForTool(int(ToolId::Crop));
+    options.setCropDraft(true, QSize(1280, 720));
+    take(pin, "17-crop", int(ToolId::Crop));
+    options.clearSections();
+    pin.setOutputEnabled(false);
+    take(pin, "18-pin-busy", -1);
+    pin.setOutputEnabled(true);
+    take(pin, "19-pin-more", int(ToolId::Arrow), 300, true, -2);
+    take(pin, "20-pin-only-more", -1, 100, true, -2);
+    pinSettings.setHiddenToolbarTools({"Done", "Text"});
+    pin.refreshButtons();
+    take(pin, "21-pin-custom", -1, 100, true, -2);
+    options.showLaserPointerOptions();
+    take(canvas, "22-laser", 10001);
+    options.clearSections();
+    take(canvas, "23-whiteboard", int(ToolId::CanvasWhiteboard));
+    take(canvas, "24-blackboard", int(ToolId::CanvasBlackboard));
+    take(canvas, "25-canvas-more", 10001, 300, true, -2);
+    const auto saveExtra = [&](const QString& name) {
+        QVERIFY(scene.grab().save(QDir(out).filePath(name + suffix + ".png")));
+    };
+    auto* list = scene.find("toolbarOverflowList");
+    QVERIFY(list);
+    const auto revealLast = [&] {
+        const auto rows = root->property("overflowButtons").toList();
+        root->setProperty("menuFocus", int(rows.size()) - 1);
+        list->setProperty("contentY", qMax(0., list->property("contentHeight").toReal() - list->height()));
+    };
+    revealLast();
+    saveExtra("26-canvas-exit");
+    pinSettings.setHiddenToolbarTools({});
+    pin.refreshButtons();
+    take(pin, "27-measure-focus", int(ToolId::Measure), 100, true, -2);
+    revealLast();
+    saveExtra("28-pin-done");
+    pinSettings.setHiddenToolbarTools({"Done", "Text"});
+    pin.refreshButtons();
+    take(pin, "29-pin-hidden", int(ToolId::Arrow), 100, true, -2);
+    revealLast();
+    saveExtra("30-pin-hidden-end");
+    tool(capture, "31-pencil", ToolId::Pencil);
+    const int copy = int(ToolId::Copy);
+    auto* target = scene.find(QStringLiteral("toolbarDisabledHover_%1").arg(copy));
+    QVERIFY(target);
+    const auto center = target->mapToScene(target->boundingRect().center()).toPoint();
+    QSignalSpy copied(&capture, &RegionToolbarViewModel::copyClicked);
+    QTest::mouseMove(&scene.m_view, center);
+    saveExtra("32-copy-hover");
+    QTest::mousePress(&scene.m_view, Qt::LeftButton, Qt::NoModifier, center);
+    saveExtra("33-copy-pressed");
+    QCOMPARE(copied.count(), 0);
+    QTest::mouseRelease(&scene.m_view, Qt::LeftButton, Qt::NoModifier, center);
+    QCOMPARE(copied.count(), 1);
+    QTest::mouseMove(&scene.m_view, QPoint(2, 2));
+    options.showForTool(int(ToolId::Arrow));
+    take(capture, "34-focused-arrow", int(ToolId::Arrow), 980, false, int(ToolId::Arrow));
+    pinSettings.setHiddenToolbarTools({});
+    pin.refreshButtons();
+    options.showForTool(int(ToolId::CutOut));
+    options.setCutOutAvailable(true, false);
+    options.setCutOutDraft(true, 40, QSize(1280, 680));
+    take(pin, "35-cut-band", int(ToolId::CutOut));
+    QFile file(QDir(out).filePath("geometry" + suffix + ".json"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(QJsonDocument(manifest).toJson());
 }
 
 void tst_ToolbarEvidence::operationVideo()

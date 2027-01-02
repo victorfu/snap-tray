@@ -25,9 +25,9 @@ Rectangle {
     width: parent ? parent.width - parent.leftPadding - parent.rightPadding : 0
     height: groupColumn.height + 2 * SemanticTokens.spacing8
     radius: SemanticTokens.radiusSmall
-    color: ComponentTokens.inputBackground
+    color: ComponentTokens.settingsRaised
     border.width: 1
-    border.color: ComponentTokens.inputBorder
+    border.color: ComponentTokens.settingsControlEdge
 
     Accessible.role: Accessible.Grouping
 

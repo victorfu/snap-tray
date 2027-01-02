@@ -74,6 +74,7 @@ Item {
     }
     FocusFrame {
         parent: root.keyboardOption || root
+        border.color: ComponentTokens.annotationFocus
         showFocus: root.keyboardActive
         visible: root.keyboardActive
         z: 2
@@ -140,7 +141,11 @@ Item {
         id: glassBg
         width: root.width
         height: 36  // 28px content + 8px padding
-        glassRadius: 6
+        glassRadius: ComponentTokens.annotationSurfaceRadius
+        glassBg: ComponentTokens.annotationGlass
+        glassBgTop: ComponentTokens.annotationGlassTop
+        glassHighlight: ComponentTokens.annotationHighlight
+        glassBorder: ComponentTokens.annotationEdge
     }
     MouseArea {
         anchors.fill: parent
@@ -216,7 +221,7 @@ Item {
         width: root.scrollGutter
         height: ComponentTokens.toolOptionTarget
         anchors.verticalCenter: parent.verticalCenter
-        radius: 4
+        radius: ComponentTokens.annotationControlRadius
         visible: width > 0 && (backwards ? !viewport.atXBeginning : !viewport.atXEnd)
         color: ComponentTokens.toolOptionFill(scrollMouse, false, "transparent")
         Accessible.role: Accessible.Button
@@ -256,11 +261,20 @@ Item {
         height: 28
         z: 1
 
+        Loader {
+            objectName: "quickBeautifyLoader"
+            active: !!(root.hasViewModel && root.viewModel.quickBeautify)
+            visible: active
+            sourceComponent: QuickBeautifyStrip {
+                look: root.hasViewModel ? root.viewModel.quickBeautify : null
+            }
+        }
+
         // Says what the strip edits: the selected annotation or the next new one (#224).
         Item {
             id: targetLabelItem
             objectName: "toolOptionsTargetLabel"
-            visible: root.hasViewModel && root.viewModel.hasContent
+            visible: root.hasViewModel && root.viewModel.hasContent && !root.viewModel.quickBeautify
             // Keep the following hit targets on whole logical pixels even
             // when the font gives this label a fractional advance.
             width: Math.ceil(targetLabelText.implicitWidth) + root.targetLabelInset
@@ -274,8 +288,8 @@ Item {
                 text: root.hasViewModel ? root.viewModel.targetLabel : ""
                 // Accent (not the icon-on-accent token) so it reads on light and dark glass.
                 color: root.hasViewModel && root.viewModel.editingSelection
-                       ? (SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentDefault)
-                       : ComponentTokens.toolbarIcon
+                       ? ComponentTokens.annotationAccent
+                       : ComponentTokens.annotationInk
                 font.pixelSize: root.targetLabelPixelSize
                 font.weight: root.hasViewModel && root.viewModel.editingSelection
                              ? Font.DemiBold : Font.Normal
@@ -333,7 +347,7 @@ Item {
                          && root.viewModel.markerActive && !root.viewModel.editingSelection
                 width: ComponentTokens.toolOptionTarget
                 height: width
-                radius: 4
+                radius: ComponentTokens.annotationControlRadius
                 anchors.verticalCenter: parent.verticalCenter
                 color: ComponentTokens.toolOptionFill(markerTextSnapMouse, checked, "transparent")
                 activeFocusOnTab: enabled
@@ -356,7 +370,7 @@ Item {
                     iconSize: 14
                     color: markerTextSnapToggle.checked
                         ? ComponentTokens.toolbarIconActive
-                        : ComponentTokens.toolbarIcon
+                        : ComponentTokens.annotationInk
                 }
 
                 MouseArea {
@@ -383,7 +397,7 @@ Item {
             width: 1
             height: 16
             anchors.verticalCenter: parent.verticalCenter
-            color: ComponentTokens.toolbarSeparator
+            color: ComponentTokens.annotationDivider
         }
 
         ArrowStyleSection {
@@ -400,7 +414,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: bindingLabel.implicitWidth + 16
             height: ComponentTokens.toolOptionTarget
-            radius: 4
+            radius: ComponentTokens.annotationControlRadius
             activeFocusOnTab: visible
             readonly property bool checked: root.hasViewModel && root.viewModel.arrowBindingEnabled
             readonly property string tooltipText: qsTr("Link arrow endpoints to shapes or text. Drag onto empty space to unlink.")
@@ -424,7 +438,7 @@ Item {
                 anchors.centerIn: parent
                 text: qsTr("Link objects")
                 font.pixelSize: 11
-                color: arrowBindingToggle.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
+                color: arrowBindingToggle.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.annotationInk
             }
             MouseArea {
                 id: bindingMouse

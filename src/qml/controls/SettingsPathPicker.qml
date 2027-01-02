@@ -23,10 +23,10 @@ SettingsRow {
         Rectangle {
             width: parent.width - browseBtn.width - parent.spacing
             height: ComponentTokens.inputHeight
-            radius: ComponentTokens.inputRadius
-            color: ComponentTokens.inputBackground
+            radius: SemanticTokens.radiusMedium
+            color: ComponentTokens.settingsRaised
             border.width: 1
-            border.color: ComponentTokens.inputBorder
+            border.color: ComponentTokens.settingsControlEdge
             anchors.verticalCenter: parent.verticalCenter
 
             Text {

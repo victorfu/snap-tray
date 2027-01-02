@@ -78,6 +78,8 @@
 #include <QFileDialog>
 #include <QStandardPaths>
 #include <QFileInfo>
+#include <QMessageBox>
+#include <QLocale>
 #include <QImageReader>
 #include <QFutureWatcher>
 #include <QPainter>
@@ -1201,7 +1203,18 @@ void MainApplication::onHistoryWindow()
         QTimer::singleShot(0, view, [this, view, blocked] {
             if (!blocked()) {
                 onRegionCapture();
-                if (m_captureManager->isActive()) return;
+                if (m_captureManager->isActive()) {
+                    // Scope the return to this capture only. A later capture
+                    // from a hotkey must not bring a hidden Library back.
+                    auto* pending = new QObject(view);
+                    connect(m_captureManager, &CaptureManager::captureStarted, pending, &QObject::deleteLater);
+                    connect(m_captureManager, &CaptureManager::captureCompleted, pending, &QObject::deleteLater);
+                    connect(m_captureManager, &CaptureManager::captureCancelled, pending, [this, pending] {
+                        pending->deleteLater();
+                        if (m_historyWindow && !m_historyWindow->isVisible()) m_historyWindow->show();
+                    }, Qt::QueuedConnection);
+                    return;
+                }
             }
             view->rootObject()->setProperty("captureBlocked", true);
             m_historyWindow->show();
@@ -1396,6 +1409,9 @@ SnapTray::QmlSettingsWindow* MainApplication::ensureSettingsWindow()
             m_captureManager, &CaptureManager::dismissPostCaptureCard);
     connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::ocrLanguagesChanged,
             m_pinWindowManager, &PinWindowManager::updateOcrLanguages);
+    connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::libraryPolicyChanged, this, [this] {
+        if (m_historyWindow && m_historyWindow->isVisible()) m_historyWindow->refreshProjects();
+    });
 
     return m_settingsWindow;
 }
@@ -1655,8 +1671,28 @@ void MainApplication::openRecordingPreview(const QString& videoPath, int default
     // The save handler opens a native dialog. Keep it out of the QML click/key
     // handler stack so preview deleteLater() cannot run during a nested dialog
     // event loop while QML is still handling the action.
+    const QPointer<RecordingPreviewBackend> owner(m_previewBackend);
     connect(m_previewBackend, &RecordingPreviewBackend::saveRequested,
         this, &MainApplication::onPreviewSaveRequested, Qt::QueuedConnection);
+    connect(owner, &RecordingPreviewBackend::exportCommitted, this,
+        [this, owner, last = QUuid()](const QUuid& id, const QString& path, qint64 bytes,
+            RecordingPreviewBackend::ProjectResult project,
+            const SnapTray::RecordingFileUtils::CleanupFiles& pending) mutable {
+            using Result = RecordingPreviewBackend::ProjectResult;
+            if (!owner || owner != m_previewBackend || id.isNull() || id == last) return;
+            last = id;
+            // Project failures and a draft that still needs attention are
+            // actionable in the editor. They are not successful close events.
+            if (project == Result::CreateFailed || project == Result::UpdateFailed) return;
+            if (!pending.isEmpty()) {
+                if (project != Result::Updated) offerExportCleanup(path, pending);
+                return;
+            }
+            QString detail = tr("Saved to: %1").arg(QDir::toNativeSeparators(path));
+            if (bytes >= 0) detail += QStringLiteral(" · ") + QLocale().formattedDataSize(bytes);
+            SnapTray::QmlToast::screenToast().showToast(
+                SnapTray::QmlToast::Level::Success, tr("Recording Saved"), detail);
+        });
     connect(m_previewBackend, &RecordingPreviewBackend::discardRequested,
         this, &MainApplication::onPreviewDiscardRequested, Qt::QueuedConnection);
     connect(m_previewBackend, &RecordingPreviewBackend::closed,
@@ -1671,22 +1707,40 @@ void MainApplication::openRecordingPreview(const QString& videoPath, int default
     m_previewBackend->show();
 }
 
-void MainApplication::onPreviewSaveRequested(const QString& videoPath, const QSize& outputSize)
+void MainApplication::offerExportCleanup(const QString& output,
+                                         const SnapTray::RecordingFileUtils::CleanupFiles& pending)
+{
+    if (pending.isEmpty()) return;
+    auto* warning = new QMessageBox(QMessageBox::Warning, tr("Recording Saved"),
+        tr("Saved to: %1").arg(QDir::toNativeSeparators(output)), QMessageBox::Retry | QMessageBox::Close);
+    warning->setTextFormat(Qt::PlainText);
+    warning->setInformativeText(tr("Some temporary files could not be removed.") + QLatin1Char('\n')
+                                + QDir::toNativeSeparators(pending.keys().join(QLatin1Char('\n'))));
+    warning->setAttribute(Qt::WA_DeleteOnClose);
+    warning->setDefaultButton(QMessageBox::Close);
+    connect(warning, &QMessageBox::finished, this, [this, pending, output](int result) {
+        if (result == QMessageBox::Retry)
+            offerExportCleanup(output, SnapTray::RecordingFileUtils::removeUnchanged(pending, output));
+    });
+    warning->open();
+}
+
+void MainApplication::onPreviewSaveRequested(const QString& videoPath, const QSize& outputSize, const QUuid& id)
 {
     const QPointer<RecordingPreviewBackend> backend(m_previewBackend);
+    if (!backend || sender() != backend.data() || id.isNull() || backend->pendingSaveId() != id) return;
     QString savedPath;
-    const QSize nameSize = outputSize.isEmpty() && backend && !m_recordingManager->previewIsNewRecording()
+    const QSize nameSize = outputSize.isEmpty() && !m_recordingManager->previewIsNewRecording()
         ? backend->videoSize() : outputSize;
-    const auto outcome = m_recordingManager->triggerSaveDialog(videoPath, nameSize, &savedPath);
-    // The preview keeps the recording until it hears the outcome.
-    if (!backend) {
-        return;
-    }
+    const auto outcome = m_recordingManager->triggerSaveDialog(videoPath, nameSize, &savedPath,
+                                                               backend->videoPath(), backend->retainSourceForSave());
+    if (!backend || backend != m_previewBackend) return;
     using Outcome = RecordingPreviewBackend::SaveOutcome;
     switch (outcome) {
-    case RecordingManager::SaveOutcome::Saved: backend->completeSave(Outcome::Saved, savedPath); break;
-    case RecordingManager::SaveOutcome::Cancelled: backend->completeSave(Outcome::Cancelled); break;
-    case RecordingManager::SaveOutcome::Failed: backend->completeSave(Outcome::Failed); break;
+    case RecordingManager::SaveOutcome::Saved: backend->completeTransaction(id, Outcome::Saved, savedPath); break;
+    case RecordingManager::SaveOutcome::Cancelled: backend->completeTransaction(id, Outcome::Cancelled, {}); break;
+    case RecordingManager::SaveOutcome::Failed: backend->completeTransaction(id, Outcome::Failed, {}); break;
+    case RecordingManager::SaveOutcome::Protected: backend->completeTransaction(id, Outcome::Protected, {}); break;
     }
 }
 
@@ -1868,25 +1922,9 @@ void MainApplication::openRecordingProject(const QString& projectDir)
     if (!SnapTray::FFmpegSetup::ensure(this, SnapTray::FFmpegSetup::Action::OpenProject, [this, projectDir] { openRecordingProject(projectDir); })) return;
 #endif
     auto project = SnapTray::RecordingProjects::load(projectDir);
-    bool recoveredSource = false;
-    if (!project && !m_previewBackend) {
-        // Recovery owns an independent copy and remembers it for later opens.
-        for (const auto& item : SnapTray::RecordingProjects::list()) {
-            if (item.dir != projectDir || !item.sourceRecoverable) continue;
-            const auto transcoder = IVideoTranscoder::create();
-            const auto probe = transcoder ? transcoder->probe(item.videoPath()) : VideoFileProbe{};
-            if (probe.valid) project = SnapTray::RecordingProjects::recoverSource(item, probe.durationMs);
-            if (!project) {
-                qWarning() << "MainApplication: could not recover a recording project";
-                SnapTray::QmlToast::screenToast().showToast(
-                    SnapTray::QmlToast::Level::Warning, tr("Project Recovery Failed"),
-                    tr("The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept."));
-                return;
-            }
-            recoveredSource = true;
-            break;
-        }
-    }
+    // A normal open must not silently become a recovery if the manifest
+    // changed during setup. Recovery is explicitly confirmed in the Library.
+    if (!project && m_historyWindow) m_historyWindow->refreshProjects();
     if (!project) {
         SnapTray::QmlToast::screenToast().showToast(
             SnapTray::QmlToast::Level::Warning, tr("Project Unavailable"),
@@ -1901,12 +1939,6 @@ void MainApplication::openRecordingProject(const QString& projectDir)
     }
     // A project is always the full-quality recording: Save re-encodes as needed.
     openRecordingPreview(project->videoPath(), RecordingSettingsManager::instance().outputFormat(), true, &*project);
-    if (m_previewBackend && recoveredSource) {
-        qWarning() << "MainApplication: opened a separate recovery project without the original edits";
-        SnapTray::QmlToast::screenToast().showToast(
-            SnapTray::QmlToast::Level::Warning, tr("Recovered Recording"),
-            tr("Opened the separate recovery project. The original project's edits could not be read; the original folder is kept."));
-    }
     if (m_historyWindow) m_historyWindow->setOpenProjectDir(m_previewBackend ? m_previewBackend->projectDir() : QString());
 }
 
@@ -2171,7 +2203,8 @@ void MainApplication::onRecordingDurationChanged(qint64 elapsedMs)
     }
 }
 
-void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen)
+void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen, QPointer<QScreen> prompter,
+                                               const QString& script, int fontSize)
 {
     if (m_screenPickerDialog) {
         m_screenPickerDialog->showCenteredOnScreen(
@@ -2182,6 +2215,7 @@ void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen)
     m_captureManager->dismissPostCaptureCard();
     QVector<SnapTray::ScreenSource> sources = SnapTray::ScreenSourceService::availableSources(true);
     if (sources.isEmpty()) {
+        m_areaDraft.reset();
         SnapTray::QmlToast::screenToast().showToast(
             SnapTray::QmlToast::Level::Error,
             tr("Recording Error"),
@@ -2190,30 +2224,21 @@ void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen)
         return;
     }
 
-    if (preferredScreen) {
-        const int preferredIndex = qMax(0, QGuiApplication::screens().indexOf(preferredScreen));
-        const QString preferredId = SnapTray::ScreenSourceService::sourceId(preferredScreen, preferredIndex);
-        auto preferredIt = std::find_if(
-            sources.begin(),
-            sources.end(),
-            [&preferredId](const SnapTray::ScreenSource& source) {
-                return source.id == preferredId;
-            });
-        if (preferredIt != sources.end() && preferredIt != sources.begin()) {
-            const SnapTray::ScreenSource preferredSource = *preferredIt;
-            sources.erase(preferredIt);
-            sources.prepend(preferredSource);
-        }
-    }
-
-    // Quick recording: one screen and no setup requested starts right away
-    // with the last-used settings.
-    if (sources.size() == 1 && !RecordingSettingsManager::instance().showSetupBeforeRecording()) {
-        startRecordingOn(sources.first().screen.data());
-        return;
-    }
-
     auto* viewModel = new SnapTray::ScreenPickerViewModel(sources, this);
+    if (preferredScreen) viewModel->selectPreferred(preferredScreen);
+    if (!script.isEmpty()) viewModel->restorePrompter(prompter, script, fontSize);
+    if (!m_areaDraft && sources.size() == 1 && !viewModel->showSetupBeforeRecording()) {
+        const bool discloseKeys = viewModel->editMode() && viewModel->recordShortcutKeys();
+        const bool verifyInput = viewModel->outputHasAudio() && viewModel->microphoneEnabled()
+            && !viewModel->selectedDevice().isEmpty();
+        if (!discloseKeys && !verifyInput) {
+            delete viewModel;
+            startRecordingOn(sources.first().screen.data());
+            return;
+        }
+        if (discloseKeys && !verifyInput) viewModel->showSummaryOnly();
+    }
+    viewModel->watchDisplays();
 
     auto* dialog = new SnapTray::QmlDialog(
         QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/ScreenPickerDialog.qml")),
@@ -2237,6 +2262,7 @@ void MainApplication::attachScreenPicker(SnapTray::QmlDialog* dialog,
     }
     if (m_recordingManager) m_recordingManager->rememberPreviousApp();
 
+    connect(dialog, &SnapTray::QmlDialog::closed, viewModel, &SnapTray::ScreenPickerViewModel::finish);
     connect(viewModel, &SnapTray::ScreenPickerViewModel::editingScriptChanged, this, [](bool editing) {
         if (editing) SnapTray::HotkeyManager::instance().suspendRegistration();
         else SnapTray::HotkeyManager::instance().resumeRegistration();
@@ -2253,12 +2279,14 @@ void MainApplication::attachScreenPicker(SnapTray::QmlDialog* dialog,
 
 void MainApplication::onScreenPickerChosen(QScreen* screen)
 {
+    QPointer<QScreen> target(screen);
     const QString script = m_screenPickerViewModel ? m_screenPickerViewModel->prompterScript() : QString();
     const int fontSize = m_screenPickerViewModel ? m_screenPickerViewModel->prompterFontSize() : 28;
     QPointer<QScreen> display = m_screenPickerViewModel ? m_screenPickerViewModel->prompterScreen() : nullptr;
+    const auto draft = m_areaDraft;
     closeScreenPicker();
 
-    if (!screen) {
+    if (!target || !QGuiApplication::screens().contains(target)) {
         SnapTray::QmlToast::screenToast().showToast(
             SnapTray::QmlToast::Level::Error,
             tr("Recording Error"),
@@ -2267,12 +2295,24 @@ void MainApplication::onScreenPickerChosen(QScreen* screen)
         return;
     }
 
-    startRecordingOn(screen, display, script, fontSize);
+    startRecordingOn(target, display, script, fontSize);
+    if (draft && target && draft->screen == target && draft->geometry == target->geometry()
+        && qFuzzyCompare(draft->dpr, target->devicePixelRatio()) && m_areaSelector) {
+        if (auto* root = m_areaSelector->rootItem()) {
+            root->setProperty("returnedFromSetup", true);
+            root->setProperty("ratioIndex", draft->ratioIndex);
+            root->setProperty("selX", draft->selection.x());
+            root->setProperty("selY", draft->selection.y());
+            root->setProperty("selW", draft->selection.width());
+            root->setProperty("selH", draft->selection.height());
+        }
+    }
 }
 
 void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> promptDisplay, const QString& script, int fontSize)
 {
-    if (!RecordingSettingsManager::instance().preselectArea() || !screen) {
+    if (!screen || !QGuiApplication::screens().contains(screen)) return;
+    if (!RecordingSettingsManager::instance().preselectArea()) {
         m_recordingManager->startScreenRecording(screen, {}, promptDisplay, script, fontSize);
         return;
     }
@@ -2283,14 +2323,25 @@ void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> prompt
     m_areaSelector = selector;
     const QPointer<QScreen> target(screen);
     connect(selector, &SnapTray::QmlRecordingAreaSelector::areaChosen, this,
-        [this, target, promptDisplay, script, fontSize](const QRectF& area) {
+        [this, selector, target, promptDisplay, script, fontSize](const QRectF& area) {
+            if (m_areaSelector != selector) return;
             closeAreaSelector();
-            if (!target) return;
+            if (!target || area.isEmpty() || !QGuiApplication::screens().contains(target)) return;
             m_recordingManager->startScreenRecording(target.data(), area, promptDisplay, script, fontSize);
         });
-    connect(selector, &SnapTray::QmlRecordingAreaSelector::cancelled, this, [this]() { closeAreaSelector(); });
+    connect(selector, &SnapTray::QmlRecordingAreaSelector::setupRequested, this,
+        [this, selector, target, promptDisplay, script, fontSize,
+         geometry = screen->geometry(), dpr = screen->devicePixelRatio()](const QRectF& area, int ratio) {
+            if (m_areaSelector != selector) return;
+            closeAreaSelector();
+            m_areaDraft = AreaDraft{target, geometry, dpr, area, ratio};
+            startScreenRecordingFlow(target, promptDisplay, script, fontSize);
+        });
+    connect(selector, &SnapTray::QmlRecordingAreaSelector::cancelled, this, [this, selector]() {
+        if (m_areaSelector == selector) closeAreaSelector();
+    });
     m_recordingManager->rememberPreviousApp();
-    selector->start(screen);
+    selector->start(screen, promptDisplay.data());
     updateRecordingActionText();
 }
 
@@ -2338,6 +2389,7 @@ void MainApplication::onScreenPickerCancelled()
 void MainApplication::onScreenPickerClosed(SnapTray::QmlDialog* dialog)
 {
     if (m_screenPickerDialog == dialog) {
+        m_areaDraft.reset();
         m_screenPickerDialog = nullptr;
         m_screenPickerViewModel = nullptr;
     }
@@ -2352,6 +2404,7 @@ void MainApplication::onScreenPickerClosed(SnapTray::QmlDialog* dialog)
 
 void MainApplication::closeScreenPicker()
 {
+    m_areaDraft.reset();
     QPointer<SnapTray::QmlDialog> dialog = m_screenPickerDialog;
     m_screenPickerDialog = nullptr;
     m_screenPickerViewModel = nullptr;

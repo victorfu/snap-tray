@@ -43,7 +43,7 @@ Item {
                 readonly property bool checked: root.aspectValue === aspect.modelData.value
                 width: Math.max(ComponentTokens.toolOptionTarget, aspectLabel.implicitWidth + root.buttonTextPadding)
                 height: root.buttonHeight
-                radius: 4
+                radius: ComponentTokens.annotationControlRadius
                 color: ComponentTokens.toolOptionFill(aspectMouse, checked, "transparent")
                 activeFocusOnTab: enabled
                 Accessible.role: Accessible.RadioButton
@@ -62,7 +62,7 @@ Item {
                     anchors.centerIn: parent
                     text: aspect.modelData.label
                     font.pixelSize: root.labelPixelSize
-                    color: parent.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
+                    color: parent.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.annotationInk
                 }
 
                 MouseArea {
@@ -87,7 +87,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.hasViewModel ? root.viewModel.cropSizeText : ""
                 font.pixelSize: root.labelPixelSize
-                color: ComponentTokens.toolbarIcon
+                color: ComponentTokens.annotationInk
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -98,7 +98,7 @@ Item {
             objectName: "cropCancelButton"
             width: cancelLabel.implicitWidth + root.buttonTextPadding
             height: root.buttonHeight
-            radius: 4
+            radius: ComponentTokens.annotationControlRadius
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
             color: ComponentTokens.toolOptionFill(cancelMouse, false, "transparent")
@@ -117,7 +117,7 @@ Item {
                 anchors.centerIn: parent
                 text: qsTr("Cancel")
                 font.pixelSize: root.labelPixelSize
-                color: ComponentTokens.toolbarIcon
+                color: ComponentTokens.annotationInk
             }
 
             MouseArea {
@@ -134,7 +134,7 @@ Item {
             objectName: "cropApplyButton"
             width: applyLabel.implicitWidth + root.buttonTextPadding
             height: root.buttonHeight
-            radius: 4
+            radius: ComponentTokens.annotationControlRadius
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
             color: applyMouse.pressed ? SemanticTokens.accentPressed

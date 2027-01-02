@@ -10,16 +10,29 @@
 #include <QVariantList>
 #include <QVector>
 
+class QLabel;
+
 namespace SnapTray {
 
 class ScreenPickerViewModel : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(bool summaryOnly READ summaryOnly CONSTANT)
+    Q_PROPERTY(bool permissionDenied READ permissionDenied NOTIFY microphoneTestChanged)
+    Q_PROPERTY(int selectedIndex READ selectedIndex NOTIFY selectionChanged)
+    Q_PROPERTY(bool canStart READ canStart NOTIFY selectionChanged)
+    Q_PROPERTY(bool identifying READ identifying NOTIFY selectionChanged)
+    Q_PROPERTY(bool prompterLost READ prompterLost NOTIFY prompterChanged)
+    Q_PROPERTY(bool deviceMissing READ deviceMissing NOTIFY selectionChanged)
+    Q_PROPERTY(bool listening READ listening NOTIFY microphoneTestChanged)
+    Q_PROPERTY(bool waiting READ waiting NOTIFY microphoneTestChanged)
+    Q_PROPERTY(bool keepProjects READ keepProjects NOTIFY recordingModeChanged)
+    Q_PROPERTY(bool needsKeyPermission READ needsKeyPermission NOTIFY keyRecordingChanged)
     Q_PROPERTY(QVariantList screens READ screens NOTIFY screensChanged)
     Q_PROPERTY(int thumbnailCacheBuster READ thumbnailCacheBuster NOTIFY thumbnailCacheBusterChanged)
 
     Q_PROPERTY(QString prompterScript MEMBER m_prompterScript NOTIFY prompterChanged)
-    Q_PROPERTY(int prompterDisplay MEMBER m_prompterDisplay NOTIFY prompterChanged)
+    Q_PROPERTY(int prompterDisplay READ prompterDisplay WRITE setPrompterDisplay NOTIFY prompterChanged)
     Q_PROPERTY(int prompterFontSize MEMBER m_prompterFontSize NOTIFY prompterChanged)
     Q_PROPERTY(QString prompterError READ prompterError NOTIFY prompterChanged)
 
@@ -57,6 +70,29 @@ public:
     QVariantList screens() const { return m_screens; }
     int thumbnailCacheBuster() const { return m_thumbnailCacheBuster; }
 
+    bool summaryOnly() const { return m_summaryOnly; }
+    void showSummaryOnly() { m_summaryOnly = true; }
+    bool permissionDenied() const { return m_levelMonitor.state() == AudioLevelMonitor::State::PermissionDenied; }
+    Q_INVOKABLE bool canPromptOn(int index) const;
+    void selectPreferred(QScreen* screen) { selectScreen(m_screenRefs.indexOf(screen)); }
+    int selectedIndex() const { return m_selectedIndex; }
+    bool canStart() const;
+    bool identifying() const { return !m_markers.isEmpty(); }
+    bool prompterLost() const { return m_prompterLost; }
+    int prompterDisplay() const { return m_prompterDisplay; }
+    void setPrompterDisplay(int index);
+    void restorePrompter(QScreen* screen, const QString& script, int fontSize);
+    bool deviceMissing() const;
+    bool listening() const { return m_levelMonitor.state() == AudioLevelMonitor::State::Listening; }
+    bool waiting() const { return m_levelMonitor.state() == AudioLevelMonitor::State::WaitingForPermission; }
+    bool keepProjects() const;
+    bool needsKeyPermission() const;
+    void watchDisplays();
+    Q_INVOKABLE void identify();
+    Q_INVOKABLE void hideMarkers();
+    Q_INVOKABLE void selectScreen(int index);
+    Q_INVOKABLE void confirm();
+    void finish();
     void setSources(const QVector<ScreenSourceInfo>& sources);
 
     int prompterFontSize() const { return m_prompterFontSize; }
@@ -65,7 +101,7 @@ public:
     QScreen* prompterScreen() const { return m_screenRefs.value(m_prompterDisplay).data(); }
     bool editingScript() const { return m_editingScript; }
     Q_INVOKABLE void setEditingScript(bool editing);
-    Q_INVOKABLE void chooseScreen(int index);
+    void chooseScreen(int index);
     Q_INVOKABLE void cancel();
 
     bool microphoneEnabled() const { return m_microphoneEnabled; }
@@ -116,6 +152,7 @@ public:
 signals:
     void screenChosen(QScreen* screen);
     void cancelled();
+    void selectionChanged();
     void screensChanged();
     void prompterChanged();
     void editingScriptChanged(bool editing);
@@ -148,7 +185,18 @@ private:
     QVariantList m_inputDevices;
 
     QVector<QPointer<QScreen>> m_screenRefs;
-    QStringList m_screenIds;
+    QVector<int> m_numbers;
+    int m_nextNumber = 1;
+    int m_selectedIndex = -1;
+    bool m_initialized = false;
+    bool m_prompterLost = false;
+    bool m_finished = false;
+    bool m_summaryOnly = false;
+    bool m_refreshPending = false;
+    quint64 m_markerGeneration = 0;
+    QVector<QLabel*> m_markers;
+    QVector<QMetaObject::Connection> m_geometryWatchers;
+    void refreshDisplays();
     QVariantList m_screens;
     QStringList m_thumbnailIds;
     int m_thumbnailCacheBuster = 0;

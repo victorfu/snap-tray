@@ -6,6 +6,7 @@ function hasSuggestions(buttonId, viewModel) {
 }
 
 function isActive(button, viewModel) {
+    if (button.iconKey === "beautify" && viewModel.beautifyActive) return true
     return button.isCutout ? viewModel.cutoutActive : button.id === viewModel.activeTool
 }
 

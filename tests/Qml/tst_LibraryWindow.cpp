@@ -24,7 +24,7 @@ using SnapTray::QmlHistoryWindow;
 
 namespace {
 
-// Wide enough for the sidebar layout (narrow is below 820 px), small enough
+// Exercise the overlay layout (820–1039 px), small enough
 // for the 1028x749 work area of the Windows CI runner.
 constexpr QSize kWideTestSize(960, 700);
 
@@ -68,6 +68,7 @@ private slots:
     void init();
     void cleanup();
     void sectionsAndCounts();
+    void recoveryRequiresCurrentConfirmation();
     void navigateAndPreviewAcrossViews();
     void escapeDismissesSortBeforeWindow();
     void keyboardContextMenuAndSafeDelete();
@@ -85,6 +86,7 @@ private slots:
         m_window->showSection(LibraryModel::Screenshots);
         m_window->show();
         QVERIFY(QTest::qWaitForWindowExposed(m_window->view()));
+        QTRY_VERIFY(m_window->view()->activeFocusItem());
         QTRY_COMPARE(library()->rowCount(), 2);
         select(library()->keyAt(0));
         QVERIFY(root()->property("resultOnly").toBool());
@@ -104,7 +106,7 @@ private slots:
     void privacyAndRetentionNote();
     void reopeningRefreshesRetentionNote();
     void busyProjectCannotOpenOrDelete();
-    void narrowLayoutUsesSectionRow();
+    void responsiveSectionsAndInspector();
     void narrowLayoutReachesSmartFolders();
     void reopeningClearsPendingDelete();
     void openingInPreviewCancelsPendingDelete();
@@ -155,7 +157,8 @@ void tst_LibraryWindow::init()
     m_window->show();
     QVERIFY(QTest::qWaitForWindowExposed(m_window->view()));
     m_window->view()->resize(kWideTestSize);
-    QTRY_COMPARE(m_window->view()->width(), kWideTestSize.width());
+    QTRY_COMPARE(m_window->view()->rootObject()->width(), kWideTestSize.width());
+    QTRY_VERIFY(m_window->view()->activeFocusItem());
 }
 
 void tst_LibraryWindow::cleanup()
@@ -394,7 +397,7 @@ void tst_LibraryWindow::navigateAndPreviewAcrossViews()
     QCOMPARE(library()->rowCount(), 3);
     auto* grid = item("libraryGrid");
     QVERIFY(grid);
-    QTRY_COMPARE(qFloor(grid->width() / grid->property("cellWidth").toReal()), 2);
+    QTRY_COMPARE(grid->property("columns").toInt(), 3);
     const auto moveTo = [&](Qt::Key key, int index) {
         QTest::keyClick(view, key);
         QTRY_COMPARE(root()->property("selectedKey").toString(), library()->keyAt(index));
@@ -402,7 +405,8 @@ void tst_LibraryWindow::navigateAndPreviewAcrossViews()
     };
     moveTo(Qt::Key_Home, 0);
     moveTo(Qt::Key_Right, 1);
-    moveTo(Qt::Key_Right, 1); // do not wrap into another row
+    moveTo(Qt::Key_Right, 2); // cross the date heading
+    moveTo(Qt::Key_Left, 1);
     moveTo(Qt::Key_Down, 2); // incomplete last row
     moveTo(Qt::Key_Up, 0);
     moveTo(Qt::Key_End, 2);
@@ -458,10 +462,56 @@ void tst_LibraryWindow::sectionsAndCounts()
     QCOMPARE(item("libraryTitle")->property("text").toString(), QStringLiteral("Recordings"));
     QVERIFY(item("librarySection_recordings")->property("active").toBool());
 
-    // A smart folder shows screenshots.
-    QMetaObject::invokeMethod(item("librarySmartFolder_2"), "clicked");
+    // Smart folders live in the screenshot filter at every width.
+    QMetaObject::invokeMethod(item("librarySection_screenshots"), "clicked");
+    QMetaObject::invokeMethod(item("libraryNarrowFilter"), "activated", Q_ARG(int, 2));
     QCOMPARE(library()->source(), int(LibraryModel::Screenshots));
     QCOMPARE(item("libraryTitle")->property("text").toString(), QStringLiteral("Large Files"));
+}
+
+void tst_LibraryWindow::recoveryRequiresCurrentConfirmation()
+{
+#if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
+    QSKIP("Requires a native video probe without an interactive dependency installer");
+#endif
+    const auto dir = QDir(SnapTray::RecordingProjects::root()).filePath("recover-test");
+    QVERIFY(QDir().mkpath(dir));
+    const auto path = dir + "/recording.mp4";
+    QVERIFY(QFile::copy(QFINDTESTDATA("../Video/fixtures/frame-gap.mp4"), path));
+    m_window->refreshProjects();
+    select(dir);
+    QSignalSpy opened(m_window.get(), &QmlHistoryWindow::openProjectRequested);
+    click("libraryAction_open");
+    auto* popup = root()->findChild<QObject*>("libraryRecoveryConfirmation");
+    QVERIFY(popup);
+    QTRY_VERIFY(popup->property("opened").toBool());
+    QTest::keyClick(m_window->view(), Qt::Key_Return); // safe default
+    QTRY_VERIFY(!popup->property("visible").toBool());
+    QCOMPARE(opened.count(), 0);
+    QCOMPARE(library()->recordingCount(), 3);
+
+    click("libraryAction_open");
+    QTRY_VERIFY(popup->property("opened").toBool());
+    QFile keys(path + ".keys.jsonl");
+    QVERIFY(keys.open(QIODevice::WriteOnly));
+    keys.close();
+    auto* confirm = popup->findChild<QObject*>("libraryRecover");
+    QVERIFY(confirm);
+    QVERIFY(QMetaObject::invokeMethod(confirm, "clicked"));
+    QTRY_VERIFY(!item("libraryRecoveryStatus")->property("text").toString().isEmpty());
+    QTRY_VERIFY(!item("libraryRecoveryStatus")->property("text").toString().contains("Checking"));
+    QCOMPARE(opened.count(), 0);
+    QCOMPARE(library()->recordingCount(), 3);
+
+    click("libraryAction_open");
+    QTRY_VERIFY(popup->property("opened").toBool());
+    QVERIFY(QMetaObject::invokeMethod(confirm, "clicked"));
+    QTRY_COMPARE(opened.count(), 1);
+    const auto recovered = SnapTray::RecordingProjects::load(opened.first().first().toString());
+    QVERIFY(recovered);
+    QCOMPARE(recovered->recoveredFromProjectId, QStringLiteral("recover-test"));
+    QVERIFY(!QFileInfo::exists(recovered->videoPath() + ".keys.jsonl"));
+    QVERIFY(keys.exists());
 }
 
 void tst_LibraryWindow::showSectionOpensRecordings()
@@ -640,27 +690,34 @@ void tst_LibraryWindow::busyProjectCannotOpenOrDelete()
     QVERIFY(item("libraryAction_open")->property("enabledButton").toBool());
 }
 
-void tst_LibraryWindow::narrowLayoutUsesSectionRow()
+void tst_LibraryWindow::responsiveSectionsAndInspector()
 {
-    QVERIFY(item("librarySidebar")->isVisible());
-    QVERIFY(!item("librarySectionRow")->isVisible());
+    QVERIFY(item("librarySectionRow")->isVisible());
+    QVERIFY(!item("libraryInspector")->isVisible());
+    const auto gridWidth = item("libraryGrid")->width();
+    click("libraryInspectorToggle");
+    QTRY_VERIFY(item("libraryInspector")->isVisible());
+    QCOMPARE(item("libraryGrid")->width(), gridWidth);
+    QTest::keyClick(m_window->view(), Qt::Key_Escape);
+    QTRY_VERIFY(!item("libraryInspector")->isVisible());
+    QVERIFY(m_window->isVisible());
     QVERIFY(m_window->view()->minimumWidth() <= 640);
     m_window->view()->resize(700, 700);
-    QTRY_COMPARE(m_window->view()->width(), 700);
-    QTRY_VERIFY(!item("librarySidebar")->isVisible());
-    QVERIFY(item("librarySectionRow")->isVisible());
+    QTRY_COMPARE(m_window->view()->rootObject()->width(), 700);
+    QTRY_VERIFY(item("librarySectionRow")->isVisible());
+    QCOMPARE(item("libraryGrid")->property("columns").toInt(), 2);
 
     // The narrow row's sections read as tabs with the current one checked (#248).
-    QAccessibleInterface* all = QAccessible::queryAccessibleInterface(item("libraryNarrowSection_all"));
+    QAccessibleInterface* all = QAccessible::queryAccessibleInterface(item("librarySection_all"));
     QAccessibleInterface* recordings =
-        QAccessible::queryAccessibleInterface(item("libraryNarrowSection_recordings"));
+        QAccessible::queryAccessibleInterface(item("librarySection_recordings"));
     QVERIFY(all && recordings);
     QCOMPARE(all->role(), QAccessible::PageTab);
     QCOMPARE(recordings->role(), QAccessible::PageTab);
     QVERIFY(all->state().checked);
     QVERIFY(!recordings->state().checked);
 
-    QMetaObject::invokeMethod(item("libraryNarrowSection_recordings"), "clicked");
+    QMetaObject::invokeMethod(item("librarySection_recordings"), "clicked");
     QCOMPARE(library()->source(), int(LibraryModel::Recordings));
     QTRY_VERIFY(recordings->state().checked);
     QVERIFY(!all->state().checked);
@@ -670,11 +727,11 @@ void tst_LibraryWindow::narrowLayoutUsesSectionRow()
 void tst_LibraryWindow::narrowLayoutReachesSmartFolders()
 {
     m_window->view()->resize(700, 700);
-    QTRY_COMPARE(m_window->view()->width(), 700);
-    QTRY_VERIFY(!item("librarySidebar")->isVisible());
+    QTRY_COMPARE(m_window->view()->rootObject()->width(), 700);
+    QTRY_VERIFY(item("librarySectionRow")->isVisible());
     QVERIFY(item("libraryNarrowFilter"));
     QVERIFY(!item("libraryNarrowFilter")->isVisible());
-    QMetaObject::invokeMethod(item("libraryNarrowSection_screenshots"), "clicked");
+    QMetaObject::invokeMethod(item("librarySection_screenshots"), "clicked");
     QVERIFY(item("libraryNarrowFilter")->isVisible());
     QMetaObject::invokeMethod(item("libraryNarrowFilter"), "activated", Q_ARG(int, 2));
     QCOMPARE(item("libraryTitle")->property("text").toString(), QStringLiteral("Large Files"));
@@ -749,7 +806,7 @@ void tst_LibraryWindow::solidSurfacesAndSelectionCue()
     };
     noGlass(qobject_cast<QQuickItem*>(root()));
 
-    for (const char* name : {"librarySidebar", "libraryCommandBar"}) {
+    for (const char* name : {"libraryHeader", "libraryCommandBar"}) {
         QQuickItem* surface = item(name);
         QVERIFY2(surface, name);
         QCOMPARE(surface->property("color").value<QColor>().alphaF(), 1.0);

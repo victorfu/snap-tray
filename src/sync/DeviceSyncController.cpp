@@ -394,23 +394,27 @@ bool DeviceSyncController::openNetworkSettings()
     return PlatformFeatures::openNetworkSettings();
 }
 
+bool DeviceSyncController::isPairingAddressValid(const QString& address) const
+{
+    const QHostAddress target(address.trimmed());
+    return target.protocol() == QAbstractSocket::IPv4Protocol && !target.isMulticast()
+        && target != QHostAddress::Broadcast && target != QHostAddress::AnyIPv4;
+}
+
 void DeviceSyncController::addDevice(const QString& code, const QString& address)
 {
     if (!isRunning()) {
         return;
     }
     const QString host = address.trimmed();
-    const QHostAddress target(host);
-    if (!host.isEmpty() && (target.protocol() != QAbstractSocket::IPv4Protocol
-                            || target.isMulticast() || target == QHostAddress::Broadcast
-                            || target == QHostAddress::AnyIPv4)) {
+    if (!host.isEmpty() && !isPairingAddressValid(host)) {
         setPairingMessage(QCoreApplication::translate("DeviceSyncSettings", "Enter an IPv4 address, like 192.168.1.20."), true);
         return;
     }
     if (isAdding()) {
         return;
     }
-    if (!m_service->addDevice(code, target)) {
+    if (!m_service->addDevice(code, QHostAddress(host))) {
         setPairingMessage(tr("Enter the six-digit code shown on the other device."), true);
         return;
     }

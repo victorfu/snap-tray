@@ -80,7 +80,7 @@ QVariantList PinToolOptionsViewModel::colorPaletteOptions() const
 
 bool PinToolOptionsViewModel::hasContent() const
 {
-    return m_showColor || m_showWidth || m_showText ||
+    return quickBeautify() || m_showColor || m_showWidth || m_showText ||
            m_showArrowStyle || m_showLineStyle || m_showShape ||
            m_showSize || m_showCrop || m_showCutOut || m_showMeasure;
 }

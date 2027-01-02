@@ -1,4 +1,6 @@
+pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls.Basic
 import SnapTrayQml
 
 /**
@@ -16,6 +18,46 @@ Item {
     // Set from C++.
     property real devicePixelRatio: 1.0
     property int minSide: 32 // logical; 64 video pixels at devicePixelRatio
+
+    property bool editMode: false
+    property bool keepProject: false
+    property int keyMode: 0
+    property bool needsPermission: false
+    property string sourceName: ""
+    property string prompterName: ""
+    property bool confirmingFull: false
+    property bool confirmingArea: false
+    property bool returnedFromSetup: false
+    readonly property bool reviewing: confirmingFull || confirmingArea
+    readonly property bool compact: toolbar.compact
+    property bool adjusted: false
+    property size effectiveSize: Qt.size(0, 0)
+    readonly property string selectionSize: effectiveSize.width > 0
+        ? effectiveSize.width + " × " + effectiveSize.height
+        : Math.round(selW * devicePixelRatio) + " × " + Math.round(selH * devicePixelRatio)
+    function resetMeasurement() {
+        adjusted = false
+        effectiveSize = Qt.size(0, 0)
+    }
+    onSelXChanged: resetMeasurement()
+    onSelYChanged: resetMeasurement()
+    onSelWChanged: resetMeasurement()
+    onSelHChanged: resetMeasurement()
+    readonly property string scopeText: confirmingFull ? qsTr("Switch to recording the entire screen?")
+        : editMode ? qsTranslate("ScreenPickerDialog", "The whole screen is still recorded; the preview opens cropped to the area.")
+                   : qsTranslate("ScreenPickerDialog", "Only the area is recorded.")
+    readonly property string disclosure: {
+        let keys = qsTranslate("ScreenPickerDialog", "Keys off for this recording")
+        if (editMode && keyMode !== 0) {
+            keys = (needsPermission ? qsTranslate("ScreenPickerDialog", "Permission required at start") + " · " : "")
+                + (keyMode === 2 ? qsTranslate("ScreenPickerDialog", "Every key, including what you type. Do not use while entering passwords.")
+                                 : qsTranslate("RecordingSettings", "Shortcuts only"))
+        }
+        if (editMode) keys += " · " + (keepProject
+            ? qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.")
+            : qsTranslate("RecordingPrivacy", "Without an editable project, saving deletes the temporary recording and its key data."))
+        return keys
+    }
 
     property real selX: 0
     property real selY: 0
@@ -35,18 +77,69 @@ Item {
     signal accepted(real x, real y, real width, real height)
     signal fullScreenChosen()
     signal cancelled()
+    signal setupRequested()
+    signal selectionSettled()
 
     focus: true
-    Keys.onEscapePressed: root.cancelled()
-    Keys.onReturnPressed: root.confirm()
-    Keys.onEnterPressed: root.confirm()
+    Keys.onEscapePressed: {
+        if (reviewing) backToArea()
+        else cancelled()
+    }
+    Keys.onPressed: function(event) {
+        if (reviewing && noticeScroll.contentHeight > noticeScroll.height
+                && (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp)) {
+            const step = noticeScroll.height * (event.key === Qt.Key_PageDown ? 1 : -1)
+            noticeScroll.contentY = Math.max(0, Math.min(noticeScroll.contentHeight - noticeScroll.height,
+                                                        noticeScroll.contentY + step))
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F6) {
+            toolbar.atTop = !toolbar.atTop
+            event.accepted = true
+            return
+        }
+        if (!root.activeFocus || reviewing || !hasSelection) return
+        const dx = Number(event.key === Qt.Key_Right) - Number(event.key === Qt.Key_Left)
+        const dy = Number(event.key === Qt.Key_Down) - Number(event.key === Qt.Key_Up)
+        if (!dx && !dy) return
+        event.accepted = true
+        const step = 1 / devicePixelRatio
+        if (event.modifiers & Qt.ShiftModifier) {
+            selW += (dx || dy * ratio) * step
+            if (!ratio) selH += dy * step
+        } else {
+            selX += dx * step
+            selY += dy * step
+        }
+        clampSelection()
+    }
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) root.confirm() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) root.confirm() }
 
     function confirm() {
-        if (hasSelection) accepted(selX, selY, selW, selH)
+        if (!hasSelection || reviewing) return
+        if (compact) review(false)
+        else accepted(selX, selY, selW, selH)
     }
 
     function chooseFullScreen() {
-        fullScreenChosen()
+        if (reviewing) return
+        if (compact || (!editMode && hasSelection)) review(true)
+        else fullScreenChosen()
+    }
+
+    function review(full) {
+        confirmingFull = full
+        confirmingArea = !full
+        noticeScroll.contentY = 0
+        backButton.forceActiveFocus()
+    }
+
+    function backToArea() {
+        confirmingFull = false
+        confirmingArea = false
+        root.forceActiveFocus()
     }
 
     function clampSelection() {
@@ -116,6 +209,13 @@ Item {
         color: "transparent"
         border.width: 2
         border.color: DesignSystem.accentDefault
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            color: "transparent"
+            border.width: 1
+            border.color: "white"
+        }
     }
 
     // The size the recording's crop will have, in video pixels.
@@ -131,7 +231,8 @@ Item {
         Text {
             id: sizeText
             anchors.centerIn: parent
-            text: Math.round(root.selW * root.devicePixelRatio) + " × " + Math.round(root.selH * root.devicePixelRatio)
+            text: (root.editMode ? qsTr("Initial crop") : qsTr("Recording area")) + "  "
+                + root.selectionSize + (root.adjusted ? "  ·  X " + root.selX + "  Y " + root.selY : "")
             color: "white"
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
@@ -140,15 +241,21 @@ Item {
 
     MouseArea {
         id: drawArea
+        enabled: !root.reviewing
         objectName: "areaDrawArea"
         anchors.fill: parent
         cursorShape: CursorTokens.captureSelection
         property real anchorX: 0
         property real anchorY: 0
         property bool moving: false
+        property bool dragging: false
+        onCanceled: dragging = false
         property real grabX: 0
         property real grabY: 0
         onPressed: function(mouse) {
+            toolbar.dragY = toolbar.y
+            dragging = true
+            root.forceActiveFocus()
             moving = root.hasSelection && mouse.x >= root.selX && mouse.x <= root.selX + root.selW
                 && mouse.y >= root.selY && mouse.y <= root.selY + root.selH
             if (moving) {
@@ -172,6 +279,7 @@ Item {
             }
         }
         onReleased: {
+            dragging = false
             // A click (or a tiny drag) keeps no area.
             if (!moving && (root.selW < root.minSide || root.selH < root.minSide)) {
                 if (root.selW < 4 && root.selH < 4) {
@@ -181,13 +289,40 @@ Item {
                     root.clampSelection()
                 }
             }
+            if (root.hasSelection) root.selectionSettled()
         }
         onDoubleClicked: root.confirm()
     }
 
     // The toolbar: ratio, full screen, cancel, record.
     Item {
+        id: toolbar
+        property bool atTop: false
+        property real dragY: 0
+        function preferredY() {
+            const bottom = root.height - height - root.toolbarMargin
+            if (atTop) return root.toolbarMargin
+            if (!root.hasSelection) return bottom
+            const below = root.selY + root.selH + root.toolbarMargin
+            const above = root.selY - root.toolbarMargin - height
+            if (below <= bottom) return below
+            return above >= root.toolbarMargin ? above : bottom
+        }
         objectName: "areaToolbar"
+        readonly property real available: root.height - 2 * root.toolbarMargin
+        readonly property bool compact: root.height < 300 || width < 420
+            || details.implicitHeight + toolbarRow.implicitHeight + 32 > available
+        readonly property bool reviewFits: details.implicitHeight + actions.implicitHeight + 32 <= available && width >= 240
+        readonly property real reviewSpace: available - actions.implicitHeight - 32
+        readonly property bool canScroll: root.returnedFromSetup && reviewSpace >= 40 && width >= 240
+        // Wrapping can change either implicit height after the first layout.
+        // Coalesce those changes and recheck before leaving the selector.
+        readonly property bool needsSetup: root.reviewing && !reviewFits && !canScroll
+        onNeedsSetupChanged: if (needsSetup) Qt.callLater(returnIfNeeded)
+        function returnIfNeeded() {
+            if (needsSetup) root.setupRequested()
+        }
+        readonly property bool showNotice: root.reviewing || !compact
         // One line where it fits; on a narrow screen (a portrait display at
         // 200%) the buttons wrap, so Record is always on screen (PR #205 review).
         readonly property real naturalWidth: {
@@ -195,26 +330,26 @@ Item {
             let count = 0
             for (let i = 0; i < toolbarRow.children.length; ++i) {
                 const child = toolbarRow.children[i]
-                if (child.visible && child.implicitWidth > 0) {
+                if (child.implicitWidth > 0) {
                     total += child.implicitWidth
                     ++count
                 }
             }
             return total + Math.max(0, count - 1) * toolbarRow.spacing
         }
-        width: Math.min(naturalWidth, root.width - 2 * root.toolbarMargin - 16) + 16
-        height: toolbarRow.implicitHeight + 12
+        width: Math.max(1, Math.min(Math.max(540, naturalWidth + 24), root.width - 2 * root.toolbarMargin))
+        height: (showNotice ? noticeScroll.height + 8 : 0)
+                + (root.reviewing ? actions.implicitHeight : toolbarRow.implicitHeight) + 24
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.toolbarMargin
+        y: drawArea.dragging ? dragY : Math.max(0, preferredY())
 
         GlassSurface {
             anchors.fill: parent
-            glassBg: ComponentTokens.captureOverlayPanelBg
-            glassBgTop: ComponentTokens.captureOverlayPanelBgTop
-            glassHighlight: ComponentTokens.captureOverlayPanelHighlight
-            glassBorder: ComponentTokens.captureOverlayPanelBorder
-            glassRadius: ComponentTokens.captureOverlayPanelRadius
+            glassBg: ComponentTokens.annotationGlass
+            glassBgTop: ComponentTokens.annotationGlassTop
+            glassHighlight: ComponentTokens.annotationHighlight
+            glassBorder: ComponentTokens.annotationEdge
+            glassRadius: ComponentTokens.settingsCardRadius
         }
 
         // Catch presses on the hint and padding behind the toolbar controls.
@@ -223,16 +358,115 @@ Item {
             cursorShape: CursorTokens.defaultCursor
         }
 
+        Flickable {
+            id: noticeScroll
+            objectName: "areaNoticeScroll"
+            x: 12
+            y: 12
+            width: parent.width - 24
+            height: root.reviewing && toolbar.canScroll
+                ? Math.min(contentHeight, toolbar.reviewSpace) : contentHeight
+            visible: toolbar.showNotice
+            contentHeight: details.implicitHeight
+            contentWidth: width
+            interactive: contentHeight > height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: noticeScroll.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+
+            Column {
+                id: details
+                width: noticeScroll.width - (noticeScroll.interactive ? 12 : 0)
+                spacing: 4
+                Text {
+                    id: mode
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    text: (root.editMode ? qsTranslate("ScreenPickerDialog", "Edit in the preview")
+                                         : qsTranslate("ScreenPickerDialog", "Save right away"))
+                        + (root.sourceName ? " · " + root.sourceName : "")
+                        + (root.prompterName ? " · " + qsTranslate("ScreenPickerDialog", "Teleprompter display") + " " + root.prompterName : "")
+                    color: ComponentTokens.annotationAccent
+                    font.pixelSize: SemanticTokens.fontSizeCaption
+                    font.weight: Font.DemiBold
+                    font.family: SemanticTokens.fontFamily
+                }
+                Text {
+                    id: notice
+                    objectName: "areaScopeNotice"
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    text: root.scopeText + (root.confirmingArea ? "  " + root.selectionSize : "")
+                    color: SemanticTokens.textPrimary
+                    font.pixelSize: SemanticTokens.fontSizeBody
+                    font.weight: Font.DemiBold
+                    font.family: SemanticTokens.fontFamily
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
+                }
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    text: root.disclosure
+                    color: ComponentTokens.annotationInk
+                    font.pixelSize: SemanticTokens.fontSizeCaption
+                    font.family: SemanticTokens.fontFamily
+                }
+            }
+        }
+
+        Flow {
+            id: actions
+            x: 12
+            y: toolbar.showNotice ? noticeScroll.y + noticeScroll.height + 8 : 12
+            width: parent.width - 24
+            spacing: 6
+            visible: root.reviewing
+            DialogButton {
+                id: backButton
+                objectName: "areaBackButton"
+                text: qsTr("Cancel")
+                onClicked: root.backToArea()
+            }
+            DialogButton {
+                objectName: "areaChangeButton"
+                visible: root.compact
+                text: qsTranslate("ScreenPickerDialog", "Change")
+                onClicked: root.setupRequested()
+            }
+            DialogButton {
+                objectName: root.confirmingFull ? "areaConfirmFullButton" : "areaConfirmSelectionButton"
+                text: root.confirmingFull ? qsTr("Full Screen") : qsTranslate("ScreenPickerDialog", "Start Recording")
+                style: "primary"
+                enabled: root.reviewing && (toolbar.reviewFits || (toolbar.canScroll && noticeScroll.atYEnd))
+                    && (root.confirmingFull || root.hasSelection)
+                Accessible.description: notice.text + " · " + root.disclosure
+                onClicked: {
+                    if (!enabled) return
+                    if (root.confirmingFull) root.fullScreenChosen()
+                    else root.accepted(root.selX, root.selY, root.selW, root.selH)
+                }
+            }
+        }
+
         Flow {
             id: toolbarRow
-            anchors.centerIn: parent
-            width: parent.width - 16
+            x: actions.x
+            y: actions.y
+            visible: !root.reviewing
+            width: parent.width - 24
             spacing: 6
 
             Text {
-                height: 28
+                height: Math.max(28, implicitHeight)
+                width: Math.min(implicitWidth, toolbarRow.width)
+                wrapMode: Text.Wrap
                 verticalAlignment: Text.AlignVCenter
-                text: root.hasSelection ? qsTr("Drag to move or redraw") : qsTr("Drag to choose the area to record")
+                text: root.hasSelection ? qsTr("Drag to move or redraw")
+                    : root.editMode ? qsTr("Drag to set the initial crop") : qsTr("Drag to choose the area to record")
                 color: SemanticTokens.textPrimary
                 font.pixelSize: SemanticTokens.fontSizeCaption
                 font.family: SemanticTokens.fontFamily
@@ -250,7 +484,10 @@ Item {
                     style: root.ratioIndex === index ? "primary" : "secondary"
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Ratio %1").arg(modelData)
-                    onClicked: root.applyRatio(index)
+                    onClicked: {
+                        root.applyRatio(index)
+                        if (root.hasSelection) root.selectionSettled()
+                    }
                 }
             }
 
@@ -272,10 +509,11 @@ Item {
                 objectName: "areaRecordButton"
                 height: 28
                 enabled: root.hasSelection
-                text: qsTr("Record")
+                text: root.editMode ? qsTranslate("ScreenPickerDialog", "Start Recording") : qsTr("Record this area")
                 style: "primary"
                 Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Record this area")
+                Accessible.name: text + " · " + root.scopeText
+                Accessible.description: mode.text + " · " + root.disclosure
                 onClicked: root.confirm()
             }
         }

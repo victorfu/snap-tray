@@ -127,6 +127,11 @@ qint64 VideoPlaybackItem::duration() const
     return m_player ? m_player->duration() : 0;
 }
 
+bool VideoPlaybackItem::hasSourceAudio() const
+{
+    return m_player && m_player->hasAudio();
+}
+
 bool VideoPlaybackItem::audioPlaybackSupported() const
 {
     return m_player && m_player->supportsAudioPlayback();

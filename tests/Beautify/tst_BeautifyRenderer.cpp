@@ -17,6 +17,25 @@ class tst_BeautifyRenderer : public QObject
     Q_OBJECT
 
 private slots:
+    void testBeautifyCanvasReference()
+    {
+        BeautifySettings look;
+        look.aspectRatio = BeautifyAspectRatio::Wide_4_3;
+        const QSize source(1152, 576);
+        const auto canvas = BeautifyRenderer::calculateOutputSize(source, look);
+        QCOMPARE(canvas, QSize(1280, 960));
+        QCOMPARE(BeautifyRenderer::calculateInsetRect(canvas, source, look), QRect(64, 192, 1152, 576));
+        look.alignment = BeautifyAlignment::BottomRight;
+        QCOMPARE(BeautifyRenderer::calculateInsetRect(canvas, source, look), QRect(64, 320, 1152, 576));
+        look.backgroundType = BeautifyBackgroundType::Transparent;
+        QImage image(source, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::green);
+        const auto half = BeautifyRenderer::applyToImage(image, look).scaled(canvas / 2);
+        QCOMPARE(half.size(), QSize(640, 480));
+        QCOMPARE(half.pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(half.pixelColor(320, 240), QColor(Qt::green));
+    }
+
     // calculateOutputSize tests
     void testCalculateOutputSize_DefaultPadding();
     void testCalculateOutputSize_CustomPadding();

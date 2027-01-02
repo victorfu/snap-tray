@@ -65,6 +65,38 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Palyginti</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Talpinti</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Taikyti prisegtam vaizdui</translation>
+    </message>
+    <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Vaizdas iš istorijos. Norėdami įrašyti stilių, pasirinkite failą.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Stiliai pasikeitė. Pasirinkite iš naujo.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Pakeisti „%1“?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Naudoti vaizdą</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Atnaujinti</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Vandenynas</translation>
     </message>
@@ -695,6 +727,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Trukmė</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Ekrano kopijų su pašalintu fonu redaguoti negalima.</translation>
     </message>
@@ -934,6 +970,38 @@ Failo dydis: %3</translation>
         <source>Export...</source>
         <translation>Eksportuoti...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Išsami informacija</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Užfiksuota</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Projektas sukurtas</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Kopija sukurta</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Paskutinį kartą keista</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Saugojimas</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Pašalinti redaguojamą projektą? Bus pašalintas visas įrašas ir pakeitimai.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Valymo riba: %1 d.</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1134,10 @@ Failo dydis: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Nepavyko pašalinti kai kurių laikinųjų failų.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Pirmiausia baikite arba uždarykite dabartinį įrašą.</translation>
@@ -2630,6 +2702,22 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Įrašyti visą ekraną?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Pradinis apkirpimas</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Įrašymo sritis</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Vilkite, kad nustatytumėte pradinį apkirpimą</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Laisvai</translation>
     </message>
@@ -2707,6 +2795,30 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 </context>
 <context>
     <name>RecordingControlBar</name>
+    <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Įrašymo sritis (loginė) · %1 · Tikslas %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Dalinis gedimas</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Tikrinamas garsas…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Garso klaida</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Paleidžiamas garsas…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Garsas išjungtas</translation>
+    </message>
     <message>
         <source>Paused %1</source>
         <translation>Pristabdyta %1</translation>
@@ -3076,6 +3188,30 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Originaliame projekto vaizdo įraše kaukių nėra.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Apkirpkite, kad palygintumėte su originalu.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Žymeklio šaltinis nežinomas</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Žymeklis įterptas į vaizdą</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Pasirinkite vietą po eksporto</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Pasikeitė projekto saugojimas. Patikrinkite prieš eksportuodami.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Sekti žymeklį</translation>
@@ -4765,6 +4901,10 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Pasirinkite kitą vietą, kad apsaugotumėte originalą.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Šioje sistemoje kaukių kol kas negalima pritaikyti MP4. Eksportuokite kaip GIF ar WebP arba pašalinkite kaukes, kad eksportuotumėte MP4. Niekas neeksportuota.</translation>
     </message>
@@ -5433,6 +5573,10 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Netinkamas šablonas. Bus naudojamas numatytasis failo vardas.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Išsaugojimas</translation>
     </message>
@@ -5590,6 +5734,46 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Bandyti dar kartą</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Keisti</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Toliau: pasirinkti sritį</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Nuostatos įrašomos automatiškai</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Pradedant reikia leidimo</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Klavišai neįrašomi</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Atpažinti ekranus</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Daugiau parinkčių</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Įrašymo nuostatos</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Peržiūra nepasiekiama</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Peržiūrėti tekstą</translation>
@@ -6144,6 +6328,34 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <source>Recovered from the previous save</source>
         <translation>Atkurta iš ankstesnio išsaugojimo</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Automatinis valymas išjungtas</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Automatinis valymas pristabdytas</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Saugojimo laikotarpis nesibaigė</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Galima išvalyti</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Projektui reikia naujesnės „SnapTray“ versijos.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Nepavyko perskaityti projekto. Patikrinkite leidimus ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Įrašo failas nepasiekiamas</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6189,9 +6401,33 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <source>Recovered from the previous save</source>
         <translation>Atkurta iš ankstesnio išsaugojimo</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Atverti atitinkamą atkurtą kopiją su išsaugotais pakeitimais?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Ankstesnė kopija nebus pakeista.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Kopijuoti tik pradinį vaizdo įrašą su įterptu garsu. Pradinis projektas liks.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Nepatikrinti failai neįtraukti, įskaitant klavišus, žymeklį ir atskirą garsą: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Nepavyko patikrinti įrašo. Patikrinkite pradinius failus ir bandykite dar kartą.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Tikrinamas įrašas…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Atidaryta kitame SnapTray lange. Uždarykite jį ten ir bandykite dar kartą.</translation>
@@ -6235,6 +6471,38 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Dubliuotas</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Pagrindinis</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Peržiūra nepasiekiama</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centre</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Apačioje</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Viršuje</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Dešinėje</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Kairėje</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Neprijungta: %1</translation>

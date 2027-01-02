@@ -36,6 +36,7 @@ Column {
         labelWidth: root.trailingSwitch ? Math.max(0, width - track.width) : preferredLabelWidth
         width: root.width
         resetKey: root.resetKey
+        resetFocusTarget: toggleArea
         searchHighlight: root.searchHighlight
 
         Item {
@@ -45,12 +46,13 @@ Column {
             // Toggle track
             Rectangle {
                 id: track
+                objectName: "settingsToggleTrack"
                 opacity: root.enabled ? 1 : 0.45
                 anchors.verticalCenter: parent.verticalCenter
                 width: ComponentTokens.toggleWidth
                 height: ComponentTokens.toggleHeight
                 radius: ComponentTokens.toggleHeight / 2
-                color: root.checked ? ComponentTokens.toggleTrackOn : ComponentTokens.toggleTrackOff
+                color: root.checked ? ComponentTokens.settingsControlFill : ComponentTokens.settingsControlEdge
 
                 Behavior on color {
                     ColorAnimation { duration: SemanticTokens.durationFast }
@@ -59,10 +61,11 @@ Column {
                 // Toggle knob
                 Rectangle {
                     id: knob
+                    objectName: "settingsToggleKnob"
                     width: ComponentTokens.toggleKnobSize
                     height: ComponentTokens.toggleKnobSize
                     radius: ComponentTokens.toggleKnobRadius
-                    color: ComponentTokens.toggleKnob
+                    color: SemanticTokens.isDarkMode ? ComponentTokens.settingsWorkspace : ComponentTokens.toggleKnob
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.checked ? (track.width - knob.width - ComponentTokens.toggleKnobInset) : ComponentTokens.toggleKnobInset
 

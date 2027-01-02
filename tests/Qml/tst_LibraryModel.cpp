@@ -78,6 +78,7 @@ private slots:
     void sourcesFilterKinds();
     void allMergesByCaptureTime();
     void oldestAndLargestOrders();
+    void groupedRowsPreserveSourceKeysAndUnknownDates();
     void recordingRoles();
     void busyProjectIsMarked();
     void followsSourceChanges();
@@ -167,6 +168,40 @@ void tst_LibraryModel::oldestAndLargestOrders()
     QCOMPARE(model.keyAt(0), m_newProject);
 }
 
+void tst_LibraryModel::groupedRowsPreserveSourceKeysAndUnknownDates()
+{
+    QVERIFY(QFile::remove(m_oldProject + "/project.json"));
+    HistoryModel history;
+    RecordingLibraryViewModel recordings;
+    LibraryModel model(&history, &recordings);
+    for (auto order : {HistoryModel::NewestFirst, HistoryModel::OldestFirst}) {
+        history.setSortOrder(order);
+        const int last = model.rowCount() - 1;
+        QCOMPARE(model.keyAt(last), m_oldProject);
+        QVERIFY(!model.roleAt(last, "sortTime").toDateTime().isValid());
+        QVERIFY(model.roleAt(last, "recoverable").toBool());
+        QVERIFY(!model.roleAt(model.indexOfKey(m_newProject), "captureTime").toDateTime().isValid());
+        QCOMPARE(model.roleAt(model.indexOfKey(m_newProject), "projectCreated").toDateTime(), m_now);
+        const auto lines = model.layoutRows(3);
+        QCOMPARE(lines.last().toMap().value("heading").toString(), QStringLiteral("Unknown date"));
+        int next = 0;
+        for (const auto& line : lines) {
+            const auto fields = line.toMap();
+            QCOMPARE(fields.value("first").toInt(), next);
+            const int length = fields.value("length").toInt();
+            QVERIFY(length >= 1 && length <= 3);
+            for (int i = 0; i < length; ++i)
+                QCOMPARE(model.indexOfKey(model.keyAt(next + i)), next + i);
+            next += length;
+        }
+        QCOMPARE(next, model.rowCount());
+    }
+    history.setSortOrder(HistoryModel::LargestFirst);
+    const auto lines = model.layoutRows(3);
+    QCOMPARE(lines.size(), 2);
+    for (const auto& line : lines) QVERIFY(line.toMap().value("heading").toString().isEmpty());
+}
+
 void tst_LibraryModel::recordingRoles()
 {
     HistoryModel history;
@@ -212,6 +247,8 @@ void tst_LibraryModel::busyProjectIsMarked()
     const QModelIndex busy = model.index(model.indexOfKey(m_oldProject));
     QCOMPARE(model.data(busy, LibraryModel::BusyRole).toBool(), true);
     QCOMPARE(model.data(busy, LibraryModel::DetailTextRole).toString(), QStringLiteral("Open in the recording preview"));
+    QVERIFY(!model.data(busy, LibraryModel::ExportStatusRole).toString().isEmpty());
+    QVERIFY(!model.data(busy, LibraryModel::CanOpenRole).toBool());
 }
 
 void tst_LibraryModel::followsSourceChanges()

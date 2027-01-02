@@ -215,6 +215,7 @@ void TestToolRegistry::testGetToolsForToolbar_RegionSelector()
     QVERIFY(tools.contains(ToolId::Save));
     QVERIFY(tools.contains(ToolId::Copy));
 
+    QVERIFY(tools.contains(ToolId::Beautify));
     const int pinIndex = tools.indexOf(ToolId::Pin);
     const bool cutout = SnapTray::currentPlatformCapabilities().supportsForegroundCutout;
     QCOMPARE(tools.contains(ToolId::RemoveBackground), cutout);

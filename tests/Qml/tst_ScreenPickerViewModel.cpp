@@ -62,7 +62,16 @@ void TestScreenPickerViewModel::setSources_populatesScreens()
     QCOMPARE(first.value(QStringLiteral("name")).toString(), QStringLiteral("Display A"));
     QCOMPARE(first.value(QStringLiteral("resolution")).toString(), QStringLiteral("1920 x 1080"));
     QVERIFY(first.value(QStringLiteral("hasThumbnail")).toBool());
-    QCOMPARE(first.value(QStringLiteral("thumbnailId")).toString(), QStringLiteral("screen_picker_0"));
+    QVERIFY(!first.value("thumbnailId").toString().isEmpty());
+    QCOMPARE(viewModel.selectedIndex(), -1);
+    QVERIFY(!viewModel.canStart());
+    QSignalSpy chosen(&viewModel, &SnapTray::ScreenPickerViewModel::screenChosen);
+    viewModel.selectScreen(1);
+    QCOMPARE(viewModel.selectedIndex(), 1);
+    QCOMPARE(chosen.count(), 0);
+    viewModel.confirm(); // Two rows refer to the same object. Never guess.
+    QCOMPARE(chosen.count(), 0);
+    QCOMPARE(viewModel.selectedIndex(), -1);
 }
 
 void TestScreenPickerViewModel::chooseScreen_emitsChosenScreen()
@@ -144,7 +153,30 @@ void TestScreenPickerViewModel::prompterRequiresSeparateScreen()
     vm.setProperty("prompterDisplay", -1);
     QVERIFY(vm.prompterScript().isEmpty());
     vm.chooseScreen(0);
-    QCOMPARE(chosen.size(), 1);
+    QCOMPARE(chosen.size(), 0); // A cancelled request cannot restart.
+    SnapTray::ScreenPickerViewModel next({source});
+    QSignalSpy started(&next, &SnapTray::ScreenPickerViewModel::screenChosen);
+    // Returning from area selection must not silently turn a lost reader off
+    // or reroute the script to the screen being captured.
+    next.restorePrompter(nullptr, QStringLiteral("test draft"), 36);
+    QVERIFY(next.prompterLost());
+    QVERIFY(!next.prompterScreen());
+    QCOMPARE(next.prompterFontSize(), 36);
+    QCOMPARE(next.property("prompterScript").toString(), QStringLiteral("test draft"));
+    next.confirm();
+    QCOMPARE(started.size(), 0);
+    next.restorePrompter(screen, QStringLiteral("test draft"), 36);
+    QVERIFY(next.prompterLost());
+    next.setPrompterDisplay(-1);
+    QVERIFY(!next.prompterLost());
+    next.identify();
+    QVERIFY(!next.canStart());
+    next.confirm();
+    QCOMPARE(started.size(), 0);
+    next.hideMarkers();
+    next.confirm();
+    next.confirm();
+    QCOMPARE(started.size(), 1);
 }
 
 void TestScreenPickerViewModel::livePrompterStaysOutsideCapturedFrames_data()

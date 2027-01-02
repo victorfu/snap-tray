@@ -22,6 +22,7 @@ class ToolbarViewModelBase : public QObject
     Q_PROPERTY(QVariantList buttons READ buttons NOTIFY buttonsChanged)
     Q_PROPERTY(QVariantList suggestedTools READ suggestedTools NOTIFY suggestedToolsChanged)
     Q_PROPERTY(int activeTool READ activeTool WRITE setActiveTool NOTIFY activeToolChanged)
+    Q_PROPERTY(bool beautifyActive READ beautifyActive NOTIFY beautifyActiveChanged)
     Q_PROPERTY(bool canUndo READ canUndo WRITE setCanUndo NOTIFY canUndoChanged)
     Q_PROPERTY(bool canRedo READ canRedo WRITE setCanRedo NOTIFY canRedoChanged)
     Q_PROPERTY(bool ocrAvailable READ ocrAvailable WRITE setOCRAvailable NOTIFY ocrAvailableChanged)
@@ -61,6 +62,14 @@ public:
     int overflowKeepTool() const { return m_overflowKeepTool; }
     void setOverflowKeepTool(int toolId);
 
+    bool beautifyActive() const { return m_beautifyActive; }
+    void setBeautifyActive(bool active)
+    {
+        if (m_beautifyActive == active) return;
+        m_beautifyActive = active;
+        emit beautifyActiveChanged();
+    }
+
     bool canUndo() const;
     void setCanUndo(bool value);
 
@@ -80,6 +89,7 @@ signals:
     void buttonsChanged();
     void activeToolChanged();
     void overflowKeepToolChanged();
+    void beautifyActiveChanged();
     void canUndoChanged();
     void canRedoChanged();
     void ocrAvailableChanged();
@@ -99,6 +109,7 @@ protected:
     void setButtons(QVariantList buttons);
 
 private:
+    bool m_beautifyActive = false;
     QStringList m_hiddenTools;
     QVariantList m_buttons;
     QVariantList m_suggestedTools;

@@ -54,8 +54,38 @@ QtObject {
     readonly property int toolOptionTarget: compactButtonTarget
     readonly property int toolOptionGap: 2
 
+    // Annotation bars sit over arbitrary pixels. Keep their surface and ink
+    // paired, independent of the pin hover bar and application popups.
+    readonly property color annotationBoardPaper: "white"
+    readonly property color annotationBoardSlate: "#191827"
+    readonly property color annotationBoardPaperInk: "#514D65"
+    readonly property color annotationBoardSlateInk: "#EBE9F8"
+    readonly property color annotationBoardSlateEdge: "#B0ABC9"
+    readonly property color annotationGlass: SemanticTokens.isDarkMode ? "#F624232F" : "#F8F8F7FF"
+    readonly property color annotationGlassTop: SemanticTokens.isDarkMode ? "#FA31303F" : "#FCFFFFFF"
+    readonly property color annotationHighlight: SemanticTokens.isDarkMode ? "#0BFFFFFF" : "#52FFFFFF"
+    readonly property color annotationEdge: SemanticTokens.isDarkMode ? "#605D74" : "#CBC9DE"
+    readonly property color annotationInk: SemanticTokens.highContrast ? SemanticTokens.textPrimary
+        : SemanticTokens.isDarkMode ? "#F1EFFB" : "#2A273E"
+    readonly property color annotationMuted: SemanticTokens.isDarkMode ? "#A09DB4" : "#79758B"
+    readonly property color annotationDivider: SemanticTokens.isDarkMode ? "#77738E" : "#A29EB8"
+    readonly property color annotationAccent: SemanticTokens.isDarkMode ? "#C0B6FF" : "#5038CC"
+    readonly property color annotationDanger: SemanticTokens.isDarkMode ? "#FF98A5" : "#B42042"
+    readonly property color annotationField: SemanticTokens.isDarkMode ? "#393749" : "#F0EFF9"
+    readonly property color annotationHover: SemanticTokens.isDarkMode ? "#48435D" : "#EAE7FA"
+    readonly property color annotationPressed: SemanticTokens.isDarkMode ? "#554D78" : "#DAD4FC"
+    readonly property color annotationTint: SemanticTokens.isDarkMode ? "#443C70" : "#E9E5FF"
+    readonly property color annotationSelected: SemanticTokens.highContrast ? SemanticTokens.accentPressed
+        : DesignSystem.accentDefault
+    readonly property color annotationFocus: SemanticTokens.isDarkMode ? "#D2CAFF" : "#4527C0"
+    readonly property int annotationControlRadius: 6
+    readonly property int annotationSurfaceRadius: 10
+
     function toolOptionFill(mouse: MouseArea, selected: bool, idle: color): color {
-        return toolOptionState(mouse.containsMouse, mouse.pressed, selected, idle)
+        if (selected)
+            return mouse.pressed ? SemanticTokens.accentPressed : annotationSelected
+        if (mouse.pressed) return annotationPressed
+        return mouse.containsMouse ? annotationHover : idle
     }
 
     function toolOptionState(hovered: bool, pressed: bool, selected: bool, idle: color): color {
@@ -164,6 +194,19 @@ QtObject {
     readonly property color settingsSidebarActiveItem: DesignSystem.settingsSidebarActiveItem
     readonly property color settingsSidebarHoverItem: DesignSystem.settingsSidebarHoverItem
     readonly property color settingsSectionText: DesignSystem.settingsSectionText
+    // Settings surfaces are opaque. Floating tools keep their own glass roles.
+    readonly property color settingsWorkspace: SemanticTokens.isDarkMode ? "#202028" : "#FCFCFE"
+    readonly property color settingsCard: SemanticTokens.isDarkMode ? "#2B2A36" : "#FFFFFF"
+    readonly property color settingsRaised: SemanticTokens.isDarkMode ? "#333240" : "#FFFFFF"
+    readonly property color settingsDivider: SemanticTokens.isDarkMode ? "#434150" : "#E1DFEB"
+    readonly property color settingsControlEdge: SemanticTokens.highContrast ? SemanticTokens.textPrimary
+        : (SemanticTokens.isDarkMode ? "#918DA7" : "#807D96")
+    readonly property color settingsSelectionInk: SemanticTokens.highContrast ? SemanticTokens.textPrimary
+        : (SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentHover)
+    readonly property color settingsSliderTrack: SemanticTokens.isDarkMode ? "#555361" : sliderTrack
+    readonly property color settingsControlFill: SemanticTokens.isDarkMode ? "#B4A8FF" : DesignSystem.accentDefault
+    readonly property int settingsCardRadius: 12
+    readonly property int settingsMaxContentWidth: 840
     readonly property int settingsSidebarWidth: DesignSystem.settingsSidebarWidth
     readonly property int settingsSidebarMinWidth: DesignSystem.settingsSidebarMinWidth
     readonly property int settingsSidebarMaxWidth: DesignSystem.settingsSidebarMaxWidth
@@ -231,13 +274,15 @@ QtObject {
     // Recording Preview
     // ========================================================================
     // Solid work surfaces for editors and management windows; floating glass stays separate.
-    readonly property color editorSurface: SemanticTokens.isDarkMode ? "#202124" : "#ffffff"
-    readonly property color editorCanvas: SemanticTokens.isDarkMode ? "#17181b" : "#f4f5f7"
-    readonly property color editorBorder: SemanticTokens.isDarkMode ? "#3b3d44" : "#e1e4e9"
-    readonly property color editorSelection: SemanticTokens.isDarkMode ? "#343047" : "#f0ecff"
+    readonly property color editorInspector: SemanticTokens.isDarkMode ? "#252430" : "#F6F5FB"
+    readonly property color editorPlayhead: SemanticTokens.isDarkMode ? "#5842D7" : "#4B37C5"
+    readonly property color editorSurface: settingsWorkspace
+    readonly property color editorCanvas: SemanticTokens.isDarkMode ? "#191922" : "#ECEBF3"
+    readonly property color editorBorder: settingsDivider
+    readonly property color editorSelection: settingsSidebarActiveItem
     // Recessed controls (segmented tracks, fields) inside an editor surface.
-    readonly property color editorControl: SemanticTokens.isDarkMode ? "#2a2b30" : "#f1f2f5"
-    readonly property color editorControlHover: SemanticTokens.isDarkMode ? "#33343a" : "#e8eaee"
+    readonly property color editorControl: SemanticTokens.isDarkMode ? "#323140" : "#ECEBF4"
+    readonly property color editorControlHover: settingsSidebarHoverItem
     // Destructive text on an editor surface; red500 on white is only 3.8:1.
     readonly property color editorDestructiveText: SemanticTokens.textError
     readonly property color editorScrim: SemanticTokens.isDarkMode ? "#99000000" : "#59000000"
@@ -326,8 +371,11 @@ QtObject {
     readonly property color recordingAudioActive: DesignSystem.recordingAudioActive
 
     // ========================================================================
-    // Recording Control Bar (always dark, theme-independent)
+    // Recording Control Bar
     // ========================================================================
+    readonly property color recordingPauseInk: SemanticTokens.isDarkMode ? "#FFD08B" : "#854800"
+    readonly property color recordingStopFill: SemanticTokens.isDarkMode ? "#542F40" : "#FFE7EC"
+    readonly property color recordingStopHover: SemanticTokens.isDarkMode ? "#6B3448" : "#FFD1DB"
     readonly property color recordingControlBarBg: DesignSystem.recordingControlBarBg
     readonly property color recordingControlBarBgTop: DesignSystem.recordingControlBarBgTop
     readonly property color recordingControlBarHighlight: DesignSystem.recordingControlBarHighlight

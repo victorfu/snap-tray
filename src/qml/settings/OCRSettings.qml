@@ -47,7 +47,8 @@ Flickable {
 
     Column {
         id: content
-        width: root.width
+        width: Math.min(root.width, ComponentTokens.settingsMaxContentWidth + 2 * ComponentTokens.settingsContentPadding)
+        x: (root.width - width) / 2
         padding: ComponentTokens.settingsContentPadding
         spacing: ComponentTokens.settingsColumnSpacing
 
@@ -72,7 +73,7 @@ Flickable {
         Rectangle {
             width: parent.width - 2 * ComponentTokens.settingsContentPadding
             visible: !root.showLanguageLists
-            radius: SemanticTokens.radiusSmall
+            radius: SemanticTokens.radiusMedium
             color: ComponentTokens.infoPanelBg
             border.width: 1
             border.color: ComponentTokens.infoPanelBorder
@@ -123,7 +124,7 @@ Flickable {
         // Dual-list language picker
         Row {
             width: parent.width - 2 * ComponentTokens.settingsContentPadding
-            height: 220
+            height: Math.max(220, Math.min(340, root.height * 0.42))
             spacing: SemanticTokens.spacing8
             visible: root.showLanguageLists
             opacity: root.showLanguageLists ? 1 : 0
@@ -150,10 +151,10 @@ Flickable {
                 Rectangle {
                     width: parent.width
                     height: parent.height - 20
-                    radius: SemanticTokens.radiusSmall
-                    color: ComponentTokens.inputBackground
+                    radius: SemanticTokens.radiusMedium
+                    color: ComponentTokens.settingsCard
                     border.width: 1
-                    border.color: ComponentTokens.inputBorder
+                    border.color: ComponentTokens.settingsDivider
 
                     ListView {
                         id: availableList
@@ -163,11 +164,31 @@ Flickable {
                         model: root.availableLangs
 
                         property int selectedIndex: -1
+                        activeFocusOnTab: count > 0
+                        Accessible.role: Accessible.List
+                        Accessible.name: qsTr("Available Languages")
+                        keyNavigationEnabled: true
+                        onActiveFocusChanged: {
+                            if (activeFocus && selectedIndex < 0 && count > 0)
+                                selectedIndex = 0
+                        }
+                        onCurrentIndexChanged: if (activeFocus) selectedIndex = currentIndex
+                        onSelectedIndexChanged: {
+                            if (selectedIndex >= 0 && currentIndex !== selectedIndex)
+                                currentIndex = selectedIndex
+                        }
+                        onCountChanged: if (selectedIndex >= count) selectedIndex = count - 1
+
 
                         delegate: Rectangle {
                             width: availableList.width
-                            height: 28
-                            radius: SemanticTokens.radiusSmall
+                            height: 34
+                            radius: SemanticTokens.radiusMedium
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: modelData.displayName || modelData
+                            Accessible.selected: availableList.selectedIndex === index
+                            border.color: availableList.activeFocus && availableList.selectedIndex === index
+                                ? ComponentTokens.focusRingColor : "transparent"
                             color: availableList.selectedIndex === index
                                 ? ComponentTokens.settingsSidebarActiveItem
                                 : availItemHover.containsMouse
@@ -197,7 +218,10 @@ Flickable {
                                 id: availItemHover
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: availableList.selectedIndex = index
+                                onClicked: {
+                                    availableList.forceActiveFocus()
+                                    availableList.selectedIndex = index
+                                }
                                 onDoubleClicked: {
                                     settingsBackend.addOcrLanguage(modelData.code)
                                 }
@@ -218,6 +242,7 @@ Flickable {
 
                 SettingsButton {
                     text: "\u2192"
+                    enabled: availableList.selectedIndex >= 0 && availableList.selectedIndex < root.availableLangs.length
                     width: SemanticTokens.spacing40
                     Accessible.name: qsTr("Add selected language")
                     Accessible.role: Accessible.Button
@@ -266,10 +291,10 @@ Flickable {
                 Rectangle {
                     width: parent.width
                     height: parent.height - 20
-                    radius: SemanticTokens.radiusSmall
-                    color: ComponentTokens.inputBackground
+                    radius: SemanticTokens.radiusMedium
+                    color: ComponentTokens.settingsCard
                     border.width: 1
-                    border.color: ComponentTokens.inputBorder
+                    border.color: ComponentTokens.settingsDivider
 
                     ListView {
                         id: selectedList
@@ -279,11 +304,36 @@ Flickable {
                         model: root.selectedLangs
 
                         property int selectedIndex: -1
+                        activeFocusOnTab: count > 0
+                        Accessible.role: Accessible.List
+                        Accessible.name: qsTr("Selected Languages")
+                        keyNavigationEnabled: true
+                        onActiveFocusChanged: {
+                            if (activeFocus && selectedIndex < 0 && count > 0)
+                                selectedIndex = 0
+                        }
+                        onCurrentIndexChanged: if (activeFocus) selectedIndex = currentIndex
+                        onSelectedIndexChanged: {
+                            if (selectedIndex >= 0 && currentIndex !== selectedIndex)
+                                currentIndex = selectedIndex
+                        }
+                        onCountChanged: if (selectedIndex >= count) selectedIndex = count - 1
+                        Keys.onPressed: function(event) {
+                            const delta = event.key === Qt.Key_Up ? -1 : event.key === Qt.Key_Down ? 1 : 0
+                            if (!delta || !(event.modifiers & Qt.ControlModifier)) return
+                            event.accepted = true
+                            const target = selectedIndex + delta
+                            if (selectedIndex < 0 || target < 0 || target >= count) return
+                            settingsBackend.moveOcrLanguage(selectedIndex, target)
+                            selectedIndex = target
+                            currentIndex = target
+                        }
+
 
                         delegate: Item {
                             id: selDelegate
                             width: selectedList.width
-                            height: 28
+                            height: 34
                             z: selDragArea.drag.active ? 10 : 0
 
                             required property int index
@@ -305,8 +355,13 @@ Flickable {
                                 id: selContent
                                 width: selDelegate.width
                                 height: selDelegate.height
-                                radius: SemanticTokens.radiusSmall
+                                radius: SemanticTokens.radiusMedium
 
+                                border.color: selectedList.activeFocus && selectedList.selectedIndex === selDelegate.index
+                                    ? ComponentTokens.focusRingColor : "transparent"
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: selDelegate.modelData.displayName || selDelegate.modelData
+                                Accessible.selected: selectedList.selectedIndex === selDelegate.index
                                 property int dragIndex: selDelegate.index
 
                                 color: selDragArea.drag.active
@@ -356,7 +411,10 @@ Flickable {
                                 drag.target: selContent
                                 drag.axis: Drag.YAxis
 
-                                onClicked: selectedList.selectedIndex = selDelegate.index
+                                onClicked: {
+                                    selectedList.forceActiveFocus()
+                                    selectedList.selectedIndex = selDelegate.index
+                                }
                                 onDoubleClicked: {
                                     if (selDelegate.modelData.code !== "en-US")
                                         settingsBackend.removeOcrLanguage(selDelegate.modelData.code)
@@ -377,7 +435,7 @@ Flickable {
         }
 
         // OCR behavior section
-        SettingsSection { title: qsTr("After OCR Recognition") }
+        SettingsSection { iconSource: "qrc:/icons/icons/ocr.svg"; title: qsTr("After OCR Recognition") }
 
         SettingsRadioGroup {
             objectName: "ocrBehaviorGroup"

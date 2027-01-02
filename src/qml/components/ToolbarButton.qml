@@ -20,6 +20,11 @@ import SnapTrayQml
 Item {
     id: root
 
+    // Only FloatingToolbar opts in. PinHoverBar keeps the original paints.
+    property bool annotationStyle: false
+    property string iconKey: ""
+    readonly property bool board: iconKey === "whiteboard" || iconKey === "blackboard"
+    readonly property bool accentAction: annotationStyle && (isAction || iconKey === "copy")
     property int buttonId: -1
     property string iconSource: ""
     property string textLabel: ""
@@ -44,6 +49,8 @@ Item {
     }
     FocusFrame {
         showFocus: root.activeFocus || root.keyboardFocused
+        z: root.annotationStyle ? 2 : 0
+        border.color: root.annotationStyle ? ComponentTokens.annotationFocus : ComponentTokens.focusRingColor
         extraRadius: root.buttonRadius
     }
     property bool isCancel: false
@@ -69,7 +76,7 @@ Item {
 
     width: 28
     height: 24
-    opacity: root.isDisabled ? 0.4 : 1.0
+    opacity: root.isDisabled ? (root.annotationStyle ? 0.56 : 0.4) : 1.0
     // Screen readers read a disabled button as unavailable (#248). A disabled
     // item gets no hover, so a toolbar that wants tooltips on disabled
     // buttons covers them itself (see the disabled-button hover MouseArea in
@@ -88,16 +95,25 @@ Item {
     Accessible.checked: root.accessibleCheckable && root.isActive
     Accessible.onPressAction: if (!root.isDisabled) root.clicked(root.buttonId)
 
-    // Active background
+    // Keep all emphasis inside the existing button bounds.
     Rectangle {
         anchors.fill: parent
         anchors.margins: 2
         radius: root.buttonRadius
-        color: root.activeBgColor
-        visible: root.filled && !root.isDisabled
-        opacity: mouseArea.pressed ? 0.78 : mouseArea.containsMouse ? 0.9 : 1
+        visible: !root.isDisabled && (root.filled || mouseArea.containsMouse
+            || (root.annotationStyle && (root.isActive || mouseArea.pressed)))
+        color: {
+            if (!root.annotationStyle) return root.filled ? root.activeBgColor : root.hoverBgColor
+            if (root.filled) return mouseArea.pressed ? SemanticTokens.accentPressed
+                : mouseArea.containsMouse ? SemanticTokens.accentHover : ComponentTokens.annotationSelected
+            if (mouseArea.pressed) return ComponentTokens.annotationPressed
+            if (root.isActive) return ComponentTokens.annotationTint
+            return ComponentTokens.annotationHover
+        }
+        opacity: root.annotationStyle ? 1 : root.filled
+            ? (mouseArea.pressed ? 0.78 : mouseArea.containsMouse ? 0.9 : 1)
+            : (mouseArea.pressed ? 1 : 0.8)
     }
-
     Rectangle {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
@@ -108,14 +124,16 @@ Item {
         color: root.iconActionColor
     }
 
-    // Hover background (only when not active)
+    // Both board icons have a transparent interior. Fill only the board
+    // face so their meaning survives a theme change and selection.
     Rectangle {
-        anchors.fill: parent
-        anchors.margins: 2
-        radius: root.buttonRadius
-        color: root.hoverBgColor
-        visible: mouseArea.containsMouse && !root.filled && !root.isDisabled
-        opacity: mouseArea.pressed ? 1 : 0.8
+        visible: root.board
+        anchors.centerIn: parent
+        width: 12
+        height: 12
+        radius: 2
+        color: root.iconKey === "whiteboard" ? ComponentTokens.annotationBoardPaper : ComponentTokens.annotationBoardSlate
+        border.color: root.iconKey === "whiteboard" ? ComponentTokens.annotationBoardPaperInk : ComponentTokens.annotationBoardSlateEdge
     }
 
     // Icon
@@ -125,8 +143,13 @@ Item {
         source: root.iconSource
         iconSize: root.iconSize
         color: {
+            if (root.board)
+                return root.iconKey === "whiteboard" ? ComponentTokens.annotationBoardPaperInk : ComponentTokens.annotationBoardSlateInk
+            if (root.annotationStyle && root.isDisabled) return root.iconNormalColor
             if (root.filled)
                 return root.iconActiveColor;
+            if (root.annotationStyle && (root.isActive || root.accentAction || mouseArea.containsMouse) && !root.isCancel)
+                return root.iconActionColor
             if (root.isCancel)
                 return root.iconCancelColor;
             if (root.isAction)

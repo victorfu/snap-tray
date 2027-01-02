@@ -17,6 +17,9 @@ class RecordingLibraryViewModel : public QObject
     // reopened after a Settings change shows the current values.
     Q_PROPERTY(bool keepProjects READ keepProjects NOTIFY projectsChanged)
     Q_PROPERTY(int cleanupDays READ cleanupDays NOTIFY projectsChanged)
+    Q_PROPERTY(bool checkingSource READ checkingSource NOTIFY recoveryChanged)
+    Q_PROPERTY(QString recoveryError READ recoveryError NOTIFY recoveryChanged)
+    Q_PROPERTY(QString recoveryDescription READ recoveryDescription NOTIFY recoveryChanged)
 
 public:
     explicit RecordingLibraryViewModel(QObject* parent = nullptr);
@@ -36,6 +39,11 @@ public:
 
     // Opens the project in the preview (the dialog closes on success).
     Q_INVOKABLE void open(int index);
+    bool checkingSource() const { return m_checking; }
+    QString recoveryError() const { return m_error; }
+    QString recoveryDescription() const;
+    Q_INVOKABLE void cancelRecovery();
+    Q_INVOKABLE void confirmRecovery();
     // Deletes the project folder: its recording, sidecars and edits. The
     // file saved from it stays.
     Q_INVOKABLE void remove(int index);
@@ -45,6 +53,8 @@ public:
     Q_INVOKABLE void close();
 
 signals:
+    void recoveryChanged();
+    void confirmationRequested();
     void projectsChanged();
     void itemsChanged(); // structural/metadata changes, not thumbnail completion
     void thumbnailChanged(const QString& projectDir);
@@ -53,7 +63,13 @@ signals:
 
 private:
     void rebuildRows();
+    void checkSource(const RecordingProject& damaged, bool committing);
+    void recoveryFailed();
 
+    quint64 m_generation = 0;
+    bool m_checking = false;
+    QString m_error;
+    RecordingProjects::RecoveryCheck m_check;
     QList<RecordingProject> m_items;
     QVariantList m_rows;
     qint64 m_totalBytes = 0;

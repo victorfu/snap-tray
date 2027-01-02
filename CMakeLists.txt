@@ -366,9 +366,13 @@ add_library(snaptray_core STATIC
     src/recording/AudioTimeStretch.cpp
     src/recording/AudioSegmentReader.cpp
     src/recording/RecordingDraft.cpp
+    src/recording/RecordingFileUtils.cpp
+    include/recording/RecordingFileUtils.h
     src/recording/RecordingProject.cpp
     include/recording/RecordingProject.h
     src/recording/RecordingFrameFilter.cpp
+    src/RecordingRegionNormalizer.cpp
+    include/RecordingRegionNormalizer.h
     src/recording/RecordingArea.cpp
     src/utils/OCRImageUtils.cpp
     src/utils/VerticalCJKNormalizer.cpp
@@ -1087,13 +1091,9 @@ add_library(snaptray_ui STATIC
     # Recording management (moved from APP_SOURCES for testability)
     src/RecordingManager.cpp
     src/RecordingInitTask.cpp
-    src/RecordingRegionNormalizer.cpp
-    src/recording/RecordingFileUtils.cpp
     src/encoding/EncodingWorker.cpp
     include/RecordingManager.h
     include/RecordingInitTask.h
-    include/RecordingRegionNormalizer.h
-    include/recording/RecordingFileUtils.h
     include/encoding/EncodingWorker.h
 )
 
@@ -1165,6 +1165,7 @@ set_source_files_properties(src/qml/pin/PinValuePanel.qml PROPERTIES QT_RESOURCE
 set_source_files_properties(src/qml/settings/PreviewLake.jpg PROPERTIES QT_RESOURCE_ALIAS settings/PreviewLake.jpg)
 set_source_files_properties(src/qml/toolbar/ToolbarButtonState.js PROPERTIES QT_RESOURCE_ALIAS toolbar/ToolbarButtonState.js)
 set_source_files_properties(src/qml/toolbar/ToolOptionsStrip.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ToolOptionsStrip.qml)
+set_source_files_properties(src/qml/toolbar/QuickBeautifyStrip.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/QuickBeautifyStrip.qml)
 set_source_files_properties(src/qml/toolbar/ColorPaletteSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ColorPaletteSection.qml)
 set_source_files_properties(src/qml/toolbar/WidthSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/WidthSection.qml)
 set_source_files_properties(src/qml/toolbar/TextFormattingSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/TextFormattingSection.qml)
@@ -1185,6 +1186,8 @@ set_source_files_properties(src/qml/controls/SettingsToggle.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/controls/SettingsSlider.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsSlider.qml)
 set_source_files_properties(src/qml/controls/SettingsStepper.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsStepper.qml)
 set_source_files_properties(src/qml/controls/SettingsCombo.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsCombo.qml)
+set_source_files_properties(src/qml/controls/SettingsSegments.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsSegments.qml)
+set_source_files_properties(src/qml/controls/SettingsCard.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsCard.qml)
 set_source_files_properties(src/qml/controls/SettingsPathPicker.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsPathPicker.qml)
 set_source_files_properties(src/qml/controls/SettingsButton.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsButton.qml)
 set_source_files_properties(src/qml/controls/SettingsPermissionRow.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsPermissionRow.qml)
@@ -1225,6 +1228,7 @@ set_source_files_properties(src/qml/dialogs/ScreenPickerDialog.qml PROPERTIES QT
 set_source_files_properties(src/qml/dialogs/RecordingRecoveryDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/RecordingRecoveryDialog.qml)
 
 # Recording preview
+set_source_files_properties(src/qml/recording/EditorProjectTabs.qml PROPERTIES QT_RESOURCE_ALIAS recording/EditorProjectTabs.qml)
 set_source_files_properties(src/qml/recording/EditorChoice.qml PROPERTIES QT_RESOURCE_ALIAS recording/EditorChoice.qml)
 set_source_files_properties(src/qml/recording/EditorTimelineSegment.qml PROPERTIES QT_RESOURCE_ALIAS recording/EditorTimelineSegment.qml)
 set_source_files_properties(src/qml/recording/RecordingPreview.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingPreview.qml)
@@ -1299,6 +1303,8 @@ qt_add_qml_module(snaptray_qml
         src/qml/controls/SettingsSlider.qml
         src/qml/controls/SettingsStepper.qml
         src/qml/controls/SettingsCombo.qml
+        src/qml/controls/SettingsSegments.qml
+        src/qml/controls/SettingsCard.qml
         src/qml/controls/SettingsPathPicker.qml
         src/qml/controls/SettingsButton.qml
         src/qml/controls/SettingsPermissionRow.qml
@@ -1323,6 +1329,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/settings/AboutSettings.qml
         src/qml/recording/RecordingEditorShell.qml
         src/qml/recording/RecordingExportPanel.qml
+        src/qml/recording/EditorProjectTabs.qml
         src/qml/recording/EditorChoice.qml
         src/qml/recording/EditorTimelineSegment.qml
         src/qml/recording/RecordingPreview.qml
@@ -1349,6 +1356,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/pin/PinHoverBar.qml
         src/qml/pin/PinValuePanel.qml
         src/qml/toolbar/ToolOptionsStrip.qml
+        src/qml/toolbar/QuickBeautifyStrip.qml
         src/qml/toolbar/ColorPaletteSection.qml
         src/qml/toolbar/WidthSection.qml
         src/qml/toolbar/TextFormattingSection.qml
@@ -1380,6 +1388,8 @@ qt_add_qml_module(snaptray_qml
         include/qml/QmlOverlayManager.h
         include/qml/OverlayViewPool.h
         include/qml/ToolbarTooltipController.h
+        src/qml/InlineBeautify.cpp
+        include/qml/InlineBeautify.h
         src/qml/QmlBeautifyPanel.cpp
         include/qml/QmlBeautifyPanel.h
         src/qml/QmlEmojiPickerPopup.cpp
@@ -1458,6 +1468,7 @@ qt_add_qml_module(snaptray_qml
 if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_sources(snaptray_qml PRIVATE src/qml/FFmpegSetup_linux.cpp include/qml/FFmpegSetup.h)
     set_source_files_properties(src/MainApplication.cpp src/qml/RecordingPreviewBackend.mm
+        src/qml/RecordingLibraryViewModel.cpp
         src/encoding/EncodingWorker.cpp
         PROPERTIES COMPILE_DEFINITIONS SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()

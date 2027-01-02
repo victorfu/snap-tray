@@ -65,6 +65,38 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>비교</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>맞춤</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>핀에 적용</translation>
+    </message>
+    <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>기록의 이미지입니다. 스타일을 저장하려면 파일을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>스타일이 변경되었습니다. 다시 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>“%1”을(를) 덮어쓸까요?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>이미지 사용</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>업데이트</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>오션</translation>
     </message>
@@ -695,6 +727,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>길이</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>배경을 제거한 스크린샷은 편집할 수 없습니다.</translation>
     </message>
@@ -934,6 +970,38 @@ File size: %3</source>
         <source>Export...</source>
         <translation>내보내기...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>세부 정보</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>캡처 시간</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>프로젝트 생성</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>사본 생성</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>마지막 수정</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>보관</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>편집 가능한 프로젝트를 삭제할까요? 전체 녹화와 편집 내용이 삭제됩니다.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>정리 기준: %1일</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1134,10 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>일부 임시 파일을 삭제하지 못했습니다.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>먼저 현재 녹화를 끝내거나 닫으세요.</translation>
@@ -2628,6 +2700,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>전체 화면 녹화로 전환할까요?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>초기 자르기 영역</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>녹화 영역</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>드래그하여 초기 자르기 영역 설정</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>자유</translation>
     </message>
@@ -2705,6 +2793,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingControlBar</name>
+    <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>녹화 영역(논리) · %1 · 목표 %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>일부 손실</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>오디오 확인 중…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>오디오 오류</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>오디오 시작 중…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>오디오 꺼짐</translation>
+    </message>
     <message>
         <source>Paused %1</source>
         <translation>일시 정지됨 %1</translation>
@@ -3074,6 +3186,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>프로젝트 원본 영상에는 마스크가 적용되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>자르기를 적용한 후 원본과 비교하세요.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>포인터 기록 여부를 알 수 없음</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>포인터가 영상에 포함됨</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>내보낸 후 위치 선택</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>프로젝트 보관 설정이 변경되었습니다. 내보내기 전에 확인하세요.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>커서 따라가기</translation>
@@ -4757,6 +4893,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>원본 녹화를 보호하려면 다른 위치를 선택하세요.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>이 시스템에서는 아직 MP4에 마스크를 적용할 수 없습니다. GIF 또는 WebP로 내보내거나 마스크를 제거하고 MP4로 내보내세요. 아무것도 내보내지 않았습니다.</translation>
     </message>
@@ -5425,6 +5565,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>잘못된 서식입니다. 기본 파일 이름을 사용합니다.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>저장</translation>
     </message>
@@ -5582,6 +5726,46 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>변경</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>다음: 영역 선택</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>설정 자동 저장</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>시작 시 권한 필요</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>이번 녹화에서 키 기록 안 함</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>화면 식별</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>추가 옵션</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>녹화 준비</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>미리 보기를 사용할 수 없습니다</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>대본 미리 보기</translation>
@@ -6136,6 +6320,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>이전 저장본에서 복구됨</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>자동 정리 꺼짐</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>자동 정리 일시 중지</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>보관 기간 내</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>정리 대상</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>더 최신 버전의 SnapTray가 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>프로젝트를 읽을 수 없습니다. 권한을 확인하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>녹화 파일을 사용할 수 없음</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6181,9 +6393,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>이전 저장본에서 복구됨</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>저장된 편집 내용과 함께 일치하는 복구 사본을 열까요?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>이전 사본은 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>원본 영상과 내장 오디오만 복사합니다. 원본 프로젝트는 유지됩니다.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>키 입력, 포인터 및 별도 오디오 등 확인되지 않은 파일은 제외됩니다: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>녹화를 확인할 수 없습니다. 원본 파일을 확인하고 다시 시도하세요.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>녹화 확인 중…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>다른 SnapTray 창에서 열려 있습니다. 그 창에서 닫은 후 다시 시도하세요.</translation>
@@ -6227,6 +6463,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>화면 복제</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>기본 화면</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>미리 보기를 사용할 수 없습니다</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>가운데</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>아래</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>위</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>오른쪽</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>왼쪽</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>연결되지 않음: %1</translation>

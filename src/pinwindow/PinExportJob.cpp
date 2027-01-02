@@ -99,6 +99,7 @@ bool PinExportRunner::start(PinExportRequest request, Completion onFinished)
         [this, watcher]() { deliver(watcher); });
     watcher->setFuture(QtConcurrent::run(
         &m_pool, [request = std::move(request)]() { return runPinExport(request); }));
+    emit started();
     return true;
 }
 

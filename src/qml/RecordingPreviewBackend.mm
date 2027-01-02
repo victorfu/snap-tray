@@ -20,6 +20,7 @@
 #include "encoding/WebPAnimEncoder.h"
 #include "encoding/IntermediateQuality.h"
 #include "settings/RecordingSettingsManager.h"
+#include "settings/FileSettingsManager.h"
 #include "settings/BeautifySettingsManager.h"
 #include "beautify/FrameStyleLibrary.h"
 #include "recording/RecordingAppearance.h"
@@ -478,6 +479,30 @@ void RecordingPreviewBackend::setAppearanceAspectRatio(int value)
 {
     const int clamped = qBound(0, value, int(BeautifyAspectRatio::Twitter_2_1));
     editAppearance([clamped](SnapTray::RecordingAppearance& a) { a.aspectRatio = BeautifyAspectRatio(clamped); });
+}
+
+QString RecordingPreviewBackend::pointerState() const
+{
+    if (!m_cursorTimeline) return QStringLiteral("unknown");
+    if (m_cursorTimeline->info.cursorInVideo) return QStringLiteral("embedded");
+    if (m_cursorTimeline->finished && !m_cursorTimeline->truncated && !m_cursorTimeline->samples.empty()
+        && m_cursorTimeline->buttons.empty()
+        && std::none_of(m_cursorTimeline->samples.cbegin(), m_cursorTimeline->samples.cend(),
+            [](const auto& sample) { return sample.visible; }))
+        return QStringLiteral("absent");
+    if (!hasPointerData()) return QStringLiteral("unknown");
+    return formatCanDrawEffects() ? QStringLiteral("editable") : QStringLiteral("unsupported");
+}
+
+QString RecordingPreviewBackend::exportDirectory() const
+{
+    auto& settings = FileSettingsManager::instance();
+    return settings.loadAutoSaveRecordings() ? QDir::toNativeSeparators(settings.loadRecordingPath()) : QString();
+}
+
+void RecordingPreviewBackend::refreshExportPolicy()
+{
+    if (!isProcessing()) emit projectChanged();
 }
 
 bool RecordingPreviewBackend::hasPointerData() const
@@ -1697,9 +1722,8 @@ RecordingPreviewBackend::~RecordingPreviewBackend()
     m_exportCancelToken->store(true);
     m_audioImportCancelToken->store(true);
     // Never saved: drop the derived export. The recording itself is untouched.
-    if (m_awaitingSave && m_pendingSaveOutput != m_videoPath) {
-        QFile::remove(m_pendingSaveOutput);
-    }
+    if (m_awaitingSave && m_pendingSaveOutput != m_videoPath && m_ownedFiles.contains(m_pendingSaveOutput))
+        SnapTray::RecordingFileUtils::removeUnchanged({{m_pendingSaveOutput, m_ownedFiles.value(m_pendingSaveOutput)}}, {});
 
     if (m_view) {
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
@@ -1754,6 +1778,7 @@ void RecordingPreviewBackend::ensureView()
 
 bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
 {
+    if (watched == m_view && event && event->type() == QEvent::WindowActivate) refreshExportPolicy();
     const bool quitting = watched == qApp && event && event->type() == QEvent::Quit;
     const bool closingPreview = watched == m_view && event && event->type() == QEvent::Close;
     if ((quitting && m_isProcessing && !m_awaitingSave) ||
@@ -1813,7 +1838,8 @@ bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
 void RecordingPreviewBackend::applyPlatformWindowFlags()
 {
 #ifdef Q_OS_MACOS
-    if (!m_view)
+    // Non-Cocoa QPA plugins return an opaque window ID, not an NSView.
+    if (!m_view || QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return;
 
     NSView *nsView = reinterpret_cast<NSView *>(m_view->winId());
@@ -1966,6 +1992,11 @@ void RecordingPreviewBackend::scheduleDraft()
     if (!m_draftActive || m_restoringProject || projectLoading() || m_closeHandled) return;
     if (m_project) SnapTray::RecordingProjects::setPendingDraft(m_project->dir, true);
     ++m_draftGeneration;
+    if (canRetryCleanup()) {
+        m_cleanupPending.clear();
+        clearError();
+        emit errorMessageChanged();
+    }
     m_draftDirty = true;
     m_draftTimer.start();
 }
@@ -2247,7 +2278,7 @@ void RecordingPreviewBackend::applyPendingInitialCrop()
 
 bool RecordingPreviewBackend::keepsProject() const
 {
-    return m_project.has_value() || RecordingSettingsManager::instance().keepProjects();
+    return m_project.has_value() || (m_isProcessing ? m_keepProjectForSave : RecordingSettingsManager::instance().keepProjects());
 }
 
 QJsonObject RecordingPreviewBackend::currentRecipe() const
@@ -3241,6 +3272,7 @@ void RecordingPreviewBackend::finishProcessing()
 {
     m_exportKind = ExportKind::None;
     m_isProcessing = false;
+    emit projectChanged();
     m_processIndeterminate = false;
     if (m_exportCloseQuestionPending) {
         m_exportCloseQuestionPending = false;
@@ -3280,13 +3312,36 @@ void RecordingPreviewBackend::handOffForSave(const QString &outputPath, const QS
     }
     // The export is done; the save dialog (or auto-save) now owns the outcome.
     // Stay "processing" so the window cannot close or start another export.
+    const auto transaction = QUuid::createUuid();
+    m_saveId = transaction;
+    QStringList paths{m_videoPath, SnapTray::RecordingSession::manifestPathFor(m_videoPath)};
+    for (const auto& suffix : SnapTray::RecordingProjects::sidecarSuffixes()) paths << m_videoPath + suffix;
+    if (outputPath != m_videoPath) paths << outputPath;
+    m_ownedFiles = SnapTray::RecordingFileUtils::snapshotFiles(paths);
     m_awaitingSave = true;
     m_pendingSaveOutput = outputPath;
     m_isProcessing = true;
     m_exportKind = ExportKind::None;
     setProcessPhase(tr("Saving..."), true);
     emit processingChanged();
-    emit saveRequested(outputPath, croppedSize);
+    if (pendingSaveId() == transaction) emit saveRequested(outputPath, croppedSize, transaction);
+}
+
+void RecordingPreviewBackend::completeTransaction(const QUuid& id, SaveOutcome outcome, const QString& path)
+{
+    if (id.isNull() || pendingSaveId() != id) return;
+    completeSave(outcome, path);
+}
+
+void RecordingPreviewBackend::retryCleanup()
+{
+    if (isProcessing() || m_cleanupGeneration != m_draftGeneration || !canRetryCleanup()) return;
+    m_cleanupPending = SnapTray::RecordingFileUtils::removeUnchanged(m_cleanupPending, m_cleanupSavedPath);
+    if (m_cleanupPending.isEmpty()) {
+        if (m_project) SnapTray::RecordingProjects::setPendingDraft(m_project->dir, false);
+        clearError();
+        emit errorMessageChanged();
+    }
 }
 
 void RecordingPreviewBackend::completeSave(SaveOutcome outcome, const QString &savedPath)
@@ -3298,86 +3353,84 @@ void RecordingPreviewBackend::completeSave(SaveOutcome outcome, const QString &s
     const QString output = m_pendingSaveOutput;
     m_pendingSaveOutput.clear();
     const bool derived = output != m_videoPath;
+    using namespace SnapTray::RecordingFileUtils;
+    auto files = std::exchange(m_ownedFiles, {});
+    const auto id = std::exchange(m_saveId, {});
 
-    if (outcome == SaveOutcome::Saved) {
-        // Project creation can move the source and its assets.
-        m_draftTimer.stop();
-        finishDraftWrite();
-    }
-    if (outcome == SaveOutcome::Saved && m_project) {
-        // A project keeps its source; the save updates its recipe. The save
-        // dialog took the export (or the copy) as with any save.
-        if (!keepAsProject(savedPath)) {
-            // The file is saved, but the project still has the old edits:
-            // stay open so they are not lost (PR #203 review).
-            finishProcessing();
-            m_canRetrySave = true;
-            setErrorMessage(tr("Saved to %1, but the project could not be updated. Save again to keep these "
-                               "edits in the project.").arg(QDir::toNativeSeparators(savedPath))
-                            + (m_projectSaveError.isEmpty() ? QString() : QLatin1Char('\n') + m_projectSaveError));
-            return;
-        }
-        if (!clearDraft()) {
-            finishProcessing();
-            return;
-        }
+    if (outcome != SaveOutcome::Saved) {
+        if (derived && files.contains(output))
+            removeUnchanged({{output, files.value(output)}}, {});
         finishProcessing();
-        m_saved = true;
-        close();
-        return;
-    }
-    if (outcome == SaveOutcome::Saved) {
-        // Only now is the source no longer needed, unless the export was
-        // saved over it: then that path is the user's saved file.
-        const auto samePath = [](const QString& a, const QString& b) {
-            const QFileInfo fa(a), fb(b);
-            const QString ca = fa.canonicalFilePath(), cb = fb.canonicalFilePath();
-            return !ca.isEmpty() ? ca == cb : fa.absoluteFilePath() == fb.absoluteFilePath();
-        };
-        const bool savedOverSource = !savedPath.isEmpty() && samePath(savedPath, m_videoPath);
-        // Kept as a project (#191): the source and its sidecars move into it
-        // (an unedited save was handed a copy, so the source is still here).
-        // When that fails nothing is deleted: the recording stays open
-        // here, so it is not lost with the project (PR #203 review).
-        if (m_keepProjectForSave && !savedOverSource && !keepAsProject(savedPath)) {
-            finishProcessing();
+        if (outcome == SaveOutcome::Protected || outcome == SaveOutcome::Failed) {
             m_canRetrySave = true;
-            setErrorMessage(tr("Saved to %1, but the recording could not be kept as an editable project. "
-                               "It is still open here: save again, or close it to discard it.")
-                                .arg(QDir::toNativeSeparators(savedPath))
-                            + (m_projectSaveError.isEmpty() ? QString() : QLatin1Char('\n') + m_projectSaveError));
-            return;
+            setErrorMessage(outcome == SaveOutcome::Protected
+                ? tr("Choose a different location to protect the original recording.")
+                : tr("The file could not be saved. Your recording is kept; try Save again or choose another location."));
         }
-        if (derived && !savedOverSource) {
-            QFile::remove(m_videoPath);
-        }
-        SnapTray::WindowTimelineSidecar::remove(m_videoPath);
-        SnapTray::CursorTimelineSidecar::remove(m_videoPath);
-        SnapTray::KeyTimelineSidecar::remove(m_videoPath);
-        SnapTray::AudioTracks::remove(m_videoPath);
-        if (!clearDraft()) {
-            // The export is committed and the source may already have moved.
-            m_draftActive = m_draftDirty = false;
-            showDraftRemovalError();
-        }
-        SnapTray::RecordingSession::remove(m_videoPath);
-        finishProcessing();
-        m_saved = true;
-        close();
         return;
     }
 
-    // Not saved: drop what this export produced, keep the recording, its
-    // window timeline and the crop/trim so the user can save again.
-    if (derived) {
-        QFile::remove(output);
+    const QFileInfo destination(savedPath);
+    const qint64 bytes = !savedPath.isEmpty() && destination.isFile() ? destination.size() : -1;
+    m_draftTimer.stop();
+    finishDraftWrite();
+    const bool updating = isProject();
+    const bool keep = updating || m_keepProjectForSave;
+    const auto draftPath = SnapTray::RecordingDraft::pathFor(m_videoPath);
+    const auto draftFiles = m_draftActive ? snapshotFiles({draftPath}) : CleanupFiles{};
+    const auto location = QDir::toNativeSeparators(savedPath);
+
+    if (keep && !keepAsProject(savedPath)) {
+        finishProcessing();
+        if (m_draftDirty) m_draftTimer.start();
+        m_canRetrySave = true;
+        const auto warning = updating
+            ? tr("Saved to %1, but the project could not be updated. Save again to keep these edits in the project.")
+            : tr("Saved to %1, but the recording could not be kept as an editable project. "
+                 "It is still open here: save again, or close it to discard it.");
+        setErrorMessage(warning.arg(location)
+                        + (m_projectSaveError.isEmpty() ? QString() : QLatin1Char('\n') + m_projectSaveError));
+        emit exportCommitted(id, savedPath, bytes,
+                             updating ? ProjectResult::UpdateFailed : ProjectResult::CreateFailed, {});
+        return;
+    }
+
+    if (updating) {
+        // A successful manifest commit changes the identity used by the draft writer.
+        // Retire the old writer even if removing its last file fails.
+        ++m_draftGeneration;
+        m_draftDirty = m_draftFailed = false;
+        m_projectOpenedRecipe = currentRecipe();
+        identifyDraft();
+        setDraftBaseline();
+        m_cleanupPending = removeUnchanged(draftFiles, savedPath);
+        if (canRetryCleanup()) {
+            m_cleanupSavedPath = savedPath;
+            m_cleanupGeneration = m_draftGeneration;
+            finishProcessing();
+            setErrorMessage(QCoreApplication::translate("MainApplication", "Saved to: %1").arg(location)
+                            + QLatin1Char('\n') + tr("The draft could not be removed.") + QLatin1Char('\n')
+                            + QDir::toNativeSeparators(draftPath));
+            emit exportCommitted(id, savedPath, bytes, ProjectResult::Updated, m_cleanupPending);
+            return;
+        }
+        SnapTray::RecordingProjects::setPendingDraft(m_project->dir, false);
+        m_draftActive = false;
+    } else {
+        // The save dialog may already have moved the file. Never remove a new
+        // object at its old name, or the result of a legal same-file save.
+        if ((!derived && savedPath.isEmpty()) || (!savedPath.isEmpty() && QFileInfo(savedPath) == QFileInfo(m_videoPath)))
+            files.remove(m_videoPath);
+        if (derived && (savedPath.isEmpty() || QFileInfo(output) == destination)) files.remove(output);
+        files.insert(draftFiles);
+        m_cleanupPending = removeUnchanged(files, savedPath);
+        m_draftActive = m_draftDirty = false;
     }
     finishProcessing();
-    if (outcome == SaveOutcome::Failed) {
-        m_canRetrySave = true;
-        setErrorMessage(tr("The file could not be saved. Your recording is kept; "
-                           "try Save again or choose another location."));
-    }
+    m_saved = true;
+    emit exportCommitted(id, savedPath, bytes, updating ? ProjectResult::Updated
+        : keep ? ProjectResult::Created : ProjectResult::Skipped, m_cleanupPending);
+    close();
 }
 
 void RecordingPreviewBackend::keepExporting()

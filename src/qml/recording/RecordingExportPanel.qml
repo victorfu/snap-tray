@@ -9,6 +9,8 @@ Popup {
     property alias formatContent: formats
     property alias optionsContent: options
     // What the export will contain (sizes, kept time, limits), under the formats.
+    property string destination: ""
+    property string policyNotice: ""
     property string summaryText: ""
     // Next to the primary action, e.g. the MP4 size estimate.
     property string footerText: ""
@@ -19,7 +21,7 @@ Popup {
     signal exportRequested()
     signal returnRequested()
     anchors.centerIn: parent
-    width: Math.min(460, parent.width - 32)
+    width: Math.min(500, parent.width - 32)
     // As tall as its content: a format without options has no empty area.
     height: Math.min(implicitContentHeight + topPadding + bottomPadding, parent.height - 32)
     modal: true
@@ -32,7 +34,7 @@ Popup {
     Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => titleText.text)
     background: Rectangle {
         color: ComponentTokens.editorSurface
-        radius: SemanticTokens.radiusMedium
+        radius: ComponentTokens.settingsCardRadius
         border.color: ComponentTokens.editorBorder
     }
     Overlay.modal: Rectangle { color: ComponentTokens.editorScrim }
@@ -45,7 +47,7 @@ Popup {
     contentItem: ColumnLayout {
         focus: true
         Keys.onEscapePressed: root.returnRequested()
-        spacing: 12
+        spacing: root.parent.height < 600 ? 7 : 12
         RowLayout {
             Layout.fillWidth: true
             Text {
@@ -87,14 +89,33 @@ Popup {
         }
         Text {
             Layout.fillWidth: true
-            text: qsTr("Create a video or image file. Your edits stay in this recording.")
+            objectName: "previewExportDestination"
+            text: root.destination
+            textFormat: Text.PlainText
+            elide: Text.ElideMiddle
+            maximumLineCount: 2
+            HoverHandler { id: directoryHover }
+            ToolTip.visible: truncated && directoryHover.hovered
+            ToolTip.text: root.destination
             color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeSmall
             wrapMode: Text.WordWrap
         }
+        Text {
+            objectName: "previewRetentionNotice"
+            visible: text.length > 0
+            text: root.policyNotice
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: ComponentTokens.settingsSelectionInk
+            font.weight: Font.DemiBold
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: text
+        }
         Item { id: formats; Layout.fillWidth: true; Layout.preferredHeight: childrenRect.height }
         Text {
             objectName: "previewOutputSummary"
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: text.length > 0
             text: root.summaryText
@@ -107,7 +128,7 @@ Popup {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredHeight: options.childrenRect.height
-            Layout.minimumHeight: Math.min(options.childrenRect.height, 96)
+            Layout.minimumHeight: Math.min(options.childrenRect.height, 36)
             visible: root.showOptions
             contentWidth: availableWidth
             contentHeight: options.childrenRect.height

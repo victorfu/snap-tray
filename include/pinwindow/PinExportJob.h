@@ -90,6 +90,7 @@ public:
     void waitWithoutReporting();
 
 signals:
+    void started();
     void finished(PinExportRequest::Destination destination, bool success);
 
 private:

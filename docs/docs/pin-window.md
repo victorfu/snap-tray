@@ -90,6 +90,10 @@ Layouts support up to 20 images, 10,000 logical units per canvas dimension, and 
 
 ### Choose a screenshot background
 
+Open the annotation toolbar and choose **Beautify** to try a frame on the pin itself. Use the style name to browse built-in and saved styles. Choose the wand again while the quick strip is visible to turn the frame off. The frame stays on when you switch to an annotation tool or finish annotating.
+
+**Customize** temporarily hides the original pin while you work. **Apply to Pin** updates the same pin. The back arrow or **Esc** returns without applying the new draft. The editor has a separate undo history for appearance changes. **Compare** shows the original with your annotations. The preview zoom does not change the output dimensions.
+
 In **Beautify → Customize**, choose **Transparent** for a clear canvas or **Image** to fill it with a centered crop of a local PNG or JPEG. With a fixed aspect ratio, **Alignment** places the screenshot within the extra space and keeps the chosen padding. PNG keeps transparency. Opaque formats such as JPEG, BMP and PPM fill it with white.
 
 A Library entry keeps its own copy of the background used for that screenshot. Saved styles reference the local image file. If the file becomes unavailable, choose a replacement before copying or exporting. Applying a screenshot image or transparent style to a recording keeps the recording’s background and centered placement.
@@ -196,6 +200,14 @@ Values use the underlying image's pixels at any zoom. Screenshots from a high-DP
 - Save, copy and PNG export keep the transparency; JPEG export fills it with the export background as usual.
 
 It is not available during Live Update or while you are drawing; if one of these starts before it finishes, the result is discarded. Images are limited to 40 megapixels (a full 8K screen).
+
+## Beautify a pin
+
+In **Beautify**, choose a style and background, then expand **Customize** for borders, aspect ratio and alignment. The preview stays in place while the controls scroll. Use the arrow beside **Save** to export at a different size.
+
+Save up to eight styles. **Update** replaces a style after confirmation. Use **F2** to rename or **Delete** to remove a selected style. A background from Library history can still be copied or exported. To reuse it in a saved style, choose an image file and confirm the preview.
+
+Each pin remembers its look when it accepts Copy, Save or Export, even if you later cancel the file picker. Closing the panel without requesting output discards unsubmitted adjustments.
 
 ## Protect edited pins when closing
 

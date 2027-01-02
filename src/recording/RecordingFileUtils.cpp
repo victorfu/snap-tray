@@ -7,6 +7,14 @@
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QStorageInfo>
+#include <QDataStream>
+#include <QDateTime>
+#include <filesystem>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#else
+#include <sys/stat.h>
+#endif
 
 namespace SnapTray::RecordingFileUtils {
 namespace {
@@ -41,7 +49,75 @@ bool pathsReferToSameFile(const QString &left, const QString &right)
 #endif
 }
 
+// File identity plus revision. A replacement at the same path or an
+// in-place edit must not be deleted by a later cleanup retry.
+QByteArray stamp(const QString& path)
+{
+    const QFileInfo info(path);
+    if (!info.isFile() || info.isSymLink() || info.canonicalFilePath().isEmpty()) return {};
+    QByteArray bytes;
+    QDataStream stream(&bytes, QIODevice::WriteOnly);
+    stream << info.canonicalFilePath() << info.size() << info.lastModified() << info.metadataChangeTime();
+#ifdef Q_OS_WIN
+    const auto native = QDir::toNativeSeparators(info.absoluteFilePath());
+    HANDLE handle = CreateFileW(reinterpret_cast<LPCWSTR>(native.utf16()), FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) return {};
+    BY_HANDLE_FILE_INFORMATION data{};
+    const bool ok = GetFileInformationByHandle(handle, &data);
+    CloseHandle(handle);
+    if (!ok) return {};
+    stream << quint32(data.dwVolumeSerialNumber) << quint32(data.nFileIndexHigh) << quint32(data.nFileIndexLow);
+#else
+    struct stat data{};
+    if (::lstat(QFile::encodeName(path).constData(), &data) != 0 || !S_ISREG(data.st_mode)) return {};
+    stream << quint64(data.st_dev) << quint64(data.st_ino);
+#ifdef Q_OS_MACOS
+    stream << qint64(data.st_ctimespec.tv_nsec);
+#else
+    stream << qint64(data.st_ctim.tv_nsec);
+#endif
+#endif
+    return bytes;
+}
+
 } // namespace
+
+bool separateDestination(const QString& source, const QString& destination)
+{
+    const QFileInfo from(source), to(destination);
+    if (source.isEmpty() || destination.isEmpty() || !from.isFile() || to.isSymLink()) return false;
+    if (!to.exists()) return !to.absoluteDir().canonicalPath().isEmpty()
+        && !pathsReferToSameFile(source, destination);
+    std::error_code error;
+    return !std::filesystem::equivalent(from.filesystemAbsoluteFilePath(),
+                                        to.filesystemAbsoluteFilePath(), error) && !error;
+}
+
+CleanupFiles snapshotFiles(const QStringList& paths)
+{
+    CleanupFiles files;
+    for (const auto& path : paths) {
+        const QFileInfo info(path);
+        if (info.exists() || info.isSymLink()) files.insert(path, stamp(path));
+    }
+    return files;
+}
+
+CleanupFiles removeUnchanged(const CleanupFiles& files, const QString& savedPath)
+{
+    CleanupFiles pending;
+    for (auto it = files.cbegin(); it != files.cend(); ++it) {
+        const auto& path = it.key();
+        const QFileInfo info(path);
+        if (!info.exists() && !info.isSymLink() && info.absoluteDir().isReadable()) continue;
+        if (it.value().isEmpty() || stamp(path) != it.value()
+            || (!savedPath.isEmpty() && !separateDestination(path, savedPath))
+            || !QFile::remove(path))
+            pending.insert(path, it.value());
+    }
+    return pending;
+}
 
 bool saveCopiesData(const QString &sourcePath, const QString &destinationPath)
 {

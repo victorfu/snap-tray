@@ -49,6 +49,9 @@ private slots:
     void futureManifestIsNeverOverwritten();
     void transientReadFailureIsNotCleanedUp();
     void rawRecoveryIsIndependentAndReused();
+    void recoveryRejectsChangesAndExcludesUnverifiedFiles();
+    void unknownModificationIsNotCleanupEvidence_data();
+    void unknownModificationIsNotCleanupEvidence();
     void updateKeepsTheSourceAndBumpsModified();
     void listIsNewestFirst();
     void removeOnlyInsideTheRoot();
@@ -789,10 +792,14 @@ void tst_RecordingProject::rawRecoveryIsIndependentAndReused()
     const auto damaged = RecordingProjects::list().front();
     QVERIFY(damaged.unreadable);
     QVERIFY(damaged.sourceRecoverable);
+    const auto recover = [&] {
+        auto check = RecordingProjects::inspectRecovery(damaged, RecordingProjects::list(), true);
+        return RecordingProjects::recoverSource(damaged, check, 1234);
+    };
     RecordingProjects::failNextManifestWriteForTests();
-    QVERIFY(!RecordingProjects::recoverSource(damaged, 1234));
+    QVERIFY(!recover());
     QVERIFY(QFile::exists(damaged.videoPath()));
-    const auto recovered = RecordingProjects::recoverSource(damaged, 1234);
+    const auto recovered = recover();
     QVERIFY(recovered);
     QCOMPARE(recovered->durationMs, qint64(1234));
     QCOMPARE(recovered->recoveredFromProjectId, QFileInfo(damaged.dir).fileName());
@@ -800,10 +807,83 @@ void tst_RecordingProject::rawRecoveryIsIndependentAndReused()
     QVERIFY(QFile::exists(damaged.videoPath()));
     auto edited = *recovered;
     QVERIFY(RecordingProjects::update(edited, RecordingRecipe::toJson(sampleState(), {}), {}));
-    const auto reopened = RecordingProjects::recoverSource(damaged, 1234);
+    const auto reopened = recover();
     QVERIFY(reopened);
     QCOMPARE(reopened->dir, recovered->dir);
     QCOMPARE(reopened->recipe, edited.recipe);
     QCOMPARE(RecordingProjects::list().size(), 2);
     QVERIFY(!QFileInfo::exists(QDir(damaged.dir).filePath("project.json")));
+
+    // Same path, same length, different source.
+    QFile video(damaged.videoPath());
+    QVERIFY(video.open(QIODevice::ReadWrite));
+    QCOMPARE(video.write("B"), 1);
+    video.close();
+    const auto other = recover();
+    QVERIFY(other);
+    QVERIFY(other->dir != recovered->dir);
+    QCOMPARE(RecordingProjects::load(recovered->dir)->recipe, edited.recipe);
+}
+
+void tst_RecordingProject::recoveryRejectsChangesAndExcludesUnverifiedFiles()
+{
+    const auto original = RecordingProjects::create(writeRecording("sidecars.mp4", true), false, {}, {}, 1000, {});
+    QVERIFY(original);
+    QVERIFY(QFile::remove(QDir(original->dir).filePath("project.json")));
+    const auto damaged = RecordingProjects::list().front();
+    const auto before = RecordingProjects::inspectRecovery(damaged, {}, true);
+    QCOMPARE(before.excluded, RecordingProjects::sidecarSuffixes());
+    QVERIFY(QFile::remove(damaged.videoPath() + before.excluded.first()));
+    QVERIFY(!RecordingProjects::recoverSource(damaged, before, 1000));
+    QCOMPARE(RecordingProjects::list().size(), 1);
+    const auto after = RecordingProjects::inspectRecovery(damaged, {}, true);
+    QVERIFY(before.revision != after.revision);
+    RecordingProjects::beforeNextManifestWriteForTests([&] {
+        QFile attachment(damaged.videoPath() + after.excluded.first());
+        QVERIFY(attachment.open(QIODevice::Append));
+        QVERIFY(attachment.write("changed") > 0);
+    });
+    QVERIFY(!RecordingProjects::recoverSource(damaged, after, 1000));
+    QCOMPARE(RecordingProjects::list().size(), 1);
+    const auto current = RecordingProjects::inspectRecovery(damaged, {}, true);
+    const auto copy = RecordingProjects::recoverSource(damaged, current, 1000);
+    QVERIFY(copy);
+    for (const auto& suffix : after.excluded) {
+        QVERIFY(!QFileInfo::exists(copy->videoPath() + suffix));
+        QVERIFY(QFileInfo::exists(damaged.videoPath() + suffix));
+    }
+    QVERIFY(RecordingProjects::inspectRecovery(damaged, {*copy}).reusableDir.isEmpty());
+}
+
+void tst_RecordingProject::unknownModificationIsNotCleanupEvidence_data()
+{
+    QTest::addColumn<QString>("modified");
+    QTest::newRow("absent") << QString();
+    QTest::newRow("invalid") << QStringLiteral("not a timestamp");
+}
+
+void tst_RecordingProject::unknownModificationIsNotCleanupEvidence()
+{
+    QFETCH(QString, modified);
+    const auto now = QDateTime::currentDateTime();
+    const auto original = RecordingProjects::create(writeRecording("legacy.mp4", false), false, {}, {}, 1000, {});
+    QVERIFY(original);
+    QFile manifest(QDir(original->dir).filePath("project.json"));
+    QVERIFY(manifest.open(QIODevice::ReadOnly));
+    auto json = QJsonDocument::fromJson(manifest.readAll()).object();
+    manifest.close();
+    json["created"] = now.addDays(-31).toString(Qt::ISODateWithMs);
+    if (modified.isNull()) json.remove("modified");
+    else json["modified"] = modified;
+    QVERIFY(manifest.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    QVERIFY(manifest.write(QJsonDocument(json).toJson()) > 0);
+    manifest.close();
+    auto loaded = RecordingProjects::load(original->dir);
+    QVERIFY(loaded && loaded->modifiedFromCreation);
+    QCOMPARE(RecordingProjects::cleanupState(*loaded, 30, now), RecordingProjects::CleanupState::UnknownDate);
+    QCOMPARE(RecordingProjects::removeOlderThan(30, now), 0);
+    QVERIFY(RecordingProjects::update(*loaded, loaded->recipe, {}));
+    QVERIFY(!loaded->modifiedFromCreation);
+    QCOMPARE(RecordingProjects::removeOlderThan(30, loaded->modified.addDays(29)), 0);
+    QCOMPARE(RecordingProjects::removeOlderThan(30, loaded->modified.addDays(30)), 1);
 }

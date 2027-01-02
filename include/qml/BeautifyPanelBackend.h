@@ -3,6 +3,8 @@
 #include "beautify/BeautifySettings.h"
 #include "beautify/FrameStyle.h"
 
+#include <optional>
+#include <QImage>
 #include <QObject>
 #include <QPixmap>
 #include <QVariantList>
@@ -16,10 +18,17 @@ class BeautifyPanelBackend : public QObject
 {
     Q_OBJECT
 
+    Q_PROPERTY(bool canUndoLook READ canUndoLook NOTIFY lookHistoryChanged)
+    Q_PROPERTY(bool canRedoLook READ canRedoLook NOTIFY lookHistoryChanged)
     Q_PROPERTY(int backgroundType READ backgroundType WRITE setBackgroundType NOTIFY settingsStateChanged)
     Q_PROPERTY(int alignment READ alignment WRITE setAlignment NOTIFY settingsStateChanged)
     Q_PROPERTY(bool imageBackground READ imageBackground NOTIFY settingsStateChanged)
     Q_PROPERTY(bool colorBackground READ colorBackground NOTIFY settingsStateChanged)
+    Q_PROPERTY(bool replacingImage READ replacingImage NOTIFY settingsStateChanged)
+    Q_PROPERTY(bool historySnapshot READ historySnapshot NOTIFY settingsStateChanged)
+    Q_PROPERTY(bool canSaveStyle READ canSaveStyle NOTIFY settingsStateChanged)
+    Q_PROPERTY(QImage styleSample READ styleSample NOTIFY sampleChanged)
+    Q_PROPERTY(QString outputSize READ outputSize NOTIFY previewRevisionChanged)
     Q_PROPERTY(bool imageReady READ imageReady NOTIFY settingsStateChanged)
     Q_PROPERTY(QString imageStatus READ imageStatus NOTIFY settingsStateChanged)
     Q_PROPERTY(QColor primaryColor READ primaryColor NOTIFY settingsStateChanged)
@@ -58,16 +67,29 @@ public:
     BeautifySettings settings() const { return m_settings; }
     BeautifySettings draftSettings() const;
     void setSettings(const BeautifySettings& settings);
+    void adoptPreview(const BeautifyPanelBackend& editor);
 
     int backgroundType() const;
     void setBackgroundType(int type);
 
     int alignment() const { return int(m_settings.alignment); }
     void setAlignment(int anchor);
+    bool canUndoLook() const { return m_historyIndex > 0; }
+    bool canRedoLook() const { return m_historyIndex >= 0 && m_historyIndex + 1 < m_looks.size(); }
+    Q_INVOKABLE void beginLookHistory();
+    Q_INVOKABLE void stepLook(int direction);
+    Q_INVOKABLE void resetLook();
     Q_INVOKABLE void pickBackgroundImage();
     bool imageBackground() const { return m_settings.backgroundType == BeautifyBackgroundType::Image; }
     bool colorBackground() const { return !imageBackground() && m_settings.backgroundType != BeautifyBackgroundType::Transparent; }
     bool imageReady() const;
+    bool historySnapshot() const { return imageBackground() && !m_settings.historyBackgroundPath.isEmpty(); }
+    bool replacingImage() const { return m_originalLook.has_value(); }
+    bool canSaveStyle() const;
+    QImage styleSample() const { return m_sample; }
+    QString outputSize() const;
+    void previewFile(const BeautifySettings& look);
+    Q_INVOKABLE void finishReplacement(bool accept);
     QString imageStatus() const;
     QSize originalBackgroundSize() const { return m_originalBackgroundSize; }
     const QImage& backgroundPreview() const { return m_backgroundPreview; }
@@ -109,8 +131,9 @@ public:
     Q_INVOKABLE void applyPreset(int index);
     Q_INVOKABLE void applyStyle(int index);
     Q_INVOKABLE QString suggestedCustomStyleName() const;
-    // Saves the current look under name (trimmed). An existing name is
-    // updated; otherwise a new style is added while there is room.
+    Q_INVOKABLE bool beginStyleUpdate(const QString& name);
+    Q_INVOKABLE bool confirmStyleUpdate();
+    Q_INVOKABLE void cancelStyleUpdate() { m_updateName.clear(); }
     Q_INVOKABLE bool saveCustomStyle(const QString& name);
     Q_INVOKABLE void applyCustomStyle(int index);
     Q_INVOKABLE void deleteCustomStyle(int index);
@@ -127,6 +150,8 @@ public:
     Q_INVOKABLE void requestClose();
 
 signals:
+    void lookHistoryChanged();
+    void sampleChanged();
     void settingsStateChanged();
     void presetModelChanged();
     void customStylesChanged();
@@ -138,6 +163,9 @@ signals:
     void closeRequested();
 
 private:
+    QList<BeautifySettings> m_looks;
+    int m_historyIndex = -1;
+    bool m_restoringLook = false;
     void reloadBackground();
     void startBackgroundLoad();
     void rebuildPresetModel();
@@ -147,7 +175,14 @@ private:
     // A saved style in the panel's fixed pixels, within its ranges.
     BeautifySettings settingsFor(const SnapTray::FrameStyle& style) const;
 
+    FrameStyle currentFrame() const;
+    QString m_updateName;
+    quint64 m_updateRevision = 0;
+    quint64 m_updateImageRevision = 0;
+    std::optional<BeautifySettings> m_originalLook;
     BeautifySettings m_settings;
+    QImage m_sample;
+    qint64 m_sourceCacheKey = 0;
     QPixmap m_sourcePixmap;
     QImage m_backgroundPreview;
     QSize m_originalBackgroundSize;

@@ -54,6 +54,8 @@ struct ColorPickSource;
 namespace SnapTray {
 class CursorConfinement;
 struct HistoryReplayDocument;
+class InlineBeautify;
+class QmlBeautifyPanel;
 class QmlFloatingToolbar;
 class QmlFloatingSubToolbar;
 class QmlOverlayPanel;
@@ -155,6 +157,9 @@ public:
     // continues from. Empty when the pinned picture is not this selection.
     QString lastRecordedHistoryEntryId() const { return m_lastScreenshotOrigin.id; }
     const ScreenshotOrigin& lastScreenshotOrigin() const { return m_lastScreenshotOrigin; }
+    const QPixmap& pinBase() const { return m_pinBase; }
+    auto takePinItems() { return std::move(m_pinItems); }
+    std::optional<BeautifySettings> activeAppearance() const;
     std::optional<BeautifySettings> historyReplayBeautify() const { return m_historyReplayBeautify; }
 
     // Check if selection is complete (for external queries)
@@ -504,7 +509,11 @@ private:
     bool cancelCutout();
     bool rejectFrozenChange();
     void syncCutoutTools();
-    RegionExportManager::PreparedExport prepareSelectionExport();
+    RegionExportManager::PreparedExport prepareSelectionExport(bool styled = true);
+    void toggleBeautify();
+    void disableBeautify();
+    void openBeautifyEditor();
+    void returnFromBeautify();
     bool m_ocrInProgress;
     using OCRCompletion = std::function<void(const OCRResult&)>;
     // Test seam: when set, replaces OCRManager::recognizeText and no
@@ -657,6 +666,7 @@ private:
     };
 
     struct HistoryCaptureSnapshot {
+        bool frameApplied = false;
         bool resultOnly = false;
         ScreenshotOrigin origin;
         QPixmap backgroundPixmap;
@@ -692,6 +702,11 @@ private:
     HistoryLiveSlot m_historyLiveSlot;
     int m_historyReplayIndex = -1;  // -1 = current live slot
     bool m_historyReplayActive = false;
+    std::unique_ptr<SnapTray::InlineBeautify> m_inlineLook;
+    std::unique_ptr<SnapTray::QmlBeautifyPanel> m_beautifyEditor;
+    bool m_showQuickLook = false;
+    QPixmap m_pinBase;
+    std::vector<std::unique_ptr<AnnotationItem>> m_pinItems;
     std::optional<BeautifySettings> m_historyReplayBeautify;
     ScreenshotOrigin m_lastScreenshotOrigin;
 

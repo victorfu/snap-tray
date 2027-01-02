@@ -36,11 +36,12 @@ Flickable {
     readonly property real colActionRatio: 0.50
     readonly property real colKeyRatio: 0.28
     readonly property real colStatusRatio: 0.22
-    readonly property int textAreaWidth: width - 2 * ComponentTokens.settingsContentPadding - buttonAreaWidth - rowLeftMargin
+    readonly property int textAreaWidth: content.width - 2 * ComponentTokens.settingsContentPadding - buttonAreaWidth - rowLeftMargin
 
     Column {
         id: content
-        width: root.width
+        width: Math.min(root.width, ComponentTokens.settingsMaxContentWidth + 2 * ComponentTokens.settingsContentPadding)
+        x: (root.width - width) / 2
         padding: ComponentTokens.settingsContentPadding
         spacing: ComponentTokens.settingsColumnSpacing
 
@@ -69,12 +70,12 @@ Flickable {
 
                 // Category header
                 Text {
-                    text: modelData.name.toUpperCase()
+                    text: modelData.name
                     color: ComponentTokens.settingsSectionText
-                    font.pixelSize: SemanticTokens.fontSizeCaption
+                    font.pixelSize: SemanticTokens.fontSizeH3
                     font.weight: Font.Medium
                     font.family: SemanticTokens.fontFamily
-                    font.letterSpacing: SemanticTokens.letterSpacingWide
+                    font.letterSpacing: SemanticTokens.letterSpacingDefault
                     topPadding: 12
                     bottomPadding: 4
                 }
@@ -91,11 +92,12 @@ Flickable {
                         // Search results reveal a hotkey by this name (#227).
                         objectName: "hotkeyRow_" + modelData.action
                         width: parent.width
-                        height: 40
-                        radius: SemanticTokens.radiusSmall
+                        height: 44
+                        radius: SemanticTokens.radiusMedium
+                        border.color: ComponentTokens.settingsDivider
                         color: entryHover.containsMouse
-                            ? ComponentTokens.settingsSidebarHoverItem
-                            : "transparent"
+                            ? ComponentTokens.settingsSidebarActiveItem
+                            : ComponentTokens.settingsCard
 
                         required property var modelData
                         property bool searchHighlight: false

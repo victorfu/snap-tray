@@ -45,6 +45,7 @@ signals:
     void ocrClicked();
     void removeBackgroundClicked();
     void qrCodeClicked();
+    void beautifyClicked();
     void pinClicked();
     void saveClicked();
     void copyClicked();

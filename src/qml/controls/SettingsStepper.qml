@@ -31,9 +31,9 @@ SettingsRow {
         Keys.onRightPressed: row.moved(Math.min(to, value + 1))
 
         background: Rectangle {
-            color: ComponentTokens.inputBackground
-            radius: ComponentTokens.inputRadius
-            border.color: ComponentTokens.inputBorder
+            color: ComponentTokens.settingsRaised
+            radius: SemanticTokens.radiusMedium
+            border.color: ComponentTokens.settingsControlEdge
         }
         contentItem: Text {
             text: stepper.displayText
@@ -49,7 +49,7 @@ SettingsRow {
             implicitWidth: stepper.height
             height: stepper.height
             color: highlighted ? ComponentTokens.buttonGhostBackgroundHover : "transparent"
-            radius: ComponentTokens.inputRadius
+            radius: SemanticTokens.radiusMedium
             Text {
                 anchors.centerIn: parent
                 text: parent.symbol

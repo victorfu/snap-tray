@@ -21,7 +21,7 @@ Column {
     readonly property real gap: SemanticTokens.spacing8
     readonly property bool compact: viewport.height < 670
     readonly property bool combineImageTools: !pin && tools.some(t => t.category === "image")
-    width: viewport.width - 2 * ComponentTokens.settingsContentPadding
+    width: Math.min(viewport.width - 2 * ComponentTokens.settingsContentPadding, ComponentTokens.settingsMaxContentWidth)
     spacing: ComponentTokens.settingsColumnSpacing
 
     // The modal lives in the window overlay, outside the page's visibility tree.
@@ -39,7 +39,7 @@ Column {
         }
     }
 
-    SettingsSection { title: qsTr("Toolbar") }
+    SettingsSection { title: qsTr("Toolbar"); iconSource: "qrc:/icons/icons/pencil.svg" }
 
     component Preview: Rectangle {
         id: bar

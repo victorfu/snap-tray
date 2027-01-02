@@ -47,14 +47,14 @@ Frame rate, default output format, preview-first export behavior, audio source/d
 
 ### Saving
 
-- Expand **Save Locations · Filename Format** to choose folders and edit the filename template.
+- Expand **Save Locations · Filename Format** to choose folders and edit the filename template. A warning next to the preview tells you when a template falls back to the default name.
 - Auto-save and **Remember last folder**: with it on, Region, Pin, Beautify, and Library Save As dialogs reopen in the folder of the last successful manual image save. Auto-save continues to use the Screenshots folder.
 - Expand **Watermark** to choose an image and preview its scale, opacity, margin and position on a sample. The two switches control whether screenshots and recordings use it.
 - **Library**: how many screenshots the Library keeps. When there are more, the oldest are removed from the Library; files you saved stay where they are.
 
 ### Text Recognition
 
-OCR language order and post-recognition behavior.
+Select a language and use the arrows between the lists to add or remove it. Drag to reorder selected languages, or focus that list and use Ctrl+Up or Ctrl+Down (Command on macOS). English can move but must stay in the list. Choose whether to copy recognized text immediately or review it first.
 
 ### Hotkeys
 

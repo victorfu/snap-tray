@@ -36,16 +36,16 @@ Flickable {
         Accessible.name: title
         Accessible.expandable: true
         Accessible.expanded: expanded
-        leftPadding: section ? 0 : SemanticTokens.spacing12
+        leftPadding: SemanticTokens.spacing12
         rightPadding: ComponentTokens.inputHeight
         onClicked: expanded = !expanded
         Keys.onReturnPressed: click()
         Keys.onEnterPressed: click()
         contentItem: Text {
-            text: disclosure.section ? disclosure.title.toUpperCase() : disclosure.title
+            text: disclosure.title
             color: disclosure.section ? ComponentTokens.settingsSectionText : SemanticTokens.textPrimary
             font.family: SemanticTokens.fontFamily
-            font.pixelSize: disclosure.section ? SemanticTokens.fontSizeCaption : SemanticTokens.fontSizeBody
+            font.pixelSize: SemanticTokens.fontSizeH3
             font.weight: Font.Medium
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
@@ -53,8 +53,8 @@ Flickable {
         background: Rectangle {
             radius: SemanticTokens.radiusMedium
             color: disclosure.hovered ? ComponentTokens.buttonGhostBackgroundHover
-                : disclosure.section ? "transparent" : ComponentTokens.buttonSecondaryBackground
-            border.color: disclosure.section ? "transparent" : ComponentTokens.buttonSecondaryBorder
+                : disclosure.expanded ? ComponentTokens.settingsSidebarActiveItem : ComponentTokens.settingsCard
+            border.color: ComponentTokens.settingsDivider
             FocusFrame { showFocus: disclosure.visualFocus }
         }
         SvgIcon {
@@ -74,7 +74,8 @@ Flickable {
 
     Column {
         id: content
-        width: root.width
+        width: Math.min(root.width, ComponentTokens.settingsMaxContentWidth + 2 * ComponentTokens.settingsContentPadding)
+        x: (root.width - width) / 2
         padding: ComponentTokens.settingsContentPadding
         spacing: ComponentTokens.settingsColumnSpacing
 
@@ -89,10 +90,9 @@ Flickable {
             title: qsTr("Save Locations") + " · " + qsTr("Filename Format")
         }
 
-        Column {
+        SettingsCard {
+            id: locationsCard
             visible: locations.expanded
-            width: parent.width - 2 * parent.padding
-            spacing: SemanticTokens.spacing4
             SettingsPathPicker {
                 resetKey: "screenshotPath"
                 objectName: "screenshotPathPicker"
@@ -119,11 +119,11 @@ Flickable {
                     width: parent ? parent.width : 200
                     height: 30
                     radius: ComponentTokens.inputRadius
-                    color: ComponentTokens.inputBackground
+                    color: ComponentTokens.settingsRaised
                     border.width: 1
                     border.color: templateInput.activeFocus
-                        ? ComponentTokens.inputBorderFocus
-                        : ComponentTokens.inputBorder
+                        ? ComponentTokens.focusRingColor
+                        : ComponentTokens.settingsControlEdge
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
                     TextInput {
@@ -150,7 +150,7 @@ Flickable {
             }
 
             Text {
-                width: parent.width
+                width: locationsCard.contentWidth
                 text: qsTr("Tokens: {prefix} {type} {w} {h} {monitor} {windowTitle} {appName} {regionIndex} {ext} {#}\nDate tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}")
                 color: SemanticTokens.textSecondary
                 font.pixelSize: SemanticTokens.fontSizeCaption
@@ -160,41 +160,58 @@ Flickable {
             }
 
             Text {
-                width: parent.width
+                width: locationsCard.contentWidth
                 text: qsTr("Preview: ") + settingsBackend.filenamePreview
-                color: SemanticTokens.textSecondary
+                textFormat: Text.PlainText
+                color: settingsBackend.filenameUsesFallback ? SemanticTokens.textWarning : ComponentTokens.settingsSelectionInk
                 font.pixelSize: SemanticTokens.fontSizeCaption
                 font.family: SemanticTokens.fontFamily
                 font.letterSpacing: SemanticTokens.letterSpacingDefault
                 wrapMode: Text.Wrap
             }
 
+            Text {
+                objectName: "filenameFallbackNotice"
+                visible: settingsBackend.filenameUsesFallback
+                width: locationsCard.contentWidth
+                text: qsTr("Invalid template. The default filename will be used.")
+                color: SemanticTokens.textWarning
+                font.family: SemanticTokens.fontFamily
+                font.pixelSize: SemanticTokens.fontSizeBody
+                wrapMode: Text.Wrap
+            }
+
         }
 
-        SettingsSection { title: qsTr("Save Behavior") }
+        SettingsSection { iconSource: "qrc:/icons/icons/save.svg"; title: qsTr("Save Behavior") }
 
-        SettingsToggle {
-            resetKey: "autoSaveScreenshots"
-            label: qsTr("Auto-save screenshots")
-            checked: settingsBackend.autoSaveScreenshots
-            onToggled: function(checked) { settingsBackend.autoSaveScreenshots = checked }
-        }
+        SettingsCard {
+            SettingsToggle {
+                trailingSwitch: true
+                resetKey: "autoSaveScreenshots"
+                label: qsTr("Auto-save screenshots")
+                checked: settingsBackend.autoSaveScreenshots
+                onToggled: function(checked) { settingsBackend.autoSaveScreenshots = checked }
+            }
 
-        SettingsToggle {
-            resetKey: "autoSaveRecordings"
-            label: qsTr("Auto-save recordings")
-            visible: settingsBackend.recordingSupported
-            checked: settingsBackend.autoSaveRecordings
-            onToggled: function(checked) { settingsBackend.autoSaveRecordings = checked }
-        }
+            SettingsToggle {
+                trailingSwitch: true
+                resetKey: "autoSaveRecordings"
+                label: qsTr("Auto-save recordings")
+                visible: settingsBackend.recordingSupported
+                checked: settingsBackend.autoSaveRecordings
+                onToggled: function(checked) { settingsBackend.autoSaveRecordings = checked }
+            }
 
-        SettingsToggle {
-            resetKey: "useLastScreenshotSaveLocation"
-            objectName: "rememberLastFolderToggle"
-            label: qsTr("Remember last folder")
-            description: qsTr("When saving an image manually, the dialog opens in the folder of the last successful save. Auto-save still uses the Screenshots folder above.")
-            checked: settingsBackend.useLastScreenshotSaveLocation
-            onToggled: function(checked) { settingsBackend.useLastScreenshotSaveLocation = checked }
+            SettingsToggle {
+                trailingSwitch: true
+                resetKey: "useLastScreenshotSaveLocation"
+                objectName: "rememberLastFolderToggle"
+                label: qsTr("Remember last folder")
+                description: qsTr("When saving an image manually, the dialog opens in the folder of the last successful save. Auto-save still uses the Screenshots folder above.")
+                checked: settingsBackend.useLastScreenshotSaveLocation
+                onToggled: function(checked) { settingsBackend.useLastScreenshotSaveLocation = checked }
+            }
         }
 
         Disclosure {
@@ -336,26 +353,29 @@ Flickable {
             }
         }
 
-        SettingsSection { title: qsTr("Library") }
+        SettingsSection { iconSource: "qrc:/icons/icons/image.svg"; title: qsTr("Library") }
 
-        SettingsStepper {
-            resetKey: "pinMaxCacheFiles"
-            objectName: "libraryMaxScreenshotsSlider"
-            label: qsTr("Screenshots kept in Library")
-            value: settingsBackend.pinMaxCacheFiles
-            from: 5
-            to: 200
-            onMoved: function(value) { settingsBackend.pinMaxCacheFiles = value }
-        }
+        SettingsCard {
+            id: historyCard
+            SettingsStepper {
+                resetKey: "pinMaxCacheFiles"
+                objectName: "libraryMaxScreenshotsSlider"
+                label: qsTr("Screenshots kept in Library")
+                value: settingsBackend.pinMaxCacheFiles
+                from: 5
+                to: 200
+                onMoved: function(value) { settingsBackend.pinMaxCacheFiles = value }
+            }
 
-        Text {
-            width: parent.width - 2 * ComponentTokens.settingsContentPadding
-            text: qsTr("When there are more, the oldest are removed from the Library. Files you saved stay where they are.")
-            color: SemanticTokens.textSecondary
-            font.pixelSize: SemanticTokens.fontSizeCaption
-            font.family: SemanticTokens.fontFamily
-            font.letterSpacing: SemanticTokens.letterSpacingDefault
-            wrapMode: Text.Wrap
+            Text {
+                width: historyCard.contentWidth
+                text: qsTr("When there are more, the oldest are removed from the Library. Files you saved stay where they are.")
+                color: SemanticTokens.textSecondary
+                font.pixelSize: SemanticTokens.fontSizeCaption
+                font.family: SemanticTokens.fontFamily
+                font.letterSpacing: SemanticTokens.letterSpacingDefault
+                wrapMode: Text.Wrap
+            }
         }
     }
 }

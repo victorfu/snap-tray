@@ -543,9 +543,13 @@ void CaptureManager::onRegionSelected(const QPixmap &screenshot, const QPoint &g
         targetScreen = m_regionSelector->screen();
 
     if (m_pinManager && createPin) {
-        PinWindow* window = m_pinManager->createPinWindow(screenshot, globalPosition, false);
+        const auto look = m_regionSelector ? m_regionSelector->activeAppearance() : std::nullopt;
+        const bool layered = look && !m_regionSelector->pinBase().isNull();
+        PinWindow* window = m_pinManager->createPinWindow(layered ? m_regionSelector->pinBase() : screenshot,
+                                                         globalPosition, false);
         if (window) {
             applyScreenshotOrigin(window, origin, targetScreen);
+            if (layered) window->applyCaptureAppearance(*look, m_regionSelector->takePinItems());
             window->showPreparedWindow();
             if (m_pinManager->arePinsHidden()) {
                 m_pinManager->setAllPinsVisible(true);

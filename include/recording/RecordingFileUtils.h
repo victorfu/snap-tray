@@ -2,8 +2,19 @@
 #define RECORDINGFILEUTILS_H
 
 #include <QString>
+#include <QMap>
+#include <QStringList>
+#include <QByteArray>
 
 namespace SnapTray::RecordingFileUtils {
+
+// A retained source may also be reachable through a symlink or hard link.
+// Missing or unreadable identities are never proof that a replacement is safe.
+bool separateDestination(const QString& source, const QString& destination);
+
+using CleanupFiles = QMap<QString, QByteArray>;
+CleanupFiles snapshotFiles(const QStringList& paths);
+CleanupFiles removeUnchanged(const CleanupFiles& files, const QString& savedPath);
 
 /**
  * @brief Move a completed recording into place without exposing an overwrite gap.

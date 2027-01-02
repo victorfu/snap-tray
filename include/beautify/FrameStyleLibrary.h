@@ -21,6 +21,10 @@ public:
     int count() const { return int(m_styles.size()); }
     bool isFull() const;
     static int maxStyles();
+    // Names are unique (case insensitive) within a revision. A deleted
+    // and recreated name can never satisfy an earlier confirmation.
+    quint64 revision() const { return m_revision; }
+    bool replace(const QString& name, quint64 revision, const FrameStyle& style);
 
     // The first "My style N" no saved style uses (any case).
     QString suggestedName() const;
@@ -43,6 +47,7 @@ private:
     void store(const QVector<NamedFrameStyle>& styles);
 
     QVector<NamedFrameStyle> m_styles;
+    quint64 m_revision = 0;
 };
 
 } // namespace SnapTray

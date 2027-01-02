@@ -1254,6 +1254,13 @@ QString SettingsBackend::filenamePreview() const
     return computeFilenamePreview();
 }
 
+bool SettingsBackend::filenameUsesFallback() const
+{
+    bool fallback = false;
+    computeFilenamePreview(&fallback);
+    return fallback;
+}
+
 bool SettingsBackend::autoSaveScreenshots() const { return m_autoSaveScreenshots; }
 void SettingsBackend::setAutoSaveScreenshots(bool v) {
     if (m_autoSaveScreenshots != v) {
@@ -1814,7 +1821,7 @@ bool SettingsBackend::hasRecordingAudioDevice(const QString& deviceId) const
     return false;
 }
 
-QString SettingsBackend::computeFilenamePreview() const
+QString SettingsBackend::computeFilenamePreview(bool* usedFallback) const
 {
     FilenameTemplateEngine::Context ctx;
     ctx.type = QStringLiteral("Screenshot");
@@ -1825,6 +1832,8 @@ QString SettingsBackend::computeFilenamePreview() const
     ctx.height = 1080;
 
     auto result = FilenameTemplateEngine::renderFilename(m_filenameTemplate, ctx);
+    if (usedFallback)
+        *usedFallback = result.usedFallback;
     return result.filename;
 }
 

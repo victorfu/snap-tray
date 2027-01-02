@@ -4,7 +4,14 @@
 #include "qml/RecordingRecoveryViewModel.h"
 #include "settings/RecordingSettingsManager.h"
 
+#include "video/IVideoTranscoder.h"
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+#include "qml/FFmpegSetup.h"
+#endif
+#include <QFutureWatcher>
+#include <QtConcurrent>
 #include <QDebug>
+#include <QDir>
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QLocale>
@@ -42,6 +49,7 @@ RecordingLibraryViewModel::RecordingLibraryViewModel(QObject* parent)
 
 void RecordingLibraryViewModel::refresh()
 {
+    cancelRecovery();
     m_items = RecordingProjects::list();
     rebuildRows();
     for (const auto& project : m_items) if (!project.unreadable) requestProjectThumbnail(project);
@@ -65,6 +73,7 @@ int RecordingLibraryViewModel::cleanupDays() const
 void RecordingLibraryViewModel::setOpenProjectDir(const QString& dir)
 {
     if (m_openProjectDir == dir) return;
+    cancelRecovery();
     m_openProjectDir = dir;
     RecordingProjects::setOpenProjectDir(dir);
     rebuildRows();
@@ -98,7 +107,119 @@ void RecordingLibraryViewModel::rebuildRows()
 void RecordingLibraryViewModel::open(int index)
 {
     if (index < 0 || index >= m_items.size() || m_items.at(index).dir == m_openProjectDir) return;
-    emit openRequested(m_items.at(index).dir);
+    if (m_checking || !m_check.revision.isEmpty()) return;
+    const auto item = m_items.at(index);
+    if (!item.unreadable) {
+        emit openRequested(item.dir);
+        return;
+    }
+    if (!item.sourceRecoverable || !m_openProjectDir.isEmpty()) return;
+#ifdef SNAPTRAY_ENABLE_LINUX_RECORDING
+    const auto generation = ++m_generation;
+    if (!FFmpegSetup::ensure(this, FFmpegSetup::Action::OpenProject, [this, generation, item] {
+            if (generation == m_generation) checkSource(item, false);
+        })) return;
+#endif
+    checkSource(item, false);
+}
+
+void RecordingLibraryViewModel::cancelRecovery()
+{
+    ++m_generation;
+    m_check = {};
+    m_checking = false;
+    m_error.clear();
+    emit recoveryChanged();
+}
+
+QString RecordingLibraryViewModel::recoveryDescription() const
+{
+    if (m_check.revision.isEmpty()) return {};
+    const QFileInfo source(m_check.source);
+    QStringList lines{source.dir().dirName() + " / " + source.fileName()};
+    if (!m_check.reusableDir.isEmpty())
+        lines << tr("Open the matching recovery copy with its saved edits?");
+    else {
+        if (m_check.hasPreviousCopy) lines << tr("The previous copy will not be replaced.");
+        lines << tr("Copy only the original video and its embedded audio. The original project stays.");
+        if (!m_check.excluded.isEmpty())
+            lines << tr("Unverified files excluded (including any keys, pointer data and separate audio): %1")
+                         .arg(m_check.excluded.join(", "));
+    }
+    return lines.join(QLatin1Char('\n'));
+}
+
+void RecordingLibraryViewModel::recoveryFailed()
+{
+    m_check = {};
+    m_checking = false;
+    m_error = tr("Could not verify the recording. Check the original files and try again.");
+    emit recoveryChanged();
+}
+
+void RecordingLibraryViewModel::confirmRecovery()
+{
+    if (m_checking || m_check.revision.isEmpty()) return;
+    for (const auto& item : m_items) {
+        if (item.sourceRecoverable && item.videoPath() == m_check.source) {
+            checkSource(item, true);
+            return;
+        }
+    }
+    recoveryFailed();
+}
+
+void RecordingLibraryViewModel::checkSource(const RecordingProject& damaged, bool committing)
+{
+    if (!m_openProjectDir.isEmpty()) {
+        recoveryFailed();
+        return;
+    }
+    // Take the source by value before notifying QML. Observers can refresh
+    // the live list, invalidating references to its rows.
+    const auto snapshot = damaged;
+    const auto generation = ++m_generation;
+    m_checking = true;
+    m_error.clear();
+    emit recoveryChanged();
+    struct Inspection {
+        RecordingProjects::RecoveryCheck check;
+        qint64 duration = 0;
+    };
+    auto* watcher = new QFutureWatcher<Inspection>(this);
+    connect(watcher, &QFutureWatcher<Inspection>::finished, this, [this, watcher, generation, snapshot, committing] {
+        watcher->deleteLater();
+        if (generation != m_generation) return;
+        const auto result = watcher->result();
+        if (result.check.revision.isEmpty() || !m_openProjectDir.isEmpty()
+            || (committing && result.check.revision != m_check.revision)) {
+            recoveryFailed();
+            return;
+        }
+        if (!committing) {
+            m_check = result.check;
+            m_checking = false;
+            emit recoveryChanged();
+            emit confirmationRequested();
+            return;
+        }
+        // A project publication synchronously refreshes the model. Do not
+        // retain an index or reference into m_items across this call.
+        const auto copy = RecordingProjects::recoverSource(snapshot, result.check, result.duration);
+        if (!copy) {
+            recoveryFailed();
+            return;
+        }
+        cancelRecovery();
+        emit openRequested(copy->dir);
+    });
+    watcher->setFuture(QtConcurrent::run([snapshot, candidates = m_items, committing] {
+        auto check = RecordingProjects::inspectRecovery(snapshot, candidates, committing);
+        if (check.revision.isEmpty()) return Inspection{};
+        const auto transcoder = IVideoTranscoder::create();
+        const auto probe = transcoder ? transcoder->probe(check.source) : VideoFileProbe{};
+        return probe.valid ? Inspection{check, probe.durationMs} : Inspection{};
+    }));
 }
 
 void RecordingLibraryViewModel::remove(int index)

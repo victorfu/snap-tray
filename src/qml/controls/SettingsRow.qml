@@ -13,10 +13,12 @@ import SnapTrayQml
  * resetKey (#227): a SettingsBackend property with a per-setting reset. While
  * the value differs from its default, a reset button shows in the left gutter.
  */
-Row {
+Item {
     id: root
 
     property string label: ""
+    property real minimumRowHeight: 36
+    property bool stacked: false
     readonly property int controlReserve: 260
     readonly property int preferredLabelWidth: Math.max(0, Math.min(220,
         Math.max(140, Math.floor(width * 0.32)), Math.max(140, width - controlReserve), width))
@@ -33,6 +35,24 @@ Row {
     default property alias content: contentContainer.data
     // Search lands in the editor, even when the label's reset action is visible.
     readonly property Item searchContent: contentContainer
+    property Item resetFocusTarget: null
+
+    function restoreDefault() {
+        if (!root.enabled || !root.resettable)
+            return
+        // Reset can hide its own button. Resolve the selected segment after
+        // the backend has rebound the value, without jumping to another row.
+        const next = root.resetFocusTarget ? null : resetButton.nextItemInFocusChain(true)
+        settingsBackend.resetSetting(root.resetKey)
+        const target = root.resetFocusTarget || next
+        for (let item = target; item; item = item.parent) {
+            if (item === contentContainer) {
+                if (target.enabled && target.visible)
+                    target.forceActiveFocus(Qt.TabFocusReason)
+                break
+            }
+        }
+    }
 
     function longestWordWidth() {
         var words = root.label.split(/\s+/)
@@ -47,9 +67,13 @@ Row {
         Math.max(root.labelWidth, Math.min(root.width - root.controlReserve,
             Math.floor(root.width * root.maxLabelFraction))))
 
-    width: parent ? parent.width - parent.leftPadding - parent.rightPadding : 0
-    height: Math.max(36, labelText.implicitHeight + SemanticTokens.spacing8)
-    spacing: 0
+    width: {
+        const column = parent as Column
+        return column ? column.width - column.leftPadding - column.rightPadding : (parent ? parent.width : 0)
+    }
+    implicitHeight: stacked
+        ? labelText.implicitHeight + SemanticTokens.spacing8 + minimumRowHeight
+        : Math.max(minimumRowHeight, labelText.implicitHeight + SemanticTokens.spacing8)
 
     FontMetrics {
         id: labelMetrics
@@ -60,22 +84,23 @@ Row {
         id: labelText
         text: root.label
         color: SemanticTokens.textPrimary
-        font.pixelSize: SemanticTokens.fontSizeBody
+        font.pixelSize: root.stacked ? SemanticTokens.fontSizeH3 : SemanticTokens.fontSizeBody
+        font.weight: root.stacked ? Font.DemiBold : Font.Normal
         font.family: SemanticTokens.fontFamily
         font.letterSpacing: SemanticTokens.letterSpacingDefault
-        width: root.effectiveLabelWidth
+        width: root.stacked ? root.width : root.effectiveLabelWidth
         rightPadding: SemanticTokens.spacing12
         // Break between words; a word longer than the column still breaks.
         wrapMode: Text.Wrap
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: root.stacked ? undefined : parent.verticalCenter
 
         Rectangle {
             objectName: "settingsSearchHighlight"
             z: -1
             x: -SemanticTokens.spacing8
-            y: -SemanticTokens.spacing4
+            y: -labelText.y - SemanticTokens.spacing4
             width: root.width + 2 * SemanticTokens.spacing8
-            height: parent.height + 2 * SemanticTokens.spacing4
+            height: root.height + 2 * SemanticTokens.spacing4
             radius: SemanticTokens.radiusSmall
             color: SemanticTokens.accentDefault
             opacity: root.searchHighlight ? 0.14 : 0
@@ -97,19 +122,20 @@ Row {
                 ? ComponentTokens.buttonGhostBackgroundPressed
                 : resetMouse.containsMouse ? ComponentTokens.buttonGhostBackgroundHover : "transparent"
 
-            activeFocusOnTab: visible
+            activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Reset %1 to default").arg(root.label)
-            Accessible.onPressAction: settingsBackend.resetSetting(root.resetKey)
-            Keys.onSpacePressed: settingsBackend.resetSetting(root.resetKey)
-            Keys.onReturnPressed: settingsBackend.resetSetting(root.resetKey)
+            Accessible.onPressAction: root.restoreDefault()
+            Keys.onSpacePressed: root.restoreDefault()
+            Keys.onReturnPressed: root.restoreDefault()
+            Keys.onEnterPressed: root.restoreDefault()
 
             SvgIcon {
                 anchors.centerIn: parent
                 // Loaded only while shown: most rows never need it.
                 source: root.resettable ? "qrc:/icons/icons/reset.svg" : ""
                 iconSize: 14
-                color: SemanticTokens.accentDefault
+                color: ComponentTokens.settingsSelectionInk
             }
 
             FocusFrame {
@@ -123,7 +149,7 @@ Row {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: CursorTokens.clickable
-                onClicked: settingsBackend.resetSetting(root.resetKey)
+                onClicked: root.restoreDefault()
             }
 
             ToolTip.visible: resetMouse.containsMouse
@@ -134,7 +160,9 @@ Row {
 
     Item {
         id: contentContainer
-        width: root.width - root.effectiveLabelWidth
-        height: parent.height
+        anchors.left: root.stacked ? parent.left : labelText.right
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: root.stacked ? root.minimumRowHeight : parent.height
     }
 }

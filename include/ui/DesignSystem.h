@@ -565,19 +565,19 @@ class DesignSystem : public QObject
     Q_PROPERTY(QColor recordingAudioActive READ recordingAudioActive CONSTANT)
 
     // ====================================================================
-    // Component: Recording Control Bar (always dark)
+    // Component: Recording Control Bar
     // ====================================================================
-    Q_PROPERTY(QColor recordingControlBarBg READ recordingControlBarBg CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarBgTop READ recordingControlBarBgTop CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarHighlight READ recordingControlBarHighlight CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarBorder READ recordingControlBarBorder CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarText READ recordingControlBarText CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarSeparator READ recordingControlBarSeparator CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarHoverBg READ recordingControlBarHoverBg CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarIconNormal READ recordingControlBarIconNormal CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarIconActive READ recordingControlBarIconActive CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarIconRecord READ recordingControlBarIconRecord CONSTANT)
-    Q_PROPERTY(QColor recordingControlBarIconCancel READ recordingControlBarIconCancel CONSTANT)
+    Q_PROPERTY(QColor recordingControlBarBg READ recordingControlBarBg NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarBgTop READ recordingControlBarBgTop NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarHighlight READ recordingControlBarHighlight NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarBorder READ recordingControlBarBorder NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarText READ recordingControlBarText NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarSeparator READ recordingControlBarSeparator NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarHoverBg READ recordingControlBarHoverBg NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarIconNormal READ recordingControlBarIconNormal NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarIconActive READ recordingControlBarIconActive NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarIconRecord READ recordingControlBarIconRecord NOTIFY themeChanged)
+    Q_PROPERTY(QColor recordingControlBarIconCancel READ recordingControlBarIconCancel NOTIFY themeChanged)
     Q_PROPERTY(int recordingControlBarRadius READ recordingControlBarRadius CONSTANT)
     Q_PROPERTY(int recordingControlBarHeight READ recordingControlBarHeight CONSTANT)
     Q_PROPERTY(int recordingControlBarButtonSize READ recordingControlBarButtonSize CONSTANT)
@@ -1080,7 +1080,7 @@ public:
     int recordingIndicatorDuration() const;
     QColor recordingAudioActive() const;
 
-    // -- Component: Recording Control Bar (always dark) -------------------
+    // -- Component: Recording Control Bar -------------------
     QColor recordingControlBarBg() const;
     QColor recordingControlBarBgTop() const;
     QColor recordingControlBarHighlight() const;

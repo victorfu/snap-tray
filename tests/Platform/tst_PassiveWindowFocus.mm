@@ -9,6 +9,7 @@
 
 #include <memory>
 
+#include "../Qml/ToolbarFrame.h"
 #include "PinWindow.h"
 #include "RecordingManager.h"
 #include "capture/PostCaptureCard.h"
@@ -355,7 +356,7 @@ void tst_PassiveWindowFocus::pinHoverBarHoverWhileInactive()
     bar.showNow();
     QTRY_VERIFY(bar.isBarVisible() && depth(bar.barWindow()->winId()) >= 0);
     auto* view = qobject_cast<QQuickView*>(bar.barWindow());
-    QVERIFY(view);
+    QVERIFY(SnapTray::Test::waitForToolbarFrame(view));
     auto* zoom = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pinHoverZoom"));
     auto* annotate = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pinHoverAnnotate"));
     auto* more = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("pinHoverMore"));
@@ -364,10 +365,18 @@ void tst_PassiveWindowFocus::pinHoverBarHoverWhileInactive()
     const PointerRestorer restorePointer;
     postMouse(kCGEventMouseMoved, screenCenter(zoom));
     QTRY_VERIFY(isHovered(zoom));
-    postMouse(kCGEventMouseMoved, screenCenter(annotate));
+    // Native mouse moves may be coalesced. Drive the pointer over the
+    // button until Qt has seen it, then check the tooltip independently.
+    const auto moveOnto = [](QQuickItem* button) {
+        return QTest::qWaitFor([&] {
+            postMouse(kCGEventMouseMoved, screenCenter(button));
+            return isHovered(button);
+        });
+    };
+    QVERIFY(moveOnto(annotate));
     QTRY_VERIFY(bar.tooltipWindow() && bar.tooltipWindow()->isVisible());
     const QRect annotateTooltip = bar.tooltipWindow()->geometry();
-    postMouse(kCGEventMouseMoved, screenCenter(more));
+    QVERIFY(moveOnto(more));
     QTRY_VERIFY(bar.tooltipWindow()->isVisible() && bar.tooltipWindow()->geometry() != annotateTooltip);
     postMouse(kCGEventMouseMoved, m_pin->geometry().center());
     QTRY_VERIFY(!bar.tooltipWindow()->isVisible());

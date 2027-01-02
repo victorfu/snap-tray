@@ -273,7 +273,7 @@ void TestCoreAudioCaptureEngineSafety::recordingManagerUsesEffectiveSourceState(
     QVERIFY(configureSource > stateConnection);
 
     QVERIFY(source.contains("case IAudioCaptureEngine::AudioSource::None:"));
-    QVERIFY(source.contains("m_controlBar->setAudioEnabled(false)"));
+    QVERIFY(source.contains("m_controlBar->setAudioStatus(audioStatus())"));
     QVERIFY(source.contains("m_audioEngine.get() != configuredEngine.data()"));
     QVERIFY(source.contains(
         "Audio is unavailable. This recording will be silent. "));

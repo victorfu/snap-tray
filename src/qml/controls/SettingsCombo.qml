@@ -23,8 +23,14 @@ SettingsRow {
     property string accessibleName: label
     property int minimumPopupWidth: 0
     property int controlWidth: 0 // 0 keeps the content-based settings layout
+    property bool trailingControl: false
 
     signal activated(int index)
+
+    function dismissPopup() {
+        if (combo.popup.visible)
+            combo.popup.close()
+    }
 
     // Size to the widest option, not the selected one, so no option is cut
     // short in the combo or its popup (which would otherwise be as narrow as
@@ -48,6 +54,7 @@ SettingsRow {
         id: combo
         objectName: "settingsComboControl"
         activeFocusOnTab: enabled
+        anchors.right: root.trailingControl ? parent.right : undefined
         anchors.verticalCenter: parent.verticalCenter
         width: root.controlWidth > 0
             ? root.controlWidth
@@ -75,10 +82,10 @@ SettingsRow {
         }
 
         background: Rectangle {
-            color: ComponentTokens.inputBackground
+            color: ComponentTokens.settingsRaised
             border.width: 1
-            border.color: combo.activeFocus ? ComponentTokens.inputBorderFocus : ComponentTokens.inputBorder
-            radius: ComponentTokens.inputRadius
+            border.color: combo.activeFocus ? ComponentTokens.focusRingColor : ComponentTokens.settingsControlEdge
+            radius: SemanticTokens.radiusMedium
             implicitHeight: ComponentTokens.inputHeight
 
             Behavior on border.color {
@@ -137,6 +144,8 @@ SettingsRow {
         }
 
         delegate: ItemDelegate {
+            enabled: modelData.disabled !== true
+            opacity: enabled ? 1 : 0.55
             // Use actual popup content width so delegates fill correctly
             // even when minimumPopupWidth makes the popup wider than combo.
             width: ListView.view ? ListView.view.width : combo.width

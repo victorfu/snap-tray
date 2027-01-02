@@ -23,7 +23,8 @@ Flickable {
 
     Column {
         id: content
-        width: root.width
+        width: Math.min(root.width, ComponentTokens.settingsMaxContentWidth + 2 * ComponentTokens.settingsContentPadding)
+        x: (root.width - width) / 2
         padding: ComponentTokens.settingsContentPadding
         spacing: ComponentTokens.settingsColumnSpacing
 
@@ -32,54 +33,54 @@ Flickable {
             description: qsTr("Startup, language, theme and the permissions SnapTray needs.")
         }
 
-        SettingsToggle {
+        SettingsCard {
+            SettingsSegments {
+                objectName: "appThemeCombo"
+                label: qsTr("App theme")
+                model: [
+                    { text: qsTr("Dark"), value: 0 },
+                    { text: qsTr("Light"), value: 1 }
+                ]
+                currentIndex: settingsBackend.appTheme
+                onActivated: function(index) { settingsBackend.appTheme = index }
+            }
 
-            objectName: "startOnLoginToggle"
-            label: qsTr("Start on login")
-            checked: settingsBackend.startOnLogin
-            enabled: !settingsBackend.startOnLoginBusy
-                && settingsBackend.startOnLoginCanChange
-            description: settingsBackend.startOnLoginStatusText
-            onToggled: function(checked) { settingsBackend.startOnLogin = checked }
-        }
+            SettingsCombo {
+                trailingControl: true
+                objectName: "languageCombo"
+                label: qsTr("Display language")
+                model: settingsBackend.availableLanguages
+                currentIndex: root.findLanguageIndex()
+                minimumPopupWidth: 200
+                onActivated: function(index) {
+                    var langs = settingsBackend.availableLanguages
+                    if (index >= 0 && index < langs.length)
+                        settingsBackend.language = langs[index].code
+                }
+            }
 
-        SettingsSection { title: qsTr("Annotations") }
-        SettingsToggle {
-            objectName: "alignmentAssistToggle"
-            label: qsTr("Annotation alignment assistance")
-            description: qsTr("Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.")
-            checked: settingsBackend.alignmentAssist
-            onToggled: function(checked) { settingsBackend.alignmentAssist = checked }
-        }
-
-        SettingsSection { title: qsTr("Language") }
-
-        SettingsCombo {
-
-            objectName: "languageCombo"
-            label: qsTr("Display language")
-            model: settingsBackend.availableLanguages
-            currentIndex: root.findLanguageIndex()
-            minimumPopupWidth: 200
-            onActivated: function(index) {
-                var langs = settingsBackend.availableLanguages
-                if (index >= 0 && index < langs.length)
-                    settingsBackend.language = langs[index].code
+            SettingsToggle {
+                trailingSwitch: true
+                objectName: "startOnLoginToggle"
+                label: qsTr("Start on login")
+                checked: settingsBackend.startOnLogin
+                enabled: !settingsBackend.startOnLoginBusy
+                    && settingsBackend.startOnLoginCanChange
+                description: settingsBackend.startOnLoginStatusText
+                onToggled: function(checked) { settingsBackend.startOnLogin = checked }
             }
         }
 
-        SettingsSection { title: qsTr("Appearance") }
-
-        SettingsCombo {
-
-            objectName: "appThemeCombo"
-            label: qsTr("App theme")
-            model: [
-                { text: qsTr("Dark"), value: 0 },
-                { text: qsTr("Light"), value: 1 }
-            ]
-            currentIndex: settingsBackend.appTheme
-            onActivated: function(index) { settingsBackend.appTheme = index }
+        SettingsSection { title: qsTr("Annotations") }
+        SettingsCard {
+            SettingsToggle {
+                trailingSwitch: true
+                objectName: "alignmentAssistToggle"
+                label: qsTr("Annotation alignment assistance")
+                description: qsTr("Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.")
+                checked: settingsBackend.alignmentAssist
+                onToggled: function(checked) { settingsBackend.alignmentAssist = checked }
+            }
         }
 
         // macOS permissions
@@ -88,25 +89,28 @@ Flickable {
             visible: settingsBackend.isMacOS
         }
 
-        SettingsPermissionRow {
-            objectName: "screenRecordingPermissionRow"
-            label: qsTr("Screen Recording")
-            description: qsTr("Required for capturing screenshots and recording your screen.")
+        SettingsCard {
             visible: settingsBackend.isMacOS
-            granted: settingsBackend.isMacOS && settingsBackend.hasScreenRecordingPermission
-            statusOverride: !settingsBackend.isMacOS ? ""
-                            : settingsBackend.checkingScreenPermission ? qsTr("Checking…")
-                            : settingsBackend.screenPermissionTimedOut ? qsTr("Timed out") : ""
-            onOpenSettingsClicked: settingsBackend.openScreenRecordingSettings()
-        }
+            SettingsPermissionRow {
+                objectName: "screenRecordingPermissionRow"
+                label: qsTr("Screen Recording")
+                description: qsTr("Required for capturing screenshots and recording your screen.")
+                visible: settingsBackend.isMacOS
+                granted: settingsBackend.isMacOS && settingsBackend.hasScreenRecordingPermission
+                statusOverride: !settingsBackend.isMacOS ? ""
+                                : settingsBackend.checkingScreenPermission ? qsTr("Checking…")
+                                : settingsBackend.screenPermissionTimedOut ? qsTr("Timed out") : ""
+                onOpenSettingsClicked: settingsBackend.openScreenRecordingSettings()
+            }
 
-        SettingsPermissionRow {
-            objectName: "accessibilityPermissionRow"
-            label: qsTr("Accessibility")
-            description: qsTr("Required for global hotkeys and window detection.")
-            visible: settingsBackend.isMacOS
-            granted: settingsBackend.isMacOS && settingsBackend.hasAccessibilityPermission
-            onOpenSettingsClicked: settingsBackend.openAccessibilitySettings()
+            SettingsPermissionRow {
+                objectName: "accessibilityPermissionRow"
+                label: qsTr("Accessibility")
+                description: qsTr("Required for global hotkeys and window detection.")
+                visible: settingsBackend.isMacOS
+                granted: settingsBackend.isMacOS && settingsBackend.hasAccessibilityPermission
+                onOpenSettingsClicked: settingsBackend.openAccessibilitySettings()
+            }
         }
 
         SettingsSection { title: qsTr("Command Line") }

@@ -65,6 +65,38 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Σύγκριση</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Προσαρμογή</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Εφαρμογή στην καρφίτσα</translation>
+    </message>
+    <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Στιγμιότυπο ιστορικού. Επιλέξτε αρχείο για αποθήκευση στυλ.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Τα στυλ άλλαξαν. Επιλέξτε ξανά.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Αντικατάσταση «%1»;</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Χρήση εικόνας</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Ενημέρωση</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Ωκεανός</translation>
     </message>
@@ -695,6 +727,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Διάρκεια</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Δεν είναι δυνατή η επεξεργασία στιγμιότυπων μετά την αφαίρεση φόντου.</translation>
     </message>
@@ -934,6 +970,38 @@ File size: %3</source>
         <source>Export...</source>
         <translation>Εξαγωγή...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Λεπτομέρειες</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Λήψη</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Δημιουργία έργου</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Δημιουργία αντιγράφου</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Τελευταία αλλαγή</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Διατήρηση</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Διαγραφή επεξεργάσιμου έργου; Θα χαθούν η πλήρης εγγραφή και οι αλλαγές.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Όριο εκκαθάρισης: %1 ημέρες</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1134,10 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Δεν διαγράφηκαν όλα τα προσωρινά αρχεία.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Ολοκληρώστε ή κλείστε πρώτα την τρέχουσα εγγραφή.</translation>
@@ -2629,6 +2701,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Εγγραφή ολόκληρης της οθόνης;</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Αρχική περικοπή</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Περιοχή εγγραφής</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Σύρετε για να ορίσετε την αρχική περικοπή</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Ελεύθερο</translation>
     </message>
@@ -2706,6 +2794,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingControlBar</name>
+    <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Περιοχή εγγραφής (λογική) · %1 · Στόχος %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Μερική απώλεια</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Έλεγχος ήχου…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Αποτυχία ήχου</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Εκκίνηση ήχου…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Χωρίς ήχο</translation>
+    </message>
     <message>
         <source>Paused %1</source>
         <translation>Σε παύση %1</translation>
@@ -3075,6 +3187,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Το αρχικό βίντεο στο έργο δεν έχει μάσκα.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Εφαρμόστε περικοπή για σύγκριση με το πρωτότυπο.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Άγνωστη πηγή δείκτη</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Ο δείκτης είναι ενσωματωμένος στο βίντεο</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Επιλογή θέσης μετά την εξαγωγή</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Η διατήρηση έργου άλλαξε. Ελέγξτε πριν την εξαγωγή.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Ακολούθηση δρομέα</translation>
@@ -4761,6 +4897,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Επιλέξτε άλλη θέση για την προστασία της αρχικής εγγραφής.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Οι μάσκες δεν μπορούν ακόμη να εφαρμοστούν σε MP4 σε αυτό το σύστημα. Εξαγάγετε ως GIF ή WebP ή αφαιρέστε τις μάσκες για εξαγωγή MP4. Δεν εξήχθη τίποτα.</translation>
     </message>
@@ -5429,6 +5569,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Μη έγκυρο πρότυπο. Θα χρησιμοποιηθεί το προεπιλεγμένο όνομα αρχείου.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Αποθήκευση</translation>
     </message>
@@ -5586,6 +5730,46 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Δοκιμή ξανά</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Αλλαγή</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Επόμενο: Επιλογή περιοχής</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Αυτόματη αποθήκευση ρυθμίσεων</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Απαιτείται άδεια στην έναρξη</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Χωρίς καταγραφή πλήκτρων</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Αναγνώριση οθονών</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Περισσότερες επιλογές</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Ρύθμιση εγγραφής</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Η προεπισκόπηση δεν είναι διαθέσιμη</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Προεπισκόπηση κειμένου</translation>
@@ -6140,6 +6324,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Αυτόματη εκκαθάριση ανενεργή</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Εκκαθάριση σε παύση</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Εντός περιόδου διατήρησης</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Δυνατότητα εκκαθάρισης</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Το έργο απαιτεί νεότερη έκδοση του SnapTray.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Αδυναμία ανάγνωσης έργου. Ελέγξτε τα δικαιώματα και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Μη διαθέσιμο αρχείο εγγραφής</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6185,9 +6397,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Άνοιγμα του αντίστοιχου αντιγράφου ανάκτησης με τις αποθηκευμένες αλλαγές;</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Το προηγούμενο αντίγραφο θα διατηρηθεί.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Αντιγραφή μόνο του αρχικού βίντεο και του ενσωματωμένου ήχου. Το αρχικό έργο διατηρείται.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Εξαιρούνται ανεπιβεβαίωτα αρχεία πλήκτρων, δείκτη και ξεχωριστού ήχου: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Αδυναμία επαλήθευσης εγγραφής. Ελέγξτε τα αρχικά αρχεία και δοκιμάστε ξανά.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Έλεγχος εγγραφής…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Ανοιχτό σε άλλο παράθυρο του SnapTray. Κλείστε το εκεί και δοκιμάστε ξανά.</translation>
@@ -6231,6 +6467,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Κατοπτρισμός</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Κύρια</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Η προεπισκόπηση δεν είναι διαθέσιμη</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Κέντρο</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Κάτω</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Πάνω</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Δεξιά</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Αριστερά</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Μη συνδεδεμένο: %1</translation>

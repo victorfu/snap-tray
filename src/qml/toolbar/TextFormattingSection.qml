@@ -27,7 +27,7 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    readonly property color btnText: ComponentTokens.toolbarIcon
+    readonly property color btnText: ComponentTokens.annotationInk
     readonly property color btnActiveText: ComponentTokens.toolbarIconActive
 
     // Keep the delegates alive while toggling a style. Reading the checked
@@ -52,8 +52,8 @@ Item {
                 readonly property bool checked: modelData.selected()
                 width: root.buttonSize
                 height: root.buttonSize
-                radius: 4
-                color: ComponentTokens.toolOptionFill(biuMouse, formatControl.checked, ComponentTokens.toolbarControlBackground)
+                radius: ComponentTokens.annotationControlRadius
+                color: ComponentTokens.toolOptionFill(biuMouse, formatControl.checked, ComponentTokens.annotationField)
                 // Screen readers (#248): "Bold, on" rather than "B".
                 activeFocusOnTab: enabled
                 Accessible.role: Accessible.CheckBox
@@ -102,10 +102,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 40
         height: root.buttonSize
-        radius: 4
-        color: ComponentTokens.toolOptionFill(fontSizeMouse, false, ComponentTokens.toolbarControlBackground)
+        radius: ComponentTokens.annotationControlRadius
+        color: ComponentTokens.toolOptionFill(fontSizeMouse, false, ComponentTokens.annotationField)
         border.width: 1
-        border.color: SemanticTokens.borderDefault
+        border.color: ComponentTokens.annotationEdge
 
         Text {
             anchors.left: parent.left
@@ -154,10 +154,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 90
         height: root.buttonSize
-        radius: 4
-        color: ComponentTokens.toolOptionFill(fontFamilyMouse, false, ComponentTokens.toolbarControlBackground)
+        radius: ComponentTokens.annotationControlRadius
+        color: ComponentTokens.toolOptionFill(fontFamilyMouse, false, ComponentTokens.annotationField)
         border.width: 1
-        border.color: SemanticTokens.borderDefault
+        border.color: ComponentTokens.annotationEdge
 
         Text {
             anchors.left: parent.left

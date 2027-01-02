@@ -90,6 +90,7 @@ void RegionToolbarViewModel::handleButtonClicked(int buttonId)
 
     // Action dispatch
     switch (buttonId) {
+    case static_cast<int>(ToolId::Beautify):        emit beautifyClicked(); break;
     case static_cast<int>(ToolId::Undo):            emit undoClicked(); break;
     case static_cast<int>(ToolId::Redo):             emit redoClicked(); break;
     case static_cast<int>(ToolId::Cancel):           emit cancelClicked(); break;

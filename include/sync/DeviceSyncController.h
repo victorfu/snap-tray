@@ -96,6 +96,7 @@ public:
     Q_INVOKABLE void retryStart();
     Q_INVOKABLE void startJoining();
     Q_INVOKABLE void cancelJoining();
+    Q_INVOKABLE bool isPairingAddressValid(const QString& address) const;
     Q_INVOKABLE void addDevice(const QString& code, const QString& address = {});
     Q_INVOKABLE bool openNetworkSettings();
     Q_INVOKABLE bool cancelAdding();

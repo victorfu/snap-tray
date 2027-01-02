@@ -36,8 +36,8 @@ Rectangle {
     property real minimumDisplayWidth: 8
     width: Math.max(minimumDisplayWidth, ((dragging ? draftEnd : endMs) - (dragging ? draftStart : startMs)) * pixelsPerMs)
     height: 24
-    radius: 5
-    color: fillColor
+    radius: 6
+    color: selected ? Qt.tint(fillColor, Qt.alpha(edgeColor, 0.18)) : fillColor
     border.color: edgeColor
     border.width: selected ? 2 : 1
     activeFocusOnTab: true
@@ -72,6 +72,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: content.width - (kindIcon.visible ? kindIcon.width + content.spacing : 0)
             text: root.label
+            font.strikeout: !root.exported
             color: SemanticTokens.textPrimary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.weight: root.selected ? SemanticTokens.fontWeightMedium : SemanticTokens.fontWeightRegular

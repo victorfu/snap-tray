@@ -2,6 +2,7 @@
 
 #include "beautify/BeautifyRenderer.h"
 #include "beautify/FrameStyleLibrary.h"
+#include "utils/CoordinateHelper.h"
 #include "settings/BeautifySettingsManager.h"
 
 #include <QCoreApplication>
@@ -121,7 +122,14 @@ BeautifyPanelBackend::~BeautifyPanelBackend() = default;
 
 void BeautifyPanelBackend::setSourcePixmap(const QPixmap& pixmap)
 {
+    if (m_sourceCacheKey == pixmap.cacheKey()) return;
+    m_sourceCacheKey = pixmap.cacheKey();
     m_sourcePixmap = BeautifyRenderer::previewSource(pixmap);
+    // Four style cards share one bounded proxy. Slider changes never rescale the source.
+    constexpr QSize kSampleSize(320, 180);
+    m_sample = pixmap.isNull() ? QImage{} : m_sourcePixmap.scaled(kSampleSize, Qt::KeepAspectRatio).toImage();
+    m_sample.setDevicePixelRatio(1);
+    emit sampleChanged();
     schedulePreviewUpdate();
 }
 
@@ -144,6 +152,7 @@ BeautifySettings BeautifyPanelBackend::settingsFor(const FrameStyle& style) cons
 
 BeautifySettings BeautifyPanelBackend::draftSettings() const
 {
+    if (m_originalLook) return *m_originalLook;
     auto draft = m_settings;
     // The original can outlive its Library entry. While decoding or showing
     // a different background type it is held separately from the preview.
@@ -153,11 +162,33 @@ BeautifySettings BeautifyPanelBackend::draftSettings() const
 
 void BeautifyPanelBackend::setSettings(const BeautifySettings& settings)
 {
+    m_originalLook.reset();
+    cancelStyleUpdate();
     m_settings = settings;
     // A reopened history entry brings its background with it: the entry can
     // be pruned while its pin stays open.
     m_historyBackground = settings.historyBackgroundPath.isEmpty() ? QByteArray() : settings.backgroundImageData;
     reloadBackground();
+}
+
+void BeautifyPanelBackend::adoptPreview(const BeautifyPanelBackend& editor)
+{
+    // An image can change on disk between Apply and Copy. Transfer the exact
+    // displayed snapshot so the next action needs neither a reload nor a wait.
+    if (!editor.imageBackground() || !editor.imageReady()) {
+        setSettings(editor.draftSettings());
+        return;
+    }
+    ++m_imageRevision;
+    m_originalLook.reset();
+    cancelStyleUpdate();
+    const auto watched = m_imageWatcher->files() + m_imageWatcher->directories();
+    if (!watched.isEmpty()) m_imageWatcher->removePaths(watched);
+    m_settings = editor.draftSettings();
+    m_backgroundPreview = editor.backgroundPreview();
+    m_originalBackgroundSize = editor.originalBackgroundSize();
+    m_historyBackground = m_settings.backgroundImageData;
+    commitSettingsChange();
 }
 
 int BeautifyPanelBackend::backgroundType() const
@@ -190,11 +221,41 @@ void BeautifyPanelBackend::pickBackgroundImage()
     const QString path = QFileDialog::getOpenFileName(nullptr, beautifyText("Select Background Image"),
         m_settings.backgroundImagePath, beautifyText("Images") + QStringLiteral(" (*.png *.jpg *.jpeg *.jfif)"));
     if (!guard || path.isEmpty()) return;
+    auto look = m_settings;
+    look.backgroundImagePath = path;
+    look.backgroundType = BeautifyBackgroundType::Image;
+    previewFile(look);
+}
+
+void BeautifyPanelBackend::previewFile(const BeautifySettings& look)
+{
+    if (replacingImage()) return;
+    if (!m_settings.historyBackgroundPath.isEmpty()) m_originalLook = draftSettings();
+    m_settings = look;
     m_settings.historyBackgroundPath.clear();
     m_historyBackground.clear();
-    m_settings.backgroundImagePath = path;
-    m_settings.backgroundType = BeautifyBackgroundType::Image;
     reloadBackground();
+}
+
+void BeautifyPanelBackend::finishReplacement(bool accept)
+{
+    if (!m_originalLook) return;
+    if (!accept) {
+        const auto original = *m_originalLook;
+        setSettings(original);
+    } else if (imageReady() && QFileInfo(m_settings.backgroundImagePath).isReadable()) {
+        m_originalLook.reset();
+        commitSettingsChange();
+    }
+}
+
+QString BeautifyPanelBackend::outputSize() const
+{
+    if (m_sourcePixmap.isNull()) return {};
+    const auto dpr = m_sourcePixmap.devicePixelRatio();
+    const auto logical = CoordinateHelper::toLogical(m_sourcePixmap.size(), dpr);
+    const auto pixels = CoordinateHelper::toPhysical(BeautifyRenderer::calculateOutputSize(logical, m_settings), dpr);
+    return QStringLiteral("%1 × %2 px").arg(pixels.width()).arg(pixels.height());
 }
 
 bool BeautifyPanelBackend::imageReady() const
@@ -204,7 +265,7 @@ bool BeautifyPanelBackend::imageReady() const
 
 QString BeautifyPanelBackend::imageStatus() const
 {
-    if (m_settings.backgroundImagePath.isEmpty()) return beautifyText("Choose an image");
+    if (!historySnapshot() && m_settings.backgroundImagePath.isEmpty()) return beautifyText("Choose an image");
     if (m_imageLoading) return beautifyText("Loading image…");
     if (!imageReady()) return beautifyText("Image unavailable. Choose another image.");
     return QFileInfo(m_settings.backgroundImagePath).fileName();
@@ -250,6 +311,7 @@ void BeautifyPanelBackend::startBackgroundLoad()
             m_backgroundPreview = result.thumbnail;
             m_originalBackgroundSize = result.originalSize;
             m_settings.backgroundImageData = result.original;
+            if (historySnapshot()) m_historyBackground = result.original;
         } else if (m_previewActive && imageBackground()
                    && (!m_historyBackground.isEmpty() || !m_settings.imageSourcePath().isEmpty())) {
             startBackgroundLoad();
@@ -473,6 +535,7 @@ QVariantList BeautifyPanelBackend::customStyleModel() const
 
 int BeautifyPanelBackend::currentCustomStyle() const
 {
+    if (!canSaveStyle()) return -1;
     const auto& styles = FrameStyleLibrary::instance().styles();
     for (int i = 0; i < styles.size(); ++i) {
         if (sameLook(settingsFor(styles.at(i).style), m_settings)) {
@@ -497,9 +560,41 @@ QString BeautifyPanelBackend::suggestedCustomStyleName() const
     return FrameStyleLibrary::instance().suggestedName();
 }
 
+bool BeautifyPanelBackend::canSaveStyle() const
+{
+    return !replacingImage() && (!imageBackground() || (imageReady() && !historySnapshot()
+        && QFileInfo(m_settings.backgroundImagePath).isReadable()));
+}
+
+FrameStyle BeautifyPanelBackend::currentFrame() const
+{
+    auto style = FrameStyle::fromBeautify(m_settings, FrameStyle::kReferenceShortSide);
+    if (!imageBackground()) style.backgroundImagePath.clear();
+    return style;
+}
+
 bool BeautifyPanelBackend::saveCustomStyle(const QString& name)
 {
-    return FrameStyleLibrary::instance().save(name, FrameStyle::fromBeautify(m_settings, FrameStyle::kReferenceShortSide));
+    return canSaveStyle() && !customStyleNameTaken(name)
+        && FrameStyleLibrary::instance().save(name, currentFrame());
+}
+
+bool BeautifyPanelBackend::beginStyleUpdate(const QString& name)
+{
+    cancelStyleUpdate();
+    if (!canSaveStyle() || !customStyleNameTaken(name)) return false;
+    m_updateName = name.trimmed();
+    m_updateRevision = FrameStyleLibrary::instance().revision();
+    m_updateImageRevision = m_imageRevision;
+    return true;
+}
+
+bool BeautifyPanelBackend::confirmStyleUpdate()
+{
+    const QString name = m_updateName;
+    cancelStyleUpdate();
+    return !name.isEmpty() && canSaveStyle() && m_updateImageRevision == m_imageRevision
+        && FrameStyleLibrary::instance().replace(name, m_updateRevision, currentFrame());
 }
 
 void BeautifyPanelBackend::applyCustomStyle(int index)
@@ -508,7 +603,14 @@ void BeautifyPanelBackend::applyCustomStyle(int index)
     if (index < 0 || index >= styles.size()) {
         return;
     }
-    setSettings(settingsFor(styles.at(index).style));
+    auto look = settingsFor(styles.at(index).style);
+    if (look.backgroundType == BeautifyBackgroundType::Image) {
+        previewFile(look);
+    } else {
+        look.historyBackgroundPath = m_settings.historyBackgroundPath;
+        look.backgroundImageData = m_historyBackground;
+        setSettings(look);
+    }
 }
 
 void BeautifyPanelBackend::deleteCustomStyle(int index)
@@ -565,22 +667,19 @@ void BeautifyPanelBackend::pickSecondaryColor()
 
 void BeautifyPanelBackend::requestCopy()
 {
-    if (!imageReady()) return;
-    BeautifySettingsManager::instance().saveSettings(m_settings);
+    if (!imageReady() || replacingImage()) return;
     emit copyRequested(draftSettings());
 }
 
 void BeautifyPanelBackend::requestSave()
 {
-    if (!imageReady()) return;
-    BeautifySettingsManager::instance().saveSettings(m_settings);
+    if (!imageReady() || replacingImage()) return;
     emit saveRequested(draftSettings());
 }
 
 void BeautifyPanelBackend::requestExport()
 {
-    if (!imageReady()) return;
-    BeautifySettingsManager::instance().saveSettings(m_settings);
+    if (!imageReady() || replacingImage()) return;
     emit exportRequested(draftSettings());
 }
 
@@ -609,8 +708,39 @@ void BeautifyPanelBackend::schedulePreviewUpdate()
     m_previewTimer->start();
 }
 
+void BeautifyPanelBackend::beginLookHistory()
+{
+    m_looks = {draftSettings()};
+    m_historyIndex = 0;
+    emit lookHistoryChanged();
+}
+
+void BeautifyPanelBackend::stepLook(int direction)
+{
+    if (replacingImage() || (direction == -1 ? !canUndoLook() : direction != 1 || !canRedoLook())) return;
+    m_historyIndex += direction;
+    m_restoringLook = true;
+    setSettings(m_looks.at(m_historyIndex));
+    m_restoringLook = false;
+    emit lookHistoryChanged();
+}
+
+void BeautifyPanelBackend::resetLook()
+{
+    setSettings(BeautifySettings{});
+}
+
 void BeautifyPanelBackend::commitSettingsChange()
 {
+    if (m_historyIndex >= 0 && !m_restoringLook && !replacingImage()
+        && !sameLook(m_looks.at(m_historyIndex), m_settings)) {
+        constexpr int kMaxLooks = 64;
+        m_looks.resize(m_historyIndex + 1);
+        m_looks.append(draftSettings());
+        if (m_looks.size() > kMaxLooks) m_looks.removeFirst();
+        m_historyIndex = m_looks.size() - 1;
+        emit lookHistoryChanged();
+    }
     emit settingsStateChanged();
     schedulePreviewUpdate();
 }

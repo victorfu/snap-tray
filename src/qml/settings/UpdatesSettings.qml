@@ -14,7 +14,8 @@ Flickable {
 
     Column {
         id: content
-        width: root.width
+        width: Math.min(root.width, ComponentTokens.settingsMaxContentWidth + 2 * ComponentTokens.settingsContentPadding)
+        x: (root.width - width) / 2
         padding: ComponentTokens.settingsContentPadding
         spacing: ComponentTokens.settingsColumnSpacing
 
@@ -23,60 +24,68 @@ Flickable {
             description: qsTr("Your version, and how SnapTray checks for new ones.")
         }
 
-        SettingsSection { title: qsTr("Version") }
+        SettingsSection { iconSource: "qrc:/icons/icons/panel-right.svg"; title: qsTr("Version") }
 
-        SettingsRow {
-            label: qsTr("Current Version")
+        SettingsCard {
+            highlighted: true
+            SettingsRow {
+                label: qsTr("Current Version")
 
-            Column {
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                spacing: 4
+                Column {
+                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                    spacing: 4
 
-                Text {
-                    text: settingsBackend.currentVersion
-                    color: SemanticTokens.textPrimary
-                    font.pixelSize: SemanticTokens.fontSizeBody
-                    font.family: SemanticTokens.fontFamily
-                    font.letterSpacing: SemanticTokens.letterSpacingDefault
-                }
+                    Text {
+                        text: settingsBackend.currentVersion
+                        color: SemanticTokens.textPrimary
+                        font.pixelSize: SemanticTokens.fontSizeBody
+                        font.family: SemanticTokens.fontFamily
+                        font.letterSpacing: SemanticTokens.letterSpacingDefault
+                    }
 
-                Text {
-                    text: settingsBackend.updateChannelLabel
-                    visible: settingsBackend.updateChannelLabel.length > 0
-                    color: SemanticTokens.textSecondary
-                    font.pixelSize: SemanticTokens.fontSizeCaption
-                    font.family: SemanticTokens.fontFamily
-                    font.letterSpacing: SemanticTokens.letterSpacingDefault
+                    Text {
+                        text: settingsBackend.updateChannelLabel
+                        visible: settingsBackend.updateChannelLabel.length > 0
+                        color: SemanticTokens.textSecondary
+                        font.pixelSize: SemanticTokens.fontSizeCaption
+                        font.family: SemanticTokens.fontFamily
+                        font.letterSpacing: SemanticTokens.letterSpacingDefault
+                    }
                 }
             }
         }
 
-        SettingsSection { title: qsTr("Automatic Updates") }
+        SettingsSection { iconSource: "qrc:/icons/icons/reset.svg"; title: qsTr("Automatic Updates"); visible: !settingsBackend.updatesExternallyManaged }
 
-        SettingsToggle {
-            resetKey: "autoCheckUpdates"
-            label: qsTr("Auto-check updates")
-            checked: settingsBackend.autoCheckUpdates
-            enabled: !settingsBackend.updatesExternallyManaged
-            onToggled: function(checked) { settingsBackend.autoCheckUpdates = checked }
-        }
+        SettingsCard {
+            visible: !settingsBackend.updatesExternallyManaged
+            SettingsToggle {
+                trailingSwitch: true
+                resetKey: "autoCheckUpdates"
+                label: qsTr("Auto-check updates")
+                checked: settingsBackend.autoCheckUpdates
+                visible: !settingsBackend.updatesExternallyManaged
+                onToggled: function(checked) { settingsBackend.autoCheckUpdates = checked }
+            }
 
-        SettingsCombo {
-            resetKey: "checkFrequencyHours"
-            label: qsTr("Check frequency")
-            model: [
-                { text: qsTr("Every day"), value: 24 },
-                { text: qsTr("Every 3 days"), value: 72 },
-                { text: qsTr("Every week"), value: 168 },
-                { text: qsTr("Every 2 weeks"), value: 336 },
-                { text: qsTr("Every month"), value: 720 }
-            ]
-            customValue: settingsBackend.checkFrequencyHours
-            customText: customValue.toLocaleString(Qt.locale(), 'f', 0) + " h"
-            currentIndex: model.findIndex(option => option.value === customValue)
-            enabled: settingsBackend.autoCheckUpdates && !settingsBackend.updatesExternallyManaged
-            onActivated: function(index) {
-                settingsBackend.checkFrequencyHours = model[index].value
+            SettingsCombo {
+                trailingControl: true
+                resetKey: "checkFrequencyHours"
+                label: qsTr("Check frequency")
+                model: [
+                    { text: qsTr("Every day"), value: 24 },
+                    { text: qsTr("Every 3 days"), value: 72 },
+                    { text: qsTr("Every week"), value: 168 },
+                    { text: qsTr("Every 2 weeks"), value: 336 },
+                    { text: qsTr("Every month"), value: 720 }
+                ]
+                customValue: settingsBackend.checkFrequencyHours
+                customText: customValue.toLocaleString(Qt.locale(), 'f', 0) + " h"
+                currentIndex: model.findIndex(option => option.value === customValue)
+                enabled: settingsBackend.autoCheckUpdates
+                onActivated: function(index) {
+                    settingsBackend.checkFrequencyHours = model[index].value
+                }
             }
         }
 
@@ -101,6 +110,7 @@ Flickable {
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
+            wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
         }
 
@@ -110,6 +120,7 @@ Flickable {
         Item {
             width: parent.width - 2 * ComponentTokens.settingsContentPadding
             height: 36
+            visible: !settingsBackend.updatesExternallyManaged
 
             SettingsButton {
                 anchors.horizontalCenter: parent.horizontalCenter

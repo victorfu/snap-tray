@@ -52,7 +52,7 @@ Item {
                 enabled: available
                 width: root.buttonSize
                 height: root.buttonSize
-                radius: 4
+                radius: ComponentTokens.annotationControlRadius
                 color: arrangeButton.available
                     ? ComponentTokens.toolOptionFill(arrangeMouse, false, "transparent") : "transparent"
                 activeFocusOnTab: enabled
@@ -64,7 +64,7 @@ Item {
                     anchors.centerIn: parent
                     source: "qrc:/icons/icons/" + arrangeButton.modelData.iconKey + ".svg"
                     iconSize: root.iconSize
-                    color: ComponentTokens.toolbarIcon
+                    color: ComponentTokens.annotationInk
                     opacity: arrangeButton.available ? 1.0 : root.disabledOpacity
                 }
 

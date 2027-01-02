@@ -33,6 +33,7 @@ public:
 signals:
     void dismissed();
     void postCaptureCardDisabled();
+    void libraryPolicyChanged();
     void ocrLanguagesChanged(const QStringList& languages);
 
 private:

@@ -10,6 +10,7 @@ import SnapTrayQml
  */
 SettingsRow {
     id: root
+    resetFocusTarget: slider
 
     property int value: 0
     property int from: 0
@@ -46,13 +47,14 @@ SettingsRow {
             width: slider.availableWidth
             height: ComponentTokens.sliderHeight
             radius: ComponentTokens.sliderHeight / 2
-            color: ComponentTokens.sliderTrack
+            color: ComponentTokens.settingsSliderTrack
 
             Rectangle {
+                objectName: "settingsSliderFill"
                 width: slider.visualPosition * parent.width
                 height: parent.height
                 radius: parent.radius
-                color: ComponentTokens.sliderFill
+                color: ComponentTokens.settingsControlFill
 
                 Behavior on width {
                     enabled: !slider.pressed && !SemanticTokens.reducedMotion
@@ -69,7 +71,7 @@ SettingsRow {
             radius: ComponentTokens.sliderKnobSize / 2
             color: ComponentTokens.sliderKnob
             border.width: 1
-            border.color: SemanticTokens.borderDefault
+            border.color: ComponentTokens.settingsControlEdge
 
             FocusFrame {
                 showFocus: slider.activeFocus

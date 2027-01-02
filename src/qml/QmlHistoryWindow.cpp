@@ -55,6 +55,11 @@ void QmlHistoryWindow::show()
     syncCursorSurface();
 }
 
+void QmlHistoryWindow::refreshProjects()
+{
+    if (m_recordings) m_recordings->refresh();
+}
+
 void QmlHistoryWindow::showNormal()
 {
     ensureView();
@@ -125,7 +130,7 @@ void QmlHistoryWindow::ensureView()
             &QmlHistoryWindow::openProjectRequested);
     m_view->setTitle(tr("Library"));
 
-    // Below 820 px the sidebar folds into a row of section buttons.
+    // Below 820 px the section tabs and quick preview still fit the window.
     const QSize preferredMinimumSize(640, 480);
     const QSize preferredInitialSize(1240, 820);
     QSize minimumSize = preferredMinimumSize;
@@ -195,6 +200,10 @@ bool QmlHistoryWindow::eventFilter(QObject* watched, QEvent* event)
                 QMetaObject::invokeMethod(root, "cancelDelete");
                 return true;
             }
+            if (root && root->property("overlayOpen").toBool()) {
+                QMetaObject::invokeMethod(root, "closeInspector");
+                return true;
+            }
             m_view->close();
             return true;
         }
@@ -203,6 +212,7 @@ bool QmlHistoryWindow::eventFilter(QObject* watched, QEvent* event)
     if (event->type() == QEvent::Hide || event->type() == QEvent::Close) {
         if (auto* root = m_view->rootObject(); root && root->property("popupVisible").toBool())
             QMetaObject::invokeMethod(root, "closePopups");
+        m_recordings->cancelRecovery();
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         if (event->type() == QEvent::Close) emit closed(std::exchange(m_openedPin, false));
     } else if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
@@ -219,6 +229,7 @@ void QmlHistoryWindow::syncCursorSurface()
     }
 
     if (!m_view->isVisible()) {
+        m_recordings->cancelRecovery();
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         return;
     }

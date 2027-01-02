@@ -8,6 +8,8 @@
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QHash>
+#include <QUuid>
+#include "recording/RecordingFileUtils.h"
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -76,7 +78,8 @@ private slots:
     void onHistoryWindow();
     void onSettings();
     void showRecordingPreview(const QString &videoPath, int defaultOutputFormat, bool recordedAsIntermediate);
-    void onPreviewSaveRequested(const QString &videoPath, const QSize &outputSize);
+    void onPreviewSaveRequested(const QString &videoPath, const QSize &outputSize, const QUuid& id);
+    void offerExportCleanup(const QString& output, const SnapTray::RecordingFileUtils::CleanupFiles& pending);
     void onPreviewDiscardRequested(const QString &videoPath);
     void onHotkeyAction(SnapTray::HotkeyAction action);
     void onHotkeyChanged(SnapTray::HotkeyAction action, const SnapTray::HotkeyConfig& config);
@@ -114,7 +117,8 @@ private:
     void updateRecoveryAction();
     bool acceptSinglePress(SnapTray::HotkeyAction action);
     SnapTray::QmlSettingsWindow* ensureSettingsWindow();
-    void startScreenRecordingFlow(QScreen* preferredScreen = nullptr);
+    void startScreenRecordingFlow(QScreen* preferredScreen = nullptr, QPointer<QScreen> prompter = {},
+                                  const QString& script = {}, int fontSize = 28);
     void attachScreenPicker(SnapTray::QmlDialog* dialog,
                             SnapTray::ScreenPickerViewModel* viewModel);
     void onScreenPickerChosen(QScreen* screen);
@@ -171,6 +175,14 @@ private:
     QPointer<SnapTray::QmlHistoryWindow> m_historyWindow;
     QPointer<SnapTray::QmlDialog> m_screenPickerDialog;
     QPointer<SnapTray::QmlRecordingAreaSelector> m_areaSelector;
+    struct AreaDraft {
+        QPointer<QScreen> screen;
+        QRect geometry;
+        qreal dpr;
+        QRectF selection;
+        int ratioIndex;
+    };
+    std::optional<AreaDraft> m_areaDraft;
     QPointer<SnapTray::ScreenPickerViewModel> m_screenPickerViewModel;
     RecordingPreviewBackend *m_previewBackend = nullptr;
     // Tray artwork without a recording badge, and the state currently shown on it.

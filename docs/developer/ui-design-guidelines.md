@@ -52,6 +52,12 @@ Use a common browsing language for screenshots and recordings: navigation, searc
 
 Distinguish editable projects from exported media with understandable labels. Clarify what opening, saving, or deleting an item affects. Avoid placing a full row of action buttons on every thumbnail. Search, favorites, renaming, and batch operations are candidate work, not assumed existing capabilities.
 
+## Recording area selection
+
+Keep the scope, key recording and retention notice visible before accepting a selection. Edit records the screen and sets an initial crop. Quick records the area and requires confirmation before widening a drawn selection to full screen. Cancel if the display set or disclosed mode changes. For compact selection, preserve a draft only for the original display, geometry and scale. A return to full setup bypasses the single-display skip rule. Never start on the return event. Run `RecordingManager_RecordingSetup areaDisclosure compactDisclosure areaSelectorChoosesAnAreaOfOneScreen setupFitsAShortScreen` and `App_MainApplicationTrayMenu areaReturnsToSetup`. Set `SNAPTRAY_AREA_EVIDENCE` to an existing directory for light and dark Qt captures. The transparent overlay captures exclude desktop content.
+
+`Qml_VisualBaseline render` samples Settings toggles and sliders after animation. `Qml_RecordingEditor exportProgressSitsOnPanel` samples the filled and remaining track during export. Keep at least 3:1 contrast in both themes.
+
 ## Recording editor
 
 Use a top bar for project identity and the primary Export action, a large central preview, a stable right inspector, playback controls below the preview, and a bottom timeline. Increase preview space before adding decorative whitespace.
@@ -73,6 +79,12 @@ Implementation ownership:
 | [#218](https://github.com/victorfu/snap-tray/issues/218) | Selection lifecycle and contextual inspector |
 | [#219](https://github.com/victorfu/snap-tray/issues/219) | Timeline lanes and direct segment manipulation |
 | [#220](https://github.com/victorfu/snap-tray/issues/220) | Integrated visual, keyboard, and platform verification |
+
+## Recording control bar
+
+Keep the 44-pixel control bar passive, with two 32-pixel actions and an 8-pixel gap. Reserve separate status and timer slots. The summary between dividers drops logical dimensions and target FPS before shortening audio details. Only explicitly disabled sources use a mute icon. Read the current session through `RecordingManager::audioStatus()` and keep the full source descriptions available to assistive technology and the tooltip. A pause keeps that source snapshot. X11 retains tray controls during capture.
+
+Run `RecordingManager_Startup controlBarAudioMatrix controlBarBoundsAndDrag audioDeadline` for geometry, source combinations and deadline behavior. Set `SNAPTRAY_BAR_EVIDENCE` to an existing folder and optionally `SNAPTRAY_BAR_QM` to a translation file when running `controlBarEvidence` in that executable. The fixture captures test windows with simulated source states. Use `RecordingManager_CaptureExclusion` separately on macOS to check real frame exclusion.
 
 ## Controls and feedback
 
@@ -151,6 +163,10 @@ The first implementation introduces neutral editor surface tokens, a stable edit
 The remaining product work was tracked by [#221](https://github.com/victorfu/snap-tray/issues/221): capture/annotation action grouping and overflow; pin mode visibility and reset controls; library browsing and project/output distinction; settings information architecture; and shared Beautify presets. Follow-up implementation was delivered in [#224](https://github.com/victorfu/snap-tray/issues/224) (capture/annotation), [#225](https://github.com/victorfu/snap-tray/issues/225) (pin windows), [#226](https://github.com/victorfu/snap-tray/issues/226) (library), and [#227](https://github.com/victorfu/snap-tray/issues/227) (settings/Beautify). Search, favorites, renaming, and batch actions remain candidates.
 
 ### Editor interaction contract
+
+- The 52-pixel header and 44-pixel transport frame the preview. The timeline spans the full window below the docked inspector. Canvas, Pointer, Audio and Keys share project navigation. The playhead label and outlined line use the same source-time mapping as the ruler and trims.
+- A preview save owns a unique transaction ID. Check destination safety after extension normalization. Publish the result only after project disposition and cleanup. Retry cleanup by original file identity and draft generation. A retry must never export again or remove a replacement. Quick saves keep their own notification path.
+- To capture both themes, set `SNAPTRAY_EDITOR_DESIGN_DIR` to an existing output folder and run `Qml_RecordingEditor designEvidence designEvidenceError designEvidenceStates`. Set `SNAPTRAY_EDITOR_TRANSLATION` to a compiled translation to exercise longer text.
 
 - The same player survives category changes and opening export. At widths below 980 logical pixels, the inspector is a sheet over the preview only, opened from the top bar and closed with ✕ or a click outside; playback controls and the timeline remain uncovered.
 - The timeline keeps a fixed height (a ruler, the video lane and a fixed number of visible effect lanes); adding effects never resizes the preview, and further lanes scroll. A selected effect is scrolled into view.
@@ -461,6 +477,12 @@ The tooltip in English, Traditional Chinese and Greek (the longest translation) 
 
 ### Regenerating the toolbar evidence
 
+The capture, Pin annotation and canvas bars share the annotation palette in `ComponentTokens`. Keep visual states inside the existing button bounds. The resting Pin hover bar uses its own style. Run `hostStates` to capture both themes and compare the JSON geometry and overflow order across changes.
+
+```bash
+SNAPTRAY_TOOLBAR_DESIGN_DIR=/tmp/toolbar-hosts ./build/tests/Qml_ToolbarEvidence hostStates
+```
+
 ```bash
 cd build
 SNAPTRAY_TOOLBAR_DESIGN_DIR=../docs/assets/images/developer/toolbar ./bin/Qml_ToolbarEvidence toolbarStates
@@ -560,28 +582,23 @@ Applies to the Library window (#226): the former History window, now holding scr
 ### Contract
 
 - One window, opened by the tray's **Library** (hotkey "Library") and, on its **Recordings** section, by **Recording Library...**. The storage models stay separate: `HistoryStore` for screenshots, `RecordingProjects` for projects. `LibraryModel` maps both into one list, and every row keeps its source row so actions reach the right backend.
-- The sidebar has **All Captures**, **Screenshots** and **Recordings**, each with a count. **Smart Folders** filter screenshots. "All Captures" merges both kinds in the window's sort order: newest or oldest by capture or recording time, or largest first.
+- The horizontal tabs show **All Captures**, **Screenshots** and **Recordings** with counts. Smart folders are under Screenshots. Group by local day except for size order. Keep unknown dates last in both time orders. Project creation and modification are separate from capture time.
 - No row has its own buttons. One command bar and one context menu act on the selection, with actions for its kind:
   - Screenshots show Edit, Pin and Copy. More offers Save As..., Export... and Delete...
   - Projects show Open in Editor and Show Saved File (enabled when the file exists). More offers Show Project Folder and Delete Project...
 
   The caption says what is selected. `Return` opens, `Delete` asks. The confirmation initially focuses Cancel.
-- Arrow keys follow the visible grid or list. Home, End and page keys move through results. Shift+F10 or Menu opens the selected item's actions. Esc first dismisses the active popup, then a pending confirmation, then the window.
+- Arrow keys follow the visible grid or list. Home, End and page keys move through results. Shift+F10 or Menu opens the selected item's actions. Esc first dismisses the active popup, then a pending confirmation, then the details overlay, then the window.
 - Space previews the local thumbnail. Keep selection by key across view changes. Close the preview when filtering removes the key. Invalidate both preview sizes while a changed recording thumbnail is unavailable.
 - Grid cards show a title and a single summary line. Projects show a duration badge. Keep the kind in the accessible name and full details in Preview and the tooltip. A project's detail line says whether it was saved and under which name, or that the saved file was moved, or that it is open in the recording preview. A project open in the preview cannot be opened again or deleted.
 - Delete always asks, in a strip above the results that names what goes and what stays. Esc, Cancel or a new selection cancels it, and Esc closes the window only when nothing is pending.
 - Where projects are shown, a note says that projects keep the full recording, how many days unchanged projects are kept, and whether keeping is off.
-- Below 820 px the sidebar becomes a row of section buttons and the smart folders move into a menu next to the sort (Screenshots only); below 720 px the header stacks. The minimum window width is 640 px.
+- At 1040 px and above the details panel is docked by default. At 820–1039 px it overlays the results. Below 820 px the same button opens quick preview. The minimum window width is 640 px.
+- Only a confirmed recovery may publish a separate recording. Ordinary open never falls through to recovery. Reject stale results and exclude unrelated sidecars. Skip automatic cleanup if the manifest lacks a valid modification date.
 
-### Surfaces (#249)
+### Surfaces
 
-The Library is a work window, so it uses the same solid surfaces as the recording editor and Settings rather than the floating glass of toolbars and pins:
-
-- The window is `editorSurface` edge to edge, with no inset frame. The sidebar is a full-height `settingsSidebarBg` column split from the content by a 1 px `editorBorder` line, as in Settings; narrow windows show the sections as a bar in the same color.
-- Actions sit below the page header on `editorSurface`. Use borderless buttons that show `editorControlHover` on hover and a 2 px accent ring on focus.
-- The page title uses the Settings page title level (`fontSizeH3`, semibold), with the "Library · what is selected" caption above it.
-- Cards and rows use `radiusMedium`, an `editorSurface` fill and a 1 px `editorBorder` edge; thumbnails sit on `editorCanvas`. Selection is an `editorSelection` tint plus a 2 px accent edge, so it does not rest on hue alone; hover is `editorControlHover`.
-- Controls (sort, smart folder menu, Grid/List switch) are recessed `editorControl`/`editorCanvas` fields with `editorBorder` edges. Use secondary text on the page surface for the project note. The delete strip keeps its red tint (`thumbnailCardErrorBackground`, `editorDestructiveText` edge).
+The header and results use the same opaque surfaces as Settings. Selection combines a tinted surface with a heavier edge. Date headings are presentation rows, never action targets. Both views use the same key and command handlers. The inspector scrolls independently of its actions. Verify the focus return when dismissing an overlay and keep actions reachable in a narrow window.
 
 ### Acceptance matrix
 
@@ -631,6 +648,7 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
   - Files and Watermark become Saving.
   - "Max history entries" becomes **Saving > Library > Screenshots kept in Library**.
   - Setting keys, managers and stored values are unchanged.
+- **Forms:** use SettingsCard for related fields, SettingsSegments for short mutually exclusive choices, and SettingsRow reset actions that return focus to the editor.
 - **Page header:** every page except About starts with `SettingsPageHeader`, a title and one sentence. The header can hold a page-wide action, such as Hotkeys' **Restore All Defaults**.
 - **Search:** a "Search settings" field tops the sidebar (`Ctrl+F`/`Cmd+F`). It finds pages by name, settings by label, section or page (translated and English), and hotkeys by action name. Opening a setting reveals its row and focuses the available editor, skipping the reset action. A changed query cancels pending navigation. Input method composition takes precedence over result selection. `Esc` clears the search.
 - **Defaults and reset:**
@@ -639,12 +657,15 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
   - A row with a `resetKey` shows a reset button in its left gutter while its value differs from the manager default; `SettingsBackend.resetSetting` writes the default through the property. Hotkeys keep their per-shortcut Reset and Restore All Defaults.
 - `SettingsRow` adapts the label column to the row width and reserves space for the control. It widens the label for long words when space permits, then wraps remaining overflow.
 - **Beautify, results first:**
-  - Keep Copy and a split Save button in the footer. The arrow opens Export... and Escape dismisses the menu before the panel.
-  - The panel shows the preview, then **Style**, **Background** and a collapsed **Customize**.
-  - The four styles are Compact, Standard (the defaults), Spacious and Flat. A style sets padding, corners and shadow, and leaves the background and ratio alone. The card matching the current values is chosen; otherwise the caption reads **Custom**.
-  - The background swatches are the eight named gradients, the same as the recording Canvas.
-  - Customize lists Background type, Colors, Padding, Corners, Shadow (the shared `SettingsToggle`), Shadow blur and Aspect ratio, with no colons. It stays open or closed while the panel is reused. When opening it grows the panel, the panel stays on the screen.
-  - **Save style…** saves the whole look under a name (inline field; `Esc` cancels the name, not the panel). Up to 8 saved styles sit below the built-in ones, each with a ✎ to rename (or `F2`) and a × to delete (or `Delete`). Two saved styles cannot share a name; a taken name is shown in red and Rename stays disabled. Saving under an existing name updates it.
+  - Region capture and Pin share the quick strip and editor. Keep the effect flag separate from the selected annotation tool. Map input through the same inset and scale as the preview. A scaled preview must never be used as the export source.
+  - Keep Copy and Save in the footer. Pin also has a split Save button for Export. Escape dismisses the innermost interaction before leaving the editor.
+  - Run `inlineBeautify` in `RegionSelector_StyleSync` and `PinWindow_StyleSync` with `SNAPTRAY_INLINE_EVIDENCE` set to an existing directory to capture both themes. Optionally set `SNAPTRAY_INLINE_TRANSLATION` to a compiled catalog. Run `RegionSelector_StyleSync beautifyOutput` for copy, save and pin handoff.
+  - Reserve 16 logical pixels at each screen edge. At 960 × 620 available, use a split view up to 1280 × 820 in the editor (1120 × 740 for the standalone panel) with a 304–348 inspector. Below either threshold, put the preview above the inspector in a 360-wide panel. Keep the header, preview and footer outside the scrolling controls. Reuse the controls during screen changes.
+  - Compact, Standard, Spacious and Flat change padding, corners and shadow. The cards crop one shared low-resolution sample. The main preview uses BeautifyRenderer and preserves the output aspect ratio. Use circular gradient swatches in the editor and wrap them on narrow screens.
+  - Customize opens the full inspector with background type, colors or image, padding, corners, shadow, blur, border, aspect ratio and nine alignment positions.
+  - Manage up to eight saved styles. Confirm replacements by name against the shared library revision, including at capacity. Rename with F2, remove with Delete, and dismiss the innermost interaction with Esc.
+  - Only PinWindow commits accepted Copy, Save and Export looks. A later cancelled file dialog keeps that look. Rejecting a busy request leaves both preferences and the pin untouched. Keep history assets private to the pin. Require an explicitly chosen and confirmed file before saving a snapshot as a reusable image style.
+  - Set `SNAPTRAY_BEAUTIFY_MATRIX=1` with `SNAPTRAY_SETTINGS_DESIGN_DIR` when running `Qml_SettingsEvidence` to capture both themes.
 - **Keyboard and names:**
   - Style cards, swatches, color chips and Customize are Tab stops. Space and Return activate them.
   - Each has a button role and a name ("Style: Standard", "Background: Ocean"). Cards and swatches also report checked.

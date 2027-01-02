@@ -63,10 +63,10 @@ Flickable {
         property string placeholder: ""
         signal accepted()
         height: 30
-        radius: ComponentTokens.inputRadius
-        color: ComponentTokens.inputBackground
+        radius: SemanticTokens.radiusMedium
+        color: ComponentTokens.settingsRaised
         border.width: 1
-        border.color: editor.activeFocus ? ComponentTokens.inputBorderFocus : ComponentTokens.inputBorder
+        border.color: editor.activeFocus ? ComponentTokens.focusRingColor : ComponentTokens.settingsControlEdge
 
         TextInput {
             id: editor
@@ -114,9 +114,9 @@ Flickable {
         readonly property string displayName: modelData.isSelf ? qsTr("This device") : modelData.name
         width: content.width - 2 * ComponentTokens.settingsContentPadding
         height: Math.max(details.implicitHeight, action.height) + 20
-        color: SemanticTokens.backgroundElevated
+        color: ComponentTokens.settingsCard
         radius: SemanticTokens.radiusMedium
-        border.color: ComponentTokens.inputBorder
+        border.color: ComponentTokens.settingsControlEdge
 
         Column {
             id: details
@@ -164,7 +164,7 @@ Flickable {
         Accessible.expanded: expanded
         background: Rectangle {
             radius: SemanticTokens.radiusMedium
-            color: section.hovered ? ComponentTokens.buttonSecondaryBackgroundHover : SemanticTokens.backgroundElevated
+            color: section.hovered ? ComponentTokens.buttonSecondaryBackgroundHover : ComponentTokens.settingsCard
             border.color: section.activeFocus ? SemanticTokens.borderFocus : SemanticTokens.borderDefault
         }
         contentItem: Text {
@@ -194,27 +194,26 @@ Flickable {
 
     Column {
         id: content
-        width: root.width
+        width: Math.min(root.width, ComponentTokens.settingsMaxContentWidth + 2 * ComponentTokens.settingsContentPadding)
+        x: (root.width - width) / 2
         padding: ComponentTokens.settingsContentPadding
         spacing: SemanticTokens.spacing8
 
         SettingsPageHeader {
             title: qsTr("Device Sync")
-            SvgIcon {
-                source: "qrc:/icons/icons/send-to-device.png"
-                iconSize: 24
-                color: SemanticTokens.accentDefault
-            }
             description: root.on ? "" : qsTr("Send screenshots to your other computers, or to someone nearby, over your local network.")
         }
 
-        SettingsToggle {
-            objectName: "deviceSyncEnabledToggle"
-            trailingSwitch: true
-            label: qsTr("Turn on Device Sync")
-            description: root.on ? "" : qsTr("SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.")
-            checked: root.sync ? root.sync.enabled : false
-            onToggled: function(checked) { if (root.sync) root.sync.enabled = checked }
+        SettingsCard {
+            highlighted: true
+            SettingsToggle {
+                objectName: "deviceSyncEnabledToggle"
+                trailingSwitch: true
+                label: qsTr("Turn on Device Sync")
+                description: root.on ? "" : qsTr("SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.")
+                checked: root.sync ? root.sync.enabled : false
+                onToggled: function(checked) { if (root.sync) root.sync.enabled = checked }
+            }
         }
 
         // Turned on but not running: say why instead of showing an empty page.
@@ -243,9 +242,9 @@ Flickable {
             visible: root.on
             width: parent.width - 2 * ComponentTokens.settingsContentPadding
             height: identity.implicitHeight + 24
-            color: SemanticTokens.backgroundElevated
+            color: ComponentTokens.settingsCard
             radius: SemanticTokens.radiusMedium
-            border.color: ComponentTokens.inputBorder
+            border.color: ComponentTokens.settingsControlEdge
 
             Column {
                 id: identity
@@ -462,8 +461,8 @@ Flickable {
         modal: true
         focus: true
         background: Rectangle {
-            color: SemanticTokens.backgroundElevated
-            border.color: ComponentTokens.inputBorder
+            color: ComponentTokens.settingsCard
+            border.color: ComponentTokens.settingsControlEdge
             radius: SemanticTokens.radiusMedium
         }
     }
@@ -532,6 +531,8 @@ Flickable {
         closePolicy: Popup.NoAutoClose
         property bool entering: false
         property bool useAddress: false
+        readonly property bool validAddress: !useAddress
+            || (!!root.sync && root.sync.isPairingAddressValid(pairAddress.text))
         readonly property bool busy: root.on && root.sync.adding
         readonly property bool canDismiss: !busy || root.sync.canCancelAdding
 
@@ -555,6 +556,10 @@ Flickable {
         }
 
         function submit() {
+            if (visible && !busy && !validAddress) {
+                pairAddress.input.forceActiveFocus()
+                return
+            }
             if (visible && !busy && pairButton.enabled)
                 root.sync.addDevice(codeField.text.replace(/\s/g, ""), useAddress ? pairAddress.text : "")
         }
@@ -669,8 +674,12 @@ Flickable {
             Note {
                 objectName: "deviceSyncPairingMessage"
                 width: parent.width
-                text: root.on ? root.sync.pairingMessage : ""
-                color: root.on && root.sync.pairingMessageIsError ? SemanticTokens.textError : SemanticTokens.textSecondary
+                readonly property bool invalid: pairing.entering && !pairing.validAddress
+                    && pairAddress.text.trim().length > 0
+                text: invalid ? qsTr("Enter an IPv4 address, like 192.168.1.20.")
+                              : root.on ? root.sync.pairingMessage : ""
+                color: invalid || (root.on && root.sync.pairingMessageIsError)
+                    ? SemanticTokens.textError : SemanticTokens.textSecondary
             }
             SettingsButton {
                 visible: root.on && !pairing.busy && (root.limited || root.sync.pairingMessageIsError)
@@ -695,7 +704,7 @@ Flickable {
                     visible: pairing.entering
                     enabled: root.on && pairing.entering && !pairing.busy
                         && codeField.text.replace(/\s/g, "").length === 6
-                        && (!pairing.useAddress || pairAddress.text.trim().length > 0)
+                        && pairing.validAddress
                     primary: true
                     text: pairing.busy ? qsTr("Pairing…") : qsTr("Pair")
                     onClicked: pairing.submit()

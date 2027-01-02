@@ -62,15 +62,24 @@ Item {
         color: ComponentTokens.countdownOverlay
     }
 
-    // Countdown number
-    Text {
-        id: countdownText
+    // Keep the count legible over both very light and very dark desktops.
+    Rectangle {
         anchors.centerIn: parent
-        text: root.currentSecond
-        font.pixelSize: ComponentTokens.countdownFontSize
-        font.weight: Font.Bold
-        color: Qt.rgba(ComponentTokens.countdownText.r, ComponentTokens.countdownText.g, ComponentTokens.countdownText.b, root.numberOpacity)
-        scale: root.numberScale
+        width: Math.min(116, root.width, root.height)
+        height: width
+        radius: width * 0.22
+        color: ComponentTokens.recordingControlBarBg
+        border.color: ComponentTokens.recordingControlBarBorder
+        Text {
+            anchors.centerIn: parent
+            text: root.currentSecond
+            font.pixelSize: parent.width * (root.currentSecond >= 10 ? 0.41 : 0.56)
+            font.family: SemanticTokens.fontFamily
+            font.weight: Font.Bold
+            color: ComponentTokens.recordingControlBarIconNormal
+            opacity: root.numberOpacity
+            scale: root.numberScale
+        }
     }
 
     // Scale + opacity animation per tick

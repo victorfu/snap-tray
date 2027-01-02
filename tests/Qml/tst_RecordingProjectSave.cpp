@@ -89,6 +89,9 @@ private slots:
     void recoverCommittedDraft_data();
     void recoverCommittedDraft();
     void draftFailureKeepsPreviousCommit();
+    void onlyPendingTransactionCanCommit();
+    void cleanupNeverDeletesReplacement();
+    void committedProjectRebasesAfterCleanupFailure();
     void explicitProjectSaveClearsDraftOnlyAfterCommit();
     void missingBackgroundKeepsPreviewRetryable();
     void readableHeaderDoesNotMakeACompleteImage();
@@ -102,9 +105,7 @@ private:
     static void handOff(RecordingPreviewBackend& backend, const QString& output)
     {
         backend.m_keepProjectForSave = backend.keepsProject();
-        backend.m_awaitingSave = true;
-        backend.m_isProcessing = true;
-        backend.m_pendingSaveOutput = output;
+        backend.handOffForSave(output, {});
     }
     bool m_keepProjects = false;
     int m_cleanupDays = 0;
@@ -251,6 +252,120 @@ void tst_RecordingProjectSave::recoverCommittedDraft()
     QVERIFY(restored.clearDraft());
     QCoreApplication::processEvents();
     QVERIFY(!RecordingDraft::exists(source));
+}
+
+void tst_RecordingProjectSave::onlyPendingTransactionCanCommit()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    RecordingSettingsManager::instance().setKeepProjects(false);
+    const auto input = dir.filePath("source.mp4");
+    const auto output = dir.filePath("export.gif");
+    const auto target = dir.filePath("saved.gif");
+    QVERIFY(writeFile(input, "source"));
+    RecordingPreviewBackend backend(input);
+    QSignalSpy requests(&backend, &RecordingPreviewBackend::saveRequested);
+    QSignalSpy receipts(&backend, &RecordingPreviewBackend::exportCommitted);
+    QVERIFY(writeFile(output, "first"));
+    handOff(backend, output);
+    const auto old = backend.pendingSaveId();
+    QVERIFY(!old.isNull());
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(requests.first().at(2).toUuid(), old);
+    backend.completeTransaction(old, RecordingPreviewBackend::SaveOutcome::Protected, {});
+    QCOMPARE(receipts.size(), 0);
+    QVERIFY(backend.canRetrySave());
+    QVERIFY(!QFileInfo::exists(output));
+    QCOMPARE(readFile(input), QByteArray("source"));
+    QVERIFY(writeFile(output, "second"));
+    handOff(backend, output);
+    const auto id = backend.pendingSaveId();
+    QVERIFY(id != old);
+    QCOMPARE(requests.count(), 2);
+    QCOMPARE(requests.last().at(2).toUuid(), id);
+    RecordingSettingsManager::instance().setKeepProjects(true);
+    QVERIFY(!backend.keepsProject());
+    backend.completeTransaction(old, RecordingPreviewBackend::SaveOutcome::Cancelled, {});
+    QCOMPARE(readFile(output), QByteArray("second"));
+    QVERIFY(QFile::rename(output, target));
+    backend.completeTransaction(id, RecordingPreviewBackend::SaveOutcome::Saved, target);
+    backend.completeTransaction(id, RecordingPreviewBackend::SaveOutcome::Saved, target);
+    QCOMPARE(receipts.size(), 1);
+    QCOMPARE(receipts.first()[0].toUuid(), id);
+    QCOMPARE(receipts.first()[1].toString(), target);
+    QCOMPARE(receipts.first()[2].toLongLong(), 6);
+    QVERIFY(!QFileInfo::exists(input));
+    QCOMPARE(readFile(target), QByteArray("second"));
+}
+
+void tst_RecordingProjectSave::cleanupNeverDeletesReplacement()
+{
+    using namespace SnapTray::RecordingFileUtils;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto output = dir.filePath("result.mp4");
+    const auto source = dir.filePath("source.mp4");
+    const auto keys = dir.filePath("source.keys");
+    QVERIFY(writeFile(output, "result"));
+    QVERIFY(writeFile(source, "temporary"));
+    QVERIFY(writeFile(keys, "keys"));
+    const auto owned = snapshotFiles({keys, source, output});
+    QVERIFY(QFile::rename(keys, keys + ".old"));
+    QVERIFY(writeFile(keys, "new data"));
+    const auto pending = removeUnchanged(owned, output);
+    QCOMPARE(pending.size(), 2);
+    QVERIFY(!QFile::exists(source));
+    QCOMPARE(removeUnchanged(pending, output), pending);
+    QCOMPARE(readFile(keys), QByteArray("new data"));
+    QCOMPARE(readFile(output), QByteArray("result"));
+}
+
+void tst_RecordingProjectSave::committedProjectRebasesAfterCleanupFailure()
+{
+    QTemporaryDir dir;
+    const auto wait = qScopeGuard([] { QThreadPool::globalInstance()->waitForDone(); });
+    RecordingProjects::setRootForTests(dir.filePath("projects"));
+    const auto source = dir.filePath("source.mp4");
+    const auto saved = dir.filePath("result.mp4");
+    QVERIFY(writeFile(source, "video"));
+    QVERIFY(writeFile(saved, "result"));
+    auto project = RecordingProjects::create(source, false, RecordingRecipe::toJson({}, {}), {}, 5000, {});
+    QVERIFY(project);
+    RecordingPreviewBackend backend(project->videoPath());
+    backend.setProject(*project);
+    backend.identifyDraft();
+    backend.updateVideoSize({320, 240});
+    backend.updateDuration(5000);
+    backend.setCropRect({20, 20, 120, 80});
+    backend.recordEdit();
+    QVERIFY(backend.flushDraft());
+    const auto draft = RecordingDraft::pathFor(project->videoPath());
+    // An unidentifiable replacement must neither be removed nor count as clean.
+    QVERIFY(QFile::remove(draft));
+    QVERIFY(QDir().mkdir(draft));
+    QSignalSpy receipts(&backend, &RecordingPreviewBackend::exportCommitted);
+    handOff(backend, saved);
+    backend.completeTransaction(backend.pendingSaveId(), RecordingPreviewBackend::SaveOutcome::Saved, saved);
+    QCOMPARE(receipts.size(), 1);
+    QVERIFY(!backend.m_closeHandled);
+    QVERIFY(backend.canRetryCleanup());
+    QVERIFY(!backend.hasUnsavedProjectChanges());
+    QCOMPARE(backend.m_draftBaseline.crop, QRect(20, 20, 120, 80));
+    QVERIFY(QDir().rmdir(draft));
+    backend.setCropRect({10, 10, 180, 100});
+    backend.recordEdit();
+    QVERIFY(backend.flushDraft());
+    const auto next = readFile(draft);
+    QVERIFY(!next.isEmpty());
+    backend.retryCleanup();
+    QCOMPARE(readFile(draft), next);
+    QCOMPARE(receipts.size(), 1);
+    const auto updated = RecordingProjects::load(project->dir);
+    QVERIFY(updated);
+    const auto id = updated->dir + '/' + updated->created.toString(Qt::ISODateWithMs)
+        + '/' + updated->modified.toString(Qt::ISODateWithMs);
+    QVERIFY(RecordingDraft::read(project->videoPath(), id, dir.path()));
+    QVERIFY(backend.clearDraft());
 }
 
 void tst_RecordingProjectSave::draftFailureKeepsPreviousCommit()
