@@ -85,7 +85,10 @@ void QmlRecordingAreaSelector::start(QScreen* screen, QScreen* prompter)
         }, Qt::QueuedConnection);
     });
     m_view->setScreen(screen);
-    m_view->setGeometry(screen->geometry());
+    // X11 can deliver the first Quick resize after the native window already
+    // reports the target geometry. Never choose compact mode from a 0x0 root.
+    m_rootItem->setSize(m_geometry.size());
+    m_view->setGeometry(m_geometry);
 #ifdef Q_OS_LINUX
     // Full screen, so a window manager does not keep it clear of its panels.
     m_view->showFullScreen();

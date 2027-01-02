@@ -3311,7 +3311,8 @@ void RecordingPreviewBackend::handOffForSave(const QString &outputPath, const QS
     }
     // The export is done; the save dialog (or auto-save) now owns the outcome.
     // Stay "processing" so the window cannot close or start another export.
-    m_saveId = QUuid::createUuid();
+    const auto transaction = QUuid::createUuid();
+    m_saveId = transaction;
     QStringList paths{m_videoPath, SnapTray::RecordingSession::manifestPathFor(m_videoPath)};
     for (const auto& suffix : SnapTray::RecordingProjects::sidecarSuffixes()) paths << m_videoPath + suffix;
     if (outputPath != m_videoPath) paths << outputPath;
@@ -3322,7 +3323,7 @@ void RecordingPreviewBackend::handOffForSave(const QString &outputPath, const QS
     m_exportKind = ExportKind::None;
     setProcessPhase(tr("Saving..."), true);
     emit processingChanged();
-    emit saveRequested(outputPath, croppedSize);
+    if (pendingSaveId() == transaction) emit saveRequested(outputPath, croppedSize, transaction);
 }
 
 void RecordingPreviewBackend::completeTransaction(const QUuid& id, SaveOutcome outcome, const QString& path)

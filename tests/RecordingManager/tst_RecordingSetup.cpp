@@ -1280,7 +1280,12 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
     root = selector.rootItem();
     QVERIFY(root);
     QTRY_COMPARE(root->window()->geometry(), screen->geometry());
-    QMetaObject::invokeMethod(root, "chooseFullScreen");
+    QVERIFY(QTest::qWaitForWindowExposed(root->window()));
+    QTRY_COMPARE(root->size(), QSizeF(screen->size()));
+    auto* full = root->findChild<QQuickItem*>("areaFullScreenButton");
+    QVERIFY(full && full->isEnabled() && full->isVisible());
+    full->forceActiveFocus();
+    QTest::keyClick(root->window(), Qt::Key_Return);
     QCOMPARE(chosen.count(), 2);
     QCOMPARE(chosen.last().first().toRect(), screen->geometry());
     // Esc cancels.

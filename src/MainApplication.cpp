@@ -1672,14 +1672,8 @@ void MainApplication::openRecordingPreview(const QString& videoPath, int default
     // handler stack so preview deleteLater() cannot run during a nested dialog
     // event loop while QML is still handling the action.
     const QPointer<RecordingPreviewBackend> owner(m_previewBackend);
-    connect(owner, &RecordingPreviewBackend::saveRequested, this,
-        [this, owner](const QString& path, const QSize& size) {
-            const auto id = owner->pendingSaveId();
-            QMetaObject::invokeMethod(this, [this, owner, path, size, id] {
-                if (owner && m_previewBackend == owner && !id.isNull() && owner->pendingSaveId() == id)
-                    onPreviewSaveRequested(path, size, id);
-            }, Qt::QueuedConnection);
-        });
+    connect(m_previewBackend, &RecordingPreviewBackend::saveRequested,
+        this, &MainApplication::onPreviewSaveRequested, Qt::QueuedConnection);
     connect(owner, &RecordingPreviewBackend::exportCommitted, this,
         [this, owner, last = QUuid()](const QUuid& id, const QString& path, qint64 bytes,
             RecordingPreviewBackend::ProjectResult project,
@@ -1734,7 +1728,7 @@ void MainApplication::offerExportCleanup(const QString& output,
 void MainApplication::onPreviewSaveRequested(const QString& videoPath, const QSize& outputSize, const QUuid& id)
 {
     const QPointer<RecordingPreviewBackend> backend(m_previewBackend);
-    if (!backend || id.isNull() || backend->pendingSaveId() != id) return;
+    if (!backend || sender() != backend.data() || id.isNull() || backend->pendingSaveId() != id) return;
     QString savedPath;
     const QSize nameSize = outputSize.isEmpty() && !m_recordingManager->previewIsNewRecording()
         ? backend->videoSize() : outputSize;

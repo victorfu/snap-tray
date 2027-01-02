@@ -780,7 +780,7 @@ signals:
     // External interface consumed by MainApplication. `outputSize` is the
     // pixel size of a cropped export (for the filename's {w}x{h}); it is
     // empty when the output is not cropped.
-    void saveRequested(const QString &videoPath, const QSize &outputSize);
+    void saveRequested(const QString &videoPath, const QSize &outputSize, const QUuid& id);
     void exportCommitted(const QUuid& id, const QString& path, qint64 bytes, ProjectResult project,
                          const SnapTray::RecordingFileUtils::CleanupFiles& pending);
     void discardRequested(const QString &videoPath);

@@ -264,11 +264,14 @@ void tst_RecordingProjectSave::onlyPendingTransactionCanCommit()
     const auto target = dir.filePath("saved.gif");
     QVERIFY(writeFile(input, "source"));
     RecordingPreviewBackend backend(input);
+    QSignalSpy requests(&backend, &RecordingPreviewBackend::saveRequested);
     QSignalSpy receipts(&backend, &RecordingPreviewBackend::exportCommitted);
     QVERIFY(writeFile(output, "first"));
     handOff(backend, output);
     const auto old = backend.pendingSaveId();
     QVERIFY(!old.isNull());
+    QCOMPARE(requests.count(), 1);
+    QCOMPARE(requests.first().at(2).toUuid(), old);
     backend.completeTransaction(old, RecordingPreviewBackend::SaveOutcome::Protected, {});
     QCOMPARE(receipts.size(), 0);
     QVERIFY(backend.canRetrySave());
@@ -278,6 +281,8 @@ void tst_RecordingProjectSave::onlyPendingTransactionCanCommit()
     handOff(backend, output);
     const auto id = backend.pendingSaveId();
     QVERIFY(id != old);
+    QCOMPARE(requests.count(), 2);
+    QCOMPARE(requests.last().at(2).toUuid(), id);
     RecordingSettingsManager::instance().setKeepProjects(true);
     QVERIFY(!backend.keepsProject());
     backend.completeTransaction(old, RecordingPreviewBackend::SaveOutcome::Cancelled, {});
