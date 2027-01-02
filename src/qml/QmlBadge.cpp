@@ -1,5 +1,6 @@
 #include "qml/QmlBadge.h"
 #include "qml/QmlOverlayManager.h"
+#include "platform/WindowLevel.h"
 
 #include <QQuickWidget>
 #include <QQuickItem>
@@ -28,7 +29,14 @@ void QmlBadge::ensureInitialized()
     // Use the shared QML engine from QmlOverlayManager
     auto* engine = QmlOverlayManager::instance().engine();
 
+#ifdef Q_OS_MACOS
+    const QPoint hostPosition = window()->pos();
+#endif
     m_quickWidget = new QQuickWidget(engine, this);
+#ifdef Q_OS_MACOS
+    // The first QQuickWidget makes Qt recreate the host's native window.
+    restoreRecreatedWindowPosition(window(), hostPosition);
+#endif
     m_quickWidget->setAttribute(Qt::WA_TransparentForMouseEvents);
     m_quickWidget->setAttribute(Qt::WA_TranslucentBackground);
     m_quickWidget->setAttribute(Qt::WA_AlwaysStackOnTop);

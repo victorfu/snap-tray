@@ -98,6 +98,12 @@ void flushPendingWindowChanges();
 
 // Recover a Qt-visible tool window that lost native focus or was ordered out.
 void restoreNativeToolWindow(QWidget *widget);
+
+// Undo the move Qt makes when it recreates the native window of a fixed-size
+// widget, e.g. for the first embedded QQuickWidget. macOS reports such a window
+// as zoomed, so Qt zooms it back while showing it. Pass the position from before
+// the recreation. Later hides and shows keep the position too.
+void restoreRecreatedWindowPosition(QWidget *widget, const QPoint &position);
 #endif
 
 #ifdef Q_OS_LINUX
