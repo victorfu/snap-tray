@@ -245,17 +245,28 @@ QPoint SelectionStateManager::dragDelta(const QPoint& pos) const
     QPoint delta = pos - m_startPoint;
     if (!m_pointerConfined || m_bounds.isEmpty()) return delta;
 
-    // A handle or the gap beside the toolbar can be grabbed outside the
-    // selection. Only absorb that offset when the pointer runs out of travel.
+    // A resize handle can cross the opposite side. Measure its press offset
+    // from the edge being dragged even after the rectangle flips. A move
+    // drags the entire rectangle, including presses in the toolbar gap.
+    QRect dragged = m_originalRect;
+    if (isResizing()) {
+        const auto edges = kResizeEdges[static_cast<std::size_t>(m_activeHandle)];
+        if (edges.testFlag(Qt::LeftEdge)) dragged.setRight(dragged.left());
+        if (edges.testFlag(Qt::RightEdge)) dragged.setLeft(dragged.right());
+        if (edges.testFlag(Qt::TopEdge)) dragged.setBottom(dragged.top());
+        if (edges.testFlag(Qt::BottomEdge)) dragged.setTop(dragged.bottom());
+    }
+
+    // Only absorb the offset when the pointer runs out of travel.
     const QPoint edge = clampPointToBounds(pos);
-    if (delta.x() < 0 && edge.x() == m_bounds.left() && m_startPoint.x() < m_originalRect.left())
-        delta.setX(edge.x() - m_originalRect.left());
-    if (delta.x() > 0 && edge.x() == m_bounds.right() && m_startPoint.x() > m_originalRect.right())
-        delta.setX(edge.x() - m_originalRect.right());
-    if (delta.y() < 0 && edge.y() == m_bounds.top() && m_startPoint.y() < m_originalRect.top())
-        delta.setY(edge.y() - m_originalRect.top());
-    if (delta.y() > 0 && edge.y() == m_bounds.bottom() && m_startPoint.y() > m_originalRect.bottom())
-        delta.setY(edge.y() - m_originalRect.bottom());
+    if (delta.x() < 0 && edge.x() == m_bounds.left() && m_startPoint.x() < dragged.left())
+        delta.setX(edge.x() - dragged.left());
+    if (delta.x() > 0 && edge.x() == m_bounds.right() && m_startPoint.x() > dragged.right())
+        delta.setX(edge.x() - dragged.right());
+    if (delta.y() < 0 && edge.y() == m_bounds.top() && m_startPoint.y() < dragged.top())
+        delta.setY(edge.y() - dragged.top());
+    if (delta.y() > 0 && edge.y() == m_bounds.bottom() && m_startPoint.y() > dragged.bottom())
+        delta.setY(edge.y() - dragged.bottom());
     return delta;
 }
 
