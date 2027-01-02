@@ -296,7 +296,7 @@ void TestLinuxRecordingPrototype::mainRecordingFlowSavesSilentMp4()
     QTRY_VERIFY_WITH_TIMEOUT(started.count() == 1 || !errors.isEmpty(), 10000);
     QVERIFY2(errors.isEmpty(), errors.isEmpty() ? "" : qPrintable(errors.first().first().toString()));
     QCOMPARE(started.count(), 1);
-    QTest::qWait(1100);
+    QTRY_VERIFY(manager.m_frameCount.load() > 0);
     QVERIFY(manager.m_controlBar);
     bool visibleControls = false;
     for (auto* window : QGuiApplication::allWindows())
@@ -312,7 +312,7 @@ void TestLinuxRecordingPrototype::mainRecordingFlowSavesSilentMp4()
     QCOMPARE(manager.m_frameCount.load(), pausedFrames);
     manager.resumeRecording();
     QCOMPARE(manager.state(), RecordingManager::State::Recording);
-    QTest::qWait(300);
+    QTRY_VERIFY(manager.m_frameCount.load() > pausedFrames);
     manager.stopRecording();
     QTRY_VERIFY_WITH_TIMEOUT(stopped.count() == 1 || !errors.isEmpty(), 20000);
     QVERIFY2(errors.isEmpty(), errors.isEmpty() ? "" : qPrintable(errors.first().first().toString()));
@@ -342,7 +342,9 @@ void TestLinuxRecordingPrototype::mainRecordingFlowRequestsPreview()
     QSignalSpy errors(&manager, &RecordingManager::recordingError), started(&manager, &RecordingManager::recordingStarted), preview(&manager, &RecordingManager::previewRequested);
     manager.startScreenRecording(QGuiApplication::primaryScreen());
     QTRY_VERIFY_WITH_TIMEOUT(!started.isEmpty() || !errors.isEmpty(), 10000);
-    QVERIFY(errors.isEmpty()); QTest::qWait(500); manager.stopRecording();
+    QVERIFY(errors.isEmpty());
+    QTRY_VERIFY(manager.m_frameCount.load() >= 2);
+    manager.stopRecording();
     QTRY_VERIFY_WITH_TIMEOUT(!preview.isEmpty() || !errors.isEmpty(), 20000);
     QVERIFY(errors.isEmpty()); QCOMPARE(preview.count(), 1);
     QCOMPARE(manager.state(), RecordingManager::State::Previewing);
@@ -394,8 +396,9 @@ void TestLinuxRecordingPrototype::chosenAreaQuickModeRecordsTheArea()
     QCOMPARE(manager.m_areaBoundary->region(), region);
     manager.pauseRecording();
     QCOMPARE(manager.m_areaBoundary->borderMode(), SnapTray::QmlRecordingBoundary::BorderMode::Paused);
+    const auto pausedFrames = manager.m_frameCount.load();
     manager.resumeRecording();
-    QTest::qWait(500);
+    QTRY_VERIFY(manager.m_frameCount.load() > pausedFrames);
     manager.stopRecording();
     QTRY_VERIFY_WITH_TIMEOUT(!stopped.isEmpty() || !errors.isEmpty(), 20000);
     QVERIFY(errors.isEmpty());
@@ -431,7 +434,7 @@ void TestLinuxRecordingPrototype::chosenAreaEditModeRecordsTheScreenAndCrops()
     const auto manifest = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(manager.m_session.videoPath));
     QVERIFY(manifest);
     QCOMPARE(manifest->initialCrop, area);
-    QTest::qWait(300);
+    QTRY_VERIFY(manager.m_frameCount.load() >= 2);
     manager.stopRecording();
     QTRY_VERIFY_WITH_TIMEOUT(!preview.isEmpty() || !errors.isEmpty(), 20000);
     QVERIFY(errors.isEmpty());

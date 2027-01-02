@@ -466,6 +466,7 @@ struct ExportGate {
     QSemaphore resumeProbe;
     QSemaphore workerFinished;
     std::atomic_bool firstProbe{true};
+    std::atomic_bool probeOnGuiThread{false};
     std::atomic_bool timedOut{false};
     bool blockProbe = false;
     bool probeUnavailable = false;
@@ -483,6 +484,7 @@ public:
     VideoFileProbe probe(const QString&) override
     {
         if (m_gate->blockProbe && m_gate->firstProbe.exchange(false)) {
+            m_gate->probeOnGuiThread = QThread::isMainThread();
             m_gate->probeEntered.release();
             if (!m_gate->resumeProbe.tryAcquire(1, kExportGateTimeoutMs)) m_gate->timedOut.store(true);
         }
@@ -2762,14 +2764,14 @@ void tst_RecordingPreviewExport::sourceProbeNeverBlocksTheGuiThread()
     RecordingPreviewBackend backend(QStringLiteral("unused.mp4"));
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
     QSignalSpy estimate(&backend, &RecordingPreviewBackend::mp4EstimateChanged);
-    QElapsedTimer timer;
-    timer.start();
     QVERIFY(!backend.sourceProbeReady());
     (void)backend.mp4OptionsActive();
     (void)backend.mp4EstimatedBytes();
     (void)backend.mp4SourceFrameRate();
-    QVERIFY(timer.elapsed() < 1000); // the probe is still held at the gate
+    // The getters must return while the worker is still waiting for us.
     QVERIFY(gate->probeEntered.tryAcquire(1, kExportGateTimeoutMs));
+    QVERIFY(!gate->probeOnGuiThread.load());
+    QVERIFY(!gate->timedOut.load());
     QVERIFY(!backend.sourceProbeReady());
     gate->resumeProbe.release();
     QTRY_VERIFY(backend.sourceProbeReady());

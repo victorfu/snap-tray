@@ -57,7 +57,7 @@ class WindowDetector : public QObject
 public:
 #ifdef Q_OS_MACOS
     // Blocking ScreenCaptureKit call. Run on a worker thread.
-    static QImage captureShadowlessWindow(uint32_t windowId);
+    static QImage captureShadowlessWindow(uint32_t windowId, bool includeChildren = true);
 #endif
 
     enum class QueryMode {

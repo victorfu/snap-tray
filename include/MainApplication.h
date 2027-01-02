@@ -38,7 +38,10 @@ class QmlHistoryWindow;
 class QmlDialog;
 class ScreenPickerViewModel;
 class QmlRecordingAreaSelector;
-class WindowScrollCapture;
+#ifdef Q_OS_MACOS
+class RegionScrollCapture;
+enum class ScrollMode;
+#endif
 }
 
 class MainApplication : public QObject
@@ -59,7 +62,7 @@ public slots:
 private slots:
     void onRegionCapture();
     void onFullScreenCapture();
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     void onScrollCapture();
 #endif
     void onDelayedCaptureHotkey();
@@ -144,9 +147,12 @@ private:
     RecordingManager *m_recordingManager;
     QAction *m_regionCaptureAction;
     QAction *m_fullScreenCaptureAction = nullptr;
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
-    QAction* m_scrollCaptureAction = nullptr;
-    SnapTray::WindowScrollCapture* m_scrollCapture = nullptr;
+#ifdef Q_OS_MACOS
+    void startScrollCapture(SnapTray::ScrollMode mode);
+    QMenu* m_scrollCaptureMenu = nullptr;
+    QAction* m_scrollDownAction = nullptr;
+    QAction* m_cancelScrollCaptureAction = nullptr;
+    SnapTray::RegionScrollCapture* m_scrollCapture = nullptr;
 #endif
     QMenu *m_delayedCaptureMenu = nullptr;
     QList<QAction*> m_delayedCapturePresetActions;

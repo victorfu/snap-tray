@@ -307,6 +307,13 @@ QPixmap captureScreenViaNativeDisplay(QScreen* screen)
 
 } // namespace
 
+#ifdef Q_OS_MACOS
+QImage fromWindowSnapshot(CGImageRef image)
+{
+    return createQImageFromCGImage(image, std::nullopt);
+}
+#endif
+
 QPixmap captureScreenSnapshot(QScreen* screen)
 {
     if (!screen) {

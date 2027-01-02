@@ -1,4 +1,5 @@
 #include "WindowDetector.h"
+#include "capture/ScreenSnapshot.h"
 #include "WindowDetectorMacFilters.h"
 #include "platform/MacAXElement.h"
 
@@ -338,7 +339,7 @@ public:
     PopupWindowCaptureSession(const PopupWindowCaptureSession &) = delete;
     PopupWindowCaptureSession &operator=(const PopupWindowCaptureSession &) = delete;
 
-    QImage captureWindowImage(CGWindowID windowId) const
+    QImage captureWindowImage(CGWindowID windowId, bool includeChildren = true) const
     {
         if (isRefreshCancelled(m_cancellationToken)) {
             return QImage();
@@ -362,7 +363,7 @@ public:
         config.showsCursor = NO;
         config.ignoreShadowsSingleWindow = YES;
         if (@available(macOS 14.2, *)) {
-            config.includeChildWindows = YES;
+            config.includeChildWindows = includeChildren;
         }
 
         const auto result = std::make_shared<WindowImageResult>();
@@ -383,7 +384,8 @@ public:
             || !result->image || isRefreshCancelled(m_cancellationToken)) {
             return QImage();
         }
-        return createQImageFromCGImage(result->image);
+        return includeChildren ? createQImageFromCGImage(result->image)
+                               : snaptray::capture::fromWindowSnapshot(result->image);
     }
 
 private:
@@ -399,7 +401,7 @@ public:
     {
     }
 
-    QImage captureWindowImage(CGWindowID) const
+    QImage captureWindowImage(CGWindowID, bool = true) const
     {
         return QImage();
     }
@@ -638,9 +640,9 @@ void refinePopupBounds(std::vector<DetectedElement> &elements,
 
 } // anonymous namespace
 
-QImage WindowDetector::captureShadowlessWindow(uint32_t windowId)
+QImage WindowDetector::captureShadowlessWindow(uint32_t windowId, bool includeChildren)
 {
-    return PopupWindowCaptureSession({windowId}, {}).captureWindowImage(windowId);
+    return PopupWindowCaptureSession({windowId}, {}).captureWindowImage(windowId, includeChildren);
 }
 
 WindowDetector::WindowDetector(QObject *parent)

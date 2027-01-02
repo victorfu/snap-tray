@@ -120,29 +120,14 @@ void tst_QmlTranslations::testScrollingCaptureInChinese()
         QTranslator translator;
         QVERIFY(translator.load(dir.filePath(QStringLiteral("snaptray_%1.qm").arg(locale))));
         const bool simplified = QString::fromLatin1(locale) == QStringLiteral("zh_CN");
-        QCOMPARE(translator.translate("MainApplication", "Scrolling Capture (Debug)"),
-                 simplified ? QStringLiteral("长截图（Debug）") : QStringLiteral("長截圖（Debug）"));
-        QCOMPARE(translator.translate("Select", "Open System Settings"),
+        QCOMPARE(translator.translate("MainApplication", "Scrolling Capture"),
+                 simplified ? QStringLiteral("长截图") : QStringLiteral("長截圖"));
+        QCOMPARE(translator.translate("RegionPick", "Auto down"),
+                 simplified ? QStringLiteral("自动向下") : QStringLiteral("自動向下"));
+        QCOMPARE(translator.translate("RegionProgress", "Finish"),
+                 QStringLiteral("完成"));
+        QCOMPARE(translator.translate("RegionPick", "Open System Settings"),
                  simplified ? QStringLiteral("打开系统设置") : QStringLiteral("開啟系統設定"));
-        QCOMPARE(translator.translate("Controls", "Scrolling down"),
-                 simplified ? QStringLiteral("向下截图") : QStringLiteral("向下擷取"));
-        QCOMPARE(translator.translate("Preview", "Copy segment"),
-                 simplified ? QStringLiteral("复制片段") : QStringLiteral("複製片段"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Saved to %1"),
-                 simplified ? QStringLiteral("已保存至 %1") : QStringLiteral("已儲存至 %1"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Bottom edge clipped."),
-                 QStringLiteral("底部已裁切。"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
-                                      "Stopped early. The bottom edge is the last verified frame. %1"),
-                 simplified ? QStringLiteral("已提前停止，片段底部是最后通过检查的画面。%1")
-                            : QStringLiteral("已提前停止，片段底端是最後核對通過的畫面。%1"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
-                                      "The view changed after the last verified frame. Check the top edge."),
-                 simplified ? QStringLiteral("最后一帧检查后画面又有变化，请检查片段顶部。")
-                            : QStringLiteral("最後一幀核對後畫面又有變動，請檢查片段頂端。"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
-                                      "Contains %n animated area(s) that were not verified.", nullptr, 2),
-                 simplified ? QStringLiteral("包含 %n 处未验证的动画区。") : QStringLiteral("包含 %n 處未驗證的動畫區。"));
     }
 }
 
@@ -161,24 +146,21 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
     QFETCH(QString, catalog);
     QTranslator translator;
     QVERIFY(translator.load(catalog));
-    QVERIFY(QCoreApplication::installTranslator(&translator));
     Messages messages = {
         {"MainApplication", "Cancel Scrolling Capture"},
-        {"MainApplication", "Scrolling Capture (Debug)"},
-        {"SnapTray::HotkeyManager", "Scrolling Capture (Debug)"},
-        {"SnapTray::HotkeyManager", "Select a window and scroll its content automatically"},
+        {"MainApplication", "Scrolling Capture"},
+        {"SnapTray::HotkeyManager", "Scrolling Capture"},
+        {"SnapTray::HotkeyManager", "Capture a page or chat with manual or automatic scrolling"},
     };
 
-    // Include both native backends even when the test runs on Linux.
-    const QDir sourceDir(QString::fromUtf8(SNAPTRAY_QML_SOURCE_DIR) + QStringLiteral("/../scrollcapture/debug"));
+    const QDir sourceDir(QString::fromUtf8(SNAPTRAY_QML_SOURCE_DIR) + QStringLiteral("/../scrollcapture"));
     const QRegularExpression call(QStringLiteral(
-        "(?:\\btr\\(|qsTr\\(|translate\\(\"SnapTray::WindowScrollCapture\",\\s*)\"([^\"\\\\]+)\""));
-    for (const auto* name : {"Controls.qml", "Preview.qml", "Select.qml", "WindowScrollCapture.cpp",
-                             "WindowScrollBackend_mac.mm", "WindowScrollBackend_win.cpp"}) {
+        "(?:\\btr\\(|qsTr\\(|translate\\(\"SnapTray::RegionScrollCapture\",\\s*)\"([^\"\\\\]+)\""));
+    for (const auto* name : {"RegionPick.qml", "RegionProgress.qml", "RegionScrollCapture_mac.mm"}) {
         QFile file(sourceDir.filePath(QString::fromLatin1(name)));
         QVERIFY2(file.open(QIODevice::ReadOnly), name);
         const auto context = file.fileName().endsWith(QStringLiteral(".qml"))
-            ? QFileInfo(file).baseName().toUtf8() : QByteArray("SnapTray::WindowScrollCapture");
+            ? QFileInfo(file).baseName().toUtf8() : QByteArray("SnapTray::RegionScrollCapture");
         const auto source = QString::fromUtf8(file.readAll());
         auto matches = call.globalMatch(source);
         QVERIFY2(matches.hasNext(), name);
@@ -187,24 +169,12 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
     }
 
     for (const auto& [context, source] : messages) {
-        const auto original = QString::fromUtf8(source);
-        const auto label = QString::fromUtf8(context) + QStringLiteral(" / ") + original;
-        const auto expectedTokens = placeholders(original);
-        // Cover all six Qt Arabic forms and the Slavic plural boundaries.
-        const auto counts = source.contains("%n") ? QList<int>{0, 1, 2, 3, 5, 11, 21, 100} : QList<int>{-1};
-        for (int n : counts) {
-            // Check the catalog directly so the installed Chinese translator cannot mask a missing entry.
-            const auto text = translator.translate(context.constData(), source.constData(), nullptr, n);
-            QVERIFY2(!text.trimmed().isEmpty(), qPrintable(label));
-            QVERIFY2(original == QStringLiteral("%1 × %2 px") || text != original, qPrintable(label));
-            QVERIFY2(placeholders(text) == expectedTokens, qPrintable(label));
-            if (n >= 0) {
-                const auto rendered = QCoreApplication::translate(context.constData(), source.constData(), nullptr, n);
-                QCOMPARE(rendered, QString(text).replace(QStringLiteral("%n"), QString::number(n)));
-            }
-        }
+        const auto text = translator.translate(context.constData(), source.constData());
+        const auto label = QString::fromUtf8(context) + QStringLiteral(" / ") + QString::fromUtf8(source);
+        QVERIFY2(!text.trimmed().isEmpty(), qPrintable(label));
+        QVERIFY2(text != QString::fromUtf8(source), qPrintable(label));
+        QVERIFY2(placeholders(text) == placeholders(QString::fromUtf8(source)), qPrintable(label));
     }
-    QVERIFY(QCoreApplication::removeTranslator(&translator));
 }
 
 void tst_QmlTranslations::testQmlSettingsContexts()

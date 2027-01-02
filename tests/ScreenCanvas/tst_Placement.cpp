@@ -606,15 +606,13 @@ void TestScreenCanvasPlacement::testGrabbedDrawingUsesCurrentCursorPositionDurin
     ScreenCanvas* surface = session->m_activeSurface.data();
     QTRY_VERIFY(surface->isVisible());
 
-    const QPoint startLocal(40, 40);
-    const QPoint staleLocal(45, 45);
-    const QPoint cursorLocal(140, 150);
-    const QPoint cursorGlobal = surface->mapToGlobal(cursorLocal);
-
-    QCursor::setPos(cursorGlobal);
-    if (QCursor::pos() != cursorGlobal) {
-        QSKIP("System cursor position could not be adjusted for ScreenCanvas drawing test.");
-    }
+    // A remote desktop may recenter the system pointer after a warp. Leave
+    // it untouched and put the synthetic press well away from the pointer.
+    const QPoint cursorLocal = surface->mapFromGlobal(QCursor::pos());
+    const QPoint startLocal = (cursorLocal - QPoint(40, 40)).manhattanLength() > 160
+        ? QPoint(40, 40) : QPoint(200, 200);
+    const QPoint staleLocal = startLocal + QPoint(5, 5);
+    const QPoint staleGlobal = surface->mapToGlobal(staleLocal);
 
     QMouseEvent pressEvent(QEvent::MouseButtonPress,
                            startLocal,
@@ -624,9 +622,10 @@ void TestScreenCanvasPlacement::testGrabbedDrawingUsesCurrentCursorPositionDurin
                            Qt::NoModifier);
     session->handleSurfaceMousePress(surface, &pressEvent);
 
+    QCOMPARE(session->m_grabbedSurface.data(), surface);
     QMouseEvent moveEvent(QEvent::MouseMove,
                           staleLocal,
-                          cursorGlobal,
+                          staleGlobal,
                           Qt::NoButton,
                           Qt::LeftButton,
                           Qt::NoModifier);
@@ -634,10 +633,11 @@ void TestScreenCanvasPlacement::testGrabbedDrawingUsesCurrentCursorPositionDurin
 
     QMouseEvent releaseEvent(QEvent::MouseButtonRelease,
                              staleLocal,
-                             cursorGlobal,
+                             staleGlobal,
                              Qt::LeftButton,
                              Qt::NoButton,
                              Qt::NoModifier);
+    const QPoint cursorGlobal = QCursor::pos();
     session->handleSurfaceMouseRelease(surface, &releaseEvent);
 
     QCOMPARE(session->m_annotationLayer->itemCount(), static_cast<size_t>(1));

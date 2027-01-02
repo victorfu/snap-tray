@@ -1069,9 +1069,14 @@ void tst_RecordingCropOverlay::sendKey(Qt::Key key, Qt::KeyboardModifiers modifi
 
 Qt::CursorShape tst_RecordingCropOverlay::cursorAt(const QPoint& scenePos)
 {
-    // Two hover moves: the first may only make a newly shown MouseArea track the pointer.
-    QTest::mouseMove(m_view.get(), scenePos + QPoint(1, 1));
-    QTest::mouseMove(m_view.get(), scenePos);
+    // Route both moves through the window for real hit testing. QTest::mouseMove
+    // pumps unrelated events before returning, so native hover or a refit can
+    // replace the cursor between the synthetic move and the assertion.
+    for (const QPoint& pos : {scenePos + QPoint(1, 1), scenePos}) {
+        QMouseEvent move(QEvent::MouseMove, pos, m_view->mapToGlobal(pos),
+                         Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(m_view.get(), &move);
+    }
     return m_view->cursor().shape();
 }
 
@@ -1592,11 +1597,14 @@ void tst_RecordingCropOverlay::previewSmallSelectionMoves()
     // can miss this tiny crop entirely once the preview layout settles.
     auto* overlay = previewItem("previewCropOverlay");
     QVERIFY(overlay);
-    const auto committed = [overlay] { return overlay->property("committedRect").toRectF(); };
-    QTRY_COMPARE(cursorAt(scenePoint(overlay, committed().center())), Qt::SizeAllCursor);
-    const QRectF committedView = committed();
+    QSignalSpy rendered(m_view.get(), &QQuickWindow::afterAnimating);
+    m_view->requestUpdate();
+    QVERIFY(rendered.wait(2000));
+    QTRY_VERIFY(!overlay->property("committedRect").toRectF().isEmpty());
+    const QRectF committedView = overlay->property("committedRect").toRectF();
     QVERIFY(!committedView.isEmpty() && committedView.width() < 20.0);
     const QPoint centre = scenePoint(overlay, committedView.center());
+    QCOMPARE(cursorAt(centre), Qt::SizeAllCursor);
 
     drag(centre, centre + QPoint(20, 10));
     QTRY_VERIFY_WITH_TIMEOUT(overlay->property("draftRect").toRectF() != committedView, 2000);

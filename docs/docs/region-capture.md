@@ -19,6 +19,12 @@ To enable Smart Focus, choose Settings → Capture → Cursor companion → Smar
 
 For pixel zoom and color sampling, choose Magnifier in Settings → Capture → Cursor companion. Rulers, Beaver and Off are also available.
 
+## Scrolling capture on macOS
+
+From the tray on the display with your document, open **Scrolling Capture** and choose **Auto down**, **Auto up**, or **Manual**. The scrolling capture hotkey starts **Auto down**. Drag around the scrolling content within a single window, leaving fixed toolbars and sidebars outside the rectangle. Release to start. Screen Recording access is required. Automatic scrolling also requires Accessibility access.
+
+In automatic mode, leave the pointer still. In manual mode, wait for the pixel count, then scroll slowly up or down. Keep going in the direction of the arrow. After the first 100 pixels of movement, a three-second pause finishes the capture. Choose **Finish** or press Esc to keep the captured portion. The **×** button discards it. When capture finishes, SnapTray opens the result as a [pin](pin-window.md) for annotation, copying or saving. If a page changes too much to align, check the last captured edge. A warning indicates when only the first frame was captured.
+
 ## Full screen capture
 
 Use `Full Screen Capture` from the tray menu, or bind it in Settings > Hotkeys, to capture the screen under the cursor without selecting a region. The output keeps the screen's native resolution on every monitor, including fractional scaling such as 125% or 150%. SnapTray's own windows, such as pins and notifications, are left out of the capture.

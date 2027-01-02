@@ -34,13 +34,11 @@ docs_copy_key: developer
 - [標註對齊輔助](https://github.com/victorfu/snap-tray/blob/main/docs/developer/annotation-alignment.md)：吸附幾何、座標規則與驗證
 - [Mosaic 增量預覽](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/mosaic-stroke.md)：tile 快取、相容性限制與基準測試
 - [區域擷取效能檢查](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/region-capture.md)：擷取、工具列、放大鏡與 OCR 的計時流程與實測結果
-- [長截圖交接](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md)：[#265](https://github.com/victorfu/snap-tray/issues/265) 的平台分工與下一個 Windows 里程碑，第一版範圍見[互動設計](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-12-scrolling-capture-design.md)，macOS 瀏覽器容許小範圍循環動畫的做法見[動畫區設計](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md)
 
 ## 驗收紀錄
 
 有日期的驗收證據。每份紀錄都會註明對應的 issue 與環境、已知的版本，以及尚未測試的項目。
 
-- [長截圖驗收](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/scroll-capture.md)：#265 的實測結果與待測項目
 - [Design System 2.0 驗收](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/design-system-2.md)：[#516](https://github.com/victorfu/snap-tray/issues/516) 的視覺檢查與 Windows 計時
 - [Windows 錄影驗收（2026-11-28）](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/recording-windows-2026-11-28/README.md)：錄影同步驗證矩陣引用的實機報告
 - [#238 Windows UI 驗收](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/windows-ui-acceptance-238.md)：UI 設計規範引用的 Windows 11 測試紀錄
@@ -50,7 +48,6 @@ docs_copy_key: developer
 
 - [設計規格](https://github.com/victorfu/snap-tray/tree/main/docs/superpowers/specs)：功能實作前寫下的設計文件，記錄當時的決策，之後不再更新
 - 根目錄、`src/recording/` 與 `tests/` 的 `AGENTS.md`：給 coding agent 的規則。`CLAUDE.md` 是指向根目錄 `AGENTS.md` 的符號連結
-- [`tools/scroll-probe/README.md`](https://github.com/victorfu/snap-tray/blob/main/tools/scroll-probe/README.md)、[`tests/Video/fixtures/README.md`](https://github.com/victorfu/snap-tray/blob/main/tests/Video/fixtures/README.md)、[`packaging/windows/assets/README.md`](https://github.com/victorfu/snap-tray/blob/main/packaging/windows/assets/README.md) 與 [`resources/recording-cursors/README.md`](https://github.com/victorfu/snap-tray/blob/main/resources/recording-cursors/README.md)：說明同目錄的檔案
 - [`CHANGELOG.md`](https://github.com/victorfu/snap-tray/blob/main/CHANGELOG.md)：使用者導向的版本紀錄，也是 GitHub Release 與網站版本頁的來源
 
 ## 新文件放哪裡

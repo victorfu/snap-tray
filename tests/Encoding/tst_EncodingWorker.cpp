@@ -4,7 +4,7 @@
 #include <QScopeGuard>
 #include <QtConcurrent>
 #include <QCoreApplication>
-#include <QElapsedTimer>
+#include <QSemaphore>
 #include <QMutex>
 #include <QThread>
 #include <QWaitCondition>
@@ -107,7 +107,10 @@ private:
 class BlockingVideoEncoder final : public FakeVideoEncoder
 {
 public:
+    explicit BlockingVideoEncoder(int simulatedEncodeMs = 0) : m_simulatedEncodeMs(simulatedEncodeMs) {}
     QString encoderName() const override { return QStringLiteral("BlockingVideoEncoder"); }
+    void writeAudioSamples(const QByteArray&, qint64) override { ++m_audioPackets; }
+    std::atomic<int> m_audioPackets{0};
 
     void writeFrame(const QImage& frame, qint64 timestampMs) override
     {
@@ -118,10 +121,17 @@ public:
         m_writeEntered = true;
         m_enteredCondition.wakeAll();
         while (!m_releaseWrite) {
-            m_releaseCondition.wait(&m_mutex);
+            if (!m_releaseCondition.wait(&m_mutex, 5000)) {
+                m_gateExpired = true;
+                return;
+            }
         }
+        // The health histogram test measures this synthetic encode cost.
+        if (m_simulatedEncodeMs) QThread::msleep(m_simulatedEncodeMs);
         ++m_framesWritten;
     }
+
+    bool gateExpired() const { return m_gateExpired.load(); }
 
     void abort() override
     {
@@ -158,6 +168,8 @@ public:
     }
 
 private:
+    const int m_simulatedEncodeMs;
+    std::atomic<bool> m_gateExpired{false};
     mutable QMutex m_mutex;
     QWaitCondition m_enteredCondition;
     QWaitCondition m_releaseCondition;
@@ -165,15 +177,10 @@ private:
     bool m_releaseWrite = false;
 };
 
-class SlowFinishVideoEncoder final : public FakeVideoEncoder
+class GatedFinishVideoEncoder final : public FakeVideoEncoder
 {
 public:
-    explicit SlowFinishVideoEncoder(int finishDelayMs)
-        : m_finishDelayMs(finishDelayMs)
-    {
-    }
-
-    QString encoderName() const override { return QStringLiteral("SlowFinishVideoEncoder"); }
+    QString encoderName() const override { return QStringLiteral("GatedFinishVideoEncoder"); }
 
     void writeFrame(const QImage& frame, qint64 timestampMs) override
     {
@@ -186,15 +193,19 @@ public:
     {
         ++m_finishCalls;
         m_finishThreadId.store(reinterpret_cast<quintptr>(QThread::currentThreadId()));
-        QThread::msleep(static_cast<unsigned long>(m_finishDelayMs));
+        // Only the caller can release this gate after requestFinish returns.
+        m_callerReturned = m_returned.tryAcquire(1, 5000);
         FakeVideoEncoder::finish();
     }
 
+    void callerReturned() { m_returned.release(); }
+    bool sawCallerReturn() const { return m_callerReturned.load(); }
     int finishCallCount() const { return m_finishCalls.load(); }
     quintptr finishThreadId() const { return m_finishThreadId.load(); }
 
 private:
-    const int m_finishDelayMs;
+    QSemaphore m_returned;
+    std::atomic<bool> m_callerReturned{false};
     std::atomic<int> m_finishCalls{0};
     std::atomic<quintptr> m_finishThreadId{0};
 };
@@ -212,8 +223,6 @@ public:
         if (m_rejectOdd && (m_calls++ % 2 == 1)) return;
         ++m_framesWritten;
     }
-    void writeAudioSamples(const QByteArray&, qint64) override { ++m_audioPackets; }
-    std::atomic<int> m_audioPackets{0};
 
 private:
     int m_delayMs;
@@ -422,7 +431,7 @@ void TestEncodingWorker::testRequestFinishAfterFailureDoesNotEmitFinished()
 
 void TestEncodingWorker::testRequestFinishIsAsyncAndRunsOnWorkerThread()
 {
-    auto* encoder = new SlowFinishVideoEncoder(200);
+    auto* encoder = new GatedFinishVideoEncoder();
     ThreadedWorker fixture(encoder);
     auto& worker = fixture.worker;
 
@@ -440,13 +449,12 @@ void TestEncodingWorker::testRequestFinishIsAsyncAndRunsOnWorkerThread()
     const EncodingWorker::FrameData frameData{createTestFrame(), 12};
     QVERIFY(worker.enqueueFrame(frameData));
 
-    QElapsedTimer timer;
-    timer.start();
     worker.requestFinish();
-    QVERIFY2(timer.elapsed() < 100, "requestFinish() blocked the caller thread");
+    encoder->callerReturned();
 
     QTRY_COMPARE_WITH_TIMEOUT(finishedSpy.count(), 1, 5000);
     QCOMPARE(encoder->finishCallCount(), 1);
+    QVERIFY2(encoder->sawCallerReturn(), "requestFinish waited for encoder completion");
     QCOMPARE(encoder->finishThreadId(), workerThreadId.load());
     QVERIFY(encoder->finishThreadId() != reinterpret_cast<quintptr>(QThread::currentThreadId()));
 }
@@ -500,7 +508,9 @@ bool finishAndWait(EncodingWorker& worker)
 
 void TestEncodingWorker::testFullQueueDropsNewFramesWithoutBlocking()
 {
-    ThreadedWorker run(new SlowRejectingVideoEncoder(20, false));
+    auto* encoder = new BlockingVideoEncoder(20);
+    ThreadedWorker run(encoder);
+    const auto unblock = qScopeGuard([encoder] { encoder->releaseWrite(); });
     auto health = std::make_shared<SnapTray::RecordingHealth>();
     health->reset(QStringLiteral("test"), 1);
     run.worker.setHealth(health);
@@ -509,14 +519,16 @@ void TestEncodingWorker::testFullQueueDropsNewFramesWithoutBlocking()
     run.worker.setQueueBudget(budget);
     QVERIFY(run.worker.start());
 
-    // A source far faster than the encoder: the capture side never waits.
-    QElapsedTimer timer;
-    timer.start();
-    for (int i = 0; i < 100; ++i) {
+    // Hold the first write until the producer has offered every frame.
+    QVERIFY(run.worker.enqueueFrame({frameOfSize(16), 0}));
+    QVERIFY(encoder->waitUntilWriteEntered(3000));
+    for (int i = 1; i < 100; ++i) {
         run.worker.enqueueFrame({frameOfSize(16), i * 5});
         QVERIFY(run.worker.queueDepth() <= budget.maxFrames);
     }
-    QVERIFY2(timer.elapsed() < 500, qPrintable(QString::number(timer.elapsed())));
+    QCOMPARE(run.worker.queueDepth(), budget.maxFrames);
+    encoder->releaseWrite();
+    QVERIFY(!encoder->gateExpired());
     QVERIFY(finishAndWait(run.worker));
 
     const auto s = health->snapshot(SnapTray::captureClockNowNs());
@@ -534,7 +546,9 @@ void TestEncodingWorker::testFullQueueDropsNewFramesWithoutBlocking()
 
 void TestEncodingWorker::testByteBudgetBoundsRetainedFrames()
 {
-    ThreadedWorker run(new SlowRejectingVideoEncoder(20, false));
+    auto* encoder = new BlockingVideoEncoder();
+    ThreadedWorker run(encoder);
+    const auto unblock = qScopeGuard([encoder] { encoder->releaseWrite(); });
     auto health = std::make_shared<SnapTray::RecordingHealth>();
     run.worker.setHealth(health);
     const qint64 frameBytes = frameOfSize(64).sizeInBytes();  // 16 KiB
@@ -543,9 +557,14 @@ void TestEncodingWorker::testByteBudgetBoundsRetainedFrames()
     budget.maxBytes = 3 * frameBytes;
     run.worker.setQueueBudget(budget);
     QVERIFY(run.worker.start());
-    for (int i = 0; i < 40; ++i) {
+    QVERIFY(run.worker.enqueueFrame({frameOfSize(64), 0}));
+    QVERIFY(encoder->waitUntilWriteEntered(3000));
+    for (int i = 1; i < 40; ++i) {
         run.worker.enqueueFrame({frameOfSize(64), i * 5});
     }
+    QCOMPARE(run.worker.queueDepth(), 3);
+    encoder->releaseWrite();
+    QVERIFY(!encoder->gateExpired());
     QVERIFY(finishAndWait(run.worker));
     const auto s = health->snapshot(SnapTray::captureClockNowNs());
     QVERIFY(s.droppedQueueBytes > 0);
@@ -579,7 +598,7 @@ void TestEncodingWorker::testRestartClearsQueuedBytes()
     }
 }
 
-void TestEncodingWorker::testStaleQueueDropsAndAges()
+static void checkStaleQueueLatency()
 {
     ThreadedWorker run(new SlowRejectingVideoEncoder(60, false));
     auto health = std::make_shared<SnapTray::RecordingHealth>();
@@ -601,6 +620,40 @@ void TestEncodingWorker::testStaleQueueDropsAndAges()
     QVERIFY2(s.queueAgeP95Ms < 500, qPrintable(QString::number(s.queueAgeP95Ms)));
 }
 
+void TestEncodingWorker::testStaleQueueDropsAndAges()
+{
+    auto* encoder = new BlockingVideoEncoder();
+    ThreadedWorker run(encoder);
+    const auto unblock = qScopeGuard([encoder] { encoder->releaseWrite(); });
+    auto health = std::make_shared<SnapTray::RecordingHealth>();
+    run.worker.setHealth(health);
+    EncodingWorker::QueueBudget budget;
+    budget.maxFrames = 100;
+    budget.maxAgeMs = 50;
+    run.worker.setQueueBudget(budget);
+    QVERIFY(run.worker.start());
+    QVERIFY(run.worker.enqueueFrame({frameOfSize(16), 0}));
+    QVERIFY(encoder->waitUntilWriteEntered(3000));
+    QVERIFY(run.worker.enqueueFrame({frameOfSize(16), 10}));
+    // Age the queued frame past the actual admission threshold while the first write is held.
+    QTest::qWait(budget.maxAgeMs + 1);
+    for (int i = 2; i < 30; ++i) {
+        QVERIFY(!run.worker.enqueueFrame({frameOfSize(16), i * 10}));
+    }
+    QCOMPARE(run.worker.queueDepth(), 1);
+    encoder->releaseWrite();
+    QVERIFY(!encoder->gateExpired());
+    QVERIFY(finishAndWait(run.worker));
+    const auto s = health->snapshot(SnapTray::captureClockNowNs());
+    QCOMPARE(s.droppedQueueStale, 28);
+    QCOMPARE(s.queued, 2);
+    QCOMPARE(s.encoded, 2);
+    QVERIFY(s.queueAgeP95Ms >= budget.maxAgeMs);
+
+    if (qEnvironmentVariableIntValue("SNAPTRAY_TEST_MEDIA_PERFORMANCE") == 1)
+        checkStaleQueueLatency();
+}
+
 void TestEncodingWorker::testEncoderRejectionsAreCounted()
 {
     ThreadedWorker run(new SlowRejectingVideoEncoder(1, true));
@@ -620,17 +673,20 @@ void TestEncodingWorker::testEncoderRejectionsAreCounted()
 
 void TestEncodingWorker::testAudioOverloadIsCounted()
 {
-    auto* encoder = new SlowRejectingVideoEncoder(300, false);
+    auto* encoder = new BlockingVideoEncoder();
     ThreadedWorker run(encoder);
+    const auto unblock = qScopeGuard([encoder] { encoder->releaseWrite(); });
     auto health = std::make_shared<SnapTray::RecordingHealth>();
     run.worker.setHealth(health);
     QVERIFY(run.worker.start());
     // The encoder is busy with a frame while audio keeps arriving.
     QVERIFY(run.worker.enqueueFrame({frameOfSize(16), 0}));
-    QThread::msleep(50);
+    QVERIFY(encoder->waitUntilWriteEntered(3000));
     for (int i = 0; i < 150; ++i) {
         run.worker.writeAudioSamples(QByteArray(4096, '\0'), i * 1024);
     }
+    encoder->releaseWrite();
+    QVERIFY(!encoder->gateExpired());
     QVERIFY(finishAndWait(run.worker));
     const auto s = health->snapshot(SnapTray::captureClockNowNs());
     QVERIFY(s.audioDropped > 0);

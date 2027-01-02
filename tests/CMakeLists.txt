@@ -99,12 +99,16 @@ endif()
 set(CMAKE_AUTOMOC ON)
 
 if(SNAPTRAY_ENABLE_LINUX_RECORDING)
-    add_executable(Encoding_LinuxMedia Encoding/tst_LinuxMedia.cpp)
-    target_include_directories(Encoding_LinuxMedia PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(Encoding_LinuxMedia PRIVATE snaptray_platform Qt6::Test)
-    add_test(NAME Encoding_LinuxMedia COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/Encoding/run_linux_media_test.py $<TARGET_FILE:Encoding_LinuxMedia>)
-    set_tests_properties(Encoding_LinuxMedia PROPERTIES TIMEOUT 90 LABELS "integration;encoding")
+    # Independent processes and PulseAudio servers keep the deadlock guard
+    # local to each workload. Qt Test discovers all slots and data rows.
+    foreach(suite IN ITEMS LinuxMedia LinuxMediaPlayback LinuxMediaCapture)
+        add_executable(Encoding_${suite} Encoding/tst_${suite}.cpp)
+        target_include_directories(Encoding_${suite} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(Encoding_${suite} PRIVATE snaptray_platform Qt6::Test)
+        add_test(NAME Encoding_${suite} COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/Encoding/run_linux_media_test.py $<TARGET_FILE:Encoding_${suite}>)
+        set_tests_properties(Encoding_${suite} PROPERTIES TIMEOUT 60 LABELS "integration;encoding")
+    endforeach()
     # Recording sync matrix (#163): synthetic content through the real timing
     # pipeline and encoder, then decoded and checked.
     add_executable(Encoding_SyncMatrix Encoding/tst_SyncMatrix.cpp Encoding/SyncMatrix.cpp)
@@ -601,53 +605,13 @@ endif()
 add_test(NAME Platform_Capabilities COMMAND Platform_Capabilities)
 set_tests_properties(Platform_Capabilities PROPERTIES TIMEOUT 60 LABELS "unit")
 
-# Scroll capture core (#265)
-add_executable(ScrollCapture_MacScrollPosition ScrollCapture/tst_MacScrollPosition.cpp)
-target_include_directories(ScrollCapture_MacScrollPosition PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(ScrollCapture_MacScrollPosition PRIVATE snaptray_core Qt6::Test)
-add_test(NAME ScrollCapture_MacScrollPosition COMMAND ScrollCapture_MacScrollPosition)
-set_tests_properties(ScrollCapture_MacScrollPosition PROPERTIES TIMEOUT 30 LABELS "unit")
-add_executable(ScrollCapture_WinScrollGeometry ScrollCapture/tst_WinScrollGeometry.cpp)
-target_include_directories(ScrollCapture_WinScrollGeometry PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(ScrollCapture_WinScrollGeometry PRIVATE Qt6::Test)
-add_test(NAME ScrollCapture_WinScrollGeometry COMMAND ScrollCapture_WinScrollGeometry)
-set_tests_properties(ScrollCapture_WinScrollGeometry PROPERTIES TIMEOUT 30 LABELS "unit")
-add_executable(ScrollCapture_RowHashShiftEstimator ScrollCapture/tst_RowHashShiftEstimator.cpp)
-target_link_libraries(ScrollCapture_RowHashShiftEstimator PRIVATE snaptray_core Qt6::Test)
-add_test(NAME ScrollCapture_RowHashShiftEstimator COMMAND ScrollCapture_RowHashShiftEstimator)
-set_tests_properties(ScrollCapture_RowHashShiftEstimator PROPERTIES TIMEOUT 30 LABELS "unit")
-add_executable(ScrollCapture_ScrollContentAssembler ScrollCapture/tst_ScrollContentAssembler.cpp)
-target_link_libraries(ScrollCapture_ScrollContentAssembler PRIVATE snaptray_core Qt6::Test)
-add_test(NAME ScrollCapture_ScrollContentAssembler COMMAND ScrollCapture_ScrollContentAssembler)
-set_tests_properties(ScrollCapture_ScrollContentAssembler PROPERTIES TIMEOUT 30 LABELS "unit")
-add_executable(ScrollCapture_AnimatedSpots ScrollCapture/tst_AnimatedSpots.cpp)
-target_link_libraries(ScrollCapture_AnimatedSpots PRIVATE snaptray_core Qt6::Test)
-add_test(NAME ScrollCapture_AnimatedSpots COMMAND ScrollCapture_AnimatedSpots)
-set_tests_properties(ScrollCapture_AnimatedSpots PROPERTIES TIMEOUT 30 LABELS "unit")
-add_executable(ScrollCapture_ScrollCaptureSession ScrollCapture/tst_ScrollCaptureSession.cpp)
-target_link_libraries(ScrollCapture_ScrollCaptureSession PRIVATE snaptray_core Qt6::Test)
-add_test(NAME ScrollCapture_ScrollCaptureSession COMMAND ScrollCapture_ScrollCaptureSession)
-set_tests_properties(ScrollCapture_ScrollCaptureSession PROPERTIES TIMEOUT 30 LABELS "unit")
-add_executable(ScrollCapture_FrameSettleDetector ScrollCapture/tst_FrameSettleDetector.cpp)
-target_link_libraries(ScrollCapture_FrameSettleDetector PRIVATE snaptray_core Qt6::Test)
-add_test(NAME ScrollCapture_FrameSettleDetector COMMAND ScrollCapture_FrameSettleDetector)
-set_tests_properties(ScrollCapture_FrameSettleDetector PROPERTIES TIMEOUT 30 LABELS "unit")
-add_executable(ScrollCapture_Review ScrollCapture/tst_Review.cpp)
-target_link_libraries(ScrollCapture_Review PRIVATE scroll_review_ui Qt6::Test Qt6::QuickTest)
-add_test(NAME ScrollCapture_Review COMMAND ScrollCapture_Review)
-set_tests_properties(ScrollCapture_Review PROPERTIES TIMEOUT 60 LABELS "unit;integration"
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
-
-add_executable(ScrollCapture_ProbeContentExport ScrollCapture/tst_ProbeContentExport.cpp
-    ${CMAKE_SOURCE_DIR}/tools/scroll-probe/ContentExport.cpp)
-target_include_directories(ScrollCapture_ProbeContentExport PRIVATE ${CMAKE_SOURCE_DIR}/tools/scroll-probe)
-target_link_libraries(ScrollCapture_ProbeContentExport PRIVATE snaptray_core Qt6::Test)
-add_dependencies(ScrollCapture_ProbeContentExport SnapTrayScrollProbe)
-target_compile_definitions(ScrollCapture_ProbeContentExport PRIVATE
-    SCROLL_PROBE_EXECUTABLE="$<TARGET_FILE:SnapTrayScrollProbe>")
-add_test(NAME ScrollCapture_ProbeContentExport COMMAND ScrollCapture_ProbeContentExport)
-set_tests_properties(ScrollCapture_ProbeContentExport PROPERTIES TIMEOUT 30 LABELS "unit")
-
+add_executable(ScrollCapture_StripCapture ScrollCapture/tst_StripCapture.cpp)
+target_link_libraries(ScrollCapture_StripCapture PRIVATE snaptray_core Qt6::Test)
+if(APPLE)
+    target_link_libraries(ScrollCapture_StripCapture PRIVATE snaptray_region_scroll)
+endif()
+add_test(NAME ScrollCapture_StripCapture COMMAND ScrollCapture_StripCapture)
+set_tests_properties(ScrollCapture_StripCapture PROPERTIES TIMEOUT 30 LABELS "unit")
 
 if(UNIX AND NOT APPLE)
     add_executable(Platform_LinuxDesktopEnvironment Platform/tst_LinuxDesktopEnvironment.cpp)
@@ -802,19 +766,12 @@ target_link_libraries(App_MainApplicationTrayMenu PRIVATE
     Qt6::Network
     Qt6::Test
 )
-if(APPLE OR WIN32)
-    target_link_libraries(App_MainApplicationTrayMenu PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_controller>)
-endif()
 if(APPLE)
+    target_link_libraries(App_MainApplicationTrayMenu PRIVATE snaptray_region_scroll)
     target_sources(App_MainApplicationTrayMenu PRIVATE App/FinderClipboard_mac.mm)
     set_source_files_properties(App/FinderClipboard_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(App_MainApplicationTrayMenu PRIVATE "-framework AppKit" "-framework ImageIO"
         "-framework UniformTypeIdentifiers")
-endif()
-if((APPLE OR WIN32) AND CMAKE_BUILD_TYPE STREQUAL "Debug")
-    add_test(NAME App_ScrollCaptureClipboard
-        COMMAND App_MainApplicationTrayMenu -platform offscreen scrollCaptureClipboard)
-    set_tests_properties(App_ScrollCaptureClipboard PROPERTIES TIMEOUT 30 LABELS "unit")
 endif()
 add_dependencies(App_MainApplicationTrayMenu SnapTray_lrelease)
 add_test(NAME App_MainApplicationTrayMenu COMMAND App_MainApplicationTrayMenu)
@@ -1302,9 +1259,6 @@ add_test(NAME RegionSelector_HotkeyScreens
 set_tests_properties(RegionSelector_HotkeyScreens PROPERTIES TIMEOUT 60 LABELS "integration"
     FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 if(WIN32)
-    # Resolve each executable in the current build, including custom output directories.
-    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/capture-offline-$<CONFIG>.cmake"
-        INPUT "${CMAKE_SOURCE_DIR}/scripts/capture-offline.cmake.in")
     add_test(NAME App_RegionHotkeyAcrossScreens
         COMMAND App_MainApplicationTrayMenu -platform offscreen:configfile=two-screens.json
             regionHotkeyAcrossVirtualScreens
@@ -1443,10 +1397,12 @@ set_tests_properties(Video_MediaFoundationFrameCopy PROPERTIES TIMEOUT 30 LABELS
 
 if(WIN32)
 
-    add_executable(Video_MediaFoundationPipeline Video/tst_MediaFoundationPipeline.cpp)
-    target_link_libraries(Video_MediaFoundationPipeline PRIVATE snaptray_platform Qt6::Test)
-    add_test(NAME Video_MediaFoundationPipeline COMMAND Video_MediaFoundationPipeline)
-    set_tests_properties(Video_MediaFoundationPipeline PROPERTIES TIMEOUT 60 LABELS "integration;slow")
+    foreach(suite IN ITEMS MediaFoundationPipeline MediaFoundationStepping MediaFoundationSeek MediaFoundationRestart)
+        add_executable(Video_${suite} Video/tst_${suite}.cpp)
+        target_link_libraries(Video_${suite} PRIVATE snaptray_platform Qt6::Test)
+        add_test(NAME Video_${suite} COMMAND Video_${suite})
+        set_tests_properties(Video_${suite} PROPERTIES TIMEOUT 60 LABELS "integration;slow")
+    endforeach()
 
     add_executable(Encoding_MediaFoundationEncoderIntermediate Encoding/tst_MediaFoundationEncoderIntermediate_win.cpp)
     target_link_libraries(Encoding_MediaFoundationEncoderIntermediate PRIVATE snaptray_platform Qt6::Gui Qt6::Test mfreadwrite mfplat mfuuid ole32)
