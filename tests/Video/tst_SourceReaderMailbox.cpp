@@ -95,12 +95,16 @@ void tst_SourceReaderMailbox::nativeCallback()
 #ifdef Q_OS_WIN
     auto* callback = new MediaFoundationReaderCallback;
     QCOMPARE(callback->OnReadSample(S_OK, 0, 2, 1234, nullptr), S_OK);
+    QCOMPARE(callback->OnFlush(0), S_OK);
+    QVERIFY(callback->waitForFlush());
     const auto result = callback->wait();
     QVERIFY(result.has_value());
     QCOMPARE(result->flags, DWORD(2));
     QCOMPARE(result->timestamp, LONGLONG(1234));
     QVERIFY(!result->sample);
     callback->cancel();
+    QCOMPARE(callback->OnFlush(0), S_OK);
+    QVERIFY(!callback->waitForFlush());
     QCOMPARE(callback->OnReadSample(E_FAIL, 0, 0, 0, nullptr), S_OK);
     QVERIFY(!callback->wait().has_value());
     QCOMPARE(callback->Release(), ULONG(0));

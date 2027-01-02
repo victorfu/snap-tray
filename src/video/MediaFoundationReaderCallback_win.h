@@ -51,13 +51,23 @@ public:
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE OnEvent(DWORD, IMFMediaEvent*) override { return S_OK; }
-    HRESULT STDMETHODCALLTYPE OnFlush(DWORD) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnFlush(DWORD stream) override
+    {
+        m_flush.deliver(stream);
+        return S_OK;
+    }
 
     std::optional<Result> wait() { return m_mailbox.wait(); }
-    void cancel() { m_mailbox.cancel(); }
+    bool waitForFlush() { return m_flush.wait().has_value(); }
+    void cancel()
+    {
+        m_mailbox.cancel();
+        m_flush.cancel();
+    }
 
 private:
     ~MediaFoundationReaderCallback() = default;
     std::atomic<ULONG> m_references{1};
     SourceReaderMailbox<Result> m_mailbox;
+    SourceReaderMailbox<DWORD> m_flush;
 };

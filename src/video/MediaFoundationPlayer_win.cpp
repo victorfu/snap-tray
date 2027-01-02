@@ -264,12 +264,23 @@ protected:
                 // samples. Start just inside the stream to recover its last frame.
                 var.hVal.QuadPart = m_durationMs > 0
                     ? qMin(targetTime, m_durationMs * kTimeUnitsPerMillisecond - 1) : targetTime;
-                const HRESULT seekHr = m_reader->SetCurrentPosition(GUID_NULL, var);
+                HRESULT seekHr = m_reader->SetCurrentPosition(GUID_NULL, var);
+                if (seekHr == MF_E_INVALIDREQUEST && !m_stopRequested) {
+                    // OnReadSample can wake us before the source reader retires
+                    // the request. Synchronize with OnFlush before one retry.
+                    seekHr = m_reader->Flush(MF_SOURCE_READER_ALL_STREAMS);
+                    if (SUCCEEDED(seekHr)) {
+                        if (!m_callback->waitForFlush() || m_stopRequested) break;
+                        if (activeSeekSerial != m_seekSerial.load()) continue;
+                        seekHr = m_reader->SetCurrentPosition(GUID_NULL, var);
+                    }
+                }
                 PropVariantClear(&var);
 
+                if (m_stopRequested) break;
                 if (FAILED(seekHr)) {
-                    emit errorOccurred(QString("SetCurrentPosition failed: 0x%1")
-                                           .arg(seekHr, 8, 16, QChar('0')));
+                    emit errorOccurred(QString("Seek failed: 0x%1")
+                                           .arg(static_cast<quint32>(seekHr), 8, 16, QChar('0')));
                     break;
                 }
                 framePendingAfterSeek = true;
