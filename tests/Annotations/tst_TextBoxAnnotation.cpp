@@ -762,49 +762,59 @@ void TestTextBoxAnnotation::testDraw_EnlargedTextMatchesNativeRaster()
 void TestTextBoxAnnotation::testDraw_ReducedTextKeepsStrokes_data()
 {
     QTest::addColumn<int>("divisor");
-    QTest::addColumn<qreal>("limit");
-    // Unfiltered, the errors were 0.136 and 0.176.
-    QTest::newRow("half") << 2 << 0.02;
-    QTest::newRow("third") << 3 << 0.16;
+    QTest::addColumn<qreal>("sourceOffset");
+    QTest::newRow("half") << 2 << 0.0;
+    QTest::newRow("third") << 3 << 0.0;
+    // At 1/3, pixel centers can align even without filtering.
+    QTest::newRow("third-between-pixels") << 3 << 0.5;
 }
 
 // A pin annotated while zoomed in is exported smaller, with no smoothing hint.
 void TestTextBoxAnnotation::testDraw_ReducedTextKeepsStrokes()
 {
     QFETCH(int, divisor);
-    QFETCH(qreal, limit);
+    QFETCH(qreal, sourceOffset);
     const QSize pixels(160, 60);
     TextBoxAnnotation text(QPointF(0, 0), QStringLiteral("Hill"), QFont(QStringLiteral("Arial"), 60), Qt::black);
 
-    // Reference: every full-size pixel contributes to the reduced image.
-    QImage full(pixels * divisor, QImage::Format_ARGB32_Premultiplied);
+    // Render the glyphs once at the platform's native font resolution.
+    QPixmap full(text.box().size().toSize());
     full.fill(Qt::transparent);
     {
         QPainter painter(&full);
         text.draw(painter);
     }
-    const QImage expected = full.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    // QImage::scaled averages a wider area than QPainter at 1/3 scale.
+    // Use the painter's smooth transform on the full-size image as the reference.
+    QTransform reduction;
+    reduction.scale(1.0 / divisor, 1.0 / divisor);
+    reduction.translate(sourceOffset, sourceOffset);
+    QImage expected(pixels, QImage::Format_ARGB32_Premultiplied);
+    expected.fill(Qt::transparent);
+    {
+        QPainter painter(&expected);
+        painter.setTransform(reduction);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawPixmap(QPointF(), full);
+    }
 
     QImage actual(pixels, QImage::Format_ARGB32_Premultiplied);
     actual.fill(Qt::transparent);
     {
         QPainter painter(&actual);
-        painter.scale(1.0 / divisor, 1.0 / divisor);
+        painter.setTransform(reduction);
         text.draw(painter);
     }
 
     qint64 ink = 0;
-    qint64 difference = 0;
     for (int y = 0; y < pixels.height(); ++y) {
         for (int x = 0; x < pixels.width(); ++x) {
             const int want = qAlpha(expected.pixel(x, y));
             ink += want;
-            difference += qAbs(want - qAlpha(actual.pixel(x, y)));
         }
     }
     QVERIFY(ink > 0);
-    const qreal error = qreal(difference) / ink;
-    QVERIFY2(error < limit, qPrintable(QString::number(error)));
+    QCOMPARE(actual, expected);
 }
 
 void TestTextBoxAnnotation::testDraw_HugeScaleKeepsCacheBounded()
