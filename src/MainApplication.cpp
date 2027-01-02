@@ -1668,7 +1668,9 @@ void MainApplication::onPreviewSaveRequested(const QString& videoPath, const QSi
 {
     const QPointer<RecordingPreviewBackend> backend(m_previewBackend);
     QString savedPath;
-    const auto outcome = m_recordingManager->triggerSaveDialog(videoPath, outputSize, &savedPath);
+    const QSize nameSize = outputSize.isEmpty() && backend && !m_recordingManager->previewIsNewRecording()
+        ? backend->videoSize() : outputSize;
+    const auto outcome = m_recordingManager->triggerSaveDialog(videoPath, nameSize, &savedPath);
     // The preview keeps the recording until it hears the outcome.
     if (!backend) {
         return;

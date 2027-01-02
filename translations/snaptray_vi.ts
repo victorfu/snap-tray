@@ -8037,4 +8037,15 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <translation>Không thể ghim đoạn ảnh</translation>
     </message>
 </context>
+<context>
+    <name>RegionLayoutRenderer</name>
+    <message>
+        <source>Confirm</source>
+        <translation>Xác nhận</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+</context>
 </TS>

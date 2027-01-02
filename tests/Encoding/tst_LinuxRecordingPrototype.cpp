@@ -41,6 +41,25 @@ private slots:
     void previewReplacesPendingLoad();
     void captureFullScreen();
     void captureContinuesWhileGuiBlocked();
+    void fractionalCaptureRoundsOutward()
+    {
+        if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_X11") != "1")
+            QSKIP("Run through the isolated Xvfb wrapper");
+        auto info = CaptureScreenInfo::fromScreen(QGuiApplication::primaryScreen());
+        info.devicePixelRatio = 1.5;
+        info.geometry.setSize(info.physicalGeometry.size() / info.devicePixelRatio);
+        X11CaptureEngine engine;
+        QVERIFY(engine.setRegion(QRect(info.geometry.topLeft() + QPoint(1, 1), QSize(100, 100)), info));
+        QVERIFY(engine.start());
+        QImage frame;
+        // captureFrame() consumes the frame. QTRY_VERIFY rechecks after success.
+        QVERIFY(QTest::qWaitFor([&] {
+            frame = engine.captureFrame();
+            return !frame.isNull();
+        }));
+        engine.stop();
+        QCOMPARE(frame.size(), QSize(151, 151));
+    }
     void benchmark4K();
     void mainRecordingFlowSavesSilentMp4();
     void mainRecordingFlowRequestsPreview();

@@ -34,6 +34,23 @@ private slots:
     void playRestartsAfterPausedTerminalSeek_data();
     void playRestartsAfterPausedTerminalSeek();
     void terminalSeekSupersededFromFrameCallback();
+    void playingSeekSupersedesQueuedEnd()
+    {
+        QTemporaryDir dir;
+        QString error;
+        const QString input = dir.filePath("queued-end.mp4");
+        if (!createTestVideo(input, false, &error)) QSKIP(qPrintable(error));
+        std::unique_ptr<IVideoPlayer> player(IVideoPlayer::create());
+        QVERIFY(player->load(input));
+        player->setLooping(false);
+        player->play();
+        player->seek(player->duration() - 100);
+        // Let the reader park at EOF without dispatching its queued signal.
+        QThread::msleep(600);
+        QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
+        player->seek(300);
+        QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 2, 3000);
+    }
     void seekSupersedesQueuedFramesAndResumes();
     void loopingRestartsAfterEndOfStream();
     void playRestartsAfterNonLoopingEnd();

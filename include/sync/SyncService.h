@@ -31,6 +31,7 @@ struct SyncServiceConfig {
     QList<quint16> announcePorts = {kDefaultPort};
     QHostAddress multicastGroup = QHostAddress(QString::fromLatin1(kMulticastGroup));
     bool subnetScan = true;
+    std::function<void(const QByteArray&)> subnetScanOverride;
 };
 
 struct DeviceInfo {
@@ -245,6 +246,7 @@ private:
     struct SessionState {
         QPointer<SyncSession> session;
         QByteArray deviceId;      // member sessions
+        qint64 establishedMs = 0; // member sessions, on m_clock
         QString peerName;
         QList<Outgoing> outgoing; // head is in flight
         std::optional<Incoming> incoming;
@@ -279,6 +281,7 @@ private:
     struct NearbyEntry {
         NearbyReceiver receiver;
         Key32 publicKey{};  // the key the receiver announced; a send must reach exactly this one
+        quint16 discoveryPort = 0;
         qint64 lastSeenMs = 0;
     };
 
@@ -315,7 +318,7 @@ private:
     void retryOfflineMembers();
 
     // Discovery
-    void onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort);
+    void onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort, bool multicast);
     void sendGroupBeacon(const QHostAddress& to = {}, quint16 port = 0);
     void sendReceiverBeacon(const QHostAddress& to = {}, quint16 port = 0);
     void sendPairingBeacon(const QHostAddress& to = {}, quint16 port = 0);
@@ -380,6 +383,7 @@ private:
     QTimer m_receiveModeTimer;
     QTimer m_nearbyChangedTimer;  // coalesces nearbyReceiversChanged
     QElapsedTimer m_lastSubnetScan;
+    QElapsedTimer m_lastMulticastReceiver;
     RateLimiter m_probeLimiter;
     RateLimiter m_connectionLimiter;
     RateLimiter m_sendRequestLimiter;

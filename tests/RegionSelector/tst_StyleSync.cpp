@@ -60,6 +60,7 @@
 #include "region/CaptureShortcutHintsOverlay.h"
 #include "region/CaptureChromeWindow.h"
 #include "region/MagnifierOverlay.h"
+#include "region/CursorRulerPainter.h"
 #include "region/MagnifierPanel.h"
 #include "region/SelectionDimensionLabel.h"
 #include "region/SelectionDirtyRegionPlanner.h"
@@ -163,6 +164,41 @@ private slots:
     void testUsesAuthorityModeByDefault();
     void testStrokeAndMosaicWidthsRestoreIndependently();
     void selectedArrowStyleIsUndoable();
+    void selectionStyleSurvivesTemporaryHide()
+    {
+        RegionSelector selector;
+        RegionSelectorTestAccess::setSelectionRect(selector, kSelectionRect);
+        addSelectedArrow(*selector.m_annotationLayer);
+        auto* vm = selector.m_toolOptionsViewModel;
+        QVERIFY(vm->showArrowStyleSection());
+        selector.m_exportInProgress = true;
+        selector.syncDetachedSelectionUiDuringPaint();
+        selector.m_exportInProgress = false;
+        selector.syncRegionSubToolbar(false);
+        QVERIFY(vm->showArrowStyleSection());
+        selector.m_inputState.showSubToolbar = false;
+        selector.syncRegionSubToolbar(false);
+        selector.m_inputState.showSubToolbar = true;
+        selector.syncRegionSubToolbar(false);
+        QVERIFY(vm->showArrowStyleSection());
+    }
+    void replayRulersUseCaptureScale()
+    {
+        MagnifierOverlay overlay(nullptr);
+        overlay.m_style = RegionCaptureSettingsManager::CursorCompanionStyle::Rulers;
+        overlay.m_captureDpr = overlay.devicePixelRatioF() + 1;
+        overlay.m_cursorPos = QPoint(172, 120);
+        QImage actual(400, 300, QImage::Format_ARGB32_Premultiplied);
+        actual.fill(Qt::transparent);
+        QImage expected = actual.copy();
+        QPainter painter(&actual);
+        overlay.paintCurrentStyle(painter, actual.size());
+        painter.end();
+        painter.begin(&expected);
+        CursorRulerPainter::paint(painter, expected.size(), overlay.m_cursorPos, {}, overlay.m_captureDpr);
+        painter.end();
+        QCOMPARE(actual, expected);
+    }
     void colorPickSamplesFrozenScreenshot();
     void pickedColorEditsSelectionUndoably();
     void arrowEndpointDragIsUndoable();

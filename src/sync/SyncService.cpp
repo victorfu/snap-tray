@@ -344,6 +344,7 @@ void SyncService::stop()
     delete m_discovery;
     m_discovery = nullptr;
     m_nearby.clear();
+    m_lastMulticastReceiver.invalidate();
     m_store.saveAddresses(m_addresses);
 
     emit runningChanged(false);
@@ -726,7 +727,7 @@ SyncSession* SyncService::memberSession(const QByteArray& deviceId) const
     SyncSession* connecting = nullptr;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* session = it.key();
-        if (session->isFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
+        if (session->isClosingOrFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
             continue;
         }
         if (session->isEstablished()) {
@@ -778,7 +779,7 @@ bool SyncService::canDialMember(const QByteArray& deviceId, const QHostAddress& 
     int pending = 0;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         const SyncSession* session = it.key();
-        if (session->isFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
+        if (session->isClosingOrFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
             continue;
         }
         if (session->peerAddress().isEqual(address) && session->peerPort() == port) {
@@ -843,20 +844,38 @@ void SyncService::onMemberEstablished(SyncSession* session, SessionState& state)
     }
     state.deviceId = record->deviceId;
     state.peerName = record->name;
+    state.establishedMs = m_clock.elapsed();
 
     // Both sides may have dialled at once. Keep the connection opened by the
     // device with the smaller id, so both ends drop the same duplicate.
+    // A device only dials while it has no connection to us, and a dial lasts no
+    // longer than the handshake timeout. An inbound connection arriving later
+    // than that is a peer reconnecting, so our older connection is half-open.
     const QByteArray selfId = m_store.deviceId();
     const QByteArray preferredInitiator = std::min(selfId, record->deviceId);
     QList<SyncSession*> duplicates;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* other = it.key();
-        if (other == session || other->isFinished() || other->mode() != SessionMode::Member
-            || (*it)->deviceId != record->deviceId || !other->isEstablished()) {
+        if (other == session || other->isClosingOrFinished() || other->mode() != SessionMode::Member
+            || (*it)->deviceId != record->deviceId) {
             continue;
         }
+        // Several addresses can be dialled before one succeeds. Retire the
+        // other outbound attempts before they can interrupt a transfer.
+        if (!other->isEstablished()) {
+            if (session->isInitiator() && other->isInitiator())
+                duplicates.append(other);
+            continue;
+        }
+        // In the same direction, keep the first outbound winner but let a new
+        // inbound connection replace the old one.
+        const bool sameDirection = other->isInitiator() == session->isInitiator();
         const QByteArray otherInitiator = other->isInitiator() ? selfId : record->deviceId;
-        if (otherInitiator == preferredInitiator) {
+        const bool dialledAtOnce =
+            state.establishedMs - (*it)->establishedMs <= SyncSession::handshakeTimeoutMs();
+        const bool peerReconnected = !session->isInitiator() && (sameDirection || !dialledAtOnce);
+        const bool keepExisting = !peerReconnected && (sameDirection || otherInitiator == preferredInitiator);
+        if (keepExisting) {
             session->close();
             return;
         }
@@ -932,7 +951,8 @@ void SyncService::broadcastRoster(SyncSession* except)
     body[kHelloPort] = tcpPort();
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* session = it.key();
-        if (session != except && session->isEstablished() && session->mode() == SessionMode::Member
+        if (session != except && session->isEstablished() && !session->isClosingOrFinished()
+            && session->mode() == SessionMode::Member
             && m_group.isActiveMember((*it)->deviceId)) {
             session->send(MessageType::Roster, body);
         }
@@ -1059,7 +1079,11 @@ void SyncService::scheduleSubnetScan(std::uint8_t wants)
         bool needed = forPairing && m_adding && m_adding->candidates.isEmpty();
         if (!forPairing) {
             const bool missingDevices = onlineDeviceCount() < m_group.activeMemberCount() - 1;
-            needed = missingDevices || ((wants & kProbeReceivers) && m_nearby.isEmpty());
+            // Unicast replies keep known receivers alive even when multicast
+            // cannot reach a second receiver that just started listening.
+            const bool receivingAnnouncements = m_lastMulticastReceiver.isValid()
+                && m_lastMulticastReceiver.elapsed() <= kNearbyLifetimeMs;
+            needed = missingDevices || ((wants & kProbeReceivers) && !receivingAnnouncements);
         }
         if (!needed) {
             return;
@@ -1068,7 +1092,12 @@ void SyncService::scheduleSubnetScan(std::uint8_t wants)
             return;
         }
         m_lastSubnetScan.start();
-        m_discovery->scanSubnets(Discovery::encodeProbe(wants));
+        const auto probe = Discovery::encodeProbe(wants);
+        if (m_config.subnetScanOverride) {
+            m_config.subnetScanOverride(probe);
+        } else {
+            m_discovery->scanSubnets(probe);
+        }
     });
 }
 
@@ -1104,7 +1133,8 @@ void SyncService::sendPairingBeacon(const QHostAddress& to, quint16 port)
     to.isNull() ? m_discovery->broadcast(datagram) : m_discovery->sendTo(datagram, to, port);
 }
 
-void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort)
+void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort,
+                             bool multicast)
 {
     switch (datagram.type) {
     case DatagramType::GroupBeacon: {
@@ -1164,7 +1194,11 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
             || entry.receiver.port != beacon->port;
         entry.receiver = {id, beacon->name, Crypto::shortFingerprint(beacon->publicKey), from, beacon->port};
         entry.publicKey = beacon->publicKey;
+        entry.discoveryPort = fromPort;
         entry.lastSeenMs = m_clock.elapsed();
+        if (multicast) {
+            m_lastMulticastReceiver.start();
+        }
         if (changed) {
             noteNearbyChanged();
         }
@@ -1221,6 +1255,11 @@ void SyncService::expireNearby()
             it = m_nearby.erase(it);
             changed = true;
         } else {
+            // Refresh unicast-only receivers before expiry, independently of subnet scans.
+            if (m_discovery && it->discoveryPort && now - it->lastSeenMs >= kNearbyLifetimeMs / 2) {
+                m_discovery->sendTo(Discovery::encodeProbe(kProbeReceivers),
+                                    it->receiver.address, it->discoveryPort);
+            }
             ++it;
         }
     }
@@ -1647,7 +1686,7 @@ int SyncService::sendToOwnDevices(const QImage& image, const QByteArray& deviceI
     QStringList names;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* session = it.key();
-        if (session->mode() == SessionMode::Member && session->isEstablished() && !session->isFinished()
+        if (session->mode() == SessionMode::Member && session->isEstablished() && !session->isClosingOrFinished()
             && !(*it)->deviceId.isEmpty() && (deviceId.isEmpty() || (*it)->deviceId == deviceId)) {
             targets.append(session);
             names.append((*it)->peerName);
@@ -1666,7 +1705,7 @@ int SyncService::sendToOwnDevices(const QImage& image, const QByteArray& deviceI
                 finishSend(names[i], prepared.error, batch);
                 continue;
             }
-            if (!targets[i] || targets[i]->isFinished()) {
+            if (!targets[i] || targets[i]->isClosingOrFinished()) {
                 finishSend(names[i], SendError::ConnectionFailed, batch);
                 continue;
             }

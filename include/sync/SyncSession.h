@@ -75,6 +75,8 @@ public:
     // its first transport message).
     bool isEstablished() const { return m_established && !m_awaitingPeerProof; }
     bool isFinished() const { return m_finished; }
+    // A graceful close can still have queued writes, but accepts no new work.
+    bool isClosingOrFinished() const { return m_closing || m_finished; }
     std::optional<Key32> peerStatic() const { return m_peerStatic; }
     QHostAddress peerAddress() const { return m_peerAddress; }
     quint16 peerPort() const { return m_peerPort; }
@@ -92,6 +94,9 @@ public:
     static constexpr int kKeepAliveIntervalMs = 30000;
     static constexpr int kIdleTimeoutMs = 90000;
     static constexpr qint64 kDrainThreshold = 1024 * 1024;
+
+    // The handshake timeout in effect, including a test override.
+    static int handshakeTimeoutMs();
 
     // Shorter timeouts for tests.
     static void setTimeoutsForTesting(int handshakeMs, int keepAliveMs, int idleMs);

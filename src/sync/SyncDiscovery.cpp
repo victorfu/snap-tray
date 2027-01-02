@@ -216,7 +216,8 @@ void SyncDiscovery::onReadyRead()
         if (isV4) {
             sender = QHostAddress(v4);
         }
-        emit datagramReceived(*parsed, sender, quint16(datagram.senderPort()));
+        emit datagramReceived(*parsed, sender, quint16(datagram.senderPort()),
+                              datagram.destinationAddress().isMulticast());
     }
 }
 
