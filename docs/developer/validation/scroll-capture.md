@@ -3167,7 +3167,7 @@ Quit an older Debug instance first. Allow Screen Recording and Accessibility
 for SnapTray-Debug in macOS settings. Choose **Scrolling Capture (Debug)**
 or **長截圖（Debug）** in the tray. The optional hotkey is unassigned.
 
-- Hover over the target window and click inside the article or message
+- For the automatic checks, select **Auto down** and click inside the article or message
   list. Shift-click to capture upward. Start at the desired position.
   Keep the window visible on a single screen. Do not scroll or switch
   windows during capture.
@@ -3327,6 +3327,630 @@ Focused Debug tests passed 11/11, including the isolated clipboard
 test. Release passed 10/10. The Release executable contained no
 ManualScrollCapture symbols. No automatic or whole-page acceptance,
 Windows/Linux support or native system clipboard verification is implied.
+
+## Manual scroll replay
+
+Offline replay tests the matcher used by the default manual mode in Debug.
+Automatic capture keeps its separate acceptance checks. On working tree base `e350ffa2` (macOS 27.2.1 arm64, Qt 6.12.1
+Debug), the [Qt test](../../../tests/ScrollCapture/tst_ManualReplay.cpp)
+replayed 15 trajectories at 1× and 2×. The four [synthetic PNGs](../../../tests/ScrollCapture/fixtures/scrollsnap/)
+come from [ScrollSnap's CaptureBaseline fixtures](https://github.com/Brkgng/ScrollSnap/tree/74a613b4cbbfaa689ad3fd80043d5be79b7bc99a/Tests/CaptureBaseline)
+by Berker Gungor ([MIT license](../../../tests/ScrollCapture/fixtures/scrollsnap/LICENSE)).
+They freeze the source pixels so the test needs neither Swift nor a browser.
+
+Each row specifies scale, surface, viewport tops in points, expected missed
+frame indices, last verified extent and final gap flag. The document viewport
+is 480 × 400 pt, optionally with an 80 pt fixed gray header (RGB 181 on all
+channels). Chat uses 789 × 539 pt. Only the viewport pixels enter the matcher.
+After every frame the test checks the response, position, gap state, height
+and all output pixels against the known source. There is no probe schema,
+app, scrollbar, timed input or raw desktop capture in this run.
+
+| Extended replay set | Reached requested extent | Flagged gap | Wrong output |
+|---|---:|---:|---:|
+| 16 previously unflagged wrong joins in our ScrollSnap experiment | 4 | 12 | 0 |
+| 14 controls | 12 | 2 | 0 |
+
+At both scales, `past341` retained 59 pt of overlap and `gap-return` recovered
+after backtracking through the skipped area. Eight remaining gap cases kept a
+multi-frame prefix. Four fixed-header jumps kept only the first viewport.
+Both `chat-gap` controls lacked overlap. A verified prefix says nothing about
+the end of a page. The 1× sweep tested steps of 1–800 px with and without the
+header. It accepted 350 steps without the header and 270 with it. All 620
+outputs were pixel-exact. The other 980 steps were withheld. These synthetic results cannot
+establish live capture success rates.
+
+```sh
+cmake --build build --target ScrollCapture_ManualReplay --parallel 8
+ctest --test-dir build -R '^ScrollCapture_ManualReplay$' --output-on-failure
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ctest --test-dir build -R ScrollCapture --output-on-failure
+```
+
+The focused test passed. With the module targets built, the separate
+ScrollCapture check passed 11/11.
+
+### Browser wheel replay
+
+Working tree on `e350ffa2`, macOS 27.2.1 arm64, Qt 6.12.1, Safari 27.2 and
+Chrome 159.0.8154.113. These runs used injected macOS pixel wheel events
+on a local static list with 60 rows, hidden scrollbars and no snapping.
+No human gestures were measured. ScreenCaptureKit sampled each browser
+window at up to 30 Hz with the cursor hidden. The local raw format stores a
+timestamp and 1312 × 800 BGRA pixels per changed viewport at 2×. A 32 px
+gutter encodes row numbers and vertical phase. The offline matcher sees
+only the remaining 1280 × 800 pixels. Full success requires the 1280 × 4800
+reference pixels and no pending gap. The Debug app was not involved.
+
+| Input in points | Safari frames | Safari outcome | Chrome frames | Chrome outcome |
+|---|---:|---|---:|---|
+| 22 × 100 | 21 | Full | 22 | Exact output, false gap after repaint |
+| 55 × 42 at 16 ms | 29 | Full | 29 | Full |
+| 3 × 200, −150, −200, 150, 8 × 200 | 15 | Full | 15 | Full |
+| 5 × 500 | 5 | Gap, initial viewport only | 5 | Gap, initial viewport only |
+| 100, 500, −300, 9 × 200 | 13 | Full after recovery | 13 | Full after recovery |
+
+The other intervals were 180 ms. Across 167 frames and ten runs, eight
+outputs were complete and pixel-exact, seven also cleared the gap flag.
+No accepted frame had an incorrect position or prefix. The two jumps
+without overlap retained only the first 800 px. This small controlled set
+does not estimate success on public sites or physical trackpads.
+
+Reference construction placed frames at decoded offsets and required
+identical overlap. Safari used nine frames spaced 250 pt apart. Chrome's
+initial 12-frame calibration had inconsistent repaints and was discarded.
+The replacement used the first 17 frames of a 125 pt control through the
+first bottom frame. Its 18th frame repainted at the same position and
+reproduced the false gap. Safari's 17-frame control matched. Two initial
+process-directed event trials had no movement. Controls and setup attempts
+are excluded from the ten runs.
+
+Local commands from `build/ls3/` with the fixture open in each browser
+and the corresponding browser active for calibration were
+`./grab com.apple.Safari s-ref2 ref 0.6`,
+`./grab com.google.Chrome c-ref2 ref 0.6`, `bash batch.sh` and `bash more.sh`.
+Replay with `./check s-ref2 s-slow s-burst s-return s-fast s-recover` and
+`./check c-reference c-slow c-burst c-return c-fast c-recover`.
+The separate module result above applies to the same matcher.
+
+### Manual matcher comparison
+
+Working tree on `e350ffa2`, macOS 27.2.1 arm64 and Qt 6.12.1. Phase 3A used
+[ScrollSnap](https://github.com/Brkgng/ScrollSnap/tree/74a613b4cbbfaa689ad3fd80043d5be79b7bc99a)
+(`StitchingManager`, default Vision estimator) and
+[Shotori](https://github.com/shotori-screenshot/shotori/blob/62ea8bad9e082ad7649d5772e844c02b6948ea47/crates/stitch/src/lib.rs)
+(`ScrollSheet::new`, vertical, default display-scaled limits). The table
+uses the updated SnapTray matcher. All engines saw the same ordered RGBA8
+frames. Only validation saw the reference. Each cell reports **full /
+exact prefix only / different**. The last category includes different
+rendering and layout choices as well as incorrect joins. A full image
+can still have a warning. Shotori's per-frame refusal count is not a
+session-level warning.
+
+| Input | SnapTray | ScrollSnap | Shotori |
+|---|---:|---:|---:|
+| Original 30 | 16 / 14 / 0 | 12 / 2 / 16 | 7 / 22 / 1 |
+| Previously failed 16 (subset) | 4 / 12 / 0 | 0 / 0 / 16 | 1 / 14 / 1 |
+| 1,600 single steps | 620 / 980 / 0 | 512 / 596 / 492 | 372 / 1,227 / 1 |
+| Ten browser runs, 167 frames | 8 / 2 / 0 | 7 / 2 / 1 | 2 / 8 / 0 |
+| Two sidebars and two transient patches | 2 / 2 / 0 | 2 / 0 / 2 | 1 / 1 / 2 |
+
+The sweep deliberately includes impossible jumps. Do not combine its rate
+with end-to-end trials. The extra fixtures use 80 pt steps to 400 pt at
+both scales. A 100 pt left column stays at the top with white space below,
+or one frame at 160 pt has an 80 × 40 pt patch in previously captured
+content. Both SnapTray patch outputs retained the gap flag.
+
+Shotori's [matcher](https://github.com/shotori-screenshot/shotori/blob/62ea8bad9e082ad7649d5772e844c02b6948ea47/crates/stitch/src/matcher.rs)
+ranks luminance profiles, trims stationary edges and checks candidate cost
+and ambiguity. Its [composition code](https://github.com/shotori-screenshot/shotori/blob/62ea8bad9e082ad7649d5772e844c02b6948ea47/crates/stitch/src/composition.rs)
+handles stationary column updates separately. With this corpus its log
+reported no admissible candidate on the first slow Safari step. In the
+413 px fixed-header jump the moving body was only 320 px tall, yet it
+appended 120 px. The 2× short return also committed an incorrect 480 px
+step. Keep exact seam verification in SnapTray.
+
+Median of three batch means in ms per input frame, including initialization
+and finalization. Optimized C++ (`-O3`), Swift and Rust (`-O`) ran locally.
+Timing excludes file I/O, input preparation, validation, rendering the
+preview and capture. Each API uses its own native image representation.
+The sandbox denied Vision pixel buffers. The reported Swift runs were
+repeated outside it after a registration control measured 84 px correctly.
+
+| Batch | SnapTray before | SnapTray final | ScrollSnap | Shotori |
+|---|---:|---:|---:|---:|
+| Original 30 | 9.68 | 0.68 | 11.91 | 24.70 |
+| Ten browser runs | 17.39 | 1.35 | 18.30 | 18.96 |
+| Two recovery runs (subset) | 103.98 | 1.31 | 17.38 | 18.05 |
+
+Phase 3B checks only new row boundaries when recovering a missed frame.
+The entire body must still match. Up to 2% of pixels changing by at most
+one level per RGB channel can be ignored at rest. This leaves the anchor
+unchanged and cannot clear an earlier gap. Both Chrome bottom repaints
+changed 10,802 of 1,024,000 pixels by at most one level. The ten-run result
+without a warning rose from seven to eight. Very subtle real changes can
+also be ignored. The matcher remains test-only.
+
+### Automated browser follow-up
+
+Phase 3C used the same Mac, working tree, capture format, marker exclusion
+and browsers as the wheel replay plus Edge 159.0.4402.72 for macOS in a
+temporary profile. Edge's first launch had no matching window. The retry
+found the named fixture. Only the controlled runs below are scored.
+ScreenCaptureKit sampled at up to 30 Hz. Each browser ran a 125 pt
+calibration every 130 ms, a variable-speed input sequence every 24 ms
+including reversals, and the 500 pt jump with recovery every 130 ms.
+The 12 calibration runs all agreed exactly in the scrolling overlap.
+The 24 scored sequences had 584 frames. No hardware input, live account,
+public website, native PDF viewer or Windows session was tested.
+
+Each browser contributed two runs per local page. Content included synthetic
+chat, SnapTray C++ source, three rasterized PDF pages made from the README,
+and code beside a stationary 140 pt outline. The reference keeps one copy
+of the outline with white below it. The same full / prefix / different
+scoring applies. A different sidebar layout alone can fail this comparison.
+
+| Browser | Frames | SnapTray | ScrollSnap | Shotori |
+|---|---:|---:|---:|---:|
+| Safari | 192 | 4 / 4 / 0 | 3 / 2 / 3 | 1 / 5 / 2 |
+| Chrome | 194 | 4 / 4 / 0 | 3 / 2 / 3 | 2 / 4 / 2 |
+| Edge | 198 | 4 / 4 / 0 | 3 / 2 / 3 | 2 / 4 / 2 |
+| Total | 584 | 12 / 12 / 0 | 9 / 6 / 9 | 5 / 13 / 6 |
+
+Initially SnapTray had 11 full outputs, 12 exact prefixes and one
+different output. At offset 3800 px in Edge chat recovery, the bottom
+27 rows changed on repaint. SnapTray had already appended the transient
+pixels. The final matcher can repair the last append's bottom eighth of
+a viewport when a stationary correction and a subsequent moving frame
+agree exactly. A conflicting observation leaves the gap open. The rerun
+changed only that Edge result across the 1,674 inputs. This is a
+development set, not independent validation.
+
+All six PDF runs retained every nonblank row but lacked evidence of the
+exact blank tail length. The six outline runs stopped at the first frame.
+Replaying just the known 1000 px moving region gave six exact results for
+SnapTray and ScrollSnap, zero for Shotori. This separate diagnostic does
+not demonstrate automatic sidebar detection.
+
+Local capture commands from `build/ls3/compare/` were
+`bash live.sh chat code pdf side` and `bash edge.sh chat code pdf side`.
+The Edge package and profile were removed. For the saved inputs, use
+`python3 restore.py live.list`, then run each of `./hybrid`, `./swifttrial`
+and `./rusttrial` with `< live.list`. Substitute `all` for the earlier
+1,644 cases. `results.csv` contains single-pass timings. `performance.csv`
+contains the three timed repetitions of the 44 non-sweep comparison cases.
+The separate offscreen ScrollCapture module check passed 11/11.
+
+### Fixed sidebar replay
+
+Phase 4A replayed the six original full-width outline runs from the
+[automated browser follow-up](#automated-browser-follow-up) on the same
+macOS 27.2.1 arm64 machine with Qt 6.12.1, working tree on `e350ffa2`.
+The earlier table records the pre-change baseline. This offline test used
+the same 2× pixels, input sequences and references without new captures.
+The matcher received neither the known crop nor the gutter markers.
+
+| Browser | Variable speed | Jump and recovery | Frames | Complete before → after |
+|---|---|---|---:|---:|
+| Safari | Full | Full | 49 | 0/2 → 2/2 |
+| Chrome | Full | Full | 47 | 0/2 → 2/2 |
+| Edge | Full | Full | 49 | 0/2 → 2/2 |
+
+In every run the first verified movement identified the 280 px right
+panel at x = 1000. The 1280 × 4800 output retains the original panel once
+with white below. At every step the prefix matched the reference and
+accepted positions matched the independent markers. Three jumps from
+200 to 1200 px kept the anchor until backtracking restored overlap.
+The six-run median of three batch means was 1.46 ms per frame in the
+optimized C++ harness. This excludes capture, input conversion and UI.
+
+All 1,674 input hashes matched. Only those six runs and the two synthetic
+left panels changed height, prefix correctness or gap status. All eight
+became complete. On the original 24 full-width cases, 18 now finish
+exactly and six retain correct PDF prefixes. No cropped controls count
+toward that total.
+
+The detector tries a single stationary, textured edge with a persistent
+divider before accepting a full-width join. Checking the entire width
+first duplicated periodic panels when the step was a multiple of the item
+spacing. An accepted split requires a verified body advance. A subsequent
+change inside the locked panel marks the capture incomplete. Multiple
+panels, animated sidebars and weak dividers remain unvalidated.
+
+From local `build/ls3/compare/`, run `python3 restore.py full4.list`,
+`sh build4.sh`, `./phase4 < full4.list > phase4.final2` and
+`./oracle < steps4 > steps4.csv`. The oracle checks the saved positions
+after each observation. The focused Qt executable passed 43 checks
+including setup and cleanup. The separate offscreen ScrollCapture run
+passed 11/11 using the commands under [manual scroll replay](#manual-scroll-replay).
+
+### Fixed header and footer replay
+
+Phase 4B used the manual test harness on working tree base `e350ffa2`
+(macOS 27.2.1 arm64, Qt 6.12.1). Only a verified first advance can lock
+stationary bands. The matcher checks overlap inside the moving body and
+keeps the header at the top. Each append moves one footer to the new end.
+The sidebar divider is scored over the moving rows because full-width bars
+can hide its ends. The panel still has to remain stationary over its entire
+height. In the full-width layout, the hidden part of the sidebar behind the
+original footer remains white when the footer moves. The reference was
+corrected to exclude those unseen pixels. A footer confined to the body
+leaves the full-height panel in place.
+
+| Layout | Controlled replays | New Chrome sequences | Earlier matcher complete | Phase 4B complete |
+|---|---:|---:|---:|---:|
+| Header | 6 | 1 | 0/7 | 7/7 |
+| Footer | 6 | 1 | 0/7 | 7/7 |
+| Both bands | 6 | 1 | 0/7 | 7/7 |
+| Both bands and right panel | 6 | 1 | 0/7 | 7/7 |
+
+The controlled inputs added 56 px top and/or 44 px bottom overlays to the
+six [sidebar runs](#fixed-sidebar-replay), using the 1000 px body alone
+for the first three layouts and all 1280 px for the fourth. The 580 frames
+reuse previously captured Safari, Chrome and Edge pixels and trajectories.
+These measurements do not establish a success rate on public sites.
+
+Chrome 159.0.8154.113 rendered four local HTML fixtures at 2× with hidden
+scrollbars. JavaScript set the scroll position every 180 ms. ScreenCaptureKit
+sampled the 1280 × 800 content area plus the marker gutter in the original
+raw format. Each run used one complete 22-frame cycle from 0 to 4000 px,
+excluding leading partial cycles. The moving pixels matched independent
+calibration images from the earlier code and outline pages at all decoded
+positions. Each exported image measured 1280 × 4800. Earlier wheel attempts
+yielded no usable sequences. Safari retries did not yield a complete cycle.
+There was no new Edge capture. No human gestures were measured.
+
+The independent check compared all 668 intermediate outputs to the
+expected prefix with the footer at its current end. All 16 jumps without
+overlap were withheld and recovered. Replaying the 1,674 previous inputs
+preserved height, prefix correctness, gap state and sidebar geometry.
+The wider bars in two Qt cases initially broke sidebar detection when the
+divider covered less than 75% of the full height. Scoring just the moving
+region fixed both. The focused executable passed 50 checks including
+setup and cleanup. The offscreen ScrollCapture module passed 11/11.
+
+Local commands under `build/ls3/compare/` include `bash autoB.sh` for
+capture and `python3 restore.py allB.list`, `sh compileB.sh`,
+`./replayB < allB.list`, `sh checkB.sh` and `./oracleB < inputB`
+for offline verification. The two bands are each limited to a third of
+the viewport. Changing, translucent or collapsing bars remain unvalidated.
+
+### Blank and repeated content replay
+
+Phase 4C used the same `e350ffa2` working tree, macOS 27.2.1 arm64 and
+Qt 6.12.1. The test-only matcher accepts an optional absolute
+`ScrollPosition::offset` in logical pixels. Capture the seed offset too,
+use the same viewport throughout and synchronize samples with the images.
+The matcher scales travel from the origin by the image DPR. It still checks
+overlap and rejects conflicting visual motion. Wheel deltas, a bottom flag
+or a changing content height cannot establish displacement. An incorrect
+but plausible offset inside a uniform region cannot be ruled out visually.
+No position provider was added to the application.
+
+The six [browser PDF sequences](#automated-browser-follow-up) contain
+149 frames. The last nonwhite row is at y = 3431. No synchronized platform
+offsets were recorded in the original runs. For a separate assisted replay,
+headless Chrome repeated the two input schedules on the same static HTML
+fixture. Only the first and final measured DOM offsets (0 and 2000 CSS px)
+were supplied with the archived 2× images. The reference, row markers and
+intermediate positions stayed outside the matcher. This tests a repeatable
+layout and does not prove availability of native offsets in those browsers.
+
+| Archived runs | Image-only height | Excessive jump control | Reproduced offsets |
+|---|---:|---:|---:|
+| Safari, Chrome, Edge glide | 4212 px | 4212 px, gap | 4800 px, exact 3/3 |
+| Safari, Chrome, Edge recovery | 4200 px | 4200 px, gap | 4800 px, exact 3/3 |
+
+The separate WebKit trial measured `scrollTop`, viewport and document size
+before and after every snapshot of the same 640 × 400 pt local PDF fixture.
+An initial calibration included a 1 px strip of the locator above the area
+and failed overlap verification. Both runs were repeated at an integer
+origin with hidden scrollbars. After a 150 ms wait at each scripted position,
+14 frames included a skipped section, backtracking and a duplicate bottom
+sample. The final 1280 × 4800 output matched an independent 17-frame
+calibration at 125 pt steps. The last duplicate added zero rows.
+
+Three additional local WebKit fixtures used 480 × 320 pt viewports at 2×,
+hidden scrollbars, 160 pt steps and 100 ms waits. All 43 snapshots were
+checked at their measured positions.
+
+| Scenario | Observations | Result |
+|---|---:|---|
+| 1440 pt blank middle followed by text | 11 | Exact 960 × 3840 output including the final text |
+| Two paragraphs repeating every 160 pt | 11 | Exact 960 × 3840 output even with identical views |
+| Two new items per step | 21 | Exact 960 × 5760 prefix, then four pixel-limit results without growth |
+
+The growing feed uses a deliberately small budget. Reaching it does not
+mean the document ended. No image-only result changed across the previous
+1,702 inputs. The focused Qt run passed 58 checks including setup and
+cleanup. The separate offscreen ScrollCapture check passed 11/11.
+
+From local `build/ls3/compare/`, replay using `python3 restore.py pdfC.list`,
+`sh phaseC/build.sh` and `phaseC/replay < phaseC/pdf.list`. For the paired
+snapshots run `phaseC/wk` and `phaseC/pages-trial`. The local lists record
+frame index, offset, content height, viewport height, pixel width and pixel
+height. These are offline inputs without an application probe schema.
+
+### Dynamic content replay
+
+Phase 4D used the `e350ffa2` working tree on macOS 27.2.1 arm64 with
+Qt 6.12.1. A local WebKit page rendered a 480 × 320 pt viewport at 2×.
+The harness checked scroll position and document height before and after
+each snapshot. Only the measured offset and the pixels entered the matcher.
+The GIF and MP4 inputs were decoded at 3 fps from the repository's
+`editor-218-selection` assets. The two ChatGPT-style answers were scripted
+DOM updates. These runs do not exercise a live service or video compositor.
+
+A pass requires every sampled position, no unresolved gap and pixel equality
+with a separate, frozen-state sweep of the same page at 0, 160, 320 and
+480 pt. The reference uses the last stationary state before scrolling away.
+The earlier matcher left gaps in all seven runs, even though the GIF output
+already matched the reference.
+
+| Local fixture | Frames | Earlier differing or missing pixels | Phase 4D differing or missing pixels |
+| --- | ---: | ---: | ---: |
+| GIF starting during movement | 12 | 0 | 0 |
+| MP4 | 12 | 685 | 0 |
+| Blinking caret | 12 | 544 | 0 |
+| Rotating ad | 12 | 149 | 0 |
+| Reserved image placeholder | 12 | 100352 | 0 |
+| Streamed answer | 12 | 6775 | 0 |
+| Streamed answer with three auto-follow steps | 13 | 928468 | 0 |
+
+All seven outputs reached 960 × 1600 px without gaps. A separate 90 pt
+layout expansion returned `NeedOverlap` and preserved the previous prefix.
+The focused Qt run passed 69 checks and the offscreen ScrollCapture run
+passed 11/11. The 1,702 earlier image-only results were unchanged excluding
+timing. The six assisted PDF cases still matched at 4800 px.
+
+After an exact join fails, the fallback requires synchronized displacement,
+an unbroken prefix and distinct unchanged rows. It bounds the changed
+rectangle to a quarter of the shared body area and half its height, with
+at least eight unchanged rows before the seam. Forward motion must also
+match the raw visual shift. Movement preserves committed pixels, while a
+stationary view can refresh a local patch. A recognized top-clipped patch
+stays frozen. `hasDynamicContent()` flags heuristic decisions. Local edits
+can resemble animation. Changes outside the viewport cannot be recovered
+and continuous scrolling can leave an earlier answer visible until a
+stationary sample arrives. Large players, simultaneous distant changes,
+reflow and reverse motion are outside this fallback's coverage.
+
+From local `build/ls3/compare/` run `zsh phaseD/build.sh`, `phaseD/check after`,
+`zsh phaseD/follow.sh` and `phaseD/follow after`. The last command also
+checks the reflow control. Use `ScrollCapture_ManualReplay` for the tracked
+regressions without the local frame archive.
+
+### Manual controller validation
+
+Phase 4E connects the matcher to the macOS and Windows Debug controller.
+Native positions must agree across the grab before an offset can be used.
+Moving frames can fall back to visual overlap. Finish takes another sample
+and exports a segment. It makes no document endpoint claim. On windows with
+rounded corners the manual path trims the affected side strips.
+
+On macOS 27.2.1 arm64 with Qt 6.12.1, run the Debug
+`App_MainApplicationTrayMenu` functions `scrollCaptureModePicker`, `scrollCaptureManualSelection`,
+`scrollCaptureManual` and `scrollCaptureToolbar`. They exercise selector
+modifiers, frame delivery at 1×, 1.5× and 2×, multiple rejected views,
+backtracking, finishing during pending work, cancellation and narrow hints.
+The offscreen backend supplies pixels and position without physical input.
+
+A separate local controller replay processed 138 archived WebKit frames.
+All eleven preview images matched the earlier references pixel for pixel.
+Seven dynamic cases used the [Phase 4D results](#dynamic-content-replay).
+The others covered blank space, repeated paragraphs, a growing feed and the
+PDF fixture. The jump from 100 to 600 pt held the preview at 1000 px and
+disabled Finish. Returning to 300 pt allowed growth to resume and the
+final image matched the independent 1280 × 4800 reference.
+
+For the opt-in `scrollCaptureLive` check, set `SNAPTRAY_SCROLL_TEST_PID`
+to a disposable browser PID and `SNAPTRAY_SCROLL_TEST_MANUAL_TRAVEL` to the
+expected logical travel. The fixture must advance, jump past overlap,
+rewind and resume on its own. The macOS desktop was locked, so the native
+Chrome attempt stopped at target visibility preflight. See the later [native browser checks](#native-manual-browser-verification) for the unlocked desktop.
+
+### Manual browser input and recovery
+
+Phase 4F on macOS 27.2.1 arm64 with Qt 6.12.1 exercised the Debug
+controller and offscreen QML controls. Chrome 159.0.8154.113 ran headless
+with a disposable profile and a local numbered document. Each run sent
+wheel events to Chrome and delivered 34 viewport images through a test
+frame source while the controller's 80 ms timer ran. The toolbar showed
+the accepted thumbnail. Finish was disabled on a gap. The test clicked
+Finish after recovery and compared the final preview against a separate
+1280 × 4800 single-render reference. These tests exclude native screen
+sampling, focus and accessibility queries.
+
+Both runs grew to 1440 px, held there for six out-of-overlap observations,
+then resumed at 1760 px and finished pixel-exactly. The first run used
+visual overlap alone. The second supplied measured DOM positions and
+jumped from 320 to 30000 CSS px in a 42000 px document. Previously that
+jump finalized the 1440 px prefix as if it had exhausted the 64 Mi-pixel
+budget. Live replay now checks reachability before charging measured
+travel against the budget. A reachable append still stops at the limit.
+Run `scrollCaptureManual` and `growingDocumentStopsAtBudget` to cover both.
+
+Separately, the 167 archived Safari and Chrome frames from the earlier
+browser trials ran through the same QML controls. For each browser,
+slow, burst, return and recovery produced exact 4800 px outputs. The
+unrecoverable fast run held the initial 800 px and disabled Finish.
+The desktop was locked and SafariDriver reported remote automation
+disabled. The [subsequent native runs](#native-manual-browser-verification) used the unlocked desktop without SafariDriver.
+
+### Native manual browser verification
+
+After desktop unlock, the Debug controller ran on macOS 27.2.1 arm64,
+Qt 6.12.1, a 1470 × 956 display at 2×, Safari 27.2 and Chrome 159.0.8154.113.
+The opt-in `scrollCaptureLive` check used a disposable local numbered page.
+It selected the browser with Option-click through the tray workflow,
+sampled native screen pixels, exercised the toolbar and clicked Finish.
+The target window remained frontmost and the pointer stayed at the hit.
+
+Before the fix, both browsers rejected the first 80 pt advance. Fourteen
+bottom-corner pixels differed on the last shared row. Safari also shaded
+four physical rows at the top. For manual browser viewports ending at the
+window bottom, the capture now omits two logical points at the bottom
+and three at the top in Safari, one at the top in Chrome. The same crop
+is checked on every position read. Automatic capture retains its original
+geometry. The manual preview now uses smooth scaling at display density.
+
+The timed page and macOS pixel wheel events both advanced in 80 pt steps
+to 320 pt, jumped to 1480 pt, returned to 240 pt and continued to 1200 pt.
+The wheel driver checked the active fixture window before each event.
+The warning kept the last accepted thumbnail and disabled Finish.
+After recovery the instruction cleared, the thumbnail changed and
+Finish became available. Each diagnostic output matched all 18 expected
+viewports in order at independently specified offsets. Observations during
+the jump were excluded. The final runs without frame logging reproduced
+the timed-page results pixel for pixel.
+
+| Browser | Native crop in pixels | Height held during warning | Final segment |
+| --- | --- | ---: | --- |
+| Safari | 1992 × 1346 | 1986 | 1992 × 3746 |
+| Chrome | 1992 × 1360 | 2000 | 1992 × 3760 |
+
+The wheel events were automated. These checks do not measure physical
+trackpad inertia, public sites, other display scales or other platforms.
+
+### Public manual browser trials
+
+Phase 4G used the same Mac, display, browser versions and Debug tray path.
+A temporary local driver sent native wheel events to the foreground test
+window. It compared the toolbar image with the controller thumbnail, checked
+instruction truncation and Finish availability, and saved the preview after
+Finish. A normal run advanced to 240 pt, requested a jump to 1170 pt,
+returned to 160 pt and continued to 800 pt. Actual travel can differ when
+a page reflows or reaches the bottom before more rows load.
+
+Selected completed runs below show growth in physical pixels. Each held
+the previous height with Finish disabled at the jump, resumed growth after
+rewinding and produced an image. These are examples across development
+iterations. They do not estimate the success rate for a site.
+
+| Page | Safari | Chrome | Conditions |
+| --- | ---: | ---: | --- |
+| GitHub git/git | 1600 | 1600 | Repository file list, pointer clear of link previews |
+| English Wikipedia, Screenshot | 1609 | 1609 | Floating contents menu and title reflow |
+| ChatGPT | 1600 | 1600 | Public shared conversation, fixed composer, no live generation |
+| YouTube, Google Developers videos | 1600 | 1600 | Pointer between thumbnails, no playback test |
+| NPR text homepage | 1280 | 1280 | Shorter window to leave enough travel for a gap |
+| Quotes to Scrape, scrolling feed | 3950 | 3940 | Extended wheel sequence to 2080 pt |
+
+The image check compared a body rectangle from one third to five sixths
+of the viewport width and 60% to 80% of its height at the reported growth
+offset. It sampled the seed and accepted increases. Of 141 samples, 139 matched exactly.
+Two Chrome Wikipedia samples differed during reflow. This check cannot establish complete page
+coverage, verify every seam or detect every frozen overlay.
+
+The browser fallback requires visual motion evidence for growth. It freezes
+local repaints away from a verified join and marks the result for review.
+A stationary textured footer in a pane with a fixed sidebar can be replaced
+after a verified run of moving rows. Late thumbnails can update only the
+last append after two identical observations with an unchanged body.
+
+Earlier attempts hit link previews, transient obstructions, late video
+thumbnails and extra warnings. Chrome YouTube briefly warned again after
+recovery. BBC News remained unreliable with advertising and changing
+layout. Hacker News did not complete the same gap test. The standard NPR
+window reached the end with valid overlap. A first extended Chrome feed run
+stopped early. No physical trackpad, Windows, signed-in chat or site-wide
+reliability claim follows from these macOS trials.
+
+### Dynamic browser content and momentum
+
+Phase 4H repeated the native Debug workflow on the same Mac. A completed
+run needed initial growth, a warning with Finish disabled on the large
+jump, renewed growth after backtracking, and an exported segment after
+the last step. Retests used different pointer positions and included
+earlier engine revisions. The local archive keeps failed trials too.
+
+| Scenario | Safari | Chrome | Scope |
+| --- | --- | --- | --- |
+| BBC News | Done | Done | Select the article outside the embedded ad, then move the pointer to the window edge |
+| YouTube video grid | Done | Done | Hover over a thumbnail twice and move away before the next step |
+| Muted video and changing promotion | Done | Done | Local page using the project editor clip and a rotating banner |
+| Streaming text with fixed composer | Done | Done | Local DOM fixture adding characters during capture |
+| Wikipedia with decelerating input | Done | Done | Native pixel wheel bursts with a quadratic decay, an abrupt jump and a return |
+
+On the local playback page, a full-height strip from 55% to 96% of the
+viewport width matched exactly at all 11 sampled positions in each browser.
+That strip covers the article beside the video and banner. The local
+streaming exports included text appended after capture began. The Wikipedia
+exports grew by 1609 physical rows and differed from the earlier slow runs
+only in a small upper-right region. During a rewind the preview height can
+reflect an intermediate frame farther down than the current viewport.
+
+The matcher can move a join above a localized repaint when a textured run
+matches byte for byte and an unchanged side strip continues through the
+repaint. A settled late thumbnail requires two identical observations.
+Manual Safari capture skips transient vertical AX displacement and requires
+the original crop before sampling again. Brief browser obstructions defer
+capture. Earlier Chrome hover runs stopped early and a repeat issued an
+extra warning before recovering. A persistent popup or a change of document can still stop it.
+
+Chrome's isolated profile reached the ChatGPT sign-in screen. Safari did
+not start a verified live ChatGPT run. The local fixture exercises growing
+text only. Physical trackpad gestures, signed-in responses and continuous
+YouTube playback were not verified. Actual hover playback depends on the
+site. The synthetic wheel bursts reproduce the input timing approximately.
+These trials do not measure whole-page fidelity or a general success rate.
+
+### Manual browser hover handling
+
+Phase 4I used Safari and Chrome on macOS with the Debug tray controller.
+In Manual mode, click a GitHub repository file link, a YouTube channel video card
+or a BBC News ad. Leave the pointer alone. The wheel driver checks the
+front window and sends pixel scroll events at the actual pointer location
+after attachment. LongShot can park the idle pointer at a verified edge
+of the same scroll area. Safari may expose the ad as a small embedded
+document. Check that the retained viewport covers the containing page.
+
+Scroll down in 80-point steps to 240, jump to 1170, rewind to 160 and
+continue to 800. Compare the live thumbnail with the controller, check
+that Finish is disabled across the gap and verify the exported segment.
+The local archive keeps unsuccessful attempts, including transient warnings
+during thumbnail loading. Its pixel checks sample the middle of newly
+accepted views away from fixed strips. They do not establish completeness
+of an entire page or verify actual video playback.
+
+For the moving-pointer variant, move between links, video cards and ads
+before every wheel event, including the jump and rewind. Send events at
+the actual pointer location and stop if the test window loses focus.
+Check that hovering without scrolling cannot grow the output. Verify that
+a Chrome link bubble never enters the image, unrelated occlusion still
+blocks sampling, and cancellation during a window grab discards its result.
+After moving off the parked edge and back, check that closing the capture
+leaves the pointer alone. Record extra warnings separately from actual gaps.
+Offline frame replay cannot exercise window stacking or cursor ownership.
+
+For sustained wheel input, start with three 80-point steps, jump to 1170,
+then rewind to 160 and return to 240. Confirm the jump blocks Finish and
+the rewind clears the warning. Continue to 2040 in three 600-point bursts
+or one uninterrupted burst. Move between cards before each burst. Record
+the event size and cadence separately from the observed frame rate.
+At 2× scale the expected growth is 4080 pixels. On a static numbered page,
+compare each output row against the corresponding viewport at known offsets.
+On a video grid, also retain intermediate frames. A matching height alone
+cannot rule out a missing or repeated section. Count stopped captures and
+extra warnings even when another run succeeds.
+
+For a repeated dynamic-page comparison, use fresh browser windows and
+the same input schedule on each build. Include a live video grid and a
+numbered control page with animated cards. Move the pointer between targets.
+Check after 80, 160, 240, 640, 1040 and 1440 logical points of cumulative
+travel. Deliver each 400-point burst as 25 pixel-wheel events, requesting
+16 ms between events. Sample 550 ms after each step and keep all attempts.
+Use a separate jump-and-recovery run so deliberate gaps do not inflate the
+warning count.
+
+- Count warnings at checkpoints. Flag a possible false warning only when
+  the previous checkpoint and the last accepted frame both retain visual
+  overlap with the new view at the expected displacement.
+- Record short live prefixes separately from omissions in exported images.
+  Compare the expected positions with the saved image. On the numbered
+  page, also compare row markers across the entire export.
+- Divide full-height exports by all attempts. Report unverified regions
+  and trials that failed before export. An export that recovered after a
+  warning still counts as a warning-bearing trial.
 
 ## Offline QML review
 
@@ -3897,6 +4521,23 @@ QTEST_FUNCTION_TIMEOUT=1200000 SNAPTRAY_SCROLL_TEST_MEMORY=3 \
 The compressed payload, previous frame and constraint map share a 256 MiB limit. The output has its own 64 × 1024 × 1024 pixel limit. Neither includes all capture, decoding and encoding buffers. The four-page phase 4 retry reached 418,250,752 bytes RSS and took 96.82 s in Debug with raw pairs. The 177.15 s earlier failure included unrelated desktop slowdown. A low settle p95 alone does not guarantee interactive performance.
 
 ## Evidence index
+
+| Manual experiment | Tracked evidence |
+|---|---|
+| [Manual scroll replay](#manual-scroll-replay) | [Trajectories and assertions](../../../tests/ScrollCapture/tst_ManualReplay.cpp) and [source images](../../../tests/ScrollCapture/fixtures/scrollsnap/) |
+| [Browser wheel replay](#browser-wheel-replay) | Local-only `build/ls3/` with `test.html`, `grab.swift`, `check.cpp`, raw frames, `safari.log` and `chrome.log` |
+| [Manual matcher comparison](#manual-matcher-comparison) | Local-only `build/ls3/compare/` with `all`, `SHA256SUMS`, `trial.cpp`, `trial.swift`, `trial.rs`, `diag.txt`, `metrics.py` and `results.csv` |
+| [Automated browser follow-up](#automated-browser-follow-up) | Same local directory with `live.list`, `checks`, `edge.check`, `initial.csv`, `performance.csv` and compressed inputs under `data/` |
+| [Fixed sidebar replay](#fixed-sidebar-replay) | Local `build/ls3/compare/LongShot-Phase4A.zip` with comparison rows, per-frame checks, timings and input hashes |
+| [Fixed header and footer replay](#fixed-header-and-footer-replay) | Local `build/ls3/compare/LongShot-Phase4B.zip` with 28 results, per-frame checks, input hashes and four Chrome outputs |
+| [Blank and repeated content replay](#blank-and-repeated-content-replay) | Local `build/ls3/compare/phaseC/LongShot-Phase4C.zip` with the three archived modes, synchronized WebKit results and output PNGs |
+| [Dynamic content replay](#dynamic-content-replay) | Local `build/ls3/compare/phaseD/LongShot-Phase4D.zip` with WebKit frames, references, replay tools and output comparisons |
+| [Manual controller validation](#manual-controller-validation) | Local `build/ls3/compare/phaseE/` with the archived replay harness, log, preview outputs and timed browser fixture |
+| [Manual browser input and recovery](#manual-browser-input-and-recovery) | Local `build/ls3/compare/phaseF/LongShot-Phase4F.zip` with controller traces, toolbar snapshots, outputs and reference renders |
+| [Native manual browser verification](#native-manual-browser-verification) | Local `build/ls3/compare/phaseF/native/LongShot-Phase4F-Native.zip` with native logs, previews, comparisons and final images |
+| [Public manual browser trials](#public-manual-browser-trials) | Local `build/ls3/compare/phaseG/LongShot-Phase4G.zip` with run history, selected images and sampled comparisons |
+| [Manual browser hover handling](#manual-browser-hover-handling) | Local `build/ls3/compare/phaseI/LongShot-Phase4I.zip` with per-run results, previews, selected exports and region comparisons |
+| [Dynamic browser content and momentum](#dynamic-browser-content-and-momentum) | Local `build/ls3/compare/phaseH/LongShot-Phase4H.zip` with test outcomes, previews, selected segments and comparisons |
 
 The November records and phase 9 CSV linked above are tracked. December runs used macOS 27.2.1 arm64, Retina 2×, automatic overlay scrollbars and Qt 6.12.1 in the initial series. December baseline `1448b2d2` used new fixtures because the original #428 PNGs were unavailable. Do not treat these as replays of #428.
 

@@ -7744,6 +7744,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Κάντε αργή κύλιση κάτω. Σταματήστε πριν το τέλος.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Χειροκίνητη κύλιση</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Τέλος</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7831,8 +7843,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Λήψη με κύλιση · Κάντε κλικ σε σελίδα ή συνομιλία για κύλιση προς τα κάτω από εδώ.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Κάντε κλικ σε σελίδα ή συνομιλία για έναρξη</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Χειροκίνητα</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Αυτόματα κάτω</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Αυτόματα πάνω</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7892,10 +7916,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Το Windows UI Automation δεν είναι διαθέσιμο. Ελέγξτε τις ρυθμίσεις προσβασιμότητας.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Κλικ για λήψη προς τα κάτω · Shift+κλικ προς τα πάνω</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8043,6 +8063,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>Αποτυχία καρφιτσώματος τμήματος</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Γρήγορη κύλιση ή αλλαγή σελίδας. Αργά προς τα πάνω.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Σταματήστε την κύλιση για έναρξη.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Σταματήστε την κύλιση και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Πάνω από την αρχή. Κυλήστε αργά κάτω.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Συμπληρώθηκε το όριο μεγέθους εικόνας.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Χειροκίνητη κύλιση · τμήμα λήψης</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Ελέγξτε το κινούμενο περιεχόμενο. Ορισμένες περιοχές πάγωσαν.</translation>
     </message>
 </context>
 </TS>

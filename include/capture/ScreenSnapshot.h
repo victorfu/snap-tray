@@ -8,7 +8,16 @@
 
 #include <future>
 
+#ifdef Q_OS_MACOS
+struct CGImage;
+#endif
+
 namespace snaptray::capture {
+
+#ifdef Q_OS_MACOS
+// Preserve the source color profile for comparisons with screen snapshots.
+QImage fromWindowSnapshot(CGImage* image);
+#endif
 
 QPixmap captureScreenSnapshot(QScreen* screen);
 

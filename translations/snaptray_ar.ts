@@ -7772,6 +7772,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 بكسل</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>مرّر لأسفل ببطء ثم توقف قبل الإنهاء.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>تمرير يدوي</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>إنهاء</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7859,8 +7871,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>التقاط بالتمرير · انقر على صفحة أو محادثة للتمرير لأسفل من هنا</translation>
+        <source>Click a page or chat to start</source>
+        <translation>انقر على صفحة أو محادثة للبدء</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>يدوي</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>تلقائي لأسفل</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>تلقائي لأعلى</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7920,10 +7944,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>ميزة Windows UI Automation غير متاحة. تحقق من إعدادات إمكانية الوصول.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>انقر للالتقاط لأسفل · اضغط على Shift وانقر للالتقاط لأعلى</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8075,6 +8095,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>تعذر تثبيت الجزء</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>التمرير سريع أو تغيرت الصفحة. مرّر لأعلى ببطء.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>توقف عن التمرير للبدء.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>توقف عن التمرير ثم حاول الإنهاء مجددًا.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>تجاوزت البداية. مرّر لأسفل ببطء.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>بلغت الصورة الحد الأقصى للحجم.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>تمرير يدوي · الجزء الملتقط</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>تحقق من المحتوى المتحرك. تم تثبيت بعض المناطق.</translation>
     </message>
 </context>
 </TS>

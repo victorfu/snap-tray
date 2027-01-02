@@ -7744,6 +7744,18 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Défilez lentement vers le bas. Arrêtez-vous pour finir.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Défilement manuel</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Terminer</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7831,8 +7843,20 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Capture défilante · Cliquez dans une page ou une discussion pour défiler vers le bas à partir d’ici.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Cliquez sur une page ou une discussion pour commencer</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manuel</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Auto vers le bas</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Auto vers le haut</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7892,10 +7916,6 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation est indisponible. Vérifiez vos paramètres d’accessibilité.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Clic pour capturer vers le bas · Maj+clic vers le haut</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8043,6 +8063,34 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
     <message>
         <source>Failed to pin segment</source>
         <translation>Impossible d’épingler le segment</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Trop rapide ou page modifiée. Remontez lentement.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Arrêtez le défilement pour commencer.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Arrêtez le défilement, puis réessayez de terminer.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Au-dessus du début. Descendez lentement.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Taille maximale de l’image atteinte.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Défilement manuel · segment capturé</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Vérifiez les éléments animés. Certaines zones ont été figées.</translation>
     </message>
 </context>
 </TS>

@@ -7,6 +7,8 @@ Item {
     required property var controller
     readonly property bool permission: controller.status === "permission"
     readonly property rect box: controller.highlight
+    enum Mode { Manual, Down, Up }
+    property int mode: Select.Manual
     focus: true
     Keys.onEscapePressed: controller.cancel()
 
@@ -47,10 +49,15 @@ Item {
             retries = 0
             if (!picker.permission && !locate.running) locate.start()
         }
+        onExited: locate.stop()
         onClicked: mouse => {
             locate.stop()
             if (mouse.button === Qt.RightButton) picker.controller.cancel()
-            else if (!picker.permission) picker.controller.select(Qt.point(mouse.x, mouse.y), Boolean(mouse.modifiers & Qt.ShiftModifier))
+            else if (!picker.permission) {
+                const mode = mouse.modifiers & Qt.ShiftModifier ? Select.Up
+                           : mouse.modifiers & Qt.AltModifier ? Select.Manual : picker.mode
+                picker.controller.select(Qt.point(mouse.x, mouse.y), mode === Select.Up, mode === Select.Manual)
+            }
         }
         Timer {
             id: locate
@@ -61,27 +68,88 @@ Item {
             }
         }
     }
+    component ModeButton: DialogButton {
+        required property int choice
+        readonly property bool selected: picker.mode === choice
+        Layout.fillWidth: true
+        Layout.preferredHeight: 34
+        style: selected ? "primary" : "secondary"
+        Accessible.role: Accessible.RadioButton
+        Accessible.checkable: true
+        Accessible.checked: selected
+        onClicked: picker.mode = choice
+    }
+
     Rectangle {
+        objectName: "modePanel"
         anchors.horizontalCenter: parent.horizontalCenter
-        y: picker.permission ? (parent.height - height) / 2 : 44
+        y: picker.permission ? (parent.height - height) / 2 : 20
         color: SemanticTokens.backgroundPrimary
         radius: SemanticTokens.radiusMedium
-        width: Math.min(parent.width - 32, Math.max(hint.implicitWidth, permissions.implicitWidth) + 36)
-        height: instructions.implicitHeight + 22
+        width: Math.min(parent.width - 24, Math.max(440, modes.naturalWidth + 32,
+                                                     permissions.implicitWidth + 32))
+        height: instructions.implicitHeight + 24
+        // Padding and gaps between actions must never select the window beneath.
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) picker.controller.cancel()
+            }
+        }
         ColumnLayout {
             id: instructions
-            width: parent.width - 36
+            width: parent.width - 32
             anchors.centerIn: parent
-            Text {
-                id: hint
+            spacing: 10
+            RowLayout {
                 Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                textFormat: Text.PlainText
-                font.pixelSize: 15
-                color: SemanticTokens.textPrimary
-                text: (picker.controller.message || qsTr("Scrolling capture · Click a page or chat to scroll down from here"))
-                    + "   Esc " + qsTr("Cancel")
+                Text {
+                    objectName: "selectionHint"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    font.pixelSize: 15
+                    color: SemanticTokens.textPrimary
+                    text: picker.controller.message || qsTr("Click a page or chat to start")
+                }
+                DialogButton {
+                    visible: !picker.permission
+                    Layout.preferredHeight: 30
+                    text: qsTr("Cancel") + "  Esc"
+                    style: "ghost"
+                    onClicked: picker.controller.cancel()
+                }
+            }
+            GridLayout {
+                id: modes
+                readonly property real naturalWidth: manual.implicitWidth + down.implicitWidth
+                                                     + up.implicitWidth + 2 * columnSpacing
+                visible: !picker.permission
+                Layout.fillWidth: true
+                columns: instructions.width >= naturalWidth ? 3 : 1
+                columnSpacing: 8
+                rowSpacing: 6
+                ModeButton {
+                    id: manual
+                    objectName: "manualMode"
+                    choice: Select.Manual
+                    text: qsTr("Manual")
+                }
+                ModeButton {
+                    id: down
+                    objectName: "autoDown"
+                    choice: Select.Down
+                    text: qsTr("Auto down")
+                }
+                ModeButton {
+                    id: up
+                    objectName: "autoUp"
+                    choice: Select.Up
+                    text: qsTr("Auto up")
+                }
             }
             RowLayout {
                 id: permissions

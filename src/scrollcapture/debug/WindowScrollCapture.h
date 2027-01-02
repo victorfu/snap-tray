@@ -2,6 +2,7 @@
 
 #include "WindowScrollBackend.h"
 #include "RegionalSequence.h"
+#include "ManualScrollReplay.h"
 #include "scrollcapture/ScrollCaptureSession.h"
 #include "scrollcapture/ScrollContentAssembler.h"
 
@@ -51,6 +52,8 @@ class WindowScrollCapture final : public QObject
     Q_PROPERTY(bool delivering READ delivering NOTIFY changed)
     Q_PROPERTY(bool saveFailed READ saveFailed NOTIFY changed)
     Q_PROPERTY(QSize dimensions READ dimensions NOTIFY changed)
+    Q_PROPERTY(bool manual READ manual NOTIFY changed)
+    Q_PROPERTY(bool recovering READ recovering NOTIFY changed)
     Q_PROPERTY(bool upward READ upward NOTIFY changed)
     Q_PROPERTY(int pixels READ pixels NOTIFY changed)
     Q_PROPERTY(QImage image READ image NOTIFY changed)
@@ -75,6 +78,8 @@ public:
     bool delivering() const { return m_delivering; }
     bool saveFailed() const { return m_saveFailed; }
     QSize dimensions() const { return m_result.size(); }
+    bool manual() const { return bool(m_manual); }
+    bool recovering() const { return m_recovering; }
     bool upward() const { return m_upward; }
     int pixels() const { return m_sequence.active() ? m_sequence.height() : m_rows; }
     QImage image() const { return m_result; }
@@ -85,7 +90,7 @@ public:
     QImage thumbnail() const { return m_upward ? m_thumb.flipped(Qt::Vertical) : m_thumb; }
 
     Q_INVOKABLE void hover(QPoint local);
-    Q_INVOKABLE void select(QPoint local, bool upward);
+    Q_INVOKABLE void select(QPoint local, bool upward, bool manualMode);
     Q_INVOKABLE void openPermissions();
     Q_INVOKABLE void finish();
     Q_INVOKABLE void cancel();
@@ -141,6 +146,8 @@ private:
     bool sameAtRest(const QImage& frame, const QImage& reference, QVector<QRect>& spots);
     bool verifiesFullRange() const;
     void poll();
+    void pollManual();
+    void manualWarning();
     void observe(QImage frame);
     void attach();
     void dispatch(const QImage& frame);
@@ -176,6 +183,7 @@ private:
     ScrollTarget m_target;
     std::unique_ptr<WindowScrollBackend> m_backend;
     using Position = snaptray::scrollcapture::ScrollPosition;
+    void processManualFrame(const std::optional<Position>& before, QImage frame, bool finalSample);
     Position m_before;
     Position m_start;
     std::optional<Position> m_verified = std::nullopt;
@@ -196,12 +204,16 @@ private:
     bool regionalReady() const;
     void retryRegional(QImage frame, const Position& position);
     void assessRegional(QImage frame, const Position& position, const QString& reason);
+    using Manual = snaptray::scrollcapture::ManualScrollReplay;
+    std::shared_ptr<Manual> m_manual;
+    bool m_recovering = false;
     bool m_upward = false;
     bool m_finishRequested = false;
     bool m_sent = false;
     QTimer m_timer;
     QElapsedTimer m_unsettled;
     QElapsedTimer m_stable;
+    QElapsedTimer m_browserRepaintWait;
     QElapsedTimer m_inputClock;
     qint64 m_firstStableMs = 0;
     qint64 m_confirmedMs = 0;

@@ -33,6 +33,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include <QQuickItem>
 #include <QQuickView>
 #include <QClipboard>
+#include <QColorSpace>
 #include <QCursor>
 #include <QFileDialog>
 #include <QWindow>
@@ -270,6 +271,12 @@ private slots:
     void initialize_addsDelayedCaptureMenuAfterFullScreenCapture();
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     void scrollCaptureGuards();
+    void scrollCaptureModePicker_data();
+    void scrollCaptureModePicker();
+    void scrollCaptureManualSelection();
+    void scrollCaptureLinkPreview();
+    void scrollCaptureManual_data();
+    void scrollCaptureManual();
     void scrollCaptureToolbar_data();
     void scrollCaptureToolbar();
     void scrollBackendLifecycle();
@@ -933,6 +940,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureToolbar()
     c.setPhase(WindowScrollCapture::Capturing);
     readable(warning);
     QVERIFY(pixels->isVisible());
+    c.m_manual = std::make_shared<WindowScrollCapture::Manual>();
+    c.setPhase(WindowScrollCapture::Capturing);
+    readable(QCoreApplication::translate("Controls", "Scroll down slowly. Stop when ready to finish."));
+    c.manualWarning();
+    readable(WindowScrollCapture::tr("Too fast or page changed. Scroll back up slowly."));
+    QVERIFY(!finish->isEnabled());
     c.discard(recovery);
     auto* retry = root->findChild<QQuickItem*>("retry");
     QVERIFY(retry && retry->isVisible() && !finish->isVisible());
@@ -960,6 +973,13 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     QCOMPARE(SnapTray::mac::captureBounds({150, 203, 960, 577}, chrome), QRect(150, 204, 960, 575));
     QCOMPARE(SnapTray::mac::captureBounds({320, 248, 750, 457}, chrome), QRect(320, 249, 750, 455));
     const QRect viewport(150, 203, 960, 577);
+    using SnapTray::mac::ManualBrowser;
+    QCOMPARE(SnapTray::mac::captureBounds(viewport, chrome, {}, 17, ManualBrowser::Chrome),
+             QRect(167, 204, 926, 574));
+    QCOMPARE(SnapTray::mac::captureBounds(viewport, chrome, {}, 17, ManualBrowser::Safari),
+             QRect(167, 206, 926, 572));
+    QCOMPARE(SnapTray::mac::captureBounds({320, 248, 750, 457}, chrome, {}, 0, ManualBrowser::Safari),
+             QRect(320, 249, 750, 455));
     QCOMPARE(SnapTray::mac::captureBounds(viewport, chrome, {1095, 203, 15, 577}),
              QRect(150, 204, 945, 575));
     QVERIFY(SnapTray::mac::captureBounds(viewport, chrome, {980, 203, 15, 577}).isEmpty());
@@ -1160,10 +1180,20 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
 struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     QString permissionError() const override { return {}; }
     void openPermissions() const override {}
-    SnapTray::ScrollTarget targetAt(const QRect&, QWindow*) const override { return {}; }
+    SnapTray::ScrollTarget target;
+    Attachment attachment;
+    SnapTray::ScrollTarget targetAt(const QRect&, QWindow*) const override { return target; }
     bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
-    Attachment attach(QWindow*) override { return {}; }
-    std::optional<snaptray::scrollcapture::ScrollPosition> position() const override { return current; }
+    Attachment attach(QWindow*) override { return attachment; }
+    std::function<QImage()> isolated;
+    std::function<QImage()> linkPreviewSample(const QRect&) const override { return isolated; }
+    bool settling = false;
+    bool viewportSettling() const override { return settling; }
+    std::optional<snaptray::scrollcapture::ScrollPosition> position() const override
+    {
+        if (settling) return std::nullopt;
+        return current;
+    }
     bool atSegmentLimit(bool upward) const override { return limitedDirection == upward; }
     std::optional<bool> limitedDirection;
     bool regional = false;
@@ -1262,6 +1292,293 @@ FrameFedScrollBackend* tst_MainApplicationTrayMenu::primeSpotCapture(
     controller.m_rows = first.height();
     controller.m_verified = controller.m_start = backend->current;
     return backend;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureModePicker_data()
+{
+    QTest::addColumn<QString>("locale");
+    QTest::addColumn<int>("width");
+    QTest::newRow("compact-german") << QStringLiteral("de") << 380;
+    QTest::newRow("compact-chinese") << QStringLiteral("zh_TW") << 380;
+    QTest::newRow("wide-german") << QStringLiteral("de") << 960;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureModePicker()
+{
+    using SnapTray::WindowScrollCapture;
+    QFETCH(QString, locale);
+    QFETCH(int, width);
+    QTest::failOnWarning(QRegularExpression(".*(ReferenceError|TypeError|qrc:/scroll/|Final member).*"));
+    QTranslator translator;
+    const QDir translations(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    QVERIFY(translator.load(translations.filePath(QStringLiteral("snaptray_%1.qm").arg(locale))));
+    QVERIFY(QCoreApplication::installTranslator(&translator));
+    WindowScrollCapture c(nullptr);
+    c.m_screen = QGuiApplication::primaryScreen();
+    c.m_backend = std::make_unique<FrameFedScrollBackend>();
+    c.setPhase(WindowScrollCapture::Selecting);
+    auto* picker = new QQuickView(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+    QVERIFY(c.showView(picker, "Select", QRect(0, 0, width, 320)));
+    QTRY_VERIFY(picker->isExposed());
+    auto* root = picker->rootObject();
+    auto* panel = root->findChild<QQuickItem*>("modePanel");
+    auto* hint = root->findChild<QQuickItem*>("selectionHint");
+    QVERIFY(panel && hint);
+    QTRY_VERIFY(root->boundingRect().contains(panel->mapRectToScene(panel->boundingRect())));
+    QVERIFY(hint->property("contentWidth").toReal() <= hint->width() + 1);
+    QVERIFY(hint->property("contentHeight").toReal() <= hint->height() + 1);
+    QList<QRectF> bounds;
+    for (const auto* name : {"manualMode", "autoDown", "autoUp"}) {
+        auto* button = root->findChild<QQuickItem*>(name);
+        QVERIFY(button && button->isVisible());
+        QVERIFY(button->width() + 1 >= button->implicitWidth());
+        QVERIFY(button->height() >= 24);
+        const auto rect = button->mapRectToScene(button->boundingRect());
+        QVERIFY(panel->mapRectToScene(panel->boundingRect()).contains(rect));
+        for (const auto& other : bounds) QVERIFY(!rect.intersects(other));
+        bounds.append(rect);
+    }
+    const auto rendered = picker->grabWindow();
+    QVERIFY(!rendered.isNull());
+    QTest::keyClick(picker, Qt::Key_Escape);
+    QVERIFY(!c.active());
+    QVERIFY(QCoreApplication::removeTranslator(&translator));
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureManualSelection()
+{
+    using Capture = SnapTray::WindowScrollCapture;
+    auto* screen = QGuiApplication::primaryScreen();
+    const auto available = screen->availableGeometry();
+    QTest::failOnWarning(QRegularExpression(".*(ReferenceError|TypeError|qrc:/scroll/|Final member).*"));
+    struct Selection {
+        const char* button;
+        Qt::KeyboardModifier modifier;
+        bool manual;
+        bool up;
+    };
+    const Selection cases[] = {
+        {nullptr, Qt::NoModifier, true, false},
+        {"autoDown", Qt::NoModifier, false, false},
+        {"autoUp", Qt::NoModifier, false, true},
+        {"manualMode", Qt::NoModifier, true, false},
+        {nullptr, Qt::ShiftModifier, false, true},
+        {"autoUp", Qt::AltModifier, true, false}
+    };
+    for (const auto& choice : cases) {
+        Capture c(nullptr);
+        c.m_screen = screen;
+        c.m_screenRect = screen->geometry();
+        c.m_scale = screen->devicePixelRatio();
+        auto source = std::make_unique<FrameFedScrollBackend>();
+        auto* backend = source.get();
+        const QRect area(available.topLeft(), QSize(240, 150));
+        backend->target = {1, 1, QRectF(area)};
+        backend->attachment = {FrameFedScrollBackend::Attachment::Attached, area, area};
+        c.m_backend = std::move(source);
+        c.setPhase(Capture::Selecting);
+        auto* picker = new QQuickView(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+        QVERIFY(c.showView(picker, "Select", available));
+        QTRY_VERIFY(picker->isExposed());
+        auto* root = picker->rootObject();
+        auto* manual = root->findChild<QQuickItem*>("manualMode");
+        auto* panel = root->findChild<QQuickItem*>("modePanel");
+        QVERIFY(manual && panel);
+        QVERIFY(manual->property("selected").toBool());
+        const auto clickMode = [picker](QQuickItem* item) {
+            QTest::mouseClick(picker, Qt::LeftButton, {}, item->mapToScene(item->boundingRect().center()).toPoint());
+        };
+        QTest::mouseClick(picker, Qt::LeftButton, {}, panel->mapToScene(QPointF(8, 8)).toPoint());
+        QCOMPARE(c.m_phase, Capture::Selecting);
+        if (choice.button) {
+            auto* button = root->findChild<QQuickItem*>(choice.button);
+            QVERIFY(button && button->isVisible());
+            if (button == manual) {
+                auto* down = root->findChild<QQuickItem*>("autoDown");
+                QVERIFY(down);
+                down->forceActiveFocus();
+                QTest::keyClick(picker, Qt::Key_Space);
+                QVERIFY(!manual->property("selected").toBool());
+            }
+            clickMode(button);
+            QCOMPARE(c.m_phase, Capture::Selecting);
+            QVERIFY(button->property("selected").toBool());
+        }
+        QTest::mouseClick(picker, Qt::LeftButton, choice.modifier, QPoint(80, 130));
+        c.m_timer.stop();
+        QCOMPARE(c.m_phase, Capture::Attaching);
+        QCOMPARE(c.manual(), choice.manual);
+        QCOMPARE(c.upward(), choice.up);
+        c.attach();
+        QCOMPARE(c.m_phase, Capture::Arming);
+        if (c.manual()) {
+            SpotPage page;
+            c.m_sampleFrame = [&] { return page.view(0); };
+            c.pollManual();
+            QTRY_COMPARE(c.m_phase, Capture::Capturing);
+            QVERIFY(!c.thumbnail().isNull());
+            QCOMPARE(backend->sentCount, 0);
+        }
+        c.cancel();
+    }
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureLinkPreview()
+{
+    using Capture = SnapTray::WindowScrollCapture;
+    Capture c(nullptr);
+    SpotPage page;
+    const auto scale = QGuiApplication::primaryScreen()->devicePixelRatio();
+    auto* backend = primeSpotCapture(c, {}, std::nullopt, scale);
+    backend->regional = true;
+    c.m_manual = std::make_shared<Capture::Manual>();
+    c.m_stream.reset();
+    c.m_region = QRect(QPoint(0, 0), page.view(0).size() / scale);
+    c.m_view->setGeometry(c.m_region.right() + 30, 0, 20, 20);
+    c.m_view->show();
+    c.m_sampleFrame = [&] { return page.view(0); };
+    c.setPhase(Capture::Arming);
+    c.pollManual();
+    QTRY_VERIFY(!c.m_busy);
+    c.m_sampleFrame = [] { return QImage{}; };
+    auto next = page.view(SpotPage::kStep);
+    next.setDevicePixelRatio(scale);
+    const auto isolated = [next] { return next; };
+    backend->isolated = isolated;
+    c.pollManual();
+    QVERIFY(c.m_busy);
+    // A different occluder arrived before the window-only sample returned.
+    backend->isolated = {};
+    QTRY_VERIFY(!c.m_busy);
+    QVERIFY(!c.canFinish());
+    QCOMPARE(c.pixels(), SpotPage::kHeight);
+    backend->isolated = isolated;
+    c.pollManual();
+    QTRY_VERIFY(!c.m_busy);
+    QVERIFY(c.canFinish());
+    QCOMPARE(c.pixels(), SpotPage::kHeight + SpotPage::kStep);
+    c.pollManual();
+    c.cancel();
+    QTRY_VERIFY(c.findChildren<QFutureWatcherBase*>().isEmpty());
+    QVERIFY(!c.active());
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureManual_data()
+{
+    QTest::addColumn<qreal>("scale");
+    QTest::addColumn<bool>("measured");
+    QTest::newRow("visual") << 1.0 << false;
+    QTest::newRow("fractional") << 1.5 << true;
+    QTest::newRow("retina") << 2.0 << true;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureManual()
+{
+    QFETCH(qreal, scale);
+    QFETCH(bool, measured);
+    using Capture = SnapTray::WindowScrollCapture;
+    SpotPage page;
+    Capture c(nullptr);
+    int offset = 0;
+    auto* backend = primeSpotCapture(c, {}, std::nullopt, scale);
+    c.m_manual = std::make_shared<Capture::Manual>();
+    c.m_stream.reset();
+    c.m_sampleFrame = [&] { return page.view(offset); };
+    c.setPhase(Capture::Arming);
+    const auto sample = [&](int top) {
+        offset = top;
+        if (measured) backend->current.offset = 30 + top / scale;
+        c.pollManual();
+        QTRY_VERIFY(!c.m_busy);
+    };
+    sample(0);
+    QVERIFY(c.manual());
+    QVERIFY(!c.canFinish());
+    QVERIFY(!c.thumbnail().isNull());
+    // A transient browser popup must not become a frame or end the session.
+    const auto grab = c.m_sampleFrame;
+    const bool regional = backend->regional;
+    const int idleInterval = c.m_timer.interval();
+    backend->regional = true;
+    backend->settling = true;
+    c.pollManual();
+    QCOMPARE(c.m_phase, Capture::Capturing);
+    QVERIFY(!c.m_busy);
+    backend->settling = false;
+    c.m_sampleFrame = [&] {
+        auto frame = grab();
+        frame.setColorSpace(frame.colorSpace().isValid() ? QColorSpace{} : QColorSpace(QColorSpace::SRgb));
+        return frame;
+    };
+    c.pollManual();
+    QVERIFY(!c.m_busy);
+    QCOMPARE(c.m_phase, Capture::Capturing);
+    c.m_sampleFrame = [] { return QImage{}; };
+    c.pollManual();
+    QCOMPARE(c.m_phase, Capture::Capturing);
+    QVERIFY(c.m_stable.isValid());
+    c.m_sampleFrame = grab;
+    backend->regional = regional;
+    sample(100);
+    QVERIFY(c.m_timer.interval() < idleInterval);
+    sample(100);
+    QCOMPARE(c.m_timer.interval(), idleInterval);
+    QVERIFY(!c.m_stable.isValid());
+    QVERIFY(c.canFinish());
+    const auto thumb = c.thumbnail();
+    if (measured) {
+        // Dragging the scrollbar far beyond the image budget must not
+        // finalize a short prefix before the user can return to it.
+        constexpr int distantOffset = 500000;
+        backend->current.offset = distantOffset;
+        offset = 900;
+        c.pollManual();
+        QTRY_VERIFY(!c.m_busy);
+        QCOMPARE(c.m_phase, Capture::Capturing);
+        QVERIFY(c.recovering() && !c.canFinish());
+        QCOMPARE(c.thumbnail(), thumb);
+    }
+    for (int top : {700, 800, 900, 1000, 850}) {
+        sample(top);
+        QVERIFY(c.recovering());
+        QVERIFY(!c.canFinish());
+        QVERIFY(!c.message().isEmpty());
+        QCOMPARE(c.thumbnail(), thumb);
+        QCOMPARE(c.pixels(), SpotPage::kHeight + 100);
+        c.finish();
+        QCOMPARE(c.m_phase, Capture::Capturing);
+    }
+    sample(50);
+    QVERIFY(!c.recovering());
+    QVERIFY(c.message().isEmpty());
+    QCOMPARE(c.thumbnail(), thumb);
+    for (int top : {150, 300, 450, 600, 750, 900}) sample(top);
+    QVERIFY(c.canFinish());
+    QVERIFY(c.thumbnail() != thumb);
+    QCOMPARE(backend->sentCount, 0);
+    // Finish during pending work must still sample the last scroll.
+    c.pollManual();
+    offset = 950;
+    if (measured) backend->current.offset = 30 + offset / scale;
+    c.finish();
+    QTRY_COMPARE(c.m_phase, Capture::Preview);
+    QVERIFY(!c.complete());
+    QCOMPARE(c.image().devicePixelRatio(), scale);
+    auto expected = page.doc.copy(0, 0, SpotPage::kWidth, offset + SpotPage::kHeight)
+        .convertToFormat(QImage::Format_RGB32);
+    expected.setDevicePixelRatio(scale);
+    QCOMPARE(c.image(), expected);
+    c.cancel();
+
+    primeSpotCapture(c, {}, std::nullopt, scale);
+    c.m_manual = std::make_shared<Capture::Manual>();
+    c.setPhase(Capture::Arming);
+    c.pollManual();
+    QVERIFY(c.m_busy);
+    c.cancel();
+    QTRY_VERIFY(c.findChildren<QFutureWatcherBase*>().isEmpty());
+    QVERIFY(!c.active() && !c.manual() && !c.recovering());
+    QVERIFY(c.thumbnail().isNull() && c.image().isNull());
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureAtInitialSegmentLimit()
@@ -5225,7 +5542,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureDesktopReference()
 }
 #endif
 
-// Opt-in native smoke test. The application drives all scrolling. Never sample an arbitrary foreground app.
+// Opt-in native smoke test. Only sample an explicitly identified fixture.
 void tst_MainApplicationTrayMenu::scrollCaptureLive()
 {
     const auto pid = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_PID").toLongLong();
@@ -5293,7 +5610,14 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto stop = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_STOP");
     if (stop == "button")
         QTest::ignoreMessage(QtDebugMsg, "Scroll capture rejected a document button");
+    const int manualTravel = qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_MANUAL_TRAVEL");
+    if (manualTravel <= 0 && !upward) {
+        auto* down = picker->rootObject()->findChild<QQuickItem*>("autoDown");
+        QVERIFY(down);
+        QTest::mouseClick(picker, Qt::LeftButton, {}, down->mapToScene(down->boundingRect().center()).toPoint());
+    }
     QTest::mouseClick(picker, Qt::LeftButton, upward ? Qt::ShiftModifier : Qt::NoModifier, point);
+    QCOMPARE(scroll->manual(), manualTravel > 0);
     QCOMPARE(scroll->upward(), upward);
     QTRY_VERIFY2(find("Controls"), qPrintable(scroll->message()));
     auto* controls = find("Controls");
@@ -5359,6 +5683,45 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QCursor::setPos(controls->frameGeometry().center());
     QVERIFY(controls->flags().testFlag(Qt::NoDropShadowWindowHint));
     const auto logDir = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_EVIDENCE");
+    if (manualTravel > 0) {
+        // The fixture drives its own scroll, including a gap and a rewind.
+        QVERIFY(scroll->manual());
+        QTRY_VERIFY_WITH_TIMEOUT(scroll->pixels() > 0, 5000);
+        const int seed = scroll->pixels();
+        QVERIFY(!scroll->thumbnail().isNull());
+        auto* root = controls->rootObject();
+        auto* thumbnail = root->findChild<QQuickItem*>("liveThumbnail");
+        auto* instruction = root->findChild<QQuickItem*>("captureInstruction");
+        auto* finish = root->findChild<QQuickItem*>("finish");
+        QVERIFY(thumbnail && instruction && finish);
+        const auto checkToolbar = [&](const QString& stage) {
+            QTRY_COMPARE(thumbnail->property("image").value<QImage>(), scroll->thumbnail());
+            QVERIFY(!instruction->property("truncated").toBool());
+            QCOMPARE(finish->isEnabled(), scroll->canFinish());
+            if (!logDir.isEmpty())
+                QVERIFY(controls->grabWindow().save(QDir(logDir).filePath(stage + ".png")));
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(scroll->recovering(), 15000);
+        QVERIFY(!scroll->canFinish());
+        QVERIFY(scroll->pixels() > seed);
+        QVERIFY(!scroll->message().isEmpty());
+        const auto held = scroll->thumbnail();
+        checkToolbar("warning");
+        const int expectedRows = seed + qRound(manualTravel * screen->devicePixelRatio());
+        QTRY_VERIFY_WITH_TIMEOUT(scroll->canFinish() && scroll->pixels() == expectedRows, 20000);
+        QVERIFY(!scroll->recovering());
+        QVERIFY(scroll->message().isEmpty());
+        QVERIFY(scroll->thumbnail() != held);
+        checkToolbar("recovered");
+        click(controls, "finish");
+        QTRY_VERIFY(find("Preview"));
+        QCOMPARE(scroll->image().height(), expectedRows);
+        QVERIFY(!scroll->complete());
+        if (!logDir.isEmpty())
+            QVERIFY(scroll->image().save(QDir(logDir).filePath("manual.png")));
+        scroll->cancel();
+        return;
+    }
     int last = 0;
     int joins = 0;
     bool sentInput = false;

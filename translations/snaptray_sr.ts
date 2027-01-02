@@ -7751,6 +7751,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Полако померајте надоле. Станите пре завршетка.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Ручно померање</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Заврши</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7838,8 +7850,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Снимање са померањем · Кликните на страницу или ћаскање да бисте одавде померали садржај надоле.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Кликните на страницу или ћаскање да бисте почели</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Ручно</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Аутоматски надоле</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Аутоматски нагоре</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7899,10 +7923,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation није доступан. Проверите подешавања приступачности.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Клик за снимање надоле · Shift+клик за снимање нагоре</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8051,6 +8071,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>Качење дела није успело</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Пребрзо или је страница промењена. Полако назад нагоре.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Зауставите померање за почетак.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Зауставите померање и поново завршите.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Изнад почетка. Полако надоле.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Достигнуто је ограничење величине слике.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Ручно померање · снимљени део</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Проверите покретни садржај. Неке области су замрзнуте.</translation>
     </message>
 </context>
 </TS>

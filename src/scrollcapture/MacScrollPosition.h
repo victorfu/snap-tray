@@ -2,6 +2,7 @@
 
 #include "scrollcapture/ScrollAreaLocator.h"
 
+#include <QJsonArray>
 #include <QRectF>
 #include <algorithm>
 
@@ -29,18 +30,86 @@ inline bool macScrollAreaContainsPoint(const QRect& bounds, const QPoint& point)
     return bounds.isValid() && bounds.contains(point);
 }
 
-// A permanent scrollbar can leave only the right side outside the crop.
-// Keep the AX hit for wheel events and move the pointer only into an omitted strip.
+// Safari can report a non-scrolling embedded web document as the first
+// scroll area. Never substitute a parent for a pane with its own range.
+inline bool macEmbeddedWebPanel(const ScrollAreaSnapshot& area, const QRect& window)
+{
+    const auto path = area.diagnostics.value("rolePath").toArray();
+    // Cross-process frames sometimes omit the ancestor from the AX path.
+    // Probe only small, inset documents, then require an enclosing web area.
+    constexpr int kMaxHeightDivisor = 2;
+    return area.level == 0 && area.diagnostics.value("bundleIdentifier") == "com.apple.Safari"
+        && window.contains(area.bounds) && area.bounds.height() <= window.height() / kMaxHeightDivisor
+        && area.bounds.left() > window.left() && area.bounds.right() < window.right()
+        && area.diagnostics.value("contentsRole") == "AXWebArea"
+        && path.contains("AXWebArea")
+        && !area.diagnostics.value("hasVerticalScrollBar").toBool()
+        && !area.position.fraction && !area.position.offset
+        && area.position.viewportRatio.value_or(1.0) >= 1.0
+        && area.position.contentHeight.value_or(0) <= area.bounds.height();
+}
+
+inline bool macWebPanelParent(const ScrollAreaSnapshot& panel, const ScrollAreaSnapshot& parent)
+{
+    constexpr int kMinParentHeightRatio = 2;
+    return panel.processId > 0 && parent.processId == panel.processId
+        && parent.level == 0 && parent.availableLevels == 1
+        && panel.diagnostics.value("bundleIdentifier") == parent.diagnostics.value("bundleIdentifier")
+        && parent.diagnostics.value("contentsRole") == "AXWebArea"
+        && parent.bounds.contains(panel.bounds)
+        && parent.bounds.height() >= kMinParentHeightRatio * panel.bounds.height();
+}
+
+// Safari can show a small title tooltip just below the pointer.
+inline bool macHoverTooltipBounds(const QRectF& area, const QRectF& tooltip, const QPoint& cursor)
+{
+    constexpr int kMaxTooltipHeightPt = 36;
+    constexpr int kMaxGapPt = 24;
+    constexpr int kAnchorTolerancePt = 2;
+    return area.contains(cursor) && tooltip.isValid() && area.contains(tooltip)
+        && tooltip.height() <= kMaxTooltipHeightPt && tooltip.width() <= area.width() / 2
+        && qAbs(tooltip.left() - cursor.x()) <= kAnchorTolerancePt
+        && tooltip.top() > cursor.y() && tooltip.top() - cursor.y() <= kMaxGapPt;
+}
+
+// Chrome displays a link URL in a separate window at a lower corner.
+// Only a window-only capture may omit this layer. Screen grabs must reject it.
+inline bool macLinkPreviewBounds(const QRectF& window, const QRectF& preview)
+{
+    constexpr int kMaxPreviewHeightPt = 36;
+    constexpr int kCornerTolerancePt = 8;
+    // Chrome's status bubble extends one point past both window edges.
+    constexpr int kBorderPt = 1;
+    return preview.isValid() && window.adjusted(-kBorderPt, -kBorderPt, kBorderPt, kBorderPt).contains(preview)
+        && preview.height() <= kMaxPreviewHeightPt && preview.width() < window.width()
+        && window.bottom() - preview.bottom() <= kCornerTolerancePt
+        && (preview.left() - window.left() <= kCornerTolerancePt
+            || window.right() - preview.right() <= kCornerTolerancePt);
+}
+
+// Keep the original hit height. Manual wheel events go to the pane under
+// the pointer, so the caller must confirm its identity at the proposed edge.
+inline QPoint macBrowserEdge(const QRect& viewport, const QPoint& hit, Qt::Edge edge)
+{
+    constexpr int kPointerInsetPt = 5;
+    return {edge == Qt::RightEdge ? viewport.right() - kPointerInsetPt : viewport.left() + kPointerInsetPt,
+            hit.y()};
+}
+
+inline std::optional<QPoint> macPointerEdge(const QRect& viewport, const QRect& crop,
+                                            const QPoint& hit, Qt::Edge edge)
+{
+    if (!viewport.contains(crop) || !crop.contains(hit)) return std::nullopt;
+    const auto point = macBrowserEdge(viewport, hit, edge);
+    if (!viewport.contains(point) || crop.contains(point)) return std::nullopt;
+    return point;
+}
+
 inline std::optional<QPoint> macPointerParkingPoint(const QRect& viewport, const QRect& crop,
                                                    const QPoint& hit)
 {
-    constexpr int kPointerInsetPt = 5;
-    if (!viewport.contains(crop) || !crop.contains(hit)) return std::nullopt;
-    for (const int x : {viewport.left() + kPointerInsetPt, viewport.right() - kPointerInsetPt}) {
-        const QPoint point(x, hit.y());
-        if (viewport.contains(point) && !crop.contains(point)) return point;
-    }
-    return std::nullopt;
+    const auto left = macPointerEdge(viewport, crop, hit, Qt::LeftEdge);
+    return left ? left : macPointerEdge(viewport, crop, hit, Qt::RightEdge);
 }
 
 // A Finder list exposes the column header inside AXScrollArea. Only

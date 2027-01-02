@@ -7744,6 +7744,18 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Vieritä hitaasti alas. Pysähdy ennen lopettamista.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Manuaalinen vieritys</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Valmis</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7831,8 +7843,20 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Vierityskaappaus · Napsauta sivua tai keskustelua vierittääksesi tästä alaspäin.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Aloita napsauttamalla sivua tai keskustelua</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manuaalinen</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Automaattisesti alas</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Automaattisesti ylös</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7892,10 +7916,6 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation ei ole käytettävissä. Tarkista helppokäyttöasetukset.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Napsauta kaapataksesi alas · Vaihto+napsautus ylös</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8043,6 +8063,34 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     <message>
         <source>Failed to pin segment</source>
         <translation>Osan kiinnitys epäonnistui</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Liian nopea tai sivu muuttui. Vieritä hitaasti ylös.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Aloita pysäyttämällä vieritys.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Pysäytä vieritys ja yritä lopettaa uudelleen.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Alun yläpuolella. Vieritä hitaasti alas.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Kuvan kokoraja saavutettu.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Manuaalinen vieritys · tallennettu osa</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Tarkista liikkuva sisältö. Osa alueista pysäytettiin.</translation>
     </message>
 </context>
 </TS>

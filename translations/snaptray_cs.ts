@@ -7751,6 +7751,18 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Posouvejte pomalu dolů. Před dokončením zastavte.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Ruční posouvání</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Dokončit</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7838,8 +7850,20 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Snímání s posouváním · Kliknutím na stránku nebo chat zahájíte posouvání dolů od tohoto místa.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Začněte kliknutím na stránku nebo chat</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Ručně</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Automaticky dolů</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Automaticky nahoru</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7899,10 +7923,6 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation není dostupné. Zkontrolujte nastavení přístupnosti.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Kliknutím snímat dolů · Shift+kliknutím nahoru</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8051,6 +8071,34 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Failed to pin segment</source>
         <translation>Část se nepodařilo připnout</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Příliš rychlé nebo změna stránky. Pomalu zpět nahoru.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Začněte zastavením posouvání.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Zastavte posouvání a zkuste dokončit znovu.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Nad začátkem. Pomalu dolů.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Dosažen limit velikosti obrázku.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Ruční posouvání · zachycený úsek</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Zkontrolujte pohyblivý obsah. Některé oblasti byly zmrazeny.</translation>
     </message>
 </context>
 </TS>

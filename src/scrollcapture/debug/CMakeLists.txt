@@ -1,6 +1,7 @@
 # Keep the desktop controller independent of the offline
 # review tool, its fixture allowlist or its settings override.
 add_library(snaptray_scroll_controller STATIC EXCLUDE_FROM_ALL
+    ManualScrollReplay.cpp ManualScrollReplay.h
     RegionalSequence.cpp RegionalSequence.h
     WindowScrollCapture.h WindowScrollCapture.cpp WindowScrollBackend.h)
 target_include_directories(snaptray_scroll_controller PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

@@ -9,7 +9,13 @@ GlassSurface {
     readonly property string phase: controller.status
     readonly property bool failed: phase === "failed"
     readonly property bool expanded: height > controller.toolbarHeight && !failed
-    readonly property string hint: controller.message || qsTr("Do not scroll manually or switch windows.")
+    readonly property string hint: {
+        if (controller.message) return controller.message
+        if (!controller.manual) return qsTr("Do not scroll manually or switch windows.")
+        if (phase === "checking") return qsTr("Checking final frame")
+        return phase === "capturing" ? qsTr("Scroll down slowly. Stop when ready to finish.")
+                                     : qsTr("Getting ready…")
+    }
     readonly property int recoveryHeight: Math.ceil(instruction.y + instruction.implicitHeight + toolbar.height + 20)
     glassBg: ComponentTokens.panelGlassBackground
     glassBgTop: ComponentTokens.panelGlassBackgroundTop
@@ -49,7 +55,8 @@ GlassSurface {
         font.pixelSize: 13
         fontSizeMode: hud.expanded || hud.failed ? Text.FixedSize : Text.Fit
         minimumPixelSize: 11
-        color: hud.controller.message ? SemanticTokens.textPrimary : SemanticTokens.textSecondary
+        color: hud.controller.recovering ? SemanticTokens.textError
+            : hud.controller.message ? SemanticTokens.textPrimary : SemanticTokens.textSecondary
         text: hud.hint
     }
 
@@ -133,6 +140,7 @@ GlassSurface {
                 text: hud.phase === "attaching" ? qsTr("Finding scrollable area")
                     : hud.phase === "arming" ? qsTr("Getting ready…")
                     : hud.phase === "checking" ? qsTr("Checking final frame")
+                    : hud.controller.manual ? qsTr("Manual scroll")
                     : !hud.controller.canFinish ? qsTr("Checking capture")
                     : (hud.controller.upward ? qsTr("Scrolling up") : qsTr("Scrolling down"))
                 visible: !pixelCount.visible || implicitWidth + pixelCount.implicitWidth + toolbar.spacing <= parent.width
@@ -166,7 +174,7 @@ GlassSurface {
             objectName: "finish"
             visible: !hud.failed
             enabled: hud.controller.canFinish
-            text: qsTr("Finish now")
+            text: hud.controller.manual ? qsTr("Finish") : qsTr("Finish now")
             style: "primary"
             onClicked: hud.controller.finish()
         }

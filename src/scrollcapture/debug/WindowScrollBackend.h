@@ -4,8 +4,10 @@
 #include "scrollcapture/ScrollAreaLocator.h"
 #include "scrollcapture/ScrollInjector.h"
 
+#include <QImage>
 #include <QRect>
 #include <QString>
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -48,18 +50,27 @@ public:
     static std::unique_ptr<WindowScrollBackend> create();
     virtual ~WindowScrollBackend() = default;
 
+    // A manual session must leave the pointer over the user's scroll target.
+    void setManualScroll(bool manual) { m_manualScroll = manual; }
+
     virtual QString permissionError() const = 0;
     virtual void openPermissions() const = 0;
 
     // All rectangles and points are global logical coordinates. Only the
     // given overlay may be ignored during selection and attachment.
     virtual ScrollTarget targetAt(const QRect& area, QWindow* overlay = nullptr) const = 0;
+    // A worker-safe, isolated window sample for a verified browser link popup.
+    // Empty for unrelated occlusions. The caller rechecks identity on return.
+    virtual std::function<QImage()> linkPreviewSample(const QRect&) const { return {}; }
     virtual bool activate(const ScrollTarget& target, QPoint hit, QScreen* screen) = 0;
     virtual Attachment attach(QWindow* overlay) = 0;
 
     // nullopt means lost identity or focus. A valid target can still have
     // no position data, in which case all ScrollPosition fields are unset.
     virtual std::optional<snaptray::scrollcapture::ScrollPosition> position() const = 0;
+    // A retained viewport can be briefly unreadable or displaced.
+    // Revalidate the document and exact crop before resuming sampling.
+    virtual bool viewportSettling() const { return false; }
     // Polling can skip the descendant search. Revalidate the retained
     // element before input, on acceptance and on both final checks.
     virtual bool canSample() const { return position().has_value(); }
@@ -110,7 +121,11 @@ public:
     // Native request units differ from the controller's physical row limit.
     const snaptray::scrollcapture::ScrollRequest& lastRequest() const { return m_lastRequest; }
 
+private:
+    bool m_manualScroll = false;
+
 protected:
+    bool manualScroll() const { return m_manualScroll; }
     snaptray::scrollcapture::ScrollRequest m_lastRequest;
 };
 

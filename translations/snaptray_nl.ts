@@ -7744,6 +7744,18 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Scrol langzaam omlaag. Stop voordat je afrondt.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Zelf scrollen</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Afronden</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7831,8 +7843,20 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Scrollopname · Klik op een pagina of chat om vanaf hier omlaag te scrollen.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Klik op een pagina of chat om te beginnen</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Handmatig</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Automatisch omlaag</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Automatisch omhoog</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7892,10 +7916,6 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation is niet beschikbaar. Controleer de toegankelijkheidsinstellingen.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Klik voor opname omlaag · Shift+klik voor omhoog</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8043,6 +8063,34 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
     <message>
         <source>Failed to pin segment</source>
         <translation>Deel vastmaken mislukt</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Te snel of pagina gewijzigd. Scrol langzaam terug omhoog.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Stop even met scrollen om te beginnen.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Stop met scrollen en rond opnieuw af.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Boven het begin. Scrol langzaam omlaag.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Maximale afbeeldingsgrootte bereikt.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Handmatig scrollen · vastgelegd deel</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Controleer bewegende inhoud. Sommige delen zijn bevroren.</translation>
     </message>
 </context>
 </TS>

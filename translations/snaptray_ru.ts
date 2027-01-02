@@ -7751,6 +7751,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 пкс</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Медленно прокрутите вниз. Перед завершением остановитесь.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Ручная прокрутка</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Готово</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7838,8 +7850,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Захват с прокруткой · Щёлкните страницу или чат, чтобы прокрутить вниз отсюда.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Нажмите на страницу или чат, чтобы начать</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Вручную</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Авто вниз</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Авто вверх</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7899,10 +7923,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation недоступна. Проверьте настройки специальных возможностей.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Щелчок для захвата вниз · Shift+щелчок для захвата вверх</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8051,6 +8071,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>Не удалось закрепить фрагмент</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Слишком быстро или страница изменилась. Медленно вернитесь вверх.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Остановите прокрутку для начала.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Остановите прокрутку и снова нажмите «Готово».</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Выше начала. Медленно прокрутите вниз.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Достигнут предел размера изображения.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Ручная прокрутка · снятый фрагмент</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Проверьте движущиеся элементы. Некоторые области зафиксированы.</translation>
     </message>
 </context>
 </TS>

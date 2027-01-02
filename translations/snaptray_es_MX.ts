@@ -7744,6 +7744,18 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Desplázate despacio hacia abajo. Detente para terminar.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Desplazamiento manual</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Terminar</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7831,8 +7843,20 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Captura con desplazamiento · Haz clic en una página o un chat para desplazarte hacia abajo desde aquí.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Haz clic en una página o chat para empezar</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manual</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Auto hacia abajo</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Auto hacia arriba</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7892,10 +7916,6 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation no está disponible. Revisa la configuración de accesibilidad.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Clic para capturar hacia abajo · Mayús+clic hacia arriba</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8043,6 +8063,34 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     <message>
         <source>Failed to pin segment</source>
         <translation>No se pudo fijar el segmento</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Muy rápido o cambió la página. Sube despacio.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Detén el desplazamiento para empezar.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Detente e intenta terminar de nuevo.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Pasaste el inicio. Baja despacio.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Se alcanzó el límite de tamaño de imagen.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Desplazamiento manual · segmento capturado</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Revisa el contenido en movimiento. Se congelaron algunas áreas.</translation>
     </message>
 </context>
 </TS>

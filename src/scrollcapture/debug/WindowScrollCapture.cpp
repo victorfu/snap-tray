@@ -36,6 +36,7 @@ using namespace snaptray::scrollcapture;
 
 namespace {
 constexpr int kIntervalMs = 80;
+constexpr int kManualMotionIntervalMs = 32;
 constexpr int kStableMs = 150;
 constexpr int kTimeoutMs = 2400;
 constexpr int kAttachTimeoutMs = 4500;
@@ -43,6 +44,7 @@ constexpr int kNoMotionMs = 1400;
 // A rejected step is judged once more. An unchanged frame first gets this
 // long for a late repaint or position update.
 constexpr int kRetryMs = 900;
+constexpr int kBrowserPopupGraceMs = 4000;
 constexpr int kActivateMs = 350;
 // A backstop only. A long page stops at the image size limit first.
 constexpr int kMargin = 14;
@@ -528,7 +530,7 @@ void WindowScrollCapture::setPhase(Phase phase, const QString& message)
 
 bool WindowScrollCapture::canFinish() const
 {
-    return m_phase == Capturing && m_rows > m_previous.height() && !m_finishRequested;
+    return m_phase == Capturing && m_rows > m_previous.height() && !m_finishRequested && !m_recovering;
 }
 
 QRect WindowScrollCapture::placeControls(const QRect& available, const QRect& region)
@@ -665,11 +667,11 @@ void WindowScrollCapture::hover(QPoint local)
     if (m_phase != Selecting || !m_view) return;
     m_target = m_backend->targetAt(QRect(m_view->position() + local, QSize(1, 1)), m_view);
     m_region = m_target.bounds.toAlignedRect().intersected(m_screenRect);
-    setPhase(Selecting, m_target.window ? tr("Click to capture down · Shift+click to capture up")
-                                         : tr("Move the pointer over an unobstructed window"));
+    setPhase(Selecting, m_target.window ? QString{}
+                                        : tr("Move the pointer over an unobstructed window"));
 }
 
-void WindowScrollCapture::select(QPoint local, bool upward)
+void WindowScrollCapture::select(QPoint local, bool upward, bool manualMode)
 {
     if (m_phase != Selecting || !m_view || !m_screen) return;
     const auto shown = m_target;
@@ -678,7 +680,8 @@ void WindowScrollCapture::select(QPoint local, bool upward)
         setPhase(Selecting, tr("The window changed. Click again."));
         return;
     }
-    m_upward = upward;
+    if (manualMode) m_manual = std::make_shared<Manual>();
+    m_upward = upward && !manualMode;
     const QPoint hit = m_view->position() + local;
     m_hit = hit;
     setPhase(Attaching);
@@ -691,6 +694,7 @@ void WindowScrollCapture::select(QPoint local, bool upward)
     auto* panel = QmlOverlayManager::instance().createToolPanelWindow();
     panel->setFlag(Qt::NoDropShadowWindowHint);
     if (!showView(panel, "Controls", pending)) return;
+    m_backend->setManualScroll(manualMode);
     if (!m_backend->activate(m_target, hit, m_screen)) {
         const auto error = m_backend->permissionError();
         fail(error.isEmpty() ? tr("Cannot activate the source window.") : error);
@@ -732,17 +736,20 @@ void WindowScrollCapture::attach()
     }
     m_dock = dock;
     layoutControls(getSettings().value(kPreviewSetting, true).toBool());
-    setPhase(Arming, m_backend->hasHoverSensitiveList()
+    setPhase(Arming, !manual() && m_backend->hasHoverSensitiveList()
         ? tr("Move the pointer off the list to avoid highlighting rows.") : QString{});
     m_attempt = m_session.start(m_backend->maxScrollSteps(), 1, false);
-    m_stream = std::make_shared<Stream>();
+    if (!manual()) m_stream = std::make_shared<Stream>();
     m_unsettled.start();
 }
 
 void WindowScrollCapture::resetFrames()
 {
     m_timer.stop();
+    m_timer.setInterval(kIntervalMs);
     m_attempt.cancel();
+    m_manual.reset();
+    m_recovering = false;
     m_stream.reset();
     m_backend.reset();
     m_target = {};
@@ -758,6 +765,7 @@ void WindowScrollCapture::resetFrames()
     m_finishRequested = m_sent = false;
     m_busy = false;
     m_unsettled.invalidate();
+    m_browserRepaintWait.invalidate();
     m_stable.invalidate();
     m_result = m_previous = m_candidate = m_rejected = m_thumb = {};
     m_rejectedSpots.clear();
@@ -1075,6 +1083,10 @@ void WindowScrollCapture::poll()
     }
     if (m_busy || (m_phase != Arming && m_phase != Capturing)) return;
     if (m_phase == Arming && m_unsettled.elapsed() < kActivateMs) return;
+    if (manual()) {
+        pollManual();
+        return;
+    }
     if (m_phase == Arming && m_backend && m_backend->hasHoverSensitiveList()
         && m_region.contains(QCursor::pos())) {
         // Keep the original hit for every UIA check. Never warp the cursor.
@@ -1087,6 +1099,163 @@ void WindowScrollCapture::poll()
         return;
     }
     observe(m_sampleFrame());
+}
+
+void WindowScrollCapture::manualWarning()
+{
+    m_finishRequested = false;
+    m_recovering = true;
+    setPhase(Capturing, tr("Too fast or page changed. Scroll back up slowly."));
+}
+
+void WindowScrollCapture::pollManual()
+{
+    const auto before = m_backend->position();
+    auto frame = before ? m_sampleFrame() : QImage{};
+    if (before && frame.isNull() && m_phase == Capturing && m_backend->isBrowserDocument()
+        && m_screen && m_screen->geometry() == m_screenRect && m_screen->devicePixelRatio() == m_scale
+        && m_view && m_view->isVisible() && !m_view->frameGeometry().adjusted(-8, -8, 8, 8).intersects(m_region)) {
+        if (auto sample = m_backend->linkPreviewSample(m_region)) {
+            m_busy = true;
+            auto* watcher = new QFutureWatcher<QImage>(this);
+            connect(watcher, &QFutureWatcher<QImage>::finished, this,
+                    [this, watcher, capture=m_manual, before, finalSample=m_finishRequested] {
+                watcher->deleteLater();
+                if (capture != m_manual) return;
+                m_busy = false;
+                auto isolated = watcher->result();
+                if (!m_screen || m_screen->geometry() != m_screenRect || isolated.devicePixelRatio() != m_scale
+                    || m_screen->devicePixelRatio() != m_scale || isolated.size() != m_region.size() * m_scale
+                    || (!m_target.matches(m_backend->targetAt(m_region)) && !m_backend->linkPreviewSample(m_region)))
+                    isolated = {};
+                processManualFrame(before, std::move(isolated), finalSample);
+            });
+            watcher->setFuture(QtConcurrent::run(std::move(sample)));
+            return;
+        }
+    }
+    processManualFrame(before, std::move(frame), m_finishRequested);
+}
+
+void WindowScrollCapture::processManualFrame(const std::optional<Position>& before, QImage frame, bool finalSample)
+{
+    const auto after = before ? m_backend->position() : std::nullopt;
+    // A compositor transition can briefly drop the frame profile.
+    // Skip that sample instead of assigning a guessed profile.
+    if (after && m_phase == Capturing && m_backend->isBrowserDocument()
+        && frame.colorSpace().isValid() != m_previous.colorSpace().isValid())
+        frame = {};
+    // Browser link previews can briefly cover the crop. Never publish
+    // those pixels. Retry only while the original pane is still valid.
+    const bool popup = after && frame.isNull() && m_backend->isBrowserDocument();
+    if (popup || (!after && m_backend->viewportSettling())) {
+        if (!m_stable.isValid()) m_stable.start();
+        if (m_stable.elapsed() < kRetryMs) return;
+        if (popup && m_phase == Capturing && m_stable.elapsed() < kBrowserPopupGraceMs) {
+            if (!m_recovering || m_finishRequested) manualWarning();
+            return;
+        }
+    }
+    m_stable.invalidate();
+    if (!after || frame.isNull()) {
+        qDebug() << "Scroll capture: lost manual source" << before.has_value() << after.has_value()
+                 << frame.isNull();
+        fail(tr("The window is obstructed, moved, or unreadable."));
+        return;
+    }
+    // A rectangular strip avoids copying transparent window corners into
+    // the RGB canvas or leaving stationary black patches across a seam.
+    if (m_corners.width || m_corners.rightWidth)
+        frame = frame.copy(frame.rect().adjusted(m_corners.width, 0, -m_corners.rightWidth, 0));
+    frame.setDevicePixelRatio(m_scale);
+    const bool seed = m_phase == Arming;
+    // During continuous scrolling the native position may advance while
+    // the screen is sampled. Use only visual overlap for those frames.
+    // The origin and the user's finish request need stationary samples.
+    const bool aligned = samePosition(*before, *after, m_scale);
+    if (!aligned && (seed || finalSample)) {
+        if (seed) {
+            setPhase(Arming, tr("Pause scrolling to start."));
+        } else {
+            m_finishRequested = false;
+            setPhase(Capturing, tr("Stop scrolling, then finish again."));
+        }
+        return;
+    }
+    if (seed) m_start = *after;
+    Position position;
+    if (aligned && m_start.offset && after->offset) {
+        if (*after->offset < *m_start.offset) {
+            m_finishRequested = false;
+            m_recovering = true;
+            setPhase(Capturing, tr("Above the start. Scroll down slowly."));
+            return;
+        }
+        position.offset = after->offset;
+    }
+
+    struct Update {
+        Manual::Result result;
+        QImage thumbnail;
+    };
+    m_busy = true;
+    auto* watcher = new QFutureWatcher<Update>(this);
+    connect(watcher, &QFutureWatcher<Update>::finished, this,
+            [this, watcher, capture=m_manual, frame, seed, finalSample] {
+        watcher->deleteLater();
+        if (capture != m_manual) return;
+        m_busy = false;
+        const auto update = watcher->result();
+        using Result = Manual::Result;
+        if (update.result == Result::Limit || update.result == Result::InvalidFrame) {
+            qDebug() << "Scroll capture: rejected manual frame" << int(update.result)
+                     << frame.size() << frame.devicePixelRatio()
+                     << (frame.colorSpace() == m_previous.colorSpace());
+            fail(update.result == Result::Limit ? tr("Image size limit reached.")
+                                                : tr("The window is obstructed, moved, or unreadable."));
+            return;
+        }
+        // Sample moving pages more often to keep overlap during wheel
+        // bursts. Leave the normal cadence in place while idle or blocked.
+        const bool moving = update.result == Result::Advanced || update.result == Result::Revisited
+            || capture->awaitingBrowserRepaint();
+        const int interval = moving ? kManualMotionIntervalMs : kIntervalMs;
+        if (m_timer.interval() != interval) m_timer.setInterval(interval);
+        // Hover transitions can briefly obscure a join. Never publish the
+        // rejected sample or delay confirmation of a user's Finish request.
+        if (update.result == Result::NeedOverlap && m_backend->isBrowserDocument()) {
+            constexpr int kHoverGraceMs = 2 * kIntervalMs;
+            const int grace = capture->awaitingBrowserRepaint() ? kRetryMs
+                : capture->hasDynamicContent() && !m_finishRequested && !m_recovering ? kHoverGraceMs : 0;
+            if (!m_browserRepaintWait.isValid()) m_browserRepaintWait.start();
+            if (m_browserRepaintWait.elapsed() < grace) return;
+        }
+        m_browserRepaintWait.invalidate();
+        if (update.result == Result::NeedOverlap) {
+            manualWarning();
+            return;
+        }
+        if (seed) m_previous = frame;
+        if (!update.thumbnail.isNull()) m_thumb = update.thumbnail;
+        m_rows = capture->height();
+        const bool notify = m_recovering || !m_message.isEmpty() || update.result != Result::Unchanged;
+        m_recovering = false;
+        if (finalSample) {
+            finalize();
+        } else if (m_finishRequested) {
+            // Finish may have been clicked while processing an older frame.
+            pollManual();
+        } else if (notify) {
+            setPhase(Capturing);
+        }
+    });
+    watcher->setFuture(QtConcurrent::run([capture=m_manual, frame, position, browser=m_backend->isBrowserDocument()] {
+        const auto result = browser ? capture->observeBrowser(frame, position) : capture->observeLive(frame, position);
+        const bool changed = result == Manual::Result::Started || result == Manual::Result::Advanced
+            || result == Manual::Result::Refreshed;
+        const QSize bounds = QSize(kControlsWidth, kMaximumPreviewHeight) * frame.devicePixelRatio();
+        return Update{result, changed ? capture->thumbnail(bounds) : QImage{}};
+    }));
 }
 
 void WindowScrollCapture::observe(QImage frame)
@@ -2118,6 +2287,10 @@ void WindowScrollCapture::finish()
     if (!canFinish()) return;
     m_finishRequested = true;
     emit changed();
+    if (manual()) {
+        if (!m_busy) pollManual();
+        return;
+    }
     if (!m_sent && !m_busy) stopAtBoundary();
 }
 
@@ -2134,7 +2307,7 @@ void WindowScrollCapture::finalize(const QString& reason)
     const bool endpoint = m_verified
         && (m_upward ? m_verified->atTop : m_verified->atBottom).value_or(false);
     const bool early = !reason.isEmpty() || m_witness.step || (pending && (m_finishRequested || !endpoint));
-    const bool recheck = !early || pending;
+    const bool recheck = !manual() && (!early || pending);
     bool moved = recheck && !matchesLastFrame(m_sampleFrame());
     m_timer.stop();
     setPhase(Checking);
@@ -2177,6 +2350,15 @@ void WindowScrollCapture::finalize(const QString& reason)
         else if (m_complete) m_coverage = tr("Full scroll range verified");
         else m_coverage = m_upward ? tr("Reached the top · partial capture")
                                    : tr("Reached the bottom · partial capture");
+        if (manual()) {
+            m_coverage = tr("Manual scroll · captured segment");
+            if (m_manual->hasDynamicContent()) {
+                if (!m_notice.isEmpty()) m_notice += QLatin1Char(' ');
+                m_notice += tr("Check moving content. Some areas were frozen.");
+            }
+            m_manual.reset();
+            m_recovering = false;
+        }
         if (m_backend->hasClippedDocument()) m_clippingWarning = tr("Bottom edge clipped.");
         m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);
@@ -2198,10 +2380,11 @@ void WindowScrollCapture::finalize(const QString& reason)
         bounds.moveCenter(available.center());
         showView(view, "Preview", bounds);
     });
-    watcher->setFuture(QtConcurrent::run([stream=m_stream, sequence=m_sequence, attempt=m_attempt,
+    watcher->setFuture(QtConcurrent::run([manualCapture=m_manual, stream=m_stream, sequence=m_sequence, attempt=m_attempt,
                                          last=m_uncovered.isNull() ? m_previous : m_uncovered,
                                          bands=m_bands, rows=m_rows, upward=m_upward,
                                          corners=m_corners, prefix=m_prefix, head=m_head, kept=m_kept] {
+        if (manualCapture) return attempt.cancelled() ? QImage{} : manualCapture->prefix();
         if (sequence.active()) return sequence.finish(upward, [&] { return attempt.cancelled(); });
         const auto result = stream->finish([&] { return attempt.cancelled(); });
         const auto inner = rectangularBody(last, corners);

@@ -7737,6 +7737,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>천천히 아래로 스크롤하고 멈춘 뒤 완료하세요.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>수동 스크롤</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>완료</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7824,8 +7836,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>스크롤 캡처 · 페이지나 채팅을 클릭하면 여기서부터 아래로 스크롤합니다.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>페이지 또는 채팅을 클릭하여 시작하세요</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>수동</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>아래로 자동</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>위로 자동</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7885,10 +7909,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation을 사용할 수 없습니다. 접근성 설정을 확인하세요.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>클릭하면 아래로 캡처 · Shift+클릭하면 위로 캡처</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8035,6 +8055,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>구간 고정 실패</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>너무 빠르거나 페이지가 바뀌었습니다. 천천히 위로 돌아가세요.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>스크롤을 멈추면 시작합니다.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>스크롤을 멈추고 다시 완료하세요.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>시작 지점 위입니다. 천천히 내리세요.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>이미지 크기 한도에 도달했습니다.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>수동 스크롤 · 캡처된 구간</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>움직이는 콘텐츠를 확인하세요. 일부 영역이 고정되었습니다.</translation>
     </message>
 </context>
 </TS>

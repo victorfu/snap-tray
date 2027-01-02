@@ -7744,6 +7744,18 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Rulla långsamt nedåt. Stanna innan du avslutar.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Manuell rullning</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Klar</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7831,8 +7843,20 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Rullande skärmbild · Klicka på en sida eller chatt för att rulla nedåt härifrån.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Klicka på en sida eller chatt för att börja</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manuellt</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Automatiskt nedåt</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Automatiskt uppåt</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7892,10 +7916,6 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation är inte tillgängligt. Kontrollera hjälpmedelsinställningarna.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Klicka för att ta bilden nedåt · Skift+klick uppåt</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8043,6 +8063,34 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     <message>
         <source>Failed to pin segment</source>
         <translation>Det gick inte att fästa delen</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>För snabbt eller ändrad sida. Rulla långsamt uppåt.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Sluta rulla för att börja.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Sluta rulla och försök avsluta igen.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Ovanför starten. Rulla långsamt nedåt.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Bildens storleksgräns har nåtts.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Manuell rullning · fångat avsnitt</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Kontrollera rörligt innehåll. Vissa områden har frysts.</translation>
     </message>
 </context>
 </TS>

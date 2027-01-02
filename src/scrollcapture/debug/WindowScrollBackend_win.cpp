@@ -92,7 +92,7 @@ public:
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     ScrollCorners corners() const override { return m_corners; }
     bool hasFullViewport() const override { return m_fullViewport; }
-    bool isBrowserDocument() const override { return m_renderer != nullptr; }
+    bool isBrowserDocument() const override { return m_renderer || m_manualWebPane; }
     bool supportsFixedBands() const override { return true; }
     QRect nativePixelCrop() const override { return m_pixels; }
     bool hasHoverSensitiveList() const override { return m_hasFilter; }
@@ -128,6 +128,7 @@ private:
     QElapsedTimer m_discovery;
     bool m_blocked = false;
     bool m_hasFilter = false;
+    bool m_manualWebPane = false;
     ScrollCorners m_corners;
     bool m_fullViewport = false;
     bool m_integerDip = false;
@@ -363,6 +364,9 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_fixedRows.reset();
     m_viewport = viewport;
     m_uiaViewport = snapshot.bounds;
+    // A verified Chromium pane or reading column can lack a separate
+    // renderer HWND. Manual capture still needs the browser repaint checks.
+    m_manualWebPane = manualScroll() && (document || pane);
     m_renderer = renderer;
     m_visibleDocument = physical;
     m_physical = edges;
@@ -371,7 +375,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_initialHeight = snapshot.position.contentHeight;
     m_initialOffset = *snapshot.position.offset;
     m_area = std::move(hit.area);
-    if (document && !m_hasFilter) parkPointer();
+    if (!manualScroll() && document && !m_hasFilter) parkPointer();
     qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop
              << snapshot.role << snapshot.availableLevels << snapshot.position.fraction.value_or(-1)
              << snapshot.position.viewportRatio.value_or(-1);

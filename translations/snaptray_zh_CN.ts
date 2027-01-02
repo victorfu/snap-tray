@@ -7247,6 +7247,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>慢慢向下滚动，停下后点击完成。</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>手动滚动</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>完成</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7334,8 +7346,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>自动长截图 · 点击网页或聊天区域，从当前位置向下滚动</translation>
+        <source>Click a page or chat to start</source>
+        <translation>点击页面或聊天区域开始截图</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手动</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>自动向下</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>自动向上</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7395,10 +7419,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI 自动化不可用，请检查辅助功能设置。</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>点击向下截图 · Shift + 点击向上截图</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -7545,6 +7565,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>贴图失败</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>滚动过快或页面有变化，请慢慢向上滚回。</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>请暂停滚动以开始截图。</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>请停止滚动，再次点击完成。</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>已超过起点，请慢慢向下滚动。</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>已达到图片大小上限。</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>手动滚动 · 已截取片段</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>请检查动态内容，部分区域已保留之前的画面。</translation>
     </message>
 </context>
 <context>

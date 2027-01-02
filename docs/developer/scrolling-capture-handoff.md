@@ -101,9 +101,11 @@ defines the live product workflow.
 
 - Start through the tray or an optional unassigned shortcut registered by
   `HotkeyManager`. Respect mutually exclusive capture, canvas and recording work.
-- Highlight a window. Click its content to capture down from the current
-  position. Shift-click to capture up. Keep the final image in reading order.
-  No rectangle drawing, manual wheel timing, extension, browser debugger,
+- Every selection starts in Manual. Click the content, then scroll down.
+  For automatic capture select Auto down or Auto up first. Shift-click
+  forces Auto up. Option-click on macOS or Alt-click on Windows forces
+  Manual. Keep the final image in reading order.
+  No rectangle drawing, extension, browser debugger,
   CDP or browser setting changes.
 - Bind to the clicked window and innermost scrollable pane. Confirm focus,
   geometry, identity and visibility before input. Stop if the binding is
@@ -152,6 +154,37 @@ defines the live product workflow.
   so an icon crossing the seam may show two animation phases. A repair that would
   exceed the limits fails the step. The notice counts the areas. They are
   unverified. Native lists still require exact comparisons. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
+
+## Manual scrolling in Debug
+
+[Manual capture](longshot-debug.md#manual-scrolling) uses the same selection,
+attachment, visibility checks and segment preview as automatic capture.
+Windows leaves the pointer over the target. On macOS the browser backend
+can move an idle pointer to a verified edge and relinquishes control when
+the user moves it. The timer requests a sample every 80 ms at rest and
+32 ms during motion, with at most one join in flight. The worker samples the thumbnail directly from accepted rows.
+An unmatched viewport freezes the preview and disables Finish until the user
+returns to overlapping content. Discard missed live observations so an
+arbitrarily long overshoot can be retraced. Offline evaluation still tracks
+all missed frames. See [manual controller validation](validation/scroll-capture.md#manual-controller-validation).
+
+### Matcher history
+
+The [offline replay](validation/scroll-capture.md#manual-scroll-replay)
+tests downward scrolling with backtracking independently of the automatic
+Debug workflow. The [matcher comparison](validation/scroll-capture.md#manual-matcher-comparison)
+and [automated browser follow-up](validation/scroll-capture.md#automated-browser-follow-up)
+cover Chrome rounding noise and a late Edge repaint. The [fixed sidebar
+replay](validation/scroll-capture.md#fixed-sidebar-replay) recovered all six
+outline runs with one static edge panel. [Fixed header and footer replay](validation/scroll-capture.md#fixed-header-and-footer-replay)
+also covers panels between full-width bars. [Blank and repeated content replay](validation/scroll-capture.md#blank-and-repeated-content-replay)
+uses an optional synchronized absolute scroll position. Without that signal
+the six PDF tails still stop at a verified prefix. [Dynamic content replay](validation/scroll-capture.md#dynamic-content-replay)
+also needs synchronized offsets. It freezes local motion during a scroll
+and can refresh a fully visible patch at rest. Treat flagged regions as
+heuristic and request more overlap after reflow. Validate native offset
+availability and synchronization before relying on this path in live capture.
+Keep physical input and Windows validation separate.
 
 ## Regional browser recovery
 
@@ -413,7 +446,8 @@ Phase one work for Windows, in order.
 ### 3. Exercise the Debug application
 
 Launch `build\bin\SnapTray-Debug.exe` normally. Right-click the tray icon,
-choose **Scrolling Capture (Debug)** and click the article. Try Shift-click
+choose **Scrolling Capture (Debug)** and scroll the article manually. Repeat
+with **Auto down** for the automatic checks. Try Shift-click
 from the bottom. Leave space for the HUD outside the viewport. Select an
 address bar to exercise refusal, then retry on the article. The optional
 shortcut starts unassigned. Check the shared entry policy, hotkey metadata and

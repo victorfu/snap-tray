@@ -7500,6 +7500,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 พิกเซล</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>เลื่อนลงช้า ๆ หยุดก่อนกดเสร็จสิ้น</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>เลื่อนเอง</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>เสร็จสิ้น</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7587,8 +7599,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>จับภาพแบบเลื่อน · คลิกหน้าเว็บหรือแชตเพื่อเลื่อนลงจากจุดนี้</translation>
+        <source>Click a page or chat to start</source>
+        <translation>คลิกหน้าหรือแชทเพื่อเริ่ม</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>ด้วยตนเอง</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>ลงอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>ขึ้นอัตโนมัติ</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7648,10 +7672,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation ไม่พร้อมใช้งาน โปรดตรวจสอบการตั้งค่าการช่วยการเข้าถึง</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>คลิกเพื่อจับภาพลง · Shift+คลิกเพื่อจับภาพขึ้น</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -7798,6 +7818,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>ปักหมุดส่วนนี้ไม่สำเร็จ</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>เร็วเกินไปหรือหน้าเปลี่ยน เลื่อนกลับขึ้นช้า ๆ</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>หยุดเลื่อนเพื่อเริ่ม</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>หยุดเลื่อนแล้วกดเสร็จสิ้นอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>อยู่เหนือจุดเริ่มต้น เลื่อนลงช้า ๆ</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>ถึงขีดจำกัดขนาดภาพแล้ว</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>เลื่อนเอง · ส่วนที่จับภาพ</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>ตรวจสอบเนื้อหาที่เคลื่อนไหว บางส่วนถูกหยุดไว้</translation>
     </message>
 </context>
 </TS>

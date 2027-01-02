@@ -612,6 +612,13 @@ target_include_directories(ScrollCapture_WinScrollGeometry PRIVATE ${CMAKE_SOURC
 target_link_libraries(ScrollCapture_WinScrollGeometry PRIVATE Qt6::Test)
 add_test(NAME ScrollCapture_WinScrollGeometry COMMAND ScrollCapture_WinScrollGeometry)
 set_tests_properties(ScrollCapture_WinScrollGeometry PROPERTIES TIMEOUT 30 LABELS "unit")
+add_executable(ScrollCapture_ManualReplay
+    ScrollCapture/tst_ManualReplay.cpp
+    ${CMAKE_SOURCE_DIR}/src/scrollcapture/debug/ManualScrollReplay.cpp)
+target_include_directories(ScrollCapture_ManualReplay PRIVATE ${CMAKE_SOURCE_DIR}/src/scrollcapture/debug)
+target_link_libraries(ScrollCapture_ManualReplay PRIVATE snaptray_core Qt6::Test)
+add_test(NAME ScrollCapture_ManualReplay COMMAND ScrollCapture_ManualReplay)
+set_tests_properties(ScrollCapture_ManualReplay PROPERTIES TIMEOUT 30 LABELS "unit")
 add_executable(ScrollCapture_RowHashShiftEstimator ScrollCapture/tst_RowHashShiftEstimator.cpp)
 target_link_libraries(ScrollCapture_RowHashShiftEstimator PRIVATE snaptray_core Qt6::Test)
 add_test(NAME ScrollCapture_RowHashShiftEstimator COMMAND ScrollCapture_RowHashShiftEstimator)

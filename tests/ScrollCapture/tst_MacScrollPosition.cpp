@@ -11,6 +11,8 @@ private slots:
     void scrollAreaMustCoverHitPoint();
     void pointerParkingOutsideCrop_data();
     void pointerParkingOutsideCrop();
+    void embeddedWebPanel();
+    void linkPreviewBounds();
     void retainedAnchorMotion();
     void finderViewportRequiresCorroboratedHeader();
     void webViewportDoesNotProveEndpoints();
@@ -65,6 +67,9 @@ void tst_MacScrollPosition::pointerParkingOutsideCrop()
         const QRect crop = viewport.adjusted(left, 1, -right, -1);
         const QPoint hit = crop.center();
         const auto point = macPointerParkingPoint(viewport, crop, hit);
+        const auto rightEdge = macPointerEdge(viewport, crop, hit, Qt::RightEdge);
+        QCOMPARE(rightEdge.has_value(), right > 5);
+        if (rightEdge) QCOMPARE(*rightEdge, QPoint(viewport.right() - 5, hit.y()));
         QCOMPARE(point.has_value(), expectedX >= 0);
         if (point) {
             QCOMPARE(*point, QPoint(origin.x() + expectedX, hit.y()));
@@ -74,6 +79,74 @@ void tst_MacScrollPosition::pointerParkingOutsideCrop()
         QVERIFY(!macPointerParkingPoint(viewport, crop, origin));
         QVERIFY(!macPointerParkingPoint(viewport, crop.translated(0, 2), hit));
     }
+}
+
+void tst_MacScrollPosition::linkPreviewBounds()
+{
+    const QRectF area(49, 107, 996, 673);
+    const QRectF tooltip(470, 609, 200, 34);
+    QVERIFY(macHoverTooltipBounds(area, tooltip, {470, 590}));
+    QVERIFY(!macHoverTooltipBounds(area, tooltip, {460, 590}));
+    QVERIFY(!macHoverTooltipBounds(area, tooltip, {470, 520}));
+    QVERIFY(!macHoverTooltipBounds(area, tooltip.adjusted(0, 0, 0, 120), {470, 590}));
+    const QRectF window(-1100, 52, 1030, 715);
+    QVERIFY(macLinkPreviewBounds(window, {-1100, 743, 380, 24}));
+    QVERIFY(macLinkPreviewBounds(window, {-454, 740, 380, 24}));
+    QVERIFY(!macLinkPreviewBounds(window, {-1100, 743, 1030, 24}));
+    QVERIFY(!macLinkPreviewBounds(window, {-1100, 660, 380, 107}));
+    QVERIFY(!macLinkPreviewBounds(window, {-1100, 500, 380, 24}));
+    QVERIFY(!macLinkPreviewBounds(window, {-900, 743, 380, 24}));
+    QVERIFY(macLinkPreviewBounds(window, {-1101, 746, 299, 22}));
+    QVERIFY(!macLinkPreviewBounds(window, {-1102, 743, 380, 24}));
+}
+
+void tst_MacScrollPosition::embeddedWebPanel()
+{
+    const QRect window(32, 32, 1030, 750);
+    ScrollAreaSnapshot panel;
+    panel.bounds = QRect(62, 287, 970, 250);
+    panel.availableLevels = 2;
+    panel.processId = 42;
+    panel.diagnostics = {{"bundleIdentifier", "com.apple.Safari"},
+                         {"contentsRole", "AXWebArea"}, {"hasVerticalScrollBar", false},
+                         {"rolePath", QJsonArray{"AXLink", "AXWebArea", "AXScrollArea",
+                                                 "AXWebArea", "AXScrollArea", "AXWindow"}}};
+    QVERIFY(macEmbeddedWebPanel(panel, window));
+    auto parent = panel;
+    parent.availableLevels = 1;
+    parent.bounds = QRect(32, 104, 1030, 678);
+    QVERIFY(macWebPanelParent(panel, parent));
+    QVERIFY(!macEmbeddedWebPanel(parent, window));
+    auto other = parent;
+    other.diagnostics.insert("bundleIdentifier", "com.google.Chrome");
+    QVERIFY(!macWebPanelParent(panel, other));
+    other = parent;
+    other.processId++;
+    QVERIFY(!macWebPanelParent(panel, other));
+    other = parent;
+    other.bounds.translate(100, 0);
+    QVERIFY(!macWebPanelParent(panel, other));
+    other = parent;
+    other.bounds.setHeight(460);
+    QVERIFY(!macWebPanelParent(panel, other));
+    other = parent;
+    other.availableLevels++;
+    QVERIFY(!macWebPanelParent(panel, other));
+
+    panel.position.fraction = 0.0;
+    QVERIFY(!macEmbeddedWebPanel(panel, window));
+    panel.position = {};
+    panel.position.contentHeight = 251;
+    QVERIFY(!macEmbeddedWebPanel(panel, window));
+    panel.position = {};
+    panel.diagnostics.insert("hasVerticalScrollBar", true);
+    QVERIFY(!macEmbeddedWebPanel(panel, window));
+    panel.diagnostics.insert("hasVerticalScrollBar", false);
+    panel.availableLevels = 1;
+    panel.diagnostics.insert("rolePath", QJsonArray{"AXLink", "AXWebArea", "AXScrollArea"});
+    QVERIFY(macEmbeddedWebPanel(panel, window));
+    panel.diagnostics.insert("bundleIdentifier", "com.google.Chrome");
+    QVERIFY(!macEmbeddedWebPanel(panel, window));
 }
 
 void tst_MacScrollPosition::finderViewportRequiresCorroboratedHeader()

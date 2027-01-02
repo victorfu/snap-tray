@@ -7751,6 +7751,18 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Slinkite lėtai žemyn. Prieš baigdami sustokite.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Rankinis slinkimas</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Baigti</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7838,8 +7850,20 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Fiksavimas slenkant · Spustelėkite puslapį ar pokalbį, kad nuo čia slinktumėte žemyn.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Norėdami pradėti, spustelėkite puslapį arba pokalbį</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Rankiniu būdu</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Automatiškai žemyn</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Automatiškai aukštyn</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7899,10 +7923,6 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>„Windows UI Automation“ nepasiekiama. Patikrinkite pritaikymo neįgaliesiems nuostatas.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Spustelėkite, jei norite fiksuoti žemyn · su „Shift“ – aukštyn</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8051,6 +8071,34 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Failed to pin segment</source>
         <translation>Nepavyko prisegti dalies</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Per greitai arba puslapis pakito. Lėtai slinkite aukštyn.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Norėdami pradėti sustabdykite slinkimą.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Sustokite ir bandykite baigti dar kartą.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Virš pradžios. Lėtai slinkite žemyn.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Pasiekta vaizdo dydžio riba.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Rankinis slinkimas · užfiksuota dalis</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Patikrinkite judantį turinį. Kai kurios sritys užfiksuotos nejudančios.</translation>
     </message>
 </context>
 </TS>

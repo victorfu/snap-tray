@@ -7737,6 +7737,18 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Cuộn chậm xuống. Dừng trước khi hoàn tất.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Cuộn thủ công</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Hoàn tất</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7824,8 +7836,20 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Chụp cuộn · Nhấp vào trang hoặc cuộc trò chuyện để cuộn xuống từ đây.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Nhấp vào trang hoặc cuộc trò chuyện để bắt đầu</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Thủ công</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Tự động xuống</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Tự động lên</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7885,10 +7909,6 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation không khả dụng. Hãy kiểm tra cài đặt trợ năng.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Nhấp để chụp xuống · Shift+nhấp để chụp lên</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8035,6 +8055,34 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     <message>
         <source>Failed to pin segment</source>
         <translation>Không thể ghim đoạn ảnh</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Quá nhanh hoặc trang đã đổi. Cuộn chậm lên lại.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Dừng cuộn để bắt đầu.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Dừng cuộn rồi thử hoàn tất lại.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Ở trên điểm đầu. Cuộn chậm xuống.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Đã đạt giới hạn kích thước ảnh.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Cuộn thủ công · phần đã chụp</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Kiểm tra nội dung chuyển động. Một số vùng đã bị đóng băng.</translation>
     </message>
 </context>
 </TS>

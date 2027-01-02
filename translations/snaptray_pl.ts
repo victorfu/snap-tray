@@ -7751,6 +7751,18 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Przewijaj powoli w dół. Zatrzymaj się przed końcem.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Przewijanie ręczne</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Zakończ</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7838,8 +7850,20 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Zrzut z przewijaniem · Kliknij stronę lub czat, aby przewijać w dół od tego miejsca.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Kliknij stronę lub czat, aby rozpocząć</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Ręcznie</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Automatycznie w dół</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Automatycznie w górę</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7899,10 +7923,6 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Usługa Windows UI Automation jest niedostępna. Sprawdź ustawienia dostępności.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Kliknij, aby przechwycić w dół · Shift+kliknięcie w górę</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8051,6 +8071,34 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     <message>
         <source>Failed to pin segment</source>
         <translation>Nie udało się przypiąć fragmentu</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Za szybko lub strona się zmieniła. Powoli wróć w górę.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Przestań przewijać, aby zacząć.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Przestań przewijać i spróbuj zakończyć ponownie.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Powyżej początku. Przewijaj powoli w dół.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Osiągnięto limit rozmiaru obrazu.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Przewijanie ręczne · przechwycony fragment</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Sprawdź ruchomą zawartość. Niektóre obszary zostały zatrzymane.</translation>
     </message>
 </context>
 </TS>

@@ -7737,6 +7737,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>ゆっくり下にスクロールし、停止してから完了してください。</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>手動スクロール</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>完了</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7824,8 +7836,20 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>スクロール撮影 · ページやチャットをクリックすると、ここから下にスクロールします</translation>
+        <source>Click a page or chat to start</source>
+        <translation>ページまたはチャットをクリックして開始</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手動</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>自動で下へ</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>自動で上へ</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7885,10 +7909,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation を利用できません。アクセシビリティ設定を確認してください。</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>クリックで下方向に撮影 · Shift+クリックで上方向に撮影</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8035,6 +8055,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>範囲のピン留めに失敗しました</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>速すぎるかページが変わりました。ゆっくり上に戻ってください。</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>スクロールを止めると開始します。</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>スクロールを止めてもう一度完了してください。</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>開始位置より上です。ゆっくり下へ。</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>画像サイズの上限に達しました。</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>手動スクロール · 撮影した範囲</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>動くコンテンツを確認してください。一部の領域は静止状態です。</translation>
     </message>
 </context>
 </TS>

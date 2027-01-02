@@ -7737,6 +7737,18 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <source>%1 pixels</source>
         <translation>%1 px</translation>
     </message>
+    <message>
+        <source>Scroll down slowly. Stop when ready to finish.</source>
+        <translation>Yavaşça aşağı kaydırın. Bitirmeden önce durun.</translation>
+    </message>
+    <message>
+        <source>Manual scroll</source>
+        <translation>Elle kaydırma</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Bitir</translation>
+    </message>
 </context>
 <context>
     <name>Preview</name>
@@ -7824,8 +7836,20 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 <context>
     <name>Select</name>
     <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Kaydırarak yakalama · Buradan aşağı kaydırmak için bir sayfaya veya sohbete tıklayın.</translation>
+        <source>Click a page or chat to start</source>
+        <translation>Başlamak için bir sayfaya veya sohbete tıklayın</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Elle</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>Otomatik aşağı</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>Otomatik yukarı</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7885,10 +7909,6 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
         <translation>Windows UI Automation kullanılamıyor. Erişilebilirlik ayarlarını denetleyin.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Aşağı yakalamak için tıklayın · Yukarı için Shift+tıklama</translation>
     </message>
     <message>
         <source>Move the pointer over an unobstructed window</source>
@@ -8035,6 +8055,34 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Failed to pin segment</source>
         <translation>Bölüm sabitlenemedi</translation>
+    </message>
+    <message>
+        <source>Too fast or page changed. Scroll back up slowly.</source>
+        <translation>Çok hızlı veya sayfa değişti. Yavaşça yukarı dönün.</translation>
+    </message>
+    <message>
+        <source>Pause scrolling to start.</source>
+        <translation>Başlamak için kaydırmayı durdurun.</translation>
+    </message>
+    <message>
+        <source>Stop scrolling, then finish again.</source>
+        <translation>Kaydırmayı durdurup tekrar bitirin.</translation>
+    </message>
+    <message>
+        <source>Above the start. Scroll down slowly.</source>
+        <translation>Başlangıcın üstünde. Yavaşça aşağı kaydırın.</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>Görüntü boyutu sınırına ulaşıldı.</translation>
+    </message>
+    <message>
+        <source>Manual scroll · captured segment</source>
+        <translation>Elle kaydırma · yakalanan bölüm</translation>
+    </message>
+    <message>
+        <source>Check moving content. Some areas were frozen.</source>
+        <translation>Hareketli içeriği kontrol edin. Bazı alanlar donduruldu.</translation>
     </message>
 </context>
 </TS>
