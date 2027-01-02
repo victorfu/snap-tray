@@ -1,6 +1,7 @@
 #include "capture/X11CaptureEngine.h"
 #include "capture/CaptureFrameTiming.h"
 #include "X11ScreenGeometry.h"
+#include "utils/CoordinateHelper.h"
 #include <QDebug>
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -110,11 +111,8 @@ bool X11CaptureEngine::start() {
         d.reset();
         return false;
     }
-    const auto offset = m_captureRegion.topLeft() - m_info.geometry.topLeft();
-    s.pixels = QRect(native.topLeft() + QPoint(qRound(offset.x()*m_info.devicePixelRatio),
-                                             qRound(offset.y()*m_info.devicePixelRatio)),
-                     QSize(qRound(m_captureRegion.width()*m_info.devicePixelRatio),
-                           qRound(m_captureRegion.height()*m_info.devicePixelRatio)));
+    s.pixels = CoordinateHelper::toPhysicalScreenRect(
+        m_captureRegion, m_info.geometry, native, m_info.devicePixelRatio);
     if (!QRect(0, 0, s.screen->width_in_pixels, s.screen->height_in_pixels).contains(s.pixels)
         || setup->image_byte_order != XCB_IMAGE_ORDER_LSB_FIRST) { d.reset(); return false; }
     if (m_separateWindow) {

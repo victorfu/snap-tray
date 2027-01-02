@@ -8056,4 +8056,15 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ปักหมุดส่วนนี้ไม่สำเร็จ</translation>
     </message>
 </context>
+<context>
+    <name>RegionLayoutRenderer</name>
+    <message>
+        <source>Confirm</source>
+        <translation>ยืนยัน</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+</context>
 </TS>

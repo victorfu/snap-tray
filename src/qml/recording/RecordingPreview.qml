@@ -224,6 +224,8 @@ Item {
     }
     function editEffectRange(kind, index, start, end) {
         if (!selectEffect(kind, index)) return
+        // Updating the range replaces the focused timeline delegate.
+        root.forceActiveFocus(Qt.OtherFocusReason)
         videoPlayer.pause()
         if (kind === "mask") backend.setMaskRange(index, start, end)
         else if (kind === "zoom") backend.setZoomRange(index, start, end)

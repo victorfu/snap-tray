@@ -59,6 +59,7 @@ public:
     ~BeautifyPanelBackend() override;
 
     void setSourcePixmap(const QPixmap& pixmap);
+    // For the preview only: a large screenshot is reduced, keeping its logical size.
     const QPixmap& sourcePixmap() const { return m_sourcePixmap; }
 
     BeautifySettings settings() const { return m_settings; }
@@ -169,6 +170,7 @@ private:
     std::optional<BeautifySettings> m_originalLook;
     BeautifySettings m_settings;
     QImage m_sample;
+    qint64 m_sourceCacheKey = 0;
     QPixmap m_sourcePixmap;
     QImage m_backgroundPreview;
     QSize m_originalBackgroundSize;

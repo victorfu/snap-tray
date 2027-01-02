@@ -793,13 +793,36 @@ void TestRecordingStartup::recoveredRecordingKeepsItsQuality()
     QVERIFY(writeFile(video));
     SnapTray::RecordingSessionInfo info;
     info.videoPath = video;
+    info.frameSize = QSize(640, 480);
     info.intermediate = false; // recorded at the selected quality
     QVERIFY(SnapTray::RecordingSession::write(info));
     RecordingManager manager;
     QSignalSpy preview(&manager, &RecordingManager::previewRequested);
+    manager.m_recordingRegion = QRect(0, 0, 1440, 900);
+    manager.m_targetScreen = QGuiApplication::primaryScreen();
     QVERIFY(manager.openRecoveredRecording(video));
+    QVERIFY(manager.m_recordingRegion.isEmpty());
+    QVERIFY(!manager.m_targetScreen);
     QCOMPARE(preview.first().at(2).toBool(), false);
-    manager.onPreviewClosed(false);
+
+    QTemporaryDir out;
+    QVERIFY(out.isValid());
+    auto& files = FileSettingsManager::instance();
+    const auto oldTemplate = files.loadFilenameTemplate();
+    const auto oldPath = files.loadRecordingPath();
+    const bool oldAutoSave = files.loadAutoSaveRecordings();
+    const auto restore = qScopeGuard([&] {
+        files.saveFilenameTemplate(oldTemplate);
+        files.saveRecordingPath(oldPath);
+        files.saveAutoSaveRecordings(oldAutoSave);
+    });
+    files.saveRecordingPath(out.path());
+    files.saveAutoSaveRecordings(true);
+    files.saveFilenameTemplate("{w}x{h}_{monitor}.{ext}");
+    QString savedPath;
+    QCOMPARE(manager.triggerSaveDialog(video, {}, &savedPath), RecordingManager::SaveOutcome::Saved);
+    QCOMPARE(QFileInfo(savedPath).fileName(), QStringLiteral("640x480_unknown.mp4"));
+    manager.onPreviewClosed(true);
 }
 
 void TestRecordingStartup::saveDialogSessionSurvivesANewRecording()

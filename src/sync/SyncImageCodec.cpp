@@ -1,12 +1,11 @@
 #include "sync/SyncImageCodec.h"
 
-#include "sync/SyncProtocol.h"
-
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QImageReader>
 #include <QImageWriter>
 #include <QPainter>
+#include <QtMath>
 
 namespace SnapTray::Sync::ImageCodec {
 
@@ -27,6 +26,36 @@ QByteArray encodePng(const QImage& image)
         return {};
     }
     return png;
+}
+
+FittedPng encodePngToFit(const QImage& image, qint64 maxBytes)
+{
+    if (image.isNull()) return {};
+    constexpr int kMaxAttempts = 4;
+    constexpr qreal kSizeMargin = 0.9;   // detail per pixel rises as an image shrinks
+
+    const bool highDepth = image.depth() > 32;
+    QSize size = image.size();
+    if (!isAcceptableDimensions(size, highDepth)) {
+        const qreal bytesPerPixel = highDepth ? 8.0 : 4.0;
+        qreal maxPixels = kMaxImagePixels * 4.0 / bytesPerPixel;
+        if (const int limitMiB = QImageReader::allocationLimit(); limitMiB > 0)
+            maxPixels = qMin(maxPixels, limitMiB * 1024.0 * 1024.0 / bytesPerPixel);
+        const qreal scale = qMin(qreal(kMaxImageDimension) / qMax(size.width(), size.height()),
+                                 qSqrt(maxPixels / (qreal(size.width()) * size.height())));
+        // Rounding down keeps the product inside the pixel limit.
+        size = QSize(qMax(1, int(size.width() * scale)), qMax(1, int(size.height() * scale)));
+    }
+    for (int attempt = 0; attempt < kMaxAttempts; ++attempt) {
+        const QImage fitted = size == image.size()
+            ? image : image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        const QByteArray png = encodePng(fitted);
+        if (png.isEmpty()) return {};
+        if (png.size() <= maxBytes) return {png, size, false};
+        const qreal scale = qSqrt(qreal(maxBytes) / png.size()) * kSizeMargin;
+        size = QSize(qMax(1, int(size.width() * scale)), qMax(1, int(size.height() * scale)));
+    }
+    return {{}, {}, true};
 }
 
 QByteArray makeThumbnail(const QImage& image)

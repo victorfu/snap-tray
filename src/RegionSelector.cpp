@@ -3294,10 +3294,9 @@ void RegionSelector::syncDetachedSelectionUiDuringPaint(const QRect& dimensionIn
         if (!hasSelectableCapture || m_exportInProgress) {
             m_toolbarUserDragged = false;
         }
-        if (m_toolOptionsViewModel && (!hasSelectableCapture || m_exportInProgress)) {
-            m_toolOptionsViewModel->clearSections();
-        }
-        hideSelectionFloatingUi(hasSelectableCapture && !m_exportInProgress);
+        // A temporary export hide must preserve the selected item's style strip.
+        hideSelectionFloatingUi(hasSelectableCapture &&
+                                (!m_exportInProgress || (m_styleEditor && m_styleEditor->hasTarget())));
     }
 }
 
@@ -4612,7 +4611,7 @@ void RegionSelector::syncRegionSubToolbar(bool refreshContent)
     const bool allowSubToolbar = !cutoutBusy() && m_inputState.showSubToolbar &&
                                  !completedSelectionDragUiSuppressed();
     if (!allowSubToolbar) {
-        if (!completedSelectionDragUiSuppressed()) {
+        if (!completedSelectionDragUiSuppressed() && !(m_styleEditor && m_styleEditor->hasTarget())) {
             m_toolOptionsViewModel->showForTool(-1);
         }
         m_qmlSubToolbar->hide();
@@ -5133,7 +5132,7 @@ void RegionSelector::mouseDoubleClickEvent(QMouseEvent* event)
         return;
     }
 
-    if (m_toolManager &&
+    if (m_toolManager && !m_toolManager->isDrawing() &&
         m_toolManager->handleTextInteractionDoubleClick(event->pos())) {
         update();
         return;

@@ -5,14 +5,74 @@
 #include <QLibrary>
 #include <QTemporaryDir>
 
+#include <memory>
+#include <optional>
+
 #include "AutoLaunchManager.h"
+#include "settings/AutoLaunchSettingsManager.h"
+#include "settings/Settings.h"
 
 class tst_AutoLaunchLinux : public QObject
 {
     Q_OBJECT
 private slots:
+    void init()
+    {
+        // Startup sync saves the preference, so keep it out of the real settings.
+        m_settingsDir = std::make_unique<QTemporaryDir>();
+        QVERIFY(m_settingsDir->isValid());
+        SnapTray::setSettingsPathOverrideForTests(m_settingsDir->filePath("settings.ini"));
+    }
+    void cleanup()
+    {
+        SnapTray::setSettingsPathOverrideForTests({});
+        m_settingsDir.reset();
+    }
+    void desktopOverride_data()
+    {
+        QTest::addColumn<QByteArray>("flag");
+        QTest::newRow("hidden") << QByteArray("Hidden=true");
+        QTest::newRow("gnome") << QByteArray("X-GNOME-Autostart-enabled=false");
+    }
+    void desktopOverride()
+    {
+        QFETCH(QByteArray, flag);
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        qputenv("XDG_CONFIG_HOME", temp.path().toUtf8());
+        QVERIFY(AutoLaunchManager::setEnabled(true));
+        QFile entry(temp.filePath("autostart/SnapTray.desktop"));
+        QVERIFY(entry.open(QIODevice::Append));
+        entry.write("\n" + flag + "\n");
+        entry.close();
+        qputenv("APPIMAGE", temp.filePath("new.AppImage").toUtf8());
+        QVERIFY(!AutoLaunchManager::isEnabled());
+        QVERIFY(!AutoLaunchManager::syncWithPreference());
+        QVERIFY(entry.open(QIODevice::ReadOnly));
+        QVERIFY(entry.readAll().contains(flag));
+    }
+    void desktopReenableSurvivesStartup()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        qputenv("XDG_CONFIG_HOME", temp.path().toUtf8());
+        qputenv("APPIMAGE", temp.filePath("SnapTray.AppImage").toUtf8());
+        auto& preference = AutoLaunchSettingsManager::instance();
+
+        // Opening Settings while the desktop has the entry turned off saves
+        // the preference as off. The user then turns it back on there.
+        QVERIFY(AutoLaunchManager::setEnabled(true));
+        preference.savePreferredEnabled(false);
+
+        QVERIFY(AutoLaunchManager::syncWithPreference());
+        QVERIFY(AutoLaunchManager::isEnabled());
+        QCOMPARE(preference.loadPreferredEnabled(), std::optional<bool>(true));
+    }
     void launchesLiteralPath_data();
     void launchesLiteralPath();
+
+private:
+    std::unique_ptr<QTemporaryDir> m_settingsDir;
 };
 
 void tst_AutoLaunchLinux::launchesLiteralPath_data()

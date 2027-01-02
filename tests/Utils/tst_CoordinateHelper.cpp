@@ -19,6 +19,20 @@ class tst_CoordinateHelper : public QObject
 private slots:
     void initTestCase();
     void cleanupTestCase();
+#ifdef Q_OS_WIN
+    void nativeMonitorOrigins()
+    {
+        for (auto* screen : QGuiApplication::screens()) {
+            const auto* native = screen->nativeInterface<QNativeInterface::QWindowsScreen>();
+            QVERIFY(native);
+            MONITORINFO info{sizeof(MONITORINFO)};
+            QVERIFY(GetMonitorInfoW(native->handle(), &info));
+            const QRect bounds(info.rcMonitor.left, info.rcMonitor.top, 100, 100);
+            QCOMPARE(CoordinateHelper::physicalToQtLogical(bounds, nullptr).topLeft(),
+                     screen->geometry().topLeft());
+        }
+    }
+#endif
 
     // toPhysical(QPoint) tests
     void testToPhysicalPoint_data();

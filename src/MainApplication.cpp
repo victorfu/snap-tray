@@ -1255,7 +1255,7 @@ void MainApplication::onImageLoaded(const QString& filePath, const QImage& image
     }
 
     const QImage displayImage = convertImageForDisplay(image);
-    const QPixmap pixmap = QPixmap::fromImage(displayImage);
+    QPixmap pixmap = QPixmap::fromImage(displayImage);
     if (pixmap.isNull()) {
         QFileInfo fileInfo(filePath);
         SnapTray::QmlToast::screenToast().showToast(
@@ -1270,10 +1270,17 @@ void MainApplication::onImageLoaded(const QString& filePath, const QImage& image
         pixmap,
         screen->availableGeometry());
 
+    // Preserve the initial display size of @2x files through zoom. Keeping
+    // file pixels as pin units avoids rounding odd dimensions during export.
+    const qreal initialZoom = placement.zoomLevel / pixmap.devicePixelRatio();
+    pixmap.setDevicePixelRatio(1.0);
+
     // Zoom before the first show: a pin shown at its full size can reach a
     // neighbouring monitor, and Qt would then create it at that monitor's DPI.
-    m_pinWindowManager->createPinWindow(
-        pixmap, position.value_or(placement.position), true, placement.zoomLevel);
+    PinWindow* pin = m_pinWindowManager->createPinWindow(
+        pixmap, position.value_or(placement.position), true, initialZoom);
+    // A large photo opens below 100%; saving it must not shrink the picture.
+    pin->setKeepsSourceResolution(true);
 }
 
 void MainApplication::onSettings()
@@ -1729,7 +1736,9 @@ void MainApplication::onPreviewSaveRequested(const QString& videoPath, const QSi
     const QPointer<RecordingPreviewBackend> backend(m_previewBackend);
     if (!backend || id.isNull() || backend->pendingSaveId() != id) return;
     QString savedPath;
-    const auto outcome = m_recordingManager->triggerSaveDialog(videoPath, outputSize, &savedPath,
+    const QSize nameSize = outputSize.isEmpty() && !m_recordingManager->previewIsNewRecording()
+        ? backend->videoSize() : outputSize;
+    const auto outcome = m_recordingManager->triggerSaveDialog(videoPath, nameSize, &savedPath,
                                                                backend->videoPath(), backend->retainSourceForSave());
     if (!backend || backend != m_previewBackend) return;
     using Outcome = RecordingPreviewBackend::SaveOutcome;

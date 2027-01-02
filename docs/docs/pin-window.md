@@ -102,9 +102,15 @@ In Beautify, click the arrow beside **Save** and choose **Export...**. The main 
 - **Format**: PNG (lossless) or JPEG (lossy). **JPEG quality** appears only for JPEG; PNG has no quality setting to mislead you.
 - **File size** is the real size of the file that will be written, encoded in the background with the current settings. **Export...** is available once it is known, and the file saved is exactly the one measured.
 
-JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot keep transparent areas, which are filled with white. The dialog exports the image as it was when opened; changing the pin closes it. If saving fails the dialog stays open so you can try again. The last settings used for a successful export are remembered. Annotations and Beautify styling are composed at full resolution first and then scaled.
+JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot keep transparent areas, which are filled with white. The dialog exports the image as it was when opened; changing the pin closes it. If saving fails the dialog stays open so you can try again. The last settings used for a successful export are remembered. Annotations and Beautify styling are composed first, at the pin's [saved resolution](#resolution-of-saved-and-copied-pins), and then scaled.
 
 On a live pin, **Export As** and **Beautify → Export** pause Live Update to keep the current frame stable. Press `P` on the pin to resume after saving or cancelling.
+
+## Resolution of saved and copied pins
+
+A pin opened from an image file, with **Pin from Image...**, `snaptray pin -f` or by pasting a copied image file, is saved and copied at the image's own resolution, whatever its zoom. Export As, Beautify and Send Image to Device use the same resolution. Stretching the pin by one edge does not change the saved proportions, and its watermark keeps the proportion shown on the pin. At 100% zoom, one image pixel takes one screen unit, so an `@2x` file opens at 50% or less.
+
+Merged pins also keep their full resolution until you crop or cut them. Other pins, including screenshots and images pinned from the Library, are saved and copied at the size shown on screen.
 
 ## Annotation in pin window
 
@@ -176,7 +182,7 @@ Applying is one undo step that restores the image, its size, the annotations and
 
 In Auto mode, drag a line to snap its endpoints to nearby edges. Hold `Ctrl` (`⌘` on macOS) when you start dragging to measure a box with independently snapping sides. Where no clear edge is nearby, the measurement uses your drag position. `Shift` constrains lines to one axis and `Esc` cancels or clears the measurement.
 
-Values use the underlying image's pixels at any zoom. Images from a high-DPI display also show logical units (`pt`), for example `80 px · 40 pt` at 2x. Hovered spans and measurements adjusted by snapping show `≈` to identify estimates from the screenshot.
+Values use the underlying image's pixels at any zoom. Screenshots from a high-DPI display also show logical units (`pt`), for example `80 px · 40 pt` at 2x. Hovered spans and measurements adjusted by snapping show `≈` to identify estimates from the screenshot.
 
 ### Remove the background (macOS)
 

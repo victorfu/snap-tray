@@ -3,10 +3,40 @@
 #include "GlassRenderer.h"
 #include "ToolbarStyle.h"
 
+#include <QApplication>
 #include <QPainter>
 #include <QPainterPath>
 #include <QFont>
 #include <QFontMetrics>
+
+namespace {
+QFont buttonFont()
+{
+    QFont font = QApplication::font();
+    constexpr int kButtonFontPixels = 14;
+    font.setPixelSize(kButtonFontPixels);
+    font.setBold(true);
+    return font;
+}
+
+QString confirmLabel()
+{
+    return QCoreApplication::translate("RegionLayoutRenderer", "Confirm");
+}
+
+QString cancelLabel()
+{
+    return QCoreApplication::translate("RegionLayoutRenderer", "Cancel");
+}
+} // namespace
+
+int RegionLayoutRenderer::buttonWidth()
+{
+    constexpr int kHorizontalPadding = 8;
+    const QFontMetrics metrics(buttonFont());
+    return qMax(LayoutModeConstants::kButtonWidth, 2 * kHorizontalPadding +
+                qMax(metrics.horizontalAdvance(confirmLabel()), metrics.horizontalAdvance(cancelLabel())));
+}
 
 void RegionLayoutRenderer::drawRegions(QPainter& painter,
                                        const QVector<LayoutRegion>& regions,
@@ -154,6 +184,7 @@ void RegionLayoutRenderer::drawConfirmCancelButtons(QPainter& painter,
     // Draw button backgrounds using glass style
     painter.setRenderHint(QPainter::Antialiasing);
 
+    painter.setFont(buttonFont());
     // Confirm button
     {
         QColor bgColor = confirmHovered ? QColor(76, 175, 80, 230)   // Green hover
@@ -164,11 +195,7 @@ void RegionLayoutRenderer::drawConfirmCancelButtons(QPainter& painter,
 
         // Draw text
         painter.setPen(Qt::white);
-        QFont font = painter.font();
-        font.setPixelSize(14);
-        font.setBold(true);
-        painter.setFont(font);
-        painter.drawText(confirmRect, Qt::AlignCenter, QStringLiteral("Confirm"));
+        painter.drawText(confirmRect, Qt::AlignCenter, confirmLabel());
     }
 
     // Cancel button
@@ -181,11 +208,7 @@ void RegionLayoutRenderer::drawConfirmCancelButtons(QPainter& painter,
 
         // Draw text
         painter.setPen(Qt::white);
-        QFont font = painter.font();
-        font.setPixelSize(14);
-        font.setBold(true);
-        painter.setFont(font);
-        painter.drawText(cancelRect, Qt::AlignCenter, QStringLiteral("Cancel"));
+        painter.drawText(cancelRect, Qt::AlignCenter, cancelLabel());
     }
 
     painter.restore();
@@ -193,7 +216,7 @@ void RegionLayoutRenderer::drawConfirmCancelButtons(QPainter& painter,
 
 QRect RegionLayoutRenderer::confirmButtonRect(const QRect& canvasBounds)
 {
-    const int buttonWidth = LayoutModeConstants::kButtonWidth;
+    const int buttonWidth = RegionLayoutRenderer::buttonWidth();
     const int buttonHeight = LayoutModeConstants::kButtonHeight;
     const int spacing = LayoutModeConstants::kButtonSpacing;
     const int margin = LayoutModeConstants::kButtonMargin;
@@ -213,6 +236,6 @@ QRect RegionLayoutRenderer::cancelButtonRect(const QRect& canvasBounds)
 
     return QRect(confirmRect.right() + spacing,
                  confirmRect.top(),
-                 LayoutModeConstants::kButtonWidth,
+                 confirmRect.width(),
                  LayoutModeConstants::kButtonHeight);
 }

@@ -1,5 +1,6 @@
 #include "qml/BeautifyPanelBackend.h"
 
+#include "beautify/BeautifyRenderer.h"
 #include "beautify/FrameStyleLibrary.h"
 #include "beautify/BeautifyRenderer.h"
 #include "utils/CoordinateHelper.h"
@@ -122,11 +123,12 @@ BeautifyPanelBackend::~BeautifyPanelBackend() = default;
 
 void BeautifyPanelBackend::setSourcePixmap(const QPixmap& pixmap)
 {
-    if (m_sourcePixmap.cacheKey() == pixmap.cacheKey()) return;
-    m_sourcePixmap = pixmap;
+    if (m_sourceCacheKey == pixmap.cacheKey()) return;
+    m_sourceCacheKey = pixmap.cacheKey();
+    m_sourcePixmap = BeautifyRenderer::previewSource(pixmap);
     // Four style cards share one bounded proxy. Slider changes never rescale the source.
     constexpr QSize kSampleSize(320, 180);
-    m_sample = pixmap.isNull() ? QImage{} : pixmap.scaled(kSampleSize, Qt::KeepAspectRatio).toImage();
+    m_sample = pixmap.isNull() ? QImage{} : m_sourcePixmap.scaled(kSampleSize, Qt::KeepAspectRatio).toImage();
     m_sample.setDevicePixelRatio(1);
     emit sampleChanged();
     schedulePreviewUpdate();

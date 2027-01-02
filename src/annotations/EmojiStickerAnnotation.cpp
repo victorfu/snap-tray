@@ -1,4 +1,5 @@
 #include "annotations/EmojiStickerAnnotation.h"
+#include "annotations/AnnotationRasterScale.h"
 #include "utils/CoordinateHelper.h"
 #include <QFontMetrics>
 #include <QPainter>
@@ -143,7 +144,7 @@ void EmojiStickerAnnotation::draw(QPainter &painter) const
 {
     if (m_emoji.isEmpty()) return;
 
-    const qreal dpr = painter.device()->devicePixelRatio();
+    const qreal dpr = SnapTray::annotationRasterScale(painter, m_scale, glyphRect().size());
     if (!isCacheValid(dpr)) {
         regenerateCache(dpr);
     }

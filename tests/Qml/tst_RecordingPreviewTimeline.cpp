@@ -21,6 +21,7 @@ class tst_RecordingPreviewTimeline : public QObject
 
 private slots:
     void buttonsAndKeysEditTheTimeline();
+    void editingRangeKeepsShortcuts();
     void playbackFollowsTheEdit();
     void splitFollowsTheWholeDrag();
     void overlaysAreShownAndReachable();
@@ -161,6 +162,30 @@ void tst_RecordingPreviewTimeline::leavingOverlayTextRestoresShortcuts()
     QVERIFY(seek(view, 500));
     QTest::keyClick(view, Qt::Key_Space);
     QTRY_VERIFY(item(view, "previewVideoPlayer")->property("playing").toBool());
+}
+
+void tst_RecordingPreviewTimeline::editingRangeKeepsShortcuts()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("range.mp4");
+    if (!writeRecording(video)) QSKIP("No native encoder for the fixture recording");
+    RecordingPreviewBackend backend(video);
+    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    QTRY_VERIFY_WITH_TIMEOUT(backend.duration() > 0, 10000);
+    QCOMPARE(backend.addShapeFromView(ShapeParameters::Rectangle,
+                 {20, 20}, {100, 60}, {0, 0, 160, 90}), 0);
+    auto* segment = delegate(view, "previewShapeSegment0");
+    QVERIFY(segment);
+    const auto before = backend.shapes();
+    segment->forceActiveFocus();
+    QVERIFY(QMetaObject::invokeMethod(segment, "rangeEdited", Q_ARG(double, 300), Q_ARG(double, 1500)));
+    QVERIFY(backend.shapes() != before);
+    QCoreApplication::processEvents();
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
+    QTRY_COMPARE(backend.shapes(), before);
+    backend.requestDiscard();
 }
 
 void tst_RecordingPreviewTimeline::buttonsAndKeysEditTheTimeline()

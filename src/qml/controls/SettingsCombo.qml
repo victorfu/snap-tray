@@ -66,6 +66,8 @@ SettingsRow {
                        parent && parent.width > 0 ? parent.width : Number.MAX_VALUE)
         model: root.model
         currentIndex: root.currentIndex
+        // ComboBox resets its index when a replacement model is installed.
+        onModelChanged: currentIndex = Qt.binding(() => root.currentIndex)
         displayText: currentIndex < 0 ? root.customText : currentText
         textRole: "text"
 
