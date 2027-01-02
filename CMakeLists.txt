@@ -613,6 +613,7 @@ add_library(snaptray_platform STATIC
     include/ImageColorSpaceHelper.h
     include/platform/QtQuickBackendPolicy.h
     include/platform/WindowDragPolicy.h
+    src/platform/CursorConfinement.cpp
     src/platform/LinuxClipboardOwner.cpp
 
     # macOS sources

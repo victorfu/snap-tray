@@ -91,6 +91,7 @@ void SelectionStateManager::setState(State state)
 {
     if (m_state != state) {
         clearSnapGuides();
+        m_pointerConfined = false;
         m_state = state;
         emit stateChanged(m_state);
     }
@@ -229,6 +230,7 @@ void SelectionStateManager::startResize(const QPoint& pos, ResizeHandle handle)
     m_activeHandle = handle;
     m_startPoint = pos;
     m_originalRect = m_selectionRect;
+    m_resizeMoved = false;
     setState(State::ResizingHandle);
 }
 
@@ -239,11 +241,46 @@ void SelectionStateManager::clearSnapGuides()
     emit snapGuidesChanged();
 }
 
+QPoint SelectionStateManager::dragDelta(const QPoint& pos) const
+{
+    QPoint delta = pos - m_startPoint;
+    if (!m_pointerConfined || m_bounds.isEmpty()) return delta;
+
+    // A resize handle can cross the opposite side. Measure its press offset
+    // from the edge being dragged even after the rectangle flips. A move
+    // drags the entire rectangle, including presses in the toolbar gap.
+    QRect dragged = m_originalRect;
+    if (isResizing()) {
+        const auto edges = kResizeEdges[static_cast<std::size_t>(m_activeHandle)];
+        if (edges.testFlag(Qt::LeftEdge)) dragged.setRight(dragged.left());
+        if (edges.testFlag(Qt::RightEdge)) dragged.setLeft(dragged.right());
+        if (edges.testFlag(Qt::TopEdge)) dragged.setBottom(dragged.top());
+        if (edges.testFlag(Qt::BottomEdge)) dragged.setTop(dragged.bottom());
+    }
+
+    // Only absorb the offset when the pointer runs out of travel. A resize
+    // pressed on the outermost pixel has none from the start, so a zero delta
+    // counts once the pointer has moved. A plain click must not resize, and a
+    // move must not shift along an axis the pointer never travelled.
+    const int minimumTravel = isResizing() && m_resizeMoved ? 0 : 1;
+    const QPoint edge = clampPointToBounds(pos);
+    if (-delta.x() >= minimumTravel && edge.x() == m_bounds.left() && m_startPoint.x() < dragged.left())
+        delta.setX(edge.x() - dragged.left());
+    if (delta.x() >= minimumTravel && edge.x() == m_bounds.right() && m_startPoint.x() > dragged.right())
+        delta.setX(edge.x() - dragged.right());
+    if (-delta.y() >= minimumTravel && edge.y() == m_bounds.top() && m_startPoint.y() < dragged.top())
+        delta.setY(edge.y() - dragged.top());
+    if (delta.y() >= minimumTravel && edge.y() == m_bounds.bottom() && m_startPoint.y() > dragged.bottom())
+        delta.setY(edge.y() - dragged.bottom());
+    return delta;
+}
+
 void SelectionStateManager::updateResize(const QPoint& pos, const ResizeTransform& transform)
 {
     if (rejectGeometryChange()) return;
     if (m_state != State::ResizingHandle) return;
-    const QRect raw = resizedRect(m_originalRect, m_activeHandle, pos - m_startPoint);
+    m_resizeMoved = m_resizeMoved || pos != m_startPoint;
+    const QRect raw = resizedRect(m_originalRect, m_activeHandle, dragDelta(pos));
     QRect finalRect = raw;
     Qt::Edges guides;
     const auto edges = kResizeEdges[static_cast<std::size_t>(m_activeHandle)];
@@ -261,6 +298,20 @@ void SelectionStateManager::updateResize(const QPoint& pos, const ResizeTransfor
             && (m_bounds.isEmpty() || m_bounds.contains(r)) && fixedEdgesPreserved) {
             finalRect = r;
             guides = candidate.snappedEdges & edges;
+        }
+    }
+    // QRect normalization excludes the crossed endpoints. Restore the outer
+    // pixel when a confined handle has reached the opposite screen edge.
+    if (m_pointerConfined && !m_bounds.isEmpty() && !raw.isValid()) {
+        const QPoint edge = clampPointToBounds(pos);
+        finalRect = raw.normalized();
+        if (raw.width() < 0) {
+            if (edge.x() == m_bounds.left()) finalRect.setLeft(edge.x());
+            if (edge.x() == m_bounds.right()) finalRect.setRight(edge.x());
+        }
+        if (raw.height() < 0) {
+            if (edge.y() == m_bounds.top()) finalRect.setTop(edge.y());
+            if (edge.y() == m_bounds.bottom()) finalRect.setBottom(edge.y());
         }
     }
     const QRect normalized = finalRect.normalized();
@@ -546,8 +597,7 @@ void SelectionStateManager::updateMove(const QPoint& pos)
     if (rejectGeometryChange()) return;
     if (m_state != State::Moving) return;
 
-    QPoint delta = pos - m_startPoint;
-    m_selectionRect = m_originalRect.translated(delta);
+    m_selectionRect = m_originalRect.translated(dragDelta(pos));
 
     // Clamp to bounds
     clampToBounds();
