@@ -43,6 +43,29 @@ QmlBeautifyPanel::~QmlBeautifyPanel()
     close();
 }
 
+void QmlBeautifyPanel::configureStudio(QObject* toolbar, QWindow* owner, bool region)
+{
+    ensureView();
+    if (!m_rootItem) return;
+    m_view->setTransientParent(owner);
+    m_rootItem->setProperty("studioToolbar", QVariant::fromValue(toolbar));
+    m_rootItem->setProperty("regionMode", region);
+    m_rootItem->setProperty("studio", true);
+}
+
+void QmlBeautifyPanel::onApply(int tool)
+{
+    if (!isVisible() || !m_backend->imageReady() || m_backend->replacingImage()
+        || m_rootItem->property("outputBusy").toBool()) return;
+    emit applied(settings(), tool);
+}
+
+void QmlBeautifyPanel::transferTo(BeautifyPanelBackend& destination)
+{
+    destination.adoptPreview(*m_backend);
+    hide();
+}
+
 void QmlBeautifyPanel::setOutputBusy(bool busy)
 {
     if (m_rootItem) m_rootItem->setProperty("outputBusy", busy);
@@ -73,7 +96,14 @@ void QmlBeautifyPanel::showNear(const QRect& anchorRect)
         screen = QGuiApplication::primaryScreen();
     }
     updateScreenLimits(screen);
-    positionNear(anchorRect);
+    if (screen && m_rootItem->property("studio").toBool()) {
+        const auto center = screen->availableGeometry().center();
+        m_view->setPosition(center - QPoint(m_view->width() / 2, m_view->height() / 2));
+        m_rootItem->setProperty("customizeExpanded", true);
+        QMetaObject::invokeMethod(m_rootItem, "startStudio");
+    } else {
+        positionNear(anchorRect);
+    }
     m_backend->setPreviewActive(true);
     m_view->show();
     QmlOverlayManager::configureInteractiveOverlayWindow(m_view);
@@ -207,6 +237,7 @@ void QmlBeautifyPanel::ensureView()
             });
 
     if (m_rootItem) {
+        connect(m_rootItem, SIGNAL(applyRequested(int)), this, SLOT(onApply(int)));
         connect(m_rootItem, SIGNAL(dragStarted()), this, SLOT(onDragStarted()));
         connect(m_rootItem, SIGNAL(dragMoved(double,double)), this, SLOT(onDragMoved(double,double)));
         connect(m_rootItem, SIGNAL(dragFinished()), this, SLOT(onDragFinished()));
@@ -307,6 +338,11 @@ bool QmlBeautifyPanel::eventFilter(QObject* watched, QEvent* event)
         }
     }
 
+    if (event->type() == QEvent::Close && m_view->isVisible()) {
+        hide();
+        emit closeRequested();
+        return true;
+    }
     if (event->type() == QEvent::Hide || event->type() == QEvent::Close) {
         if (m_rootItem && m_rootItem->property("exportMenuVisible").toBool())
             QMetaObject::invokeMethod(m_rootItem, "dismissExportMenu");

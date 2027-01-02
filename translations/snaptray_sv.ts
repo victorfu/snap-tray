@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Jämför</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Anpassa</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Tillämpa på fäst bild</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>Bild från historiken. Välj en fil för att spara stilen.</translation>
     </message>

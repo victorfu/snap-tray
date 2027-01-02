@@ -70,6 +70,16 @@ On Windows, press `F6` before starting a selection to cycle through **UI element
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
 
+## Beautify a selection
+
+After selecting an area, choose **Beautify** on the toolbar or in **More**. The quick strip lets you choose a style, change the background, adjust padding and corners, and toggle the shadow. Choose another annotation tool to keep drawing over the framed preview. The filled wand stays on while the second row switches to that tool. Choose the wand again to return to the quick strip, or use **×** on the strip to turn the effect off.
+
+The frame fits the available display area. Its size label describes the output and preview scale. Your original selection is unchanged. **Copy**, **Save** and **Pin** include the frame.
+
+Choose **Customize** to compare the original, undo appearance changes, adjust the background and alignment, or manage saved styles. **Done** applies the changes to the selection. **Esc** returns to the previous look after any open menus or dialogs have closed. Selecting a toolbar tool in the editor applies the look and returns to the capture for that action.
+
+A pin made from a framed selection retains the frame separately. For a cutout, mosaic or rounded source crop, SnapTray combines the foreground and its annotations to keep hidden pixels out of the pin. The frame remains adjustable.
+
 ## Remove the background on macOS 14 or later
 
 After selecting a fresh capture, choose **Remove Background** on the toolbar or in **More**. Processing runs locally. Press `Esc` once while the spinner is visible to cancel. A checkerboard shows transparent areas when processing finishes. Choose the same button again to restore the original background. The next capture starts with removal off.

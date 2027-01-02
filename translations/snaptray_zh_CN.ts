@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>对比</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>适应</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>应用到贴图</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>正在使用历史快照。请选择文件以保存样式。</translation>
     </message>

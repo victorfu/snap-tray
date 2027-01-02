@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>เปรียบเทียบ</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>พอดี</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>ใช้กับภาพที่ปักหมุด</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>ภาพจากประวัติ เลือกไฟล์เพื่อบันทึกรูปแบบ</translation>
     </message>

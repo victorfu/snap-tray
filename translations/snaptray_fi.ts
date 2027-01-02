@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Vertaa</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Sovita</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Käytä kiinnitettyyn kuvaan</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>Kuva historiasta. Tallenna tyyli valitsemalla tiedosto.</translation>
     </message>

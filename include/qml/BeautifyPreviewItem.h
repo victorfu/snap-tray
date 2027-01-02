@@ -14,6 +14,7 @@ class BeautifyPreviewItem : public QQuickPaintedItem
     Q_OBJECT
     QML_ELEMENT
 
+    Q_PROPERTY(bool original MEMBER m_original NOTIFY originalChanged)
     Q_PROPERTY(QObject* backend READ backend WRITE setBackend NOTIFY backendChanged)
 
 public:
@@ -25,11 +26,13 @@ public:
     void paint(QPainter* painter) override;
 
 signals:
+    void originalChanged();
     void backendChanged();
 
 private:
     void bindBackend(SnapTray::BeautifyPanelBackend* backend);
 
+    bool m_original = false;
     QPointer<SnapTray::BeautifyPanelBackend> m_backend;
     QMetaObject::Connection m_previewConnection;
     QMetaObject::Connection m_settingsConnection;

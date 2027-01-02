@@ -18,6 +18,8 @@ class BeautifyPanelBackend : public QObject
 {
     Q_OBJECT
 
+    Q_PROPERTY(bool canUndoLook READ canUndoLook NOTIFY lookHistoryChanged)
+    Q_PROPERTY(bool canRedoLook READ canRedoLook NOTIFY lookHistoryChanged)
     Q_PROPERTY(int backgroundType READ backgroundType WRITE setBackgroundType NOTIFY settingsStateChanged)
     Q_PROPERTY(int alignment READ alignment WRITE setAlignment NOTIFY settingsStateChanged)
     Q_PROPERTY(bool imageBackground READ imageBackground NOTIFY settingsStateChanged)
@@ -65,12 +67,18 @@ public:
     BeautifySettings settings() const { return m_settings; }
     BeautifySettings draftSettings() const;
     void setSettings(const BeautifySettings& settings);
+    void adoptPreview(const BeautifyPanelBackend& editor);
 
     int backgroundType() const;
     void setBackgroundType(int type);
 
     int alignment() const { return int(m_settings.alignment); }
     void setAlignment(int anchor);
+    bool canUndoLook() const { return m_historyIndex > 0; }
+    bool canRedoLook() const { return m_historyIndex >= 0 && m_historyIndex + 1 < m_looks.size(); }
+    Q_INVOKABLE void beginLookHistory();
+    Q_INVOKABLE void stepLook(int direction);
+    Q_INVOKABLE void resetLook();
     Q_INVOKABLE void pickBackgroundImage();
     bool imageBackground() const { return m_settings.backgroundType == BeautifyBackgroundType::Image; }
     bool colorBackground() const { return !imageBackground() && m_settings.backgroundType != BeautifyBackgroundType::Transparent; }
@@ -142,6 +150,7 @@ public:
     Q_INVOKABLE void requestClose();
 
 signals:
+    void lookHistoryChanged();
     void sampleChanged();
     void settingsStateChanged();
     void presetModelChanged();
@@ -154,6 +163,9 @@ signals:
     void closeRequested();
 
 private:
+    QList<BeautifySettings> m_looks;
+    int m_historyIndex = -1;
+    bool m_restoringLook = false;
     void reloadBackground();
     void startBackgroundLoad();
     void rebuildPresetModel();

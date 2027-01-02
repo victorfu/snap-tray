@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Vergelijken</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Passend</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Toepassen op pin</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>Afbeelding uit geschiedenis. Kies een bestand om de stijl op te slaan.</translation>
     </message>

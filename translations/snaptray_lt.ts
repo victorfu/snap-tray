@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Palyginti</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Talpinti</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Taikyti prisegtam vaizdui</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>Vaizdas iš istorijos. Norėdami įrašyti stilių, pasirinkite failą.</translation>
     </message>

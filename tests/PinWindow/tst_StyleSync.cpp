@@ -5,6 +5,13 @@
 #include <QApplication>
 #include <QColorSpace>
 #include <QQuickView>
+#include "../Qml/ToolbarFrame.h"
+#include "qml/InlineBeautify.h"
+#include <QTranslator>
+#include "qml/QmlBeautifyPanel.h"
+#include "ui/DesignSystem.h"
+#include "ToolbarStyle.h"
+#include <QDir>
 #include <QQuickItem>
 #include <QFileDialog>
 #include <QCloseEvent>
@@ -150,6 +157,118 @@ private:
     static void verifyShortcutDismissesBeautifyPanel(Qt::Key key);
 
 private slots:
+    void inlineBeautify_data()
+    {
+        QTest::addColumn<bool>("dark");
+        QTest::newRow("light") << false;
+        QTest::newRow("dark") << true;
+    }
+
+    void inlineBeautify()
+    {
+        QFETCH(bool, dark);
+        QTranslator translator;
+        const auto qm = qEnvironmentVariable("SNAPTRAY_INLINE_TRANSLATION");
+        if (!qm.isEmpty()) {
+            QVERIFY(translator.load(qm));
+            QCoreApplication::installTranslator(&translator);
+        }
+        const auto oldStyle = ToolbarStyleConfig::loadStyle();
+        auto restore = qScopeGuard([&] {
+            QCoreApplication::removeTranslator(&translator);
+            ToolbarStyleConfig::saveStyle(oldStyle);
+            DesignSystem::instance().refreshTheme();
+        });
+        ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
+        DesignSystem::instance().refreshTheme();
+        const auto out = qEnvironmentVariable("SNAPTRAY_INLINE_EVIDENCE");
+        const auto capture = [&](QWindow* window, const QString& name) {
+            if (out.isEmpty()) return;
+            auto* view = qobject_cast<QQuickView*>(window);
+            QVERIFY(view && QTest::qWaitForWindowExposed(view));
+            QTest::qWait(250);
+            QVERIFY(view->grabWindow().save(QDir(out).filePath(name + (dark ? "-dark.png" : "-light.png"))));
+        };
+        QPixmap sample(QFINDTESTDATA("../../src/qml/settings/PreviewLake.jpg"));
+        QVERIFY(!sample.isNull());
+        sample = sample.scaled(800, 480, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation).copy(0, 0, 800, 480);
+
+        PinWindow window(sample, QPoint(100, 100));
+        window.showPreparedWindow();
+        window.showToolbar();
+        auto* vm = window.m_toolbar->viewModel();
+        vm->handleButtonClicked(int(ToolId::Beautify));
+        auto* quick = window.m_inlineLook.get();
+        QVERIFY(quick && vm->beautifyActive());
+        quick->applyPreset(2);
+        quick->setPadding(64);
+        const auto initial = window.editSnapshot();
+        quick->setPadding(72);
+        QVERIFY(!(initial == window.editSnapshot()));
+        quick->setPadding(64);
+        QVERIFY(initial == window.editSnapshot());
+        QTRY_VERIFY(window.m_subToolbar->isVisible());
+        capture(window.m_toolbar->window(), "pin-toolbar");
+        capture(window.m_subToolbar->window(), "pin-quick");
+        vm->handleButtonClicked(int(ToolId::Arrow));
+        QVERIFY(vm->beautifyActive());
+        QCOMPARE(vm->activeTool(), int(ToolId::Arrow));
+        const auto center = window.rect().center();
+        QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, center - QPoint(80, 50));
+        QTest::mouseMove(&window, center);
+        QTest::mouseMove(&window, center + QPoint(80, 50));
+        QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, center + QPoint(80, 50));
+        QTRY_COMPARE(window.m_annotationLayer->itemCount(), size_t(1));
+        capture(window.m_subToolbar->window(), "pin-arrow");
+        vm->handleButtonClicked(int(ToolId::Beautify));
+        auto* strip = qobject_cast<QQuickView*>(window.m_subToolbar->window());
+        QVERIFY(strip && SnapTray::Test::waitForToolbarFrame(strip));
+        auto* style = strip->rootObject()->findChild<QQuickItem*>("quickStyle");
+        QVERIFY(style);
+        QTest::mouseClick(strip, Qt::LeftButton, Qt::NoModifier,
+                          style->mapToScene(style->boundingRect().center()).toPoint());
+        QVERIFY(SnapTray::Test::waitForToolbarFrame(strip));
+        QVERIFY(strip->rootObject()->findChild<QQuickItem*>("quickStyleOption0") ||
+                style->property("caption").toString() == QStringLiteral("←"));
+        capture(strip, "pin-styles");
+        QTest::mouseClick(strip, Qt::LeftButton, Qt::NoModifier,
+                          style->mapToScene(style->boundingRect().center()).toPoint());
+        QVERIFY(SnapTray::Test::waitForToolbarFrame(strip));
+        auto* custom = strip->rootObject()->findChild<QQuickItem*>("quickCustomize");
+        QVERIFY(custom && custom->isVisible());
+        const auto point = custom->mapToScene(custom->boundingRect().center()).toPoint();
+        QVERIFY(strip->rootObject()->boundingRect().contains(point));
+        QSignalSpy customize(quick, &SnapTray::InlineBeautify::customizeRequested);
+        QTest::mouseClick(strip, Qt::LeftButton, Qt::NoModifier, point);
+        QCOMPARE(customize.count(), 1);
+        QTRY_VERIFY(window.m_beautifyPanel && window.m_beautifyPanel->isVisible());
+        auto* view = qobject_cast<QQuickView*>(window.m_beautifyPanel->window());
+        QVERIFY(view && view->rootObject());
+        QVERIFY(!window.isVisible());
+        auto* draft = window.m_beautifyPanel->findChild<SnapTray::BeautifyPanelBackend*>();
+        QVERIFY(draft);
+        draft->applyPreset(0);
+        draft->setPadding(88);
+        QVERIFY(draft->canUndoLook());
+        draft->stepLook(-1);
+        QCOMPARE(draft->padding(), 64);
+        draft->stepLook(1);
+        QCOMPARE(draft->padding(), 88);
+        capture(view, "pin-editor");
+        QVERIFY(SnapTray::Test::waitForToolbarFrame(view));
+        auto* apply = view->rootObject()->findChild<QQuickItem*>("studioApply");
+        QVERIFY(apply && apply->isEnabled() && apply->isVisible());
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                          apply->mapToScene(apply->boundingRect().center()).toPoint());
+        QTRY_VERIFY(window.isVisible());
+        QCOMPARE(quick->padding(), 88);
+        QVERIFY(!window.m_beautifyPanel->isVisible());
+        if (!out.isEmpty())
+            QVERIFY(window.grab().save(QDir(out).filePath(dark ? "pin-dark.png" : "pin-light.png")));
+        window.disableQuickBeautify();
+        QVERIFY(!vm->beautifyActive());
+    }
+
     void testOversizedRecognitionFeedback()
     {
         PinWindow window(createTestPixmap(100, 10001), QPoint());

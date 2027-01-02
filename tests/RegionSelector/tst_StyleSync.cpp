@@ -32,6 +32,12 @@
 #include "PlatformFeatures.h"
 #include <QSemaphore>
 #include <QQuickView>
+#include "qml/InlineBeautify.h"
+#include <QTranslator>
+#include "qml/QmlBeautifyPanel.h"
+#include "ui/DesignSystem.h"
+#include "ToolbarStyle.h"
+#include <QDir>
 #include <atomic>
 #include "annotations/EmojiStickerAnnotation.h"
 #include "annotations/PolylineAnnotation.h"
@@ -149,6 +155,197 @@ private:
     static void detachToolbarWhenOffscreen(RegionSelector& selector);
 
 private slots:
+    void beautifyOutput_data()
+    {
+        QTest::addColumn<QString>("route");
+        for (const auto* name : {"copy", "save", "pin"})
+            QTest::newRow(name) << QString::fromLatin1(name);
+    }
+
+    void beautifyOutput()
+    {
+        QFETCH(QString, route);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto previous = qgetenv("SNAPTRAY_HISTORY_DIR");
+        qputenv("SNAPTRAY_HISTORY_DIR", dir.filePath("history").toUtf8());
+        const ScopedAutoSaveOff autoSaveOff;
+        auto restore = qScopeGuard([&] {
+            QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
+            SnapTray::HistoryRecorder::instance().waitForIdleForTests();
+            if (previous.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
+            else qputenv("SNAPTRAY_HISTORY_DIR", previous);
+        });
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setPostCaptureActionsEnabled(false);
+        const QRect area(100, 100, 240, 160);
+        preparePatternSelector(selector, area);
+        selector.m_cornerRadius = 0;
+        addFilledRect(*selector.m_annotationLayer, QRect(150, 150, 40, 40), Qt::red, 1);
+        auto* vm = selector.m_toolbarViewModel;
+        vm->handleButtonClicked(int(ToolId::Beautify));
+        auto* look = selector.m_inlineLook.get();
+        QVERIFY(look);
+        BeautifySettings settings;
+        settings.padding = 32;
+        settings.backgroundType = BeautifyBackgroundType::Solid;
+        settings.backgroundColor = Qt::green;
+        settings.shadowEnabled = false;
+        look->setSettings(settings);
+        QSignalSpy written(&SnapTray::HistoryRecorder::instance(), &SnapTray::HistoryRecorder::captureSessionWritten);
+        QImage output;
+        if (route == "pin") {
+            QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+            vm->handleButtonClicked(int(ToolId::Pin));
+            QCOMPARE(pinned.size(), 1);
+            output = pinned.first().first().value<QPixmap>().toImage();
+            QCOMPARE(selector.pinBase().deviceIndependentSize().toSize(), area.size());
+            auto annotations = selector.takePinItems();
+            QCOMPARE(annotations.size(), size_t(1));
+            QVERIFY(annotations.front()->boundingRect().contains(QPoint(70, 70)));
+        } else if (route == "copy") {
+            selector.m_guiClipboardWriter = [&](const QImage& image, auto done) { output = image; done(true); };
+            vm->handleButtonClicked(int(ToolId::Copy));
+        } else {
+            const QString path = dir.filePath("styled.png");
+            selector.m_exportManager->m_saveFileDialog = [path](auto...) { return path; };
+            QSignalSpy saved(&selector, &RegionSelector::saveCompleted);
+            vm->handleButtonClicked(int(ToolId::Save));
+            QTRY_COMPARE(saved.size(), 1);
+            output = QImage(path);
+        }
+        const auto dpr = selector.m_devicePixelRatio;
+        QCOMPARE(output.size(), QSize(304, 224) * dpr);
+        QVERIFY(output.pixelColor(4, 4).green() > 220);
+        QVERIFY(output.pixelColor(QPoint(102, 102) * dpr).red() > 220);
+        QTRY_COMPARE(written.size(), 1);
+        QVERIFY(written.first().at(1).toBool());
+        const auto entry = SnapTray::HistoryStore::loadEntry(written.first().at(0).toString());
+        QVERIFY(entry && entry->beautify);
+        QCOMPARE(entry->beautify->padding, 32);
+    }
+
+    void inlineBeautify_data()
+    {
+        QTest::addColumn<bool>("dark");
+        QTest::newRow("light") << false;
+        QTest::newRow("dark") << true;
+    }
+
+    void inlineBeautify()
+    {
+        QFETCH(bool, dark);
+        QTranslator translator;
+        const auto qm = qEnvironmentVariable("SNAPTRAY_INLINE_TRANSLATION");
+        if (!qm.isEmpty()) {
+            QVERIFY(translator.load(qm));
+            QCoreApplication::installTranslator(&translator);
+        }
+        const auto oldStyle = ToolbarStyleConfig::loadStyle();
+        auto restore = qScopeGuard([&] {
+            QCoreApplication::removeTranslator(&translator);
+            ToolbarStyleConfig::saveStyle(oldStyle);
+            DesignSystem::instance().refreshTheme();
+        });
+        ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
+        DesignSystem::instance().refreshTheme();
+        const auto out = qEnvironmentVariable("SNAPTRAY_INLINE_EVIDENCE");
+        const auto capture = [&](QWindow* window, const QString& name) {
+            if (out.isEmpty()) return;
+            auto* view = qobject_cast<QQuickView*>(window);
+            QVERIFY(view && QTest::qWaitForWindowExposed(view));
+            QTest::qWait(250);
+            QVERIFY(view->grabWindow().save(QDir(out).filePath(name + (dark ? "-dark.png" : "-light.png"))));
+        };
+        QPixmap sample(QFINDTESTDATA("../../src/qml/settings/PreviewLake.jpg"));
+        QVERIFY(!sample.isNull());
+        sample = sample.scaled(800, 480, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation).copy(0, 0, 800, 480);
+
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QRect selection(40, 40, qMin(800, screen->size().width() - 80), qMin(480, screen->size().height() - 140));
+        QPixmap background(screen->size() * dpr);
+        background.setDevicePixelRatio(dpr);
+        background.fill(QColor("#9293a6"));
+        {
+            QPainter painter(&background);
+            painter.drawPixmap(selection, sample);
+        }
+        selector.initializeForScreen(screen, background);
+        RegionSelectorTestAccess::markInitialRevealRevealed(selector);
+        selector.show();
+        selector.m_selectionManager->setFromDetectedWindow(selection);
+        auto* vm = selector.m_toolbarViewModel;
+        QVERIFY(vm->isToolVisible(ToolId::Beautify));
+        vm->handleButtonClicked(int(ToolId::Beautify));
+        auto* quick = selector.m_inlineLook.get();
+        QVERIFY(quick && vm->beautifyActive());
+        quick->applyPreset(2);
+        quick->setPadding(64);
+        quick->setAspectRatio(0);
+        QTRY_VERIFY(selector.m_qmlSubToolbar->isVisible());
+        const auto raw = selector.prepareSelectionExport(false);
+        const auto result = selector.prepareSelectionExport();
+        QVERIFY(result.isValid());
+        QCOMPARE(result.pixmap.width(), raw.pixmap.width() + qRound(128 * dpr));
+        QCOMPARE(selector.m_selectionManager->selectionRect(), selection);
+        selector.syncCompletedSelectionFloatingUi();
+        QTRY_VERIFY(selector.m_qmlToolbar->isVisible());
+        const QRect frame = quick->fitFrame(selection, selector.rect());
+        QVERIFY(selector.rect().contains(frame));
+        QVERIFY(selector.rect().contains(quick->fitFrame(selector.rect(), selector.rect())));
+        capture(selector.m_qmlToolbar->window(), "region-toolbar");
+        capture(selector.m_qmlSubToolbar->window(), "region-quick");
+        if (!out.isEmpty())
+            QVERIFY(selector.grab(frame).save(QDir(out).filePath(dark ? "region-dark.png" : "region-light.png")));
+        vm->handleButtonClicked(int(ToolId::Arrow));
+        QVERIFY(vm->beautifyActive());
+        QVERIFY(!selector.m_toolOptionsViewModel->quickBeautify());
+        const auto center = frame.center();
+        const auto from = center - QPoint(90, 40);
+        const auto to = center + QPoint(90, 40);
+        QTest::mousePress(&selector, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(&selector, center);
+        QTest::mouseMove(&selector, to);
+        QTest::mouseRelease(&selector, Qt::LeftButton, Qt::NoModifier, to);
+        QTRY_COMPARE(selector.m_annotationLayer->itemCount(), size_t(1));
+        QVERIFY(selector.m_annotationLayer->contentBoundingRect().contains(quick->toDocument(center).toPoint()));
+        capture(selector.m_qmlSubToolbar->window(), "region-arrow");
+        if (!out.isEmpty())
+            QVERIFY(selector.grab(frame).save(QDir(out).filePath(dark ? "annotated-dark.png" : "annotated-light.png")));
+        vm->handleButtonClicked(int(ToolId::Beautify));
+        QCOMPARE(selector.m_inlineLook.get(), quick);
+        quick->customize();
+        QTRY_VERIFY(selector.m_beautifyEditor && selector.m_beautifyEditor->isVisible());
+        auto* view = qobject_cast<QQuickView*>(selector.m_beautifyEditor->window());
+        QVERIFY(view && view->rootObject());
+        capture(view, "region-editor");
+        if (!out.isEmpty()) {
+            auto* root = view->rootObject();
+            root->setProperty("maxWidth", 360);
+            root->setProperty("maxHeight", 552);
+            QTRY_COMPARE(view->width(), 360);
+            capture(view, "region-compact");
+        }
+        auto* draft = selector.m_beautifyEditor->findChild<SnapTray::BeautifyPanelBackend*>();
+        QVERIFY(draft);
+        draft->setPadding(96);
+        QTest::keyClick(view, Qt::Key_Escape);
+        QTRY_VERIFY(!selector.m_beautifyEditor->isVisible());
+        QCOMPARE(quick->padding(), 64);
+        const auto history = RegionSelectorTestAccess::currentHistoryRequest(selector);
+        QVERIFY(history && history->beautify);
+        QCOMPARE(history->beautify->padding, 64);
+        selector.disableBeautify();
+        QVERIFY(!vm->beautifyActive());
+        QCOMPARE(selector.prepareSelectionExport().pixmap.size(), raw.pixmap.size());
+        selector.close();
+    }
+
     void testHostToolbarKeys()
     {
         RegionSelector selector;

@@ -61,6 +61,14 @@ public:
     void paint(QPainter& painter, const QPixmap& background, const QRegion& dirtyRegion = QRegion(),
                const QSize& detachedPixels = {});
 
+    void drawFramedBackdrop(QPainter& painter, const QPixmap& background, const QRegion& dirty);
+    void drawFramedChrome(QPainter& painter, const QRect& frame, const QString& sizeLabel);
+    void drawFramedAnnotations(QPainter& painter)
+    {
+        drawAnnotations(painter);
+        drawCurrentAnnotation(painter);
+    }
+
     // Configuration setters (call before paint)
     void setHighlightedWindowRect(const QRect& rect);
     void setCutoutPreview(const QPixmap& foreground, QPointF origin)

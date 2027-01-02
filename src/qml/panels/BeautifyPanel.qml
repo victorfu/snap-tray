@@ -9,6 +9,29 @@ import SnapTrayQml
 Item {
     id: root
 
+    property bool studio: false
+    property bool regionMode: false
+    property var studioToolbar: null
+    property real zoom: 1
+    property bool compare: false
+    Shortcut {
+        sequences: [StandardKey.Undo]
+        enabled: root.studio && root.visible && !root.confirming && !root.namingStyle && !!root.backend
+        onActivated: root.backend.stepLook(-1)
+    }
+    Shortcut {
+        sequences: [StandardKey.Redo]
+        enabled: root.studio && root.visible && !root.confirming && !root.namingStyle && !!root.backend
+        onActivated: root.backend.stepLook(1)
+    }
+    signal applyRequested(int tool)
+    function startStudio() {
+        compare = false
+        zoom = 1
+        backend.beginLookHistory()
+        Qt.callLater(function() { if (root) scroller.contentY = 0 })
+    }
+
     signal dragStarted()
     signal dragMoved(double deltaX, double deltaY)
     signal dragFinished()
@@ -122,8 +145,8 @@ Item {
 
     readonly property int contentMargin: 16
     readonly property int swatchSize: 30
-    readonly property int styleCardHeight: 86
-    readonly property int styleCardWidth: Math.floor((contentColumn.width - 8) / 2)
+    readonly property int styleCardHeight: studio && wide ? 68 : 86
+    readonly property int styleCardWidth: Math.floor((contentColumn.width - (styleRow.columns - 1) * 8) / styleRow.columns)
     // How much of a style's padding and corners the small card drawing shows.
     readonly property real cardPaddingScale: 0.09
     readonly property real cardCornerScale: 0.25
@@ -137,7 +160,7 @@ Item {
     property bool outputBusy: false
     readonly property bool wide: maxWidth >= 960 && maxHeight >= 620
     readonly property int inspectorWidth: wide ? Math.max(304, Math.min(348, Math.round(width * 0.30))) : width
-    readonly property int headerHeight: 44
+    readonly property int headerHeight: studio ? 54 : 44
     readonly property int footerHeight: 56
     readonly property int compactPreview: Math.min(204, Math.floor(maxHeight / 3))
     readonly property int naturalHeight: headerHeight + compactPreview + scroller.contentHeight + footerHeight
@@ -148,8 +171,8 @@ Item {
     readonly property bool replacing: backend ? backend.replacingImage : false
     readonly property bool confirming: confirmation.visible || replacing
     readonly property bool canOutput: backend && backend.imageReady && !outputBusy && !confirming
-    width: Math.min(wide ? 1120 : 360, maxWidth)
-    height: Math.min(wide ? 740 : naturalHeight, maxHeight)
+    width: Math.min(wide ? (studio ? 1280 : 1120) : 360, maxWidth)
+    height: Math.min(wide ? (studio ? 820 : 740) : naturalHeight, maxHeight)
 
     property string updateName: ""
     property int updateIndex: -1
@@ -299,6 +322,7 @@ Item {
                 horizontalCenter: parent.horizontalCenter
                 verticalCenter: parent.verticalCenter
             }
+            visible: !root.studio || root.wide
             text: qsTr("Beautify")
             color: SemanticTokens.textPrimary
             font.pixelSize: SemanticTokens.fontSizeH3
@@ -306,6 +330,105 @@ Item {
             font.weight: SemanticTokens.fontWeightSemiBold
         }
 
+        Row {
+            visible: root.studio
+            enabled: !root.confirming
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            SettingsButton {
+                objectName: "studioBack"
+                text: "←"
+                width: 34
+                Accessible.name: qsTr("Cancel")
+                onClicked: root.backend.requestClose()
+            }
+            SettingsButton {
+                objectName: "studioUndo"
+                text: ""
+                SvgIcon {
+                    anchors.centerIn: parent
+                    source: "qrc:/icons/icons/undo.svg"
+                    iconSize: ComponentTokens.iconSizeMenu
+                    color: ComponentTokens.annotationInk
+                    opacity: parent.enabled ? 1 : 0.4
+                }
+                width: 32
+                Accessible.name: qsTranslate("ToolRegistry", "Undo")
+                enabled: !!root.backend && root.backend.canUndoLook
+                onClicked: root.backend.stepLook(-1)
+            }
+            SettingsButton {
+                objectName: "studioRedo"
+                text: ""
+                SvgIcon {
+                    anchors.centerIn: parent
+                    source: "qrc:/icons/icons/redo.svg"
+                    iconSize: ComponentTokens.iconSizeMenu
+                    color: ComponentTokens.annotationInk
+                    opacity: parent.enabled ? 1 : 0.4
+                }
+                width: 32
+                Accessible.name: qsTranslate("ToolRegistry", "Redo")
+                enabled: !!root.backend && root.backend.canRedoLook
+                onClicked: root.backend.stepLook(1)
+            }
+            SettingsButton {
+                objectName: "studioCompare"
+                text: root.wide ? qsTr("Compare") : ""
+                SvgIcon {
+                    anchors.centerIn: parent
+                    visible: !root.wide
+                    source: "qrc:/icons/icons/compare.svg"
+                    iconSize: ComponentTokens.iconSizeMenu
+                    color: root.compare ? ComponentTokens.buttonPrimaryText : ComponentTokens.annotationInk
+                }
+                Accessible.name: qsTr("Compare")
+                width: root.wide ? implicitLabelWidth : 32
+                readonly property real implicitLabelWidth: Math.max(98, compareMetrics.advanceWidth + 24)
+                TextMetrics { id: compareMetrics; text: qsTr("Compare"); font.pixelSize: SemanticTokens.fontSizeBody }
+                primary: root.compare
+                onClicked: root.compare = !root.compare
+            }
+        }
+        Row {
+            visible: root.studio
+            anchors.right: closeButton.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            enabled: root.canOutput
+            SettingsButton {
+                visible: root.wide
+                text: qsTranslate("HotkeySettings", "Reset")
+                onClicked: root.backend.resetLook()
+            }
+            SettingsButton {
+                objectName: "studioPin"
+                visible: root.regionMode && root.width >= 340
+                text: root.wide ? qsTranslate("HistoryWindow", "Pin") : ""
+                width: root.wide ? Math.max(64, pinLabel.advanceWidth + 24) : 32
+                TextMetrics { id: pinLabel; text: qsTranslate("HistoryWindow", "Pin"); font.pixelSize: SemanticTokens.fontSizeBody }
+                Accessible.name: qsTranslate("HistoryWindow", "Pin")
+                SvgIcon {
+                    anchors.centerIn: parent
+                    visible: !root.wide
+                    source: "qrc:/icons/icons/pin.svg"
+                    iconSize: ComponentTokens.iconSizeMenu
+                    color: ComponentTokens.annotationInk
+                }
+                onClicked: root.applyRequested(-2)
+            }
+            SettingsButton {
+                id: studioApply
+                objectName: "studioApply"
+                text: !root.wide ? "✓" : root.regionMode ? qsTranslate("RecordingPreview", "Done") : qsTr("Apply to Pin")
+                width: root.wide ? Math.max(94, applyMetrics.advanceWidth + 30) : 38
+                TextMetrics { id: applyMetrics; text: studioApply.text; font.pixelSize: SemanticTokens.fontSizeBody }
+                Accessible.name: root.regionMode ? qsTranslate("RecordingPreview", "Done") : qsTr("Apply to Pin")
+                primary: true
+                onClicked: root.applyRequested(-1)
+            }
+        }
         Rectangle {
             id: closeButton
             objectName: "beautifyPanelDismissButton"
@@ -362,11 +485,49 @@ Item {
         height: root.wide ? root.height - y - root.footerHeight : root.compactPreview
         color: SemanticTokens.isDarkMode ? ComponentTokens.settingsWorkspace : ComponentTokens.settingsSidebarBg
         clip: true
-        BeautifyPreviewItem {
+        Flickable {
+            id: canvas
             anchors.fill: parent
             anchors.margins: root.wide ? 24 : 12
-            backend: root.backend
-            visible: root.backend && root.backend.imageReady
+            anchors.bottomMargin: studioBar.active ? (root.wide ? 72 : 50) : root.wide ? 24 : 12
+            clip: true
+            contentWidth: width * root.zoom
+            contentHeight: height * root.zoom
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: root.zoom > 1
+            onContentWidthChanged: contentX = Math.max(0, (contentWidth - width) / 2)
+            onContentHeightChanged: contentY = Math.max(0, (contentHeight - height) / 2)
+            BeautifyPreviewItem {
+                width: canvas.contentWidth
+                height: canvas.contentHeight
+                backend: root.backend
+                original: root.compare
+                visible: root.backend && root.backend.imageReady
+            }
+        }
+        Flickable {
+            id: barScroll
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: root.wide ? 10 : 2
+            width: Math.min(studioBar.width, parent.width - 16)
+            height: studioBar.height + 8
+            clip: true
+            contentWidth: studioBar.width
+            contentHeight: height
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.horizontal: ScrollBar { policy: barScroll.contentWidth > barScroll.width ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+            Loader {
+                id: studioBar
+                active: root.studio && !!root.studioToolbar
+                enabled: root.canOutput
+                sourceComponent: FloatingToolbar {
+                    studio: true
+                    showDragHandle: false
+                    viewModel: root.studioToolbar
+                    onEditTool: toolId => root.applyRequested(toolId)
+                }
+            }
         }
         Text {
             width: parent.width - 48
@@ -387,6 +548,9 @@ Item {
         width: scroller.width - 1
         height: scroller.height
         color: ComponentTokens.settingsCard
+        radius: root.studio && root.wide ? ComponentTokens.settingsCardRadius : 0
+        border.width: root.studio && root.wide ? 1 : 0
+        border.color: ComponentTokens.settingsDivider
     }
     Rectangle {
         width: parent.width - 2
@@ -397,7 +561,7 @@ Item {
     }
     onCustomizeExpandedChanged: Qt.callLater(function() {
         if (!root) return
-        if (root.customizeExpanded)
+        if (root.customizeExpanded && !root.studio)
             scroller.contentY = Math.min(customizeHeader.y, Math.max(0, scroller.contentHeight - scroller.height))
         else
             scroller.contentY = 0
@@ -620,7 +784,7 @@ Item {
             }
 
             Grid {
-                columns: 2
+                columns: root.studio && root.wide ? 4 : 2
                 id: styleRow
                 width: parent.width
                 spacing: 8
@@ -762,13 +926,13 @@ Item {
                         readonly property bool chosen: root.backend ? root.backend.currentPreset === index : false
 
                         objectName: "beautifyBackground" + index
-                        width: Math.floor((swatchRow.width - 3 * swatchRow.spacing) / 4)
-                        height: 44
+                        width: root.studio ? 29 : Math.floor((swatchRow.width - 3 * swatchRow.spacing) / 4)
+                        height: root.studio ? 29 : 44
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: 3
                             visible: swatch.chosen
-                            radius: SemanticTokens.radiusSmall - 2
+                            radius: root.studio ? width / 2 : SemanticTokens.radiusSmall - 2
                             color: "transparent"
                             border.color: ComponentTokens.settingsCard
                         }
@@ -781,7 +945,7 @@ Item {
                             styleColor: Qt.rgba(0, 0, 0, 0.35)
                             font.pixelSize: SemanticTokens.fontSizeH3
                         }
-                        radius: SemanticTokens.radiusSmall
+                        radius: root.studio ? width / 2 : SemanticTokens.radiusSmall
                         border.width: chosen || presetMouse.containsMouse ? 2 : 1
                         border.color: chosen
                             ? SemanticTokens.accentDefault
@@ -827,6 +991,7 @@ Item {
             // ── Customize ──────────────────────────────────────────
             Rectangle {
                 id: customizeHeader
+                visible: !root.studio
                 objectName: "beautifyCustomizeToggle"
                 width: parent.width
                 height: 32
@@ -897,7 +1062,7 @@ Item {
                 objectName: "beautifyCustomizeContent"
                 width: parent.width
                 spacing: 4
-                visible: root.customizeExpanded
+                visible: root.studio || root.customizeExpanded
                 // A Column still reserves its children's height while hidden.
                 height: visible ? implicitHeight : 0
 
@@ -984,6 +1149,12 @@ Item {
                     }
                 }
 
+                Rectangle {
+                    visible: root.studio
+                    width: parent.width
+                    height: 1
+                    color: ComponentTokens.settingsDivider
+                }
                 SettingsSlider {
                     objectName: "beautifyPaddingSlider"
                     label: qsTr("Padding")
@@ -1046,6 +1217,12 @@ Item {
                     }
                 }
 
+                Rectangle {
+                    visible: root.studio
+                    width: parent.width
+                    height: 1
+                    color: ComponentTokens.settingsDivider
+                }
                 SettingsCombo {
                     objectName: "beautifyAspectRatio"
                     label: qsTr("Aspect ratio")
@@ -1151,6 +1328,18 @@ Item {
             color: SemanticTokens.textSecondary
         }
         Row {
+            visible: root.studio && root.wide && !root.replacing
+            anchors.verticalCenter: parent.verticalCenter
+            x: (previewFrame.width - width) / 2
+            spacing: 6
+            SettingsButton { width: 32; text: "−"; enabled: root.zoom > 1; onClicked: root.zoom -= 0.25 }
+            SettingsButton {
+                text: root.zoom === 1 ? qsTr("Fit") : Math.round(root.zoom * 100) + "%"
+                onClicked: root.zoom = 1
+            }
+            SettingsButton { width: 32; text: "+"; enabled: root.zoom < 4; onClicked: root.zoom += 0.25 }
+        }
+        Row {
             anchors.centerIn: parent
             visible: root.replacing
             spacing: 8
@@ -1189,17 +1378,18 @@ Item {
 
                 OutputButton {
                     objectName: "beautifySaveButton"
-                    width: parent.width - exportArrow.width
+                    width: parent.width - (exportArrow.visible ? exportArrow.width : 0)
                     caption: qsTr("Save")
                     icon: "qrc:/icons/icons/save.svg"
                     primary: true
-                    topRightRadius: 0
-                    bottomRightRadius: 0
+                    topRightRadius: root.regionMode ? SemanticTokens.radiusMedium : 0
+                    bottomRightRadius: topRightRadius
                     onClicked: root.backend.requestSave()
                 }
 
                 SettingsButton {
                     id: exportArrow
+                    visible: !root.regionMode
                     objectName: "beautifyExportButton"
                     width: height
                     primary: true

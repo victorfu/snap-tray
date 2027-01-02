@@ -215,6 +215,20 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
     }
 }
 
+void RegionPainter::drawFramedBackdrop(QPainter& painter, const QPixmap& background, const QRegion& dirty)
+{
+    drawBackgroundTiles(painter, background, dirty);
+    drawDimmingTiles(painter, dirty);
+}
+
+void RegionPainter::drawFramedChrome(QPainter& painter, const QRect& frame, const QString& sizeLabel)
+{
+    painter.setPen(QPen(DesignSystem::instance().accentDefault(), 1));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(frame.adjusted(0, 0, -1, -1));
+    m_lastDimensionInfoRect = drawDimensionInfoPanel(painter, frame, sizeLabel);
+}
+
 void RegionPainter::drawDimmingOverlay(QPainter& painter, const QRect& clearRect, const QColor& dimColor)
 {
     int w = m_parentWidget->width();

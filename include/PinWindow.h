@@ -2,6 +2,7 @@
 #define PINWINDOW_H
 
 #include <QWidget>
+#include <vector>
 #include <QPixmap>
 #include <QPoint>
 #include <QPointF>
@@ -58,6 +59,7 @@ class QmlWindowedToolbar;
 class QmlFloatingSubToolbar;
 class QmlEmojiPickerPopup;
 class QmlBeautifyPanel;
+class InlineBeautify;
 class PinExportRunner;
 class ForegroundCutoutRunner;
 struct PinExportRequest;
@@ -158,6 +160,8 @@ public:
     // settings to continue from when that entry was itself beautified (#344).
     void setHistoryOrigin(const QString& entryId, const std::optional<BeautifySettings>& beautify);
     void showBeautifyPanel();
+    void applyCaptureAppearance(const BeautifySettings& look,
+                                std::vector<std::unique_ptr<AnnotationItem>> items);
     void startLiveCapture();
     void stopLiveCapture();
     QList<WId> liveCaptureExcludedWindowIds();
@@ -566,6 +570,7 @@ private:
         int rotation = 0;
         bool flipHorizontal = false;
         QByteArray annotations;
+        std::optional<BeautifySettings> appearance;
 
         bool operator==(const EditSnapshot& other) const;
     };
@@ -829,10 +834,17 @@ private:
     bool m_livePaused = false;
 
     // Beautify
+    void toggleQuickBeautify();
+    void setInlineAppearance(const BeautifySettings& look);
+    void disableQuickBeautify();
+    void resumeAfterStudio();
+    bool m_pinHiddenForStudio = false;
+    std::unique_ptr<SnapTray::InlineBeautify> m_inlineLook;
     void rememberBeautifyLook(const BeautifySettings& settings);
-    QPixmap acceptBeautifyOutput(const BeautifySettings& settings);
+    QPixmap acceptBeautifyOutput(const BeautifySettings& settings, bool closingSave = false);
     void onBeautifyCopy(const BeautifySettings& settings);
     void onBeautifySave(BeautifySettings settings);
+    void saveBeautified(BeautifySettings settings, bool closingSave);
     void onBeautifyExport(const BeautifySettings& settings);
     // Export dialog (#357): a smaller copy of the composed image. The pin,
     // its annotations and its history entry are left as they are.

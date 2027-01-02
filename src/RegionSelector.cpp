@@ -1,4 +1,9 @@
 #include "RegionSelector.h"
+#include "qml/InlineBeautify.h"
+#include "ui/DesignSystem.h"
+#include "qml/QmlBeautifyPanel.h"
+#include "beautify/BeautifyRenderer.h"
+#include "ImageColorSpaceHelper.h"
 #include "annotation/AnnotationContext.h"
 #include "annotation/AnnotationStyleEditor.h"
 #include "annotation/AnnotationSelectionController.h"
@@ -474,6 +479,8 @@ RegionSelector::RegionSelector(QWidget* parent)
     m_qmlSubToolbar = std::make_unique<SnapTray::QmlFloatingSubToolbar>(m_toolOptionsViewModel, nullptr);
     m_qmlSubToolbar->setParentWidget(this);
 
+    connect(m_toolbarViewModel, &RegionToolbarViewModel::beautifyClicked,
+            this, &RegionSelector::toggleBeautify);
     // Connect toolbar ViewModel signals
     connect(m_toolbarViewModel, &RegionToolbarViewModel::removeBackgroundClicked,
             this, &RegionSelector::toggleCutout);
@@ -1850,6 +1857,7 @@ void RegionSelector::restoreLiveReplaySlot()
     m_historyReplayIndex = -1;
     m_historyReplayActive = false;
     syncCutoutTools();
+    disableBeautify();
     m_historyReplayBeautify.reset();
     m_inputHandler->setBoundarySnapAllowed(true);
     setSelectionWindowMetadata(m_historyLiveSlot.windowTitle, m_historyLiveSlot.ownerApp);
@@ -1883,6 +1891,7 @@ void RegionSelector::resetHistoryForNewCapture()
     m_historyReplayIndex = -1;
     m_historyReplayActive = false;
     syncCutoutTools();
+    disableBeautify();
     m_historyReplayBeautify.reset();
     m_lastScreenshotOrigin = {};
 }
@@ -1912,6 +1921,7 @@ void RegionSelector::commitHistoryReplayEntry(const SnapTray::HistoryEntry& entr
                                               SnapTray::HistoryReplayDocument& document)
 {
     // Everything that can fail has already succeeded; from here the picture changes.
+    disableBeautify();
     m_historyReplayBeautify.reset();
     clearHistoryReplaySelectionState();
     applyCanvasGeometry(document.canvasLogicalSize, document.canvasOffset);
@@ -2040,7 +2050,8 @@ std::optional<RegionSelector::HistoryCaptureSnapshot> RegionSelector::makeHistor
     snapshot.origin.windowTitle = m_selectionWindowTitle;
     snapshot.origin.ownerApp = m_selectionOwnerApp;
     snapshot.origin.globalRect = localToGlobal(selectionRect);
-    snapshot.origin.beautify = m_historyReplayBeautify;
+    snapshot.frameApplied = bool(m_inlineLook);
+    snapshot.origin.beautify = m_inlineLook ? activeAppearance() : m_historyReplayBeautify;
     return snapshot;
 }
 
@@ -2069,6 +2080,8 @@ SnapTray::CaptureSessionWriteRequest RegionSelector::buildCaptureSessionWriteReq
     request.resultImage = submission.resultImage;
     request.selectionRect = submission.snapshot.selectionRect;
     request.annotationsJson = submission.snapshot.annotationsJson;
+    if (submission.snapshot.frameApplied && !submission.snapshot.resultOnly)
+        request.beautify = submission.snapshot.origin.beautify;
     request.devicePixelRatio = submission.snapshot.devicePixelRatio;
     request.canvasLogicalSize = submission.snapshot.canvasLogicalSize;
     request.canvasOffset = submission.snapshot.canvasOffset;
@@ -2284,7 +2297,101 @@ void RegionSelector::toggleCutout()
     if (started) setCutoutState(CutoutState::Computing);
 }
 
-RegionExportManager::PreparedExport RegionSelector::prepareSelectionExport()
+std::optional<BeautifySettings> RegionSelector::activeAppearance() const
+{
+    if (!m_inlineLook || !m_inlineLook->imageReady()) return std::nullopt;
+    return m_inlineLook->draftSettings();
+}
+
+void RegionSelector::disableBeautify()
+{
+    if (!m_inlineLook) return;
+    m_showQuickLook = false;
+    m_toolbarViewModel->setBeautifyActive(false);
+    m_toolOptionsViewModel->bindBeautify(nullptr);
+    m_inlineLook.reset();
+    syncRegionSubToolbar(true);
+    syncStaticCaptureBackgroundWindow();
+    syncCaptureChromeWindow();
+    update();
+}
+
+void RegionSelector::toggleBeautify()
+{
+    if (m_exportInProgress || m_isClosing || cutoutBusy() || !isSelectionComplete()
+        || m_toolManager->isDrawing() || m_annotationLayer->isAnyGestureActive()) return;
+    if (m_showQuickLook) {
+        disableBeautify();
+        return;
+    }
+    finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
+    if (!m_inlineLook) {
+        m_inlineLook = std::make_unique<SnapTray::InlineBeautify>(this);
+        if (m_historyReplayBeautify) m_inlineLook->setSettings(*m_historyReplayBeautify);
+        connect(m_inlineLook.get(), &SnapTray::InlineBeautify::customizeRequested,
+                this, &RegionSelector::openBeautifyEditor, Qt::QueuedConnection);
+        connect(m_inlineLook.get(), &SnapTray::InlineBeautify::disableRequested,
+                this, &RegionSelector::disableBeautify, Qt::QueuedConnection);
+        connect(m_inlineLook.get(), &SnapTray::InlineBeautify::settingsStateChanged,
+                this, [this] { update(); });
+        m_toolOptionsViewModel->bindBeautify(m_inlineLook.get());
+        m_toolbarViewModel->setBeautifyActive(true);
+        syncStaticCaptureBackgroundWindow();
+        syncCaptureChromeWindow();
+    }
+    m_showQuickLook = true;
+    syncRegionSubToolbar(true);
+    update();
+}
+
+void RegionSelector::returnFromBeautify()
+{
+    if (m_isClosing || !isVisible()) return;
+    activateWindow();
+    setFocus();
+    syncCompletedSelectionFloatingUi();
+    update();
+}
+
+void RegionSelector::openBeautifyEditor()
+{
+    if (!m_inlineLook || m_exportInProgress || m_isClosing || !isSelectionComplete()) return;
+    finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
+    const auto raw = prepareSelectionExport(false);
+    if (!raw.isValid()) return;
+    if (!m_beautifyEditor) {
+        using Panel = SnapTray::QmlBeautifyPanel;
+        m_beautifyEditor = std::make_unique<Panel>(this);
+        auto* panel = m_beautifyEditor.get();
+        connect(panel, &Panel::closeRequested, this, &RegionSelector::returnFromBeautify);
+        connect(panel, &Panel::applied, this, [this](const BeautifySettings&, int tool) {
+            if (!m_inlineLook || m_isClosing) return;
+            m_beautifyEditor->transferTo(*m_inlineLook);
+            returnFromBeautify();
+            if (tool == -2) finishSelection();
+            else if (tool >= 0) m_toolbarViewModel->handleButtonClicked(tool);
+        });
+        const auto output = [this](bool copy) {
+            if (!m_inlineLook || m_isClosing || m_exportInProgress) return;
+            m_beautifyEditor->transferTo(*m_inlineLook);
+            returnFromBeautify();
+            if (copy) copyToClipboard();
+            else saveToFile();
+        };
+        connect(panel, &Panel::copyRequested, this, [output] { output(true); });
+        connect(panel, &Panel::saveRequested, this, [output] { output(false); });
+    }
+    m_beautifyEditor->configureStudio(m_toolbarViewModel, windowHandle(), true);
+    m_beautifyEditor->setSourcePixmap(raw.pixmap);
+    m_beautifyEditor->setSettings(m_inlineLook->draftSettings());
+    hideDetachedFloatingUi();
+    m_beautifyEditor->showNear(frameGeometry());
+    update();
+}
+
+RegionExportManager::PreparedExport RegionSelector::prepareSelectionExport(bool styled)
 {
     // Callers have already committed text and click-built arrow polylines.
     // A drag still belongs to the tool until mouse release commits its pixels.
@@ -2293,6 +2400,15 @@ RegionExportManager::PreparedExport RegionSelector::prepareSelectionExport()
     const auto* cutout = cutoutFrozen() ? &m_cutout : nullptr;
     auto prepared = m_exportManager->prepareExport(m_selectionManager->selectionRect(),
                                                   effectiveCornerRadius(), cutout);
+    if (styled && m_inlineLook && prepared.isValid()) {
+        const auto look = activeAppearance();
+        if (!look) {
+            showSelectionError(m_inlineLook->imageStatus());
+            return {};
+        }
+        prepared.pixmap = BeautifyRenderer::applyToPixmap(prepared.pixmap, *look);
+        prepared.image = normalizeImageForExport(prepared.pixmap.toImage(), m_currentScreen);
+    }
     if (!prepared.isValid()) {
         showSelectionError(cutout ? tr("Cannot apply the mask. Turn off Remove Background and try again.")
                                       : tr("Failed to process selected region"));
@@ -3207,7 +3323,30 @@ void RegionSelector::paintSelectorScene(QPainter& painter, const QRegion& dirtyR
     m_painter->setAnnotationViewport(QRect());
 
     // Delegate core painting (background, overlay, selection, annotations)
-    m_painter->paint(painter, m_backgroundPixmap, dirtyRegion);
+    if (m_beautifyEditor && m_beautifyEditor->isVisible()) {
+        m_painter->drawFramedBackdrop(painter, m_backgroundPixmap, dirtyRegion);
+        painter.fillRect(rect(), QColor(0, 0, 0, 100));
+    } else if (m_inlineLook && isSelectionComplete() && m_inlineLook->imageReady()
+        && !(m_textEditor && m_textEditor->isEditing())) {
+        const auto sel = m_selectionManager->selectionRect();
+        const auto source = cutoutFrozen() ? m_cutout.foreground
+            : m_inlineLook->selection(m_backgroundPixmap, sel, m_devicePixelRatio);
+        const auto frame = m_inlineLook->fitFrame(sel, rect());
+        const auto pixels = BeautifyRenderer::calculateOutputSize(source.deviceIndependentSize().toSize(),
+                                                                  m_inlineLook->settings());
+        const int zoom = qRound(100.0 * frame.width() / qMax(1, pixels.width()));
+        const QSize output = CoordinateHelper::toPhysical(pixels, m_devicePixelRatio);
+        m_painter->drawFramedBackdrop(painter, m_backgroundPixmap, dirtyRegion);
+        painter.save();
+        painter.fillRect(frame, DesignSystem::instance().backgroundPrimary());
+        m_inlineLook->paint(painter, sel, source, source.deviceIndependentSize().toSize(), frame);
+        m_painter->drawFramedAnnotations(painter);
+        painter.restore();
+        m_painter->drawFramedChrome(painter, frame, QStringLiteral("%1 × %2 px   ·   %3%")
+            .arg(output.width()).arg(output.height()).arg(zoom));
+    } else {
+        m_painter->paint(painter, m_backgroundPixmap, dirtyRegion);
+    }
 }
 
 QRect RegionSelector::currentSelectionDimensionInfoRect() const
@@ -3247,6 +3386,7 @@ void RegionSelector::syncDetachedSelectionUiDuringPaint(const QRect& dimensionIn
     // Quick Pin mode finishes on release and never shows annotation controls,
     // even when it starts from an already completed preset selection.
     const bool shouldShowSelectionUi =
+        !(m_beautifyEditor && m_beautifyEditor->isVisible()) &&
         m_initialRevealState == InitialRevealState::Revealed &&
         hasSelectableCapture &&
         !m_quickPinMode && !m_quickOCRMode &&
@@ -3264,7 +3404,8 @@ void RegionSelector::syncDetachedSelectionUiDuringPaint(const QRect& dimensionIn
                             ? m_captureChromeWindow->lastDimensionInfoRect()
                             : m_painter->lastDimensionInfoRect());
                 m_qmlToolbar->positionForSelection(
-                    selectionRect,
+                    m_inlineLook && m_inlineLook->imageReady()
+                        ? m_inlineLook->fitFrame(selectionRect, rect()) : selectionRect,
                     width(),
                     height(),
                     SnapTray::QmlFloatingToolbar::HorizontalAlignment::RightEdge,
@@ -3333,7 +3474,7 @@ void RegionSelector::syncMagnifierOverlayDuringPaint()
 bool RegionSelector::usesDetachedCaptureWindows() const
 {
 #ifdef Q_OS_WIN
-    return m_staticCaptureBackgroundWindow &&
+    return !m_inlineLook && m_staticCaptureBackgroundWindow &&
            m_captureChromeWindow;
 #else
     return false;
@@ -3355,6 +3496,7 @@ void RegionSelector::requestCaptureSceneUpdate()
 
 void RegionSelector::requestCaptureSceneUpdate(const QRegion& region)
 {
+    if (m_inlineLook) { update(); return; }
     if (region.isEmpty()) {
         return;
     }
@@ -3383,6 +3525,7 @@ QRegion RegionSelector::hostFallbackCursorCompanionRegion() const
 
 void RegionSelector::requestCaptureSceneUpdate(const QRect& rect)
 {
+    if (m_inlineLook) { update(); return; }
     if (usesDetachedCaptureWindows()) {
         if (m_captureChromeWindow) {
             m_captureChromeWindow->markDirtyRegion(
@@ -3584,6 +3727,23 @@ void RegionSelector::syncRegionControlPanelDuringPaint()
 #ifdef Q_OS_MACOS
 bool RegionSelector::event(QEvent* event)
 {
+    if (m_beautifyEditor && m_beautifyEditor->isVisible()) {
+        switch (event->type()) {
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonRelease:
+        case QEvent::MouseButtonDblClick:
+        case QEvent::MouseMove:
+        case QEvent::Wheel:
+        case QEvent::KeyPress:
+        case QEvent::KeyRelease:
+            return true;
+        default:
+            break;
+        }
+    }
+    if (m_inlineLook && m_inlineLook->imageReady() && isSelectionComplete()
+        && !(m_textEditor && m_textEditor->isEditing()) && m_inlineLook->dispatchMouse(event, this,
+        m_inputState.currentTool != ToolId::Selection && !m_colorPickOverlay)) return true;
     // Wait for QWidget to flush its backing store. Inside paintEvent the
     // new pixels are still being drawn. Keep Qt's normal update coalescing.
     if (event->type() == QEvent::UpdateRequest && m_selectionManager &&
@@ -3814,7 +3974,7 @@ void RegionSelector::positionRegionControlPanel()
     if (!m_regionControlPanel)
         return;
 
-    if (m_initialRevealState != InitialRevealState::Revealed) {
+    if (m_initialRevealState != InitialRevealState::Revealed || m_inlineLook) {
         hideRegionControlPanel();
         return;
     }
@@ -4141,6 +4301,7 @@ void RegionSelector::restoreAfterDialogCancelled()
 
 bool RegionSelector::hasBlockingTransientUiOpen() const
 {
+    if (m_beautifyEditor && m_beautifyEditor->isVisible()) return true;
     if (m_pausedForSettings || m_saveDialogOpen || m_dropdownOpen || m_openBlockingDialogCount > 0) {
         return true;
     }
@@ -4564,6 +4725,15 @@ void RegionSelector::syncFloatingUiCursor()
 void RegionSelector::handleToolbarClick(ToolId tool)
 {
     if (cutoutBusy() || (cutoutFrozen() && tool == ToolId::Mosaic)) return;
+    if (m_showQuickLook && (ToolTraits::isAnnotationTool(tool) || tool == ToolId::Selection)) {
+        m_showQuickLook = false;
+        m_toolOptionsViewModel->clearSections();
+        if (tool == m_inputState.currentTool) {
+            m_inputState.showSubToolbar = true;
+            syncRegionSubToolbar(true);
+            return;
+        }
+    }
     if (m_exportInProgress) {
         return;
     }
@@ -4608,6 +4778,13 @@ void RegionSelector::syncRegionSubToolbar(bool refreshContent)
         return;
     }
 
+    if (m_showQuickLook && m_inlineLook && !cutoutBusy() && !completedSelectionDragUiSuppressed()) {
+        if (refreshContent || !m_qmlSubToolbar->isVisible() || !m_toolOptionsViewModel->quickBeautify())
+            m_qmlSubToolbar->showForTool(int(ToolId::Beautify));
+        if (m_qmlToolbar && m_qmlToolbar->isVisible())
+            m_qmlSubToolbar->positionBelow(m_qmlToolbar->geometry());
+        return;
+    }
     const bool allowSubToolbar = !cutoutBusy() && m_inputState.showSubToolbar &&
                                  !completedSelectionDragUiSuppressed();
     if (!allowSubToolbar) {
@@ -4747,6 +4924,7 @@ void RegionSelector::refreshToolbarVisibility()
     if (m_toolbarRefreshPending) return;
 
     m_toolbarViewModel->refreshButtons();
+    if (!m_toolbarViewModel->isToolVisible(ToolId::Beautify)) disableBeautify();
     if (!m_toolbarViewModel->isToolVisible(m_inputState.currentTool)
         || !m_toolbarViewModel->isToolVisible(m_toolManager->currentTool())) {
         m_toolManager->cancelDrawing();
@@ -4848,7 +5026,9 @@ void RegionSelector::saveToFile()
     // A nested file dialog can process screen removal and delete this selector.
     const QPointer<RegionSelector> guard(this);
     const RegionExportManager::SaveRequest saveRequest =
-        m_exportManager->createSaveRequest(selectionRect, nullptr, autoSave);
+        m_exportManager->createSaveRequest(m_inlineLook
+            ? QRect(selectionRect.topLeft(), prepared.pixmap.deviceIndependentSize().toSize())
+            : selectionRect, nullptr, autoSave);
     if (!guard || m_isClosing) return;
 
     if (usesDialog) {
@@ -4898,6 +5078,22 @@ void RegionSelector::finishSelection()
     m_isClosing = true;
     QRect sel = m_selectionManager->selectionRect();
     const auto& selectedRegion = prepared.pixmap;
+    if (m_inlineLook) {
+        // Do not expose source pixels hidden by a mosaic, mask or crop corners.
+        // Those cases transfer a flattened foreground, still with editable frame.
+        if (cutoutFrozen() || effectiveCornerRadius() || m_annotationLayer->hasMosaic()) {
+            m_pinBase = prepareSelectionExport(false).pixmap;
+        } else {
+            const auto pixels = CoordinateHelper::selectionPixels(sel, m_devicePixelRatio, m_backgroundPixmap.size());
+            m_pinBase = m_backgroundPixmap.copy(pixels);
+            m_pinBase.setDevicePixelRatio(m_devicePixelRatio);
+            for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
+                auto item = m_annotationLayer->itemAt(int(i))->clone();
+                item->translate(-QPointF(pixels.topLeft()) / m_devicePixelRatio);
+                m_pinItems.push_back(std::move(item));
+            }
+        }
+    }
 
     QRect globalRect(localToGlobal(sel.topLeft()), sel.size());
     recordCaptureSession(selectedRegion);
@@ -5475,6 +5671,7 @@ void RegionSelector::keyPressEvent(QKeyEvent* event)
 
 void RegionSelector::closeEvent(QCloseEvent* event)
 {
+    if (m_beautifyEditor) m_beautifyEditor->hide();
     if (m_exportInProgress) {
         event->ignore();
         return;
@@ -5957,6 +6154,7 @@ void RegionSelector::onQRCodeComplete(bool success, const QString& text, const Q
                 const QRect globalRect;
                 // Not this selection's picture: no history document to continue.
                 m_lastScreenshotOrigin = {};
+                disableBeautify();
                 m_historyReplayBeautify.reset();
                 emit regionSelected(pixmap, localToGlobal(m_selectionManager->selectionRect().topLeft()), globalRect);
                 dialog->close();

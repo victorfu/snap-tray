@@ -2,7 +2,6 @@
 
 #include "beautify/BeautifyRenderer.h"
 #include "beautify/FrameStyleLibrary.h"
-#include "beautify/BeautifyRenderer.h"
 #include "utils/CoordinateHelper.h"
 #include "settings/BeautifySettingsManager.h"
 
@@ -170,6 +169,26 @@ void BeautifyPanelBackend::setSettings(const BeautifySettings& settings)
     // be pruned while its pin stays open.
     m_historyBackground = settings.historyBackgroundPath.isEmpty() ? QByteArray() : settings.backgroundImageData;
     reloadBackground();
+}
+
+void BeautifyPanelBackend::adoptPreview(const BeautifyPanelBackend& editor)
+{
+    // An image can change on disk between Apply and Copy. Transfer the exact
+    // displayed snapshot so the next action needs neither a reload nor a wait.
+    if (!editor.imageBackground() || !editor.imageReady()) {
+        setSettings(editor.draftSettings());
+        return;
+    }
+    ++m_imageRevision;
+    m_originalLook.reset();
+    cancelStyleUpdate();
+    const auto watched = m_imageWatcher->files() + m_imageWatcher->directories();
+    if (!watched.isEmpty()) m_imageWatcher->removePaths(watched);
+    m_settings = editor.draftSettings();
+    m_backgroundPreview = editor.backgroundPreview();
+    m_originalBackgroundSize = editor.originalBackgroundSize();
+    m_historyBackground = m_settings.backgroundImageData;
+    commitSettingsChange();
 }
 
 int BeautifyPanelBackend::backgroundType() const
@@ -689,8 +708,39 @@ void BeautifyPanelBackend::schedulePreviewUpdate()
     m_previewTimer->start();
 }
 
+void BeautifyPanelBackend::beginLookHistory()
+{
+    m_looks = {draftSettings()};
+    m_historyIndex = 0;
+    emit lookHistoryChanged();
+}
+
+void BeautifyPanelBackend::stepLook(int direction)
+{
+    if (replacingImage() || (direction == -1 ? !canUndoLook() : direction != 1 || !canRedoLook())) return;
+    m_historyIndex += direction;
+    m_restoringLook = true;
+    setSettings(m_looks.at(m_historyIndex));
+    m_restoringLook = false;
+    emit lookHistoryChanged();
+}
+
+void BeautifyPanelBackend::resetLook()
+{
+    setSettings(BeautifySettings{});
+}
+
 void BeautifyPanelBackend::commitSettingsChange()
 {
+    if (m_historyIndex >= 0 && !m_restoringLook && !replacingImage()
+        && !sameLook(m_looks.at(m_historyIndex), m_settings)) {
+        constexpr int kMaxLooks = 64;
+        m_looks.resize(m_historyIndex + 1);
+        m_looks.append(draftSettings());
+        if (m_looks.size() > kMaxLooks) m_looks.removeFirst();
+        m_historyIndex = m_looks.size() - 1;
+        emit lookHistoryChanged();
+    }
     emit settingsStateChanged();
     schedulePreviewUpdate();
 }

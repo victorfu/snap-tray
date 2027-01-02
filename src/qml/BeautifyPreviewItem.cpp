@@ -11,6 +11,7 @@ BeautifyPreviewItem::BeautifyPreviewItem(QQuickItem* parent)
 {
     setRenderTarget(QQuickPaintedItem::FramebufferObject);
     setOpaquePainting(false);
+    connect(this, &BeautifyPreviewItem::originalChanged, this, [this] { update(); });
 }
 
 QObject* BeautifyPreviewItem::backend() const
@@ -41,6 +42,15 @@ void BeautifyPreviewItem::paint(QPainter* painter)
         return;
     }
 
+    if (m_original) {
+        const auto& source = m_backend->sourcePixmap();
+        const auto size = QSizeF(source.size()).scaled(boundingRect().size(), Qt::KeepAspectRatio);
+        QRectF dest({}, size);
+        dest.moveCenter(boundingRect().center());
+        painter->setRenderHint(QPainter::SmoothPixmapTransform);
+        painter->drawPixmap(dest, source, source.rect());
+        return;
+    }
     BeautifyRenderer::render(
         *painter,
         QRect(QPoint(0, 0), QSize(qMax(1, qRound(width())), qMax(1, qRound(height())))),

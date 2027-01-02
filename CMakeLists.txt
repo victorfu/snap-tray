@@ -1165,6 +1165,7 @@ set_source_files_properties(src/qml/pin/PinValuePanel.qml PROPERTIES QT_RESOURCE
 set_source_files_properties(src/qml/settings/PreviewLake.jpg PROPERTIES QT_RESOURCE_ALIAS settings/PreviewLake.jpg)
 set_source_files_properties(src/qml/toolbar/ToolbarButtonState.js PROPERTIES QT_RESOURCE_ALIAS toolbar/ToolbarButtonState.js)
 set_source_files_properties(src/qml/toolbar/ToolOptionsStrip.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ToolOptionsStrip.qml)
+set_source_files_properties(src/qml/toolbar/QuickBeautifyStrip.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/QuickBeautifyStrip.qml)
 set_source_files_properties(src/qml/toolbar/ColorPaletteSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ColorPaletteSection.qml)
 set_source_files_properties(src/qml/toolbar/WidthSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/WidthSection.qml)
 set_source_files_properties(src/qml/toolbar/TextFormattingSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/TextFormattingSection.qml)
@@ -1355,6 +1356,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/pin/PinHoverBar.qml
         src/qml/pin/PinValuePanel.qml
         src/qml/toolbar/ToolOptionsStrip.qml
+        src/qml/toolbar/QuickBeautifyStrip.qml
         src/qml/toolbar/ColorPaletteSection.qml
         src/qml/toolbar/WidthSection.qml
         src/qml/toolbar/TextFormattingSection.qml
@@ -1386,6 +1388,8 @@ qt_add_qml_module(snaptray_qml
         include/qml/QmlOverlayManager.h
         include/qml/OverlayViewPool.h
         include/qml/ToolbarTooltipController.h
+        src/qml/InlineBeautify.cpp
+        include/qml/InlineBeautify.h
         src/qml/QmlBeautifyPanel.cpp
         include/qml/QmlBeautifyPanel.h
         src/qml/QmlEmojiPickerPopup.cpp

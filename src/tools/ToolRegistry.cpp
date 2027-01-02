@@ -477,6 +477,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type, bool includeH
             ToolId::EmojiSticker,
             ToolId::Undo,
             ToolId::Redo,
+            ToolId::Beautify,
             ToolId::OCR,
             ToolId::LiveText,
             ToolId::QRCode,

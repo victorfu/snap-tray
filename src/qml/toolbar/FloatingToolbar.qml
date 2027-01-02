@@ -18,6 +18,12 @@ import "ToolbarButtonState.js" as ButtonState
 Item {
     id: root
     required property var viewModel
+    property bool studio: false
+    signal editTool(int toolId)
+    function activateTool(id) {
+        if (studio) editTool(id)
+        else if (hasViewModel) viewModel.handleButtonClicked(id)
+    }
     readonly property bool hasViewModel: root.viewModel !== null && root.viewModel !== undefined
     property var displayButtons: root.hasViewModel ? root.viewModel.buttons : []
     property var overflowButtons: []
@@ -78,7 +84,7 @@ Item {
         }
         var button = displayButtons.find(function(candidate) { return candidate.id === keyboardButton })
         if (button && !ButtonState.isDisabled(button, viewModel))
-            viewModel.handleButtonClicked(keyboardButton)
+            activateTool(keyboardButton)
     }
 
     // ── Signals to C++ bridge ──
@@ -239,7 +245,7 @@ Item {
                             iconSource: delegateLoader.buttonData.iconSource
                             tooltipText: delegateLoader.buttonData.tooltip
                             isAction: delegateLoader.buttonData.isAction || false
-                            underlineSelection: root.capture
+                            underlineSelection: root.capture && iconKey !== "beautify"
                             annotationStyle: true
                             iconKey: delegateLoader.buttonData.iconKey || ""
                             buttonRadius: ComponentTokens.annotationControlRadius
@@ -257,7 +263,7 @@ Item {
 
                             onClicked: function(id) {
                                 if (root.hasViewModel)
-                                    root.viewModel.handleButtonClicked(id)
+                                    root.activateTool(id)
                             }
 
                             onHovered: function(id, globalX, globalY, w, h) {

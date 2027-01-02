@@ -261,11 +261,20 @@ Item {
         height: 28
         z: 1
 
+        Loader {
+            objectName: "quickBeautifyLoader"
+            active: !!(root.hasViewModel && root.viewModel.quickBeautify)
+            visible: active
+            sourceComponent: QuickBeautifyStrip {
+                look: root.hasViewModel ? root.viewModel.quickBeautify : null
+            }
+        }
+
         // Says what the strip edits: the selected annotation or the next new one (#224).
         Item {
             id: targetLabelItem
             objectName: "toolOptionsTargetLabel"
-            visible: root.hasViewModel && root.viewModel.hasContent
+            visible: root.hasViewModel && root.viewModel.hasContent && !root.viewModel.quickBeautify
             // Keep the following hit targets on whole logical pixels even
             // when the font gives this label a fractional advance.
             width: Math.ceil(targetLabelText.implicitWidth) + root.targetLabelInset

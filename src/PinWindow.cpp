@@ -43,6 +43,7 @@
 #include "qml/QmlEmojiPickerPopup.h"
 #include "qml/QmlWindowedToolbar.h"
 #include "qml/QmlBeautifyPanel.h"
+#include "qml/InlineBeautify.h"
 #include "qml/PinToolbarViewModel.h"
 #include "annotations/AnnotationLayer.h"
 #include "annotations/EmojiStickerAnnotation.h"
@@ -2076,6 +2077,11 @@ void PinWindow::saveToFile()
     if (m_backgroundRemovalInProgress) return;
     finishPendingPolyline();
     finishPendingTextEdit();
+    if (m_inlineLook) {
+        if (m_inlineLook->imageReady()) onBeautifySave(m_inlineLook->draftSettings());
+        else m_toast->showToast(SnapTray::QmlToast::Level::Error, m_inlineLook->imageStatus());
+        return;
+    }
     if (m_choosingSavePath) {
         return;
     }
@@ -2164,6 +2170,11 @@ void PinWindow::exportImage()
     pauseLiveCapture();
     finishPendingPolyline();
     finishPendingTextEdit();
+    if (m_inlineLook) {
+        if (m_inlineLook->imageReady()) onBeautifyExport(m_inlineLook->draftSettings());
+        else m_toast->showToast(SnapTray::QmlToast::Level::Error, m_inlineLook->imageStatus());
+        return;
+    }
     QString error;
     const auto composed = renderAnnotatedPixmap(&error);
     if (!error.isEmpty()) {
@@ -2224,6 +2235,11 @@ void PinWindow::copyToClipboard()
     if (m_backgroundRemovalInProgress) return;
     finishPendingPolyline();
     finishPendingTextEdit();
+    if (m_inlineLook) {
+        if (m_inlineLook->imageReady()) onBeautifyCopy(m_inlineLook->draftSettings());
+        else m_toast->showToast(SnapTray::QmlToast::Level::Error, m_inlineLook->imageStatus());
+        return;
+    }
     QString error;
     const QPixmap pixmapToCopy = renderAnnotatedPixmap(&error);
     if (pixmapToCopy.isNull()) {
@@ -3027,6 +3043,10 @@ void PinWindow::paintEvent(QPaintEvent* event)
     painter.setRenderHint(QPainter::Antialiasing);
 
     QRect pixmapRect = rect();
+    const bool framed = m_inlineLook && m_inlineLook->imageReady() && !isRegionLayoutMode()
+        && !(m_textEditor && m_textEditor->isEditing())
+        && m_currentToolId != ToolId::Crop && m_currentToolId != ToolId::CutOut;
+    if (framed) painter.save();
 
     // Draw the screenshot (skip in layout mode - regions are drawn separately)
     if (!isRegionLayoutMode()) {
@@ -3038,7 +3058,11 @@ void PinWindow::paintEvent(QPaintEvent* event)
         const QSize nativeSize = CoordinateHelper::toPhysical(pixmapRect.size(), paintDpr);
         const QRectF imageRect(QPointF(pixmapRect.topLeft()), QSizeF(nativeSize) / paintDpr);
         const QPixmap& content = pixmapForPainting(paintDpr);
-        painter.drawPixmap(imageRect, content, QRectF(content.rect()));
+        if (framed) {
+            m_inlineLook->paint(painter, pixmapRect, content, exportLogicalSize());
+        } else {
+            painter.drawPixmap(imageRect, content, QRectF(content.rect()));
+        }
     } else {
         // Draw solid background for layout mode
         painter.fillRect(pixmapRect, QColor(40, 40, 40));
@@ -3115,8 +3139,13 @@ void PinWindow::paintEvent(QPaintEvent* event)
         painter.restore();
     }
 
+    if (framed) {
+        WatermarkRenderer::render(painter, pixmapRect, m_watermarkSettings);
+        painter.restore();
+    }
+
     // Draw border if enabled
-    if (m_showBorder) {
+    if (m_showBorder && !framed) {
         int cornerRadius = effectiveCornerRadius(size());
         // Define colors inline (previously in Constants.h but only used here)
         static const QColor kBorderIndigo{88, 86, 214, 200};
@@ -3149,7 +3178,7 @@ void PinWindow::paintEvent(QPaintEvent* event)
     }
 
     // Draw watermark
-    WatermarkRenderer::render(painter, pixmapRect, m_watermarkSettings);
+    if (!framed) WatermarkRenderer::render(painter, pixmapRect, m_watermarkSettings);
 
     // Draw loading spinner while OCR, QR or background removal runs
     if (hasSpinnerTask()) {
@@ -3258,6 +3287,9 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
+    if (m_inlineLook && m_inlineLook->imageReady() && m_inlineLook->dispatchMouse(event, this,
+        m_annotationMode && m_currentToolId != ToolId::Crop && m_currentToolId != ToolId::CutOut
+        && !(m_textEditor && m_textEditor->isEditing()))) return true;
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     // The first embedded QQuickWidget can replace the native window.
     if (event->type() == QEvent::WinIdChange && internalWinId() && m_hasPerformedInitialShow) {
@@ -4353,6 +4385,10 @@ void PinWindow::keyPressEvent(QKeyEvent* event)
 
 bool PinWindow::EditSnapshot::operator==(const EditSnapshot& other) const
 {
+    if (appearance.has_value() != other.appearance.has_value()) return false;
+    if (appearance && (!(SnapTray::FrameStyle::fromBeautify(*appearance)
+                          == SnapTray::FrameStyle::fromBeautify(*other.appearance))
+        || appearance->backgroundImageData != other.appearance->backgroundImageData)) return false;
     if (rotation != other.rotation || flipHorizontal != other.flipHorizontal
         || annotations != other.annotations) {
         return false;
@@ -4368,6 +4404,7 @@ PinWindow::EditSnapshot PinWindow::editSnapshot() const
 {
     EditSnapshot state;
     state.image = m_originalPixmap;
+    if (m_inlineLook) state.appearance = m_inlineLook->draftSettings();
     state.uneditedFrame = m_originalPixmap.cacheKey() == m_uneditedImageKey;
     // A vertical flip is a half-turn followed by a horizontal flip.
     state.rotation = (m_rotationAngle + (m_flipVertical ? 180 : 0)) % 360;
@@ -4462,7 +4499,12 @@ bool PinWindow::confirmClose()
                 return false;
             }
         }
-        saveToFile();
+        if (m_inlineLook) {
+            if (!m_inlineLook->imageReady()) return false;
+            saveBeautified(m_inlineLook->draftSettings(), true);
+        } else {
+            saveToFile();
+        }
         return waitForActiveExport() == FileSaveOutcome::Saved && !hasUnsavedEdits();
     }
     if (choice != PinClosePrompt::Discard) {
@@ -4782,7 +4824,7 @@ void PinWindow::initializeAnnotationComponents()
     connect(&SnapTray::DeviceSyncController::instance(), &SnapTray::DeviceSyncController::enabledChanged,
         vm, &PinToolbarViewModel::refreshButtons);
     connect(vm, &PinToolbarViewModel::beautifyClicked,
-        this, &PinWindow::showBeautifyPanel);
+        this, &PinWindow::toggleQuickBeautify);
     connect(vm, &PinToolbarViewModel::copyClicked,
         this, [this]() {
             dismissBeautifyPanelIfVisible();
@@ -5050,6 +5092,7 @@ void PinWindow::showToolbar()
 
 void PinWindow::hideToolbar()
 {
+    hideSubToolbar();
     if (m_toolbar) emit m_toolbar->viewModel()->liveTextDismissed();
     dismissBeautifyPanelIfVisible();
     if (m_toolbar) {
@@ -5191,6 +5234,7 @@ void PinWindow::dismissBeautifyPanelIfVisible()
     }
 
     m_beautifyPanel->hide();
+    resumeAfterStudio();
 
     if (m_toolbar) {
         if (m_emojiPickerPopup && m_emojiPickerPopup->isVisible()) {
@@ -5245,7 +5289,8 @@ void PinWindow::handleToolbarToolSelected(int toolId)
     }
 
     // Check if same tool clicked - toggle sub-toolbar visibility (matches RegionSelector behavior)
-    bool sameToolClicked = (m_currentToolId == tool && m_annotationMode);
+    const bool fromQuick = m_subToolbar && m_subToolbar->viewModel()->quickBeautify();
+    bool sameToolClicked = m_currentToolId == tool && m_annotationMode && !fromQuick;
 
     // Choosing Crop again while a selection waits keeps it: the click is far
     // more likely a slip than a wish to throw the draft away. Esc or Cancel
@@ -8319,6 +8364,80 @@ bool PinWindow::isRegionLayoutMode() const
 // Beautify
 // ============================================================================
 
+void PinWindow::applyCaptureAppearance(const BeautifySettings& look,
+                                       std::vector<std::unique_ptr<AnnotationItem>> items)
+{
+    if (!m_toolbar) initializeAnnotationComponents();
+    if (!items.empty()) m_annotationLayer->replaceItems(std::move(items));
+    setInlineAppearance(look);
+    m_savedEdits = editSnapshot();
+}
+
+void PinWindow::setInlineAppearance(const BeautifySettings& look)
+{
+    if (!m_inlineLook) {
+        m_inlineLook = std::make_unique<SnapTray::InlineBeautify>(this);
+        connect(m_inlineLook.get(), &SnapTray::InlineBeautify::customizeRequested,
+                this, &PinWindow::showBeautifyPanel, Qt::QueuedConnection);
+        connect(m_inlineLook.get(), &SnapTray::InlineBeautify::disableRequested,
+                this, &PinWindow::disableQuickBeautify, Qt::QueuedConnection);
+        connect(m_inlineLook.get(), &SnapTray::InlineBeautify::settingsStateChanged,
+                this, [this] { update(); });
+    }
+    m_inlineLook->setSettings(look);
+    if (m_toolbar) m_toolbar->viewModel()->setBeautifyActive(true);
+    if (m_subToolbar) m_subToolbar->viewModel()->bindBeautify(m_inlineLook.get());
+    update();
+}
+
+void PinWindow::disableQuickBeautify()
+{
+    if (!m_inlineLook) return;
+    m_beautifySettings = m_inlineLook->draftSettings();
+    m_inlineLook.reset();
+    if (m_toolbar) m_toolbar->viewModel()->setBeautifyActive(false);
+    if (m_subToolbar) {
+        m_subToolbar->viewModel()->bindBeautify(nullptr);
+        if (m_annotationMode) m_subToolbar->showForTool(int(m_currentToolId));
+        else hideSubToolbar();
+    }
+    syncToolbarActiveButtonForVisibleState();
+    update();
+}
+
+void PinWindow::toggleQuickBeautify()
+{
+    if (!m_subToolbar || m_backgroundRemovalInProgress || m_choosingSavePath || rejectIfExportInProgress()
+        || (m_toolManager && m_toolManager->isDrawing())) return;
+    finishPendingTextEdit();
+    finishPendingPolyline();
+    if (m_inlineLook && m_subToolbar->isVisible() && m_subToolbar->viewModel()->quickBeautify()) {
+        disableQuickBeautify();
+        return;
+    }
+    if (m_currentToolId == ToolId::Crop || m_currentToolId == ToolId::CutOut) return;
+    if (!m_inlineLook) setInlineAppearance(beautifyPanelSettings());
+    if (m_emojiPickerPopup) m_emojiPickerPopup->hide();
+    m_subToolbar->showForTool(int(ToolId::Beautify));
+    updateSubToolbarPosition();
+}
+
+void PinWindow::resumeAfterStudio()
+{
+    if (!m_pinHiddenForStudio || m_isDestructing) return;
+    m_pinHiddenForStudio = false;
+    show();
+    if (m_toolbarVisible && m_toolbar) {
+        m_toolbar->show();
+        updateToolbarPosition();
+        if (m_inlineLook && m_subToolbar) {
+            m_subToolbar->showForTool(int(ToolId::Beautify));
+            updateSubToolbarPosition();
+        }
+    }
+    syncToolbarActiveButtonForVisibleState();
+}
+
 void PinWindow::showBeautifyPanel()
 {
     if (m_backgroundRemovalInProgress) return;
@@ -8328,7 +8447,8 @@ void PinWindow::showBeautifyPanel()
     }
     finishPendingPolyline();
     finishPendingTextEdit();
-    clearSelectedToolForBeautify();
+    if (!m_toolbar) initializeAnnotationComponents();
+    if (!m_inlineLook) clearSelectedToolForBeautify();
 
     if (!m_beautifyPanel) {
         m_beautifyPanel = std::make_unique<SnapTray::QmlBeautifyPanel>(this);
@@ -8342,8 +8462,21 @@ void PinWindow::showBeautifyPanel()
                 this, &PinWindow::onBeautifySave);
         connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::exportRequested,
                 this, &PinWindow::onBeautifyExport);
+        connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::applied,
+                this, [this](const BeautifySettings& look, int tool) {
+                    if (!m_inlineLook) setInlineAppearance(look);
+                    m_beautifyPanel->transferTo(*m_inlineLook);
+                    resumeAfterStudio();
+                    if (tool >= 0 && m_toolbar) {
+                        if (!m_toolbarVisible) showToolbar();
+                        m_toolbar->viewModel()->handleButtonClicked(tool);
+                    } else if (m_toolbarVisible) {
+                        hideToolbar();
+                    }
+                });
         connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::closeRequested,
                 this, [this]() {
+                    resumeAfterStudio();
                     if (m_toolbar) {
                         if (m_emojiPickerPopup && m_emojiPickerPopup->isVisible()) {
                             m_toolbar->setAssociatedTransientWindow(m_emojiPickerPopup->window());
@@ -8355,16 +8488,24 @@ void PinWindow::showBeautifyPanel()
                 });
     }
 
-    presentBeautifyPanel(beautifyPanelSettings());
+    presentBeautifyPanel(m_inlineLook ? m_inlineLook->draftSettings() : beautifyPanelSettings());
 }
 
 void PinWindow::presentBeautifyPanel(const BeautifySettings& settings)
 {
     // Clear any stale preview first so the panel can appear before export work completes.
+    m_beautifyPanel->configureStudio(m_toolbar ? m_toolbar->viewModel() : nullptr, nullptr, false);
     m_beautifyPanel->setSourcePixmap(QPixmap());
     m_beautifyPanel->setSettings(settings);
     m_beautifyPanel->setOutputBusy(m_exportRunner->isBusy());
-    m_beautifyPanel->showNear(frameGeometry());
+    const QRect anchor = frameGeometry();
+    if (isVisible()) {
+        m_pinHiddenForStudio = true;
+        hideSubToolbar();
+        if (m_toolbar) m_toolbar->hide();
+        hide();
+    }
+    m_beautifyPanel->showNear(anchor);
     if (m_toolbar) {
         m_toolbar->setAssociatedTransientWindow(m_beautifyPanel->window());
     }
@@ -8444,9 +8585,9 @@ void PinWindow::rememberBeautifyLook(const BeautifySettings& settings)
     manager.saveSettings(global);
 }
 
-QPixmap PinWindow::acceptBeautifyOutput(const BeautifySettings& settings)
+QPixmap PinWindow::acceptBeautifyOutput(const BeautifySettings& settings, bool closingSave)
 {
-    if (m_backgroundRemovalInProgress || m_choosingSavePath || m_confirmingClose
+    if (m_backgroundRemovalInProgress || m_choosingSavePath || (m_confirmingClose && !closingSave)
         || m_isDestructing || rejectIfExportInProgress()) return {};
     if (settings.backgroundType == BeautifyBackgroundType::Image && settings.backgroundImageData.isEmpty())
         return {};
@@ -8594,11 +8735,17 @@ void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 
 void PinWindow::onBeautifySave(BeautifySettings settings)
 {
-    const QPixmap source = acceptBeautifyOutput(settings);
+    saveBeautified(std::move(settings), false);
+}
+
+void PinWindow::saveBeautified(BeautifySettings settings, bool closingSave)
+{
+    const QPixmap source = acceptBeautifyOutput(settings, closingSave);
     if (source.isNull()) return;
     // The modal picker runs a nested event loop. Keep the edit baseline
     // and history document paired with the pixels accepted above.
     auto edits = editSnapshot();
+    if (m_inlineLook) edits.appearance = settings;
     auto history = beautifiedHistoryRequest(source, settings);
     QScopedValueRollback<bool> choosingPath(m_choosingSavePath, true);
 

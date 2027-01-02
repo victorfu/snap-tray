@@ -27,6 +27,8 @@ public:
     explicit QmlBeautifyPanel(QObject* parent = nullptr);
     ~QmlBeautifyPanel() override;
 
+    void transferTo(BeautifyPanelBackend& destination);
+    void configureStudio(QObject* toolbar, QWindow* owner, bool region);
     void setOutputBusy(bool busy);
     void setSourcePixmap(const QPixmap& pixmap);
     void setSettings(const BeautifySettings& settings);
@@ -39,12 +41,14 @@ public:
     QWindow* window() const;
 
 signals:
+    void applied(const BeautifySettings& settings, int tool);
     void copyRequested(const BeautifySettings& settings);
     void saveRequested(const BeautifySettings& settings);
     void exportRequested(const BeautifySettings& settings);
     void closeRequested();
 
 private slots:
+    void onApply(int tool);
     void onDragStarted();
     void onDragMoved(double deltaX, double deltaY);
     void onDragFinished();

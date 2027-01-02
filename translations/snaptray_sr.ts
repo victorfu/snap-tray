@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Упореди</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Уклопи</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Примени на закачену слику</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>Слика из историје. Изаберите датотеку да сачувате стил.</translation>
     </message>

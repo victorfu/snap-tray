@@ -2,6 +2,7 @@
 
 #include "annotations/AnnotationStyle.h"
 #include <QObject>
+#include <QPointer>
 #include <QColor>
 #include <QSize>
 #include <QVariantList>
@@ -109,6 +110,7 @@ class PinToolOptionsViewModel : public QObject
     Q_PROPERTY(bool showingEmojiPicker READ showingEmojiPicker NOTIFY showingEmojiPickerChanged)
 
     // Whether any section has content to show
+    Q_PROPERTY(QObject* quickBeautify READ quickBeautify NOTIFY sectionVisibilityChanged)
     Q_PROPERTY(bool hasContent READ hasContent NOTIFY sectionVisibilityChanged)
 
     // Selected-object styling (#224)
@@ -137,6 +139,8 @@ public:
     bool showShapeSection() const { return m_showShape; }
     bool showSizeSection() const { return m_showSize; }
     bool showCropSection() const { return m_showCrop; }
+    QObject* quickBeautify() const { return m_activeToolId == ToolId::Beautify ? m_look.data() : nullptr; }
+    void bindBeautify(QObject* look) { m_look = look; }
     bool hasContent() const;
 
     // Cut-out state, pushed by the host that owns the tool. Operation is an
@@ -447,6 +451,7 @@ private:
 
     // Width
     int m_currentWidth = 3;
+    QPointer<QObject> m_look;
     ToolId m_activeToolId = ToolId::Count;
 
     // Text formatting

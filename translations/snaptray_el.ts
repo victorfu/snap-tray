@@ -65,6 +65,18 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>Compare</source>
+        <translation>Σύγκριση</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Προσαρμογή</translation>
+    </message>
+    <message>
+        <source>Apply to Pin</source>
+        <translation>Εφαρμογή στην καρφίτσα</translation>
+    </message>
+    <message>
         <source>History snapshot. Choose a file to save this style.</source>
         <translation>Στιγμιότυπο ιστορικού. Επιλέξτε αρχείο για αποθήκευση στυλ.</translation>
     </message>
