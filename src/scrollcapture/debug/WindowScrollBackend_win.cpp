@@ -81,6 +81,7 @@ public:
     Attachment attach(QWindow* overlay) override;
     std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
+    bool viewportSettling() const override { return m_settling; }
     int minimumScrollRows() const override { return qCeil(scrollQuantum(m_scale)); }
     InputResult scroll(bool upward, int maxRows, int revealRows, bool) override;
     bool confirmsArticleGrowth(const ScrollPosition& after) const override;
@@ -125,6 +126,7 @@ private:
     bool m_blocked = false;
     bool m_hasFilter = false;
     bool m_manualWebPane = false;
+    mutable bool m_settling = false;
     ScrollCorners m_corners;
     Qt::Edges m_clippedEdges;
     bool m_fullViewport = false;
@@ -388,11 +390,17 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
 
 std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forInput) const
 {
+    m_settling = false;
     if (!m_area || !active()) {
         qDebug() << "Scroll capture lost foreground or window geometry";
         return std::nullopt;
     }
     if (!matchesScrollHit(*m_area, m_target.window)) {
+        // A nested player or ad can pass under the original hit while
+        // the document scrolls. Drop this sample and let the bounded
+        // manual retry revalidate the same retained UIA element. Never
+        // switch panes or dispatch input on an ambiguous hit.
+        m_settling = !forInput && m_manualWebPane && active();
         qDebug() << "Scroll capture lost innermost UIA hit";
         return std::nullopt;
     }

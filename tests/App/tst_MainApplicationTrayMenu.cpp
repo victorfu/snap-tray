@@ -1506,6 +1506,20 @@ void tst_MainApplicationTrayMenu::scrollCaptureManual()
     QCOMPARE(c.m_phase, Capture::Capturing);
     QVERIFY(!c.m_busy);
     backend->settling = false;
+    // The hit can become ambiguous between the two position reads.
+    // Neither the sampled frame nor an input request may escape.
+    const auto initialThumb = c.thumbnail();
+    c.m_sampleFrame = [&] {
+        backend->settling = true;
+        return page.view(100);
+    };
+    c.pollManual();
+    QVERIFY(backend->settling);
+    QVERIFY(!c.m_busy);
+    QCOMPARE(c.m_phase, Capture::Capturing);
+    QCOMPARE(c.thumbnail(), initialThumb);
+    QCOMPARE(backend->sentCount, 0);
+    backend->settling = false;
     c.m_sampleFrame = [&] {
         auto frame = grab();
         frame.setColorSpace(frame.colorSpace().isValid() ? QColorSpace{} : QColorSpace(QColorSpace::SRgb));
