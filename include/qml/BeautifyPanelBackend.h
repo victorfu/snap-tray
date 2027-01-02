@@ -4,6 +4,7 @@
 #include "beautify/FrameStyle.h"
 
 #include <optional>
+#include <QImage>
 #include <QObject>
 #include <QPixmap>
 #include <QVariantList>
