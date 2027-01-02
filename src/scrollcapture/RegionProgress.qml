@@ -21,7 +21,7 @@ GlassSurface {
             width: 8
             height: 8
             radius: 4
-            color: bar.controller.pixels ? "#64e7be" : SemanticTokens.captureOverlayIconNormal
+            color: bar.controller.tooFast ? "#ffb648" : bar.controller.pixels ? "#64e7be" : SemanticTokens.captureOverlayIconNormal
         }
         Text {
             id: status
@@ -38,7 +38,9 @@ GlassSurface {
             elide: Text.ElideRight
             readonly property string count: bar.controller.pixels.toLocaleString(Qt.locale(), "f", 0) + " px"
             text: !bar.controller.pixels ? qsTr("Getting ready…")
-                : bar.controller.manual ? qsTranslate("RegionPick", "Manual") + " ↓  " + count
+                : bar.controller.tooFast ? qsTr("Scroll more slowly")
+                : bar.controller.manual ? qsTranslate("RegionPick", "Manual")
+                    + (!bar.controller.moving ? " ↕  " : bar.controller.upward ? " ↑  " : " ↓  ") + count
                 : (bar.controller.upward ? "↑  " : "↓  ") + count
         }
         Button {

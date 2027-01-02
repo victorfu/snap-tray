@@ -7720,6 +7720,10 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 <context>
     <name>RegionProgress</name>
     <message>
+        <source>Scroll more slowly</source>
+        <translation>Daha yavaş kaydırın</translation>
+    </message>
+    <message>
         <source>Getting ready…</source>
         <translation>Hazırlanıyor…</translation>
     </message>

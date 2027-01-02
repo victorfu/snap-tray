@@ -722,9 +722,9 @@ void tst_MainApplicationTrayMenu::scrollRegionWorkflow()
     // One failed capture and two stale browser repaints must not end the
     // session or cause another wheel event before the page catches up.
     if (!manual) {
-        c.accept({}, -1);
-        c.accept(c.m_previous, 0);
-        c.accept(c.m_previous, 0);
+        c.accept({}, std::nullopt);
+        c.accept(c.reference(), 0);
+        c.accept(c.reference(), 0);
         QVERIFY(c.active());
         QCOMPARE(c.pixels(), 180);
         QCOMPARE(sent, 1);

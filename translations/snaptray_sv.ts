@@ -7727,6 +7727,10 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
 <context>
     <name>RegionProgress</name>
     <message>
+        <source>Scroll more slowly</source>
+        <translation>Rulla långsammare</translation>
+    </message>
+    <message>
         <source>Getting ready…</source>
         <translation>Förbereder…</translation>
     </message>

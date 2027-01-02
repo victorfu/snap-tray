@@ -1576,9 +1576,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 if(APPLE)
     add_library(snaptray_region_scroll STATIC
         include/scrollcapture/RegionScrollCapture.h
+        src/scrollcapture/ScrollEngines_mac.mm
         src/scrollcapture/RegionScrollCapture_mac.mm)
-    target_link_libraries(snaptray_region_scroll PUBLIC snaptray_ui Qt6::Concurrent PRIVATE "-framework AppKit")
-    set_source_files_properties(src/scrollcapture/RegionScrollCapture_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(snaptray_region_scroll PUBLIC snaptray_ui Qt6::Concurrent PRIVATE "-framework AppKit" "-framework Vision")
+    set_source_files_properties(src/scrollcapture/RegionScrollCapture_mac.mm src/scrollcapture/ScrollEngines_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     qt_add_resources(snaptray_region_scroll "region_scroll"
         PREFIX "/region-scroll" BASE src/scrollcapture
         FILES src/scrollcapture/RegionPick.qml src/scrollcapture/RegionProgress.qml)

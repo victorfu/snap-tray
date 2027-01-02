@@ -1,4 +1,7 @@
 #include "scrollcapture/StripCapture.h"
+#ifdef Q_OS_MACOS
+#include "scrollcapture/ScrollEngines.h"
+#endif
 #include <QtTest>
 #include <algorithm>
 
@@ -25,6 +28,12 @@ class tst_StripCapture : public QObject
 {
     Q_OBJECT
 private slots:
+#ifdef Q_OS_MACOS
+    void engineReplay_data() { stripsOnRealDocuments_data(); }
+    void engineReplay();
+    void manualDirection();
+    void periodicRows();
+#endif
     void movingBody();
     void largeShift();
     void stickyEdges();
@@ -36,7 +45,8 @@ private slots:
 
 void tst_StripCapture::stripsInReadingOrder()
 {
-    const auto doc = document();
+    auto doc = document();
+    doc.setDevicePixelRatio(2);
     for (bool up : {false, true}) {
         StripCapture capture;
         QImage previous;
@@ -44,7 +54,6 @@ void tst_StripCapture::stripsInReadingOrder()
         for (const int step : {0, 50, 48, 37, 5}) {
             position += step;
             auto frame = doc.copy(0, up ? 140 - position : position, kWidth, kHeight);
-            frame.setDevicePixelRatio(2);
             if (up) frame = frame.flipped(Qt::Vertical);
             if (step) QCOMPARE(StripCapture::displacement(previous, frame, 50), step);
             QVERIFY(capture.append(frame, step));
@@ -148,6 +157,9 @@ void tst_StripCapture::stickyEdges()
     const int total = kHeight + 2 * step + tail;
     for (bool up : {false, true}) {
         StripCapture capture;
+#ifdef Q_OS_MACOS
+        AutomaticCapture wheel;
+#endif
         QImage previous;
         int offset = 0;
         for (const int d : {0, step, step, tail}) {
@@ -160,13 +172,101 @@ void tst_StripCapture::stickyEdges()
             if (up) frame = frame.flipped(Qt::Vertical);
             if (d) QCOMPARE(StripCapture::displacement(previous, frame, step), d);
             QVERIFY(capture.append(frame, d));
+#ifdef Q_OS_MACOS
+            if (d) QCOMPARE(AutomaticCapture::measure(previous, frame, step, true).value_or(-1), d);
+            QVERIFY(wheel.push(frame, d));
+#endif
             previous = frame;
         }
         const auto result = capture.finish(up);
+#ifdef Q_OS_MACOS
+        QCOMPARE(wheel.finish(up, step), result);
+#endif
         QCOMPARE(result.height(), total);
         QCOMPARE(result.copy(0, bar, kWidth, total - 2 * bar), page.copy(0, bar, kWidth, total - 2 * bar));
     }
 }
+
+#ifdef Q_OS_MACOS
+void tst_StripCapture::engineReplay()
+{
+    QFETCH(QString, file);
+    QFETCH(int, scale);
+    QFETCH(bool, automatic);
+    const QDir fixtures(QFINDTESTDATA("fixtures/scrollsnap"));
+    auto page = QImage(fixtures.filePath(file)).convertToFormat(QImage::Format_ARGB32);
+    page.setDevicePixelRatio(scale);
+    const int height = 620 * scale;
+    const int distance = page.height() - height;
+    QVERIFY(distance > 0);
+    const int step = AutomaticCapture::stepPoints(height / scale);
+    QCOMPARE(step, 100);
+    QCOMPARE(AutomaticCapture::stepPoints(180), 60);
+    for (bool up : {false, true}) {
+        AutomaticCapture wheel;
+        ManualCapture hand;
+        int offset = 0;
+        int delta = 0;
+        for (;;) {
+            auto frame = page.copy(0, up ? distance - offset : offset, page.width(), height);
+            if (automatic) {
+                if (up) frame = frame.flipped(Qt::Vertical);
+                if (offset) {
+                    auto d = AutomaticCapture::measure(wheel.reference(), frame, step, false);
+                    if (!d) d = AutomaticCapture::measure(wheel.reference(), frame, step, true);
+                    QCOMPARE(d.value_or(-1), delta);
+                }
+                QVERIFY(wheel.push(frame, delta));
+            } else {
+                const int signedDelta = up ? -delta : delta;
+                if (offset) QCOMPARE(ManualCapture::measure(hand.reference(), frame).value_or(0), signedDelta);
+                QCOMPARE(hand.push(frame, signedDelta), offset ? ManualCapture::Result::Moved
+                                                              : ManualCapture::Result::Seed);
+            }
+            if (distance == offset) break;
+            delta = qMin((automatic ? step : 161) * scale, distance - offset);
+            offset += delta;
+        }
+        QCOMPARE(automatic ? wheel.finish(up, step) : hand.finish(), page);
+    }
+}
+
+void tst_StripCapture::periodicRows()
+{
+    // A 126-point repeat looks identical after +80 or -46 points.
+    auto page = document();
+    for (int y = 252; y < page.height(); ++y)
+        std::copy_n(page.constScanLine(y % 252), page.bytesPerLine(), page.scanLine(y));
+    page.setDevicePixelRatio(2);
+    const auto a = page.copy(0, 0, kWidth, 560);
+    const auto b = page.copy(0, 160, kWidth, 560);
+    QCOMPARE(ManualCapture::measure(a, a, 80).value_or(-1), 0);
+    QCOMPARE(ManualCapture::measure(a, b, 80).value_or(0), 160);
+    QCOMPARE(ManualCapture::measure(b, a, -80).value_or(0), -160);
+    const auto tail = page.copy(0, 194, kWidth, 560);
+    QCOMPARE(ManualCapture::measure(tail, b, -80).value_or(0), -34);
+}
+
+void tst_StripCapture::manualDirection()
+{
+    const QDir fixtures(QFINDTESTDATA("fixtures/scrollsnap"));
+    const auto page = QImage(fixtures.filePath("document-1x.png")).convertToFormat(QImage::Format_ARGB32);
+    const auto frame = [&](int y) { return page.copy(0, y, page.width(), 620); };
+    const auto a = frame(100), b = frame(175);
+    QCOMPARE(ManualCapture::visionShift(a, b).value_or(0), 75);
+    QCOMPARE(ManualCapture::visionShift(b, a).value_or(0), -75);
+    ManualCapture hand;
+    QCOMPARE(hand.push(b, 0), ManualCapture::Result::Seed);
+    QCOMPARE(hand.idleMs(), 10000);
+    QCOMPARE(hand.push(a, -75), ManualCapture::Result::Moved);
+    QVERIFY(hand.upward());
+    QCOMPARE(hand.push(b, 75), ManualCapture::Result::Reverse);
+    QCOMPARE(hand.reference(), a);
+    QCOMPARE(hand.push(frame(0), -100), ManualCapture::Result::Moved);
+    QCOMPARE(hand.idleMs(), 3000);
+    QCOMPARE(hand.finish(), page.copy(0, 0, page.width(), 795));
+}
+#endif
 
 QTEST_GUILESS_MAIN(tst_StripCapture)
 #include "tst_StripCapture.moc"

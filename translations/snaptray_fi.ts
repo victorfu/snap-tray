@@ -7727,6 +7727,10 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 <context>
     <name>RegionProgress</name>
     <message>
+        <source>Scroll more slowly</source>
+        <translation>Vieritä hitaammin</translation>
+    </message>
+    <message>
         <source>Getting ready…</source>
         <translation>Valmistellaan…</translation>
     </message>

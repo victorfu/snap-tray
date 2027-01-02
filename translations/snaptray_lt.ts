@@ -7734,6 +7734,10 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 <context>
     <name>RegionProgress</name>
     <message>
+        <source>Scroll more slowly</source>
+        <translation>Slinkite lėčiau</translation>
+    </message>
+    <message>
         <source>Getting ready…</source>
         <translation>Ruošiamasi…</translation>
     </message>

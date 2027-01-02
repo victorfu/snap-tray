@@ -607,6 +607,9 @@ set_tests_properties(Platform_Capabilities PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(ScrollCapture_StripCapture ScrollCapture/tst_StripCapture.cpp)
 target_link_libraries(ScrollCapture_StripCapture PRIVATE snaptray_core Qt6::Test)
+if(APPLE)
+    target_link_libraries(ScrollCapture_StripCapture PRIVATE snaptray_region_scroll)
+endif()
 add_test(NAME ScrollCapture_StripCapture COMMAND ScrollCapture_StripCapture)
 set_tests_properties(ScrollCapture_StripCapture PROPERTIES TIMEOUT 30 LABELS "unit")
 

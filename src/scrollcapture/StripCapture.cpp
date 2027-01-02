@@ -8,7 +8,6 @@
 
 namespace snaptray::scrollcapture {
 namespace {
-constexpr qint64 kMaxPixels = 64LL * 1024 * 1024;
 constexpr double kWidth = 0.70;
 constexpr double kTravel = 0.40;
 constexpr double kRunnerMargin = 1.2;
@@ -38,7 +37,7 @@ QVector<double> stamps(const QImage& frame, int top, int count)
 }
 } // namespace
 
-int StripCapture::displacement(const QImage& a, const QImage& b, int expected)
+int StripCapture::displacement(const QImage& a, const QImage& b, int expected, bool fixedOnly)
 {
     if (a.size() != b.size() || a.width() < minimumEdge || a.height() < minimumEdge
         || a.format() != QImage::Format_ARGB32 || b.format() != a.format()
@@ -108,6 +107,13 @@ int StripCapture::displacement(const QImage& a, const QImage& b, int expected)
     };
     if (expected > 0 && expected <= travel && exact(expected)) return expected;
 
+    // Ordinary wheel events need only a fixed-step check. Leave ambiguous
+    // frames untouched until the browser has had time to repaint.
+    if (fixedOnly) {
+        if (expected > 0 && expected <= travel && support(expected) >= columns * bands / 2)
+            return expected;
+        return -1;
+    }
     const int length = half - travel;
     const int pad = h - half - (h - half) / 2;
     const auto first = stamps(a, pad + travel, length);
@@ -186,7 +192,7 @@ int StripCapture::displacement(const QImage& a, const QImage& b, int expected)
     return features && stable * 2 > features ? 0 : -1;
 }
 
-bool StripCapture::append(const QImage& frame, int shift)
+bool StripCapture::append(const QImage& frame, int shift, int cut)
 {
     const bool seed = m_last.isNull();
     const int height = frame.height();
@@ -195,11 +201,12 @@ bool StripCapture::append(const QImage& frame, int shift)
                               || frame.size() != m_last.size() || frame.colorSpace() != m_last.colorSpace()))
         return false;
     const int rows = seed ? frame.height() : m_height + shift;
-    if (qint64(rows) * frame.width() > kMaxPixels) return false;
+    if (qint64(rows) * frame.width() > maxPixels) return false;
     // Split the actual overlap, not the viewport. This keeps the seam
     // away from both sticky bars even when the last step is shorter.
     if (!seed) {
-        const int nextStart = (height - shift) / 2;
+        const int nextStart = cut < 0 ? (height - shift) / 2 : cut;
+        if (nextStart + shift > height || nextStart + shift <= m_start) return false;
         const int end = nextStart + shift;
         auto strip = m_last.copy(0, m_start, frame.width(), end - m_start);
         if (strip.isNull()) return false;
@@ -217,6 +224,7 @@ QImage StripCapture::finish(bool upward) const
     QImage result(m_last.width(), m_height, m_last.format());
     if (result.isNull()) return {};
     result.setColorSpace(m_last.colorSpace());
+    result.setDevicePixelRatio(m_last.devicePixelRatio());
     int row = 0;
     const auto write = [&](const QImage& part, int start) {
         for (int y = start; y < part.height(); ++y, ++row)

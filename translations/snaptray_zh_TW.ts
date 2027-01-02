@@ -8026,6 +8026,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>RegionProgress</name>
     <message>
+        <source>Scroll more slowly</source>
+        <translation>請放慢捲動速度</translation>
+    </message>
+    <message>
         <source>Getting ready…</source>
         <translation>準備中…</translation>
     </message>

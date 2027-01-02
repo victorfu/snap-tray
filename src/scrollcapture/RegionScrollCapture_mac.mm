@@ -14,13 +14,14 @@
 
 namespace SnapTray {
 using snaptray::scrollcapture::StripCapture;
+using snaptray::scrollcapture::AutomaticCapture;
+using snaptray::scrollcapture::ManualCapture;
 namespace {
 constexpr int kArmMs = 400;
-constexpr int kWheelMs = 200;
-constexpr int kManualMs = 70;
+constexpr int kWheelMs = 120;
+constexpr int kManualMs = 300;
 constexpr int kRecheckMs = 240;
-constexpr int kMaxStep = 100;
-constexpr int kStepDivisor = 3;
+constexpr int kWarningMs = 1200;
 constexpr int kMaxMisses = 3;
 constexpr int kStationaryFrames = 4;
 constexpr int kRoundingTolerance = 2;
@@ -77,7 +78,7 @@ Source sourceAt(QPoint point, bool verifyHit)
     return {};
 }
 
-struct Sample { QImage frame; int shift; };
+struct Sample { QImage frame; std::optional<int> shift; };
 }
 
 RegionScrollCapture::RegionScrollCapture(PinWindowManager* pins, QObject* parent)
@@ -175,7 +176,7 @@ void RegionScrollCapture::select(QRectF local, bool upward, bool manualMode)
     if (!app) return hint(tr("The selected window is unavailable."));
     m_manual = manualMode;
     m_upward = upward && !manualMode;
-    m_step = qMin(kMaxStep, region.height() / kStepDivisor);
+    m_step = AutomaticCapture::stepPoints(region.height());
     const auto relative = region.translated(-source.bounds.topLeft());
     m_valid = [source, point, manualMode] {
         if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != source.pid) return false;
@@ -217,7 +218,22 @@ void RegionScrollCapture::select(QRectF local, bool upward, bool manualMode)
     show(panel, "RegionProgress", bar);
     if (!active()) return;
     if (!app.active && ![app activateWithOptions:0]) return stop(tr("The selected window is unavailable."));
-    if (!manualMode) QCursor::setPos(point);
+    if (!manualMode) {
+        QCursor::setPos(point);
+    } else {
+        // A periodic page can match either direction. Keep only the last
+        // vertical wheel hint over this selection, never use it as a join.
+        const QPointer<RegionScrollCapture> owner(this);
+        const auto pid = source.pid;
+        id monitor = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskScrollWheel
+            handler:^(NSEvent* event) {
+                if (!owner || !region.contains(QCursor::pos()) || !event.scrollingDeltaY
+                    || NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != pid) return;
+                const int amount = qMax(1, qRound(qAbs(event.scrollingDeltaY)));
+                owner->m_wheelHint = event.scrollingDeltaY > 0 ? -amount : amount;
+            }];
+        if (monitor) m_removeWheelMonitor = [monitor] { [NSEvent removeMonitor:monitor]; };
+    }
     HotkeyManager::registerSessionShortcut("Esc", panel, [owner=QPointer<RegionScrollCapture>(this), panel] {
         if (owner && owner->m_view == panel) owner->finish();
     });
@@ -230,6 +246,7 @@ void RegionScrollCapture::sample()
     if (!m_screen || m_screen->geometry() != m_screenBounds || !m_valid())
         return stop(tr("The selected window changed."));
     m_busy = true;
+    m_sampleTime.start();
     const auto generation = m_generation;
     auto* watcher = new QFutureWatcher<Sample>(this);
     connect(watcher, &QFutureWatcher<Sample>::finished, this, [this, watcher, generation] {
@@ -241,20 +258,33 @@ void RegionScrollCapture::sample()
             return stop(tr("The selected window changed."));
         accept(sample.frame, sample.shift);
     });
-    watcher->setFuture(QtConcurrent::run([grab=m_grab, previous=m_previous, up=m_upward,
-                                          step=m_manual ? 0 : m_step] {
+    watcher->setFuture(QtConcurrent::run([grab=m_grab, previous=reference(), up=m_upward,
+                                          manual=m_manual, step=m_step, hint=m_wheelHint,
+                                          settled=m_misses > 0 || m_finishing] {
         auto image = grab();
-        if (up) image = image.flipped(Qt::Vertical);
-        int shift = previous.isNull() ? 0 : StripCapture::displacement(
-            previous, image, qRound(step * image.devicePixelRatio()));
+        if (!manual && up) image = image.flipped(Qt::Vertical);
+        std::optional<int> shift = 0;
+        if (!previous.isNull()) {
+            shift = manual ? ManualCapture::measure(previous, image, hint)
+                           : AutomaticCapture::measure(previous, image, step, settled);
+        }
         return Sample{std::move(image), shift};
     }));
 }
 
-void RegionScrollCapture::accept(const QImage& frame, int shift)
+void RegionScrollCapture::waitForManualFrame()
 {
-    const bool seed = m_previous.isNull();
-    if (frame.isNull() || (!seed && shift < 0)) {
+    const int remaining = m_hand.idleMs() - int(m_idle.elapsed());
+    if (m_finishing || remaining <= 0) {
+        if (m_misses) return stop(tr("Could not align the next frame. Try a smaller area or scroll more slowly."));
+        return stop();
+    }
+    m_timer.start(qBound(1, kManualMs - int(m_sampleTime.elapsed()), remaining));
+}
+
+void RegionScrollCapture::accept(const QImage& frame, std::optional<int> shift)
+{
+    if (frame.isNull() || (!m_manual && !shift)) {
         if (++m_misses >= kMaxMisses) {
             if (frame.isNull()) return stop(tr("Could not capture this window."));
             return stop(tr("Could not align the next frame. Try a smaller area or scroll more slowly."));
@@ -262,29 +292,45 @@ void RegionScrollCapture::accept(const QImage& frame, int shift)
         m_timer.start(kRecheckMs);
         return;
     }
+    if (m_manual) {
+        if (!shift || qAbs(*shift) > frame.height() / 3) m_warning.start();
+        m_tooFast = m_warning.isValid() && m_warning.elapsed() < kWarningMs;
+        if (shift) {
+            m_misses = 0;
+            const auto result = m_hand.push(frame, *shift);
+            if (result == ManualCapture::Result::Limit) return stop(tr("Image size limit reached."));
+            if (result == ManualCapture::Result::Seed || result == ManualCapture::Result::Moved) {
+                m_upward = m_hand.upward();
+                m_idle.start();
+            }
+        } else {
+            ++m_misses;
+        }
+        emit changed();
+        if (active()) waitForManualFrame();
+        return;
+    }
     m_misses = 0;
-    if (seed || shift > 0) {
-        if (!m_capture.append(frame, shift)) return stop(tr("Image size limit reached."));
-        m_previous = frame;
-        m_scale = frame.devicePixelRatio();
+    if (reference().isNull() || *shift > 0) {
+        if (!m_auto.push(frame, *shift)) return stop(tr("Image size limit reached."));
         m_unchanged = 0;
         emit changed();
         if (!active()) return;
-    } else if (!m_manual && !m_finishing) {
-        // Recheck without injecting another event while a late repaint is possible.
+    } else if (!m_finishing) {
+        // Wait for a late Safari paint without issuing another wheel event.
         if (++m_unchanged >= kStationaryFrames) return stop();
         m_timer.start(kRecheckMs);
         return;
     }
     if (m_finishing) return stop();
-    if (!m_manual && !m_scroll(m_upward ? m_step : -m_step)) return stop(tr("Scrolling interrupted."));
-    m_timer.start(m_manual ? kManualMs : kWheelMs);
+    if (!m_scroll(m_upward ? m_step : -m_step)) return stop(tr("Scrolling interrupted."));
+    m_timer.start(kWheelMs);
 }
 
 void RegionScrollCapture::finish()
 {
     if (!m_grab || m_finishing) return;
-    if (m_previous.isNull()) return requestClose();
+    if (reference().isNull()) return requestClose();
     // Keep the last displacement even when Finish arrives between the
     // wheel event and the next frame. Never send another event afterwards.
     m_finishing = true;
@@ -297,10 +343,9 @@ void RegionScrollCapture::finish()
 void RegionScrollCapture::stop(const QString& reason)
 {
     const auto screen = m_screen ? m_screen.data() : QGuiApplication::primaryScreen();
-    const bool hasFrame = !m_previous.isNull();
-    auto image = m_capture.finish(m_upward);
-    if (!image.isNull()) image.setDevicePixelRatio(m_scale);
-    const bool single = !image.isNull() && image.height() == m_previous.height();
+    const bool hasFrame = !reference().isNull();
+    auto image = m_manual ? m_hand.finish() : m_auto.finish(m_upward, m_step);
+    const bool single = !image.isNull() && image.height() == reference().height();
     reset();
     emit activeChanged();
     QString warning = reason;
@@ -325,10 +370,16 @@ void RegionScrollCapture::requestClose()
 void RegionScrollCapture::reset()
 {
     ++m_generation;
+    if (m_removeWheelMonitor) m_removeWheelMonitor();
+    m_removeWheelMonitor = {};
+    m_wheelHint = 0;
     m_timer.stop();
     hide();
-    m_capture = {};
-    m_previous = {};
+    m_auto = {};
+    m_hand = {};
+    m_idle.invalidate();
+    m_warning.invalidate();
+    m_tooFast = false;
     m_valid = {};
     m_scroll = {};
     m_grab = {};

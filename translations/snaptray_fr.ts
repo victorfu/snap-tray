@@ -7727,6 +7727,10 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
 <context>
     <name>RegionProgress</name>
     <message>
+        <source>Scroll more slowly</source>
+        <translation>Défilez plus lentement</translation>
+    </message>
+    <message>
         <source>Getting ready…</source>
         <translation>Préparation…</translation>
     </message>

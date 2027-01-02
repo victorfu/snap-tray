@@ -7727,6 +7727,10 @@ Tokens de data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation>
 <context>
     <name>RegionProgress</name>
     <message>
+        <source>Scroll more slowly</source>
+        <translation>Desloque mais devagar</translation>
+    </message>
+    <message>
         <source>Getting ready…</source>
         <translation>A preparar…</translation>
     </message>
