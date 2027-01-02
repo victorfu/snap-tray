@@ -3,6 +3,7 @@
 #include "utils/CoordinateHelper.h"
 #include <QFontMetrics>
 #include <QPainter>
+#include <QPixmap>
 #include <cmath>
 #include <QtMath>
 
@@ -34,7 +35,10 @@ EmojiGlyphLayout computeEmojiGlyphLayout(const QPointF& center, const QString& e
     EmojiGlyphLayout layout;
     layout.font = emojiBaseFont();
 
-    QFontMetrics fm(layout.font);
+    // Measure at the DPI of the cache pixmap. The font's own DPI can differ,
+    // which would size the bitmap too small and cut the glyph off.
+    const QPixmap device(1, 1);
+    const QFontMetrics fm(layout.font, &device);
     layout.textRect = fm.boundingRect(emoji);
 
     const qreal originX = static_cast<qreal>(center.x()) -

@@ -55,6 +55,7 @@ private slots:
     void testScaleKeepsCenterAtAnchor();
     void testGeometryMatchesRenderedPixels();
     void testEnlargedStickerMatchesNativeRaster();
+    void testColorEmojiIsNotClipped();
 };
 
 void TestEmojiStickerAnnotation::testDefaultTransformState()
@@ -250,6 +251,47 @@ void TestEmojiStickerAnnotation::testEnlargedStickerMatchesNativeRaster()
         }
     }
     QVERIFY2(largestDifference <= 8, qPrintable(QString::number(largestDifference)));
+}
+
+// Qt Test forces 96 DPI, while macOS fonts default to 72. The glyph must be
+// measured at the DPI of the bitmap it is drawn into, or its edges are cut off.
+void TestEmojiStickerAnnotation::testColorEmojiIsNotClipped()
+{
+    constexpr int kTolerance = 2;
+    const QString emoji = QString::fromUtf8("\xF0\x9F\x98\x80");
+    QFont font;
+#ifdef Q_OS_MACOS
+    font.setFamily("Apple Color Emoji");
+#elif defined(Q_OS_WIN)
+    font.setFamily("Segoe UI Emoji");
+#else
+    font.setFamily("Noto Color Emoji");
+#endif
+    font.setPointSize(EmojiStickerAnnotation::kBaseSize);
+
+    QImage glyph(300, 300, QImage::Format_ARGB32_Premultiplied);
+    glyph.fill(Qt::transparent);
+    {
+        QPainter painter(&glyph);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setRenderHint(QPainter::TextAntialiasing, true);
+        painter.setFont(font);
+        painter.drawText(QPoint(100, 200), emoji);
+    }
+
+    QImage drawn(glyph.size(), QImage::Format_ARGB32_Premultiplied);
+    drawn.fill(Qt::transparent);
+    {
+        QPainter painter(&drawn);
+        EmojiStickerAnnotation(QPoint(150, 150), emoji).draw(painter);
+    }
+
+    const QRect expected = nonTransparentBounds(glyph);
+    const QRect actual = nonTransparentBounds(drawn);
+    QVERIFY(!expected.isEmpty());
+    QVERIFY2(qAbs(actual.width() - expected.width()) <= kTolerance
+                 && qAbs(actual.height() - expected.height()) <= kTolerance,
+             qPrintable(QStringLiteral("glyph=%1 sticker=%2").arg(rectToString(expected), rectToString(actual))));
 }
 
 QTEST_MAIN(TestEmojiStickerAnnotation)
