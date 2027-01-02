@@ -266,9 +266,15 @@ jobs:
         run: |
           set -euo pipefail
           IDENTITY=$(security find-identity -v -p codesigning "$RUNNER_TEMP/app-signing.keychain-db" |
-            awk -F'"' '$2 ~ /^Developer ID Application: / && !found {print $2; found=1}')
+            awk -F'"' -v team="$APPLE_TEAM_ID" '
+              BEGIN { suffix = " (" team ")" }
+              !found && team != "" && $2 ~ /^Developer ID Application: / &&
+                substr($2, length($2) - length(suffix) + 1) == suffix {
+                  print $2
+                  found = 1
+              }')
           if [[ -z "$IDENTITY" ]]; then
-            echo "::error::No valid Developer ID Application signing identity found."
+            echo "::error::No valid Developer ID Application signing identity found for the configured Apple team."
             exit 1
           fi
           echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"

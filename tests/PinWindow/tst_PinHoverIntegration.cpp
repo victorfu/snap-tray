@@ -432,6 +432,11 @@ void TestPinHoverIntegration::liveCaptureExcludesHoverWindows()
     window.m_uiIndicators->showClickThroughIndicator(true);
     QVERIFY(exit->isVisible());
     QVERIFY(ids.contains(exit->winId()));
+    QVERIFY(!exit->accessibleName().isEmpty());
+    const QPoint center = exit->rect().center();
+    QHelpEvent help(QEvent::ToolTip, center, exit->mapToGlobal(center));
+    QCoreApplication::sendEvent(exit, &help);
+    QVERIFY2(!QToolTip::isVisible(), "The exit button must not open an unexcluded tooltip");
 #ifdef Q_OS_WIN
     DWORD affinity = 0;
     QVERIFY(GetWindowDisplayAffinity(reinterpret_cast<HWND>(exit->winId()), &affinity));

@@ -195,16 +195,26 @@ fi
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         step = workflow.split("id: get-identity", 1)[1].split("run: |", 1)[1].split("\n      - name:", 1)[0]
         script = 'security() { printf "%s\\n" "$IDENTITIES"; }\n' + textwrap.dedent(step)
-        for identity, valid in (("", False), ("Apple Development: Example", False),
-                                ("Developer ID Application: Example (TEAM)", True)):
-            with self.subTest(identity=identity), tempfile.TemporaryDirectory() as tmp:
+        matching = "Developer ID Application: Example (TEAM)"
+        other = "Developer ID Application: Other (OTHER)"
+        for identities, expected in (
+            ([], None),
+            (["Apple Development: Example (TEAM)"], None),
+            ([other], None),
+            ([matching + " (OTHER)"], None),
+            ([matching], matching),
+            ([other, matching], matching),
+            ([matching, "Developer ID Application: Another (TEAM)"], matching),
+        ):
+            with self.subTest(identities=identities), tempfile.TemporaryDirectory() as tmp:
                 env = dict(os.environ, RUNNER_TEMP=".", GITHUB_OUTPUT="output",
-                           IDENTITIES=f'1) ABC "{identity}"')
+                           APPLE_TEAM_ID="TEAM",
+                           IDENTITIES="\n".join(f'{i}) ABC "{name}"' for i, name in enumerate(identities, 1)))
                 result = subprocess.run([BASH, "-c", script], cwd=tmp, env=env, capture_output=True)
-                self.assertEqual(result.returncode == 0, valid, result.stderr)
+                self.assertEqual(result.returncode == 0, expected is not None, result.stderr)
                 output = Path(tmp) / "output"
-                if valid:
-                    self.assertEqual(output.read_text().strip(), "identity=" + identity)
+                if expected is not None:
+                    self.assertEqual(output.read_text().strip(), "identity=" + expected)
                 else:
                     self.assertFalse(output.exists())
 

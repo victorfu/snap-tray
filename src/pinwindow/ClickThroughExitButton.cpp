@@ -36,8 +36,8 @@ QString ClickThroughExitButton::text() const
 void ClickThroughExitButton::setupUI()
 {
     // The shared glass surface (#225), not a local stylesheet.
+    // A QWidget tooltip would create a separate window outside Live Update's exclusion list.
     setAccessibleName(tr("Turn off click-through"));
-    setToolTip(tr("Turn off click-through"));
     QFont labelFont = font();
     labelFont.setPixelSize(11);
     labelFont.setBold(true);
