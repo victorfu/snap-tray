@@ -188,6 +188,21 @@ private slots:
     void groupSurvivesRestart();
     void pairingResponderClosedWhenJoiningRestarts();
     void receiverAnnouncementsAreBounded();
+    void unicastReceiverGetsRefreshed()
+    {
+        QUdpSocket receiver;
+        QVERIFY(receiver.bind(QHostAddress::LocalHost, 0));
+        ReceiverBeacon beacon{QStringLiteral("Receiver"), KeyPair::generate().publicKey, 4242};
+        const auto announcement = Discovery::encodeReceiverBeacon(beacon);
+        receiver.writeDatagram(announcement, kLoopback, m_portA);
+        QTRY_COMPARE(m_a->nearbyReceivers().size(), 1);
+        QTRY_VERIFY_WITH_TIMEOUT(receiver.hasPendingDatagrams(), 8000);
+        const auto request = receiver.receiveDatagram();
+        QCOMPARE(request.data(), Discovery::encodeProbe(kProbeReceivers));
+        receiver.writeDatagram(announcement, kLoopback, m_portA);
+        QTest::qWait(6500);
+        QCOMPARE(m_a->nearbyReceivers().size(), 1);
+    }
     void pendingRequestClosedWhenReceiveModeEnds();
     void chunksBeforeAcceptCloseTheSession();
     void oversizedOfferIsRejected();
@@ -212,6 +227,37 @@ private slots:
     void requestEndsWhenReceiveModeRunsOut();
     void expiredCodeIsRefused();
     void dialToAWrongAddressDoesNotBlockReconnecting();
+    void memberRedialReplacesHalfOpenConnection()
+    {
+        pair();
+        QVERIFY(waitOnline(*m_a, 1));
+        QVERIFY(waitOnline(*m_b, 1));
+        auto* caller = m_a->deviceId() < m_b->deviceId() ? m_a.get() : m_b.get();
+        auto* peer = caller == m_a.get() ? m_b.get() : m_a.get();
+        // Simulate a lost disconnect notification on the answering side.
+        auto member = [](SyncService* service) -> SyncSession* {
+            for (auto* session : service->findChildren<SyncSession*>())
+                if (session->mode() == SessionMode::Member && session->isEstablished()
+                    && !session->isFinished()) return session;
+            return nullptr;
+        };
+        // Pairing itself may have dialled in the opposite direction.
+        if (member(peer) && member(peer)->isInitiator()) {
+            member(peer)->close();
+            QTRY_VERIFY(!member(caller));
+            caller->connectToAddress(kLoopback, peer->tcpPort());
+        }
+        QTRY_VERIFY(member(peer) && !member(peer)->isInitiator());
+        QPointer<SyncSession> stale = member(peer);
+        auto* socket = stale->findChild<QTcpSocket*>();
+        QVERIFY(socket);
+        QVERIFY(QObject::disconnect(socket, nullptr, stale.data(), nullptr));
+        QVERIFY(member(caller));
+        member(caller)->close();
+        caller->connectToAddress(kLoopback, peer->tcpPort());
+        QTRY_VERIFY_WITH_TIMEOUT(member(peer) && member(peer) != stale, 4000);
+        QVERIFY(waitOnline(*caller, 1));
+    }
     void onlyOwnDevicesMayReachTheClipboard();
 
 private:

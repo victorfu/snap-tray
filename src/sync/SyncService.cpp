@@ -856,7 +856,8 @@ void SyncService::onMemberEstablished(SyncSession* session, SessionState& state)
             continue;
         }
         const QByteArray otherInitiator = other->isInitiator() ? selfId : record->deviceId;
-        if (otherInitiator == preferredInitiator) {
+        // A redial in the same direction supersedes a half-open connection.
+        if (other->isInitiator() != session->isInitiator() && otherInitiator == preferredInitiator) {
             session->close();
             return;
         }
@@ -1164,6 +1165,7 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
             || entry.receiver.port != beacon->port;
         entry.receiver = {id, beacon->name, Crypto::shortFingerprint(beacon->publicKey), from, beacon->port};
         entry.publicKey = beacon->publicKey;
+        entry.discoveryPort = fromPort;
         entry.lastSeenMs = m_clock.elapsed();
         if (changed) {
             noteNearbyChanged();
@@ -1221,6 +1223,11 @@ void SyncService::expireNearby()
             it = m_nearby.erase(it);
             changed = true;
         } else {
+            // Refresh unicast-only receivers before expiry, independently of subnet scans.
+            if (m_discovery && it->discoveryPort && now - it->lastSeenMs >= kNearbyLifetimeMs / 2) {
+                m_discovery->sendTo(Discovery::encodeProbe(kProbeReceivers),
+                                    it->receiver.address, it->discoveryPort);
+            }
             ++it;
         }
     }

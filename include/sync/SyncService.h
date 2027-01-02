@@ -279,6 +279,7 @@ private:
     struct NearbyEntry {
         NearbyReceiver receiver;
         Key32 publicKey{};  // the key the receiver announced; a send must reach exactly this one
+        quint16 discoveryPort = 0;
         qint64 lastSeenMs = 0;
     };
 
