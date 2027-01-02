@@ -5981,8 +5981,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>내 다른 기기에서 받은 마지막 이미지를 클립보드에 넣습니다</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>창을 선택하고 내용을 자동으로 스크롤합니다</translation>
+        <source>Capture a scrolling area</source>
+        <translation>스크롤 영역 캡처</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -7680,152 +7680,21 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>캡처 중지됨</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>스크롤 영역 찾는 중</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>준비 중…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>마지막 프레임 확인 중</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>캡처 확인 중</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>위로 스크롤 중</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>아래로 스크롤 중</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>직접 스크롤하거나 다른 창으로 전환하지 마세요.</translation>
+        <source>Confirm</source>
+        <translation>확인</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
-    <message>
-        <source>Reselect</source>
-        <translation>다시 선택</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>지금 완료</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>미리보기 숨기기</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>미리보기 표시</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>AreaSelect</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>스크롤 캡처</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>고정</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>저장</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>복사</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>저장하지 않은 캡처를 삭제할까요?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>삭제</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>계속 검토</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>다른 이름으로 저장…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>스크롤 캡처 구간</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>축소</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>확대</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>너비에 맞춤</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>위</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>아래</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>닫기</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>처리 중…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>구간 고정</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>구간 저장</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>구간 복사</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>스크롤 캡처 · 페이지나 채팅을 클릭하면 여기서부터 아래로 스크롤합니다.</translation>
+        <source>Drag around the scrolling content. Leave fixed bars outside.</source>
+        <translation>고정 막대를 제외하고 스크롤 영역을 선택하세요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7835,217 +7704,115 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Open System Settings</source>
         <translation>시스템 설정 열기</translation>
     </message>
-</context>
-<context>
-    <name>SnapTray::WindowScrollCapture</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>버튼과 팝업에서 떨어진 본문을 선택하세요.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>스크롤 캡처 · SnapTray</translation>
-    </message>
-    <message>
-        <source>Capture copied</source>
-        <translation>캡처 복사됨</translation>
-    </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>중간에 중지됨</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>전체 스크롤 범위 확인됨</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>맨 위 도달 · 부분 캡처</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>맨 아래 도달 · 부분 캡처</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>더 이상 움직임이 감지되지 않습니다. 끝 지점은 확인되지 않았습니다.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>창을 식별하고 자동으로 스크롤하려면 손쉬운 사용 권한을 허용하세요.</translation>
-    </message>
-    <message>
-        <source>Allow Screen Recording to capture the screen.</source>
-        <translation>화면을 캡처하려면 화면 기록 권한을 허용하세요.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>창 권한을 확인할 수 없거나 관리자 권한으로 실행 중입니다. 일반 창을 선택하세요.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation을 사용할 수 없습니다. 접근성 설정을 확인하세요.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>클릭하면 아래로 캡처 · Shift+클릭하면 위로 캡처</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>가려지지 않은 창 위로 포인터를 이동하세요.</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>창이 변경되었습니다. 다시 클릭하세요.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>원본 창을 활성화할 수 없습니다.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>스크롤 영역이 없습니다. 본문이나 채팅을 클릭하세요.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>영역이 너무 작거나 여러 화면에 걸쳐 있거나 가려져 있습니다.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>도구 모음 공간이 부족합니다. 창을 줄이고 다시 시도하세요.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>행이 강조되지 않도록 포인터를 목록 밖으로 옮기세요.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>원본 창이나 내용이 변경되었습니다.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>이 영역을 스크롤할 수 없습니다. 시스템 권한을 확인하세요.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>스크롤이 감지되지 않습니다. 위쪽에 내용이 있는지 확인하세요.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>스크롤이 감지되지 않습니다. 맨 아래라면 Shift+클릭으로 위로 캡처하세요.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>포인터가 목록 위에 있습니다. 다시 선택한 후 도구 모음으로 옮기세요.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>창이 가려졌거나 이동했거나 읽을 수 없습니다.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>내용이 계속 바뀌어 겹치는 부분을 확인할 수 없습니다.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>스크롤 위치가 캡처와 일치하지 않습니다.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>캡처 크기가 변경되었습니다.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>고정 머리글이나 바닥글이 변경되었습니다.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>스크롤을 중지했습니다. 이동 거리를 확인할 수 없습니다.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>겹치는 부분이 일치하지 않습니다. 고정 머리글이나 움직이는 내용을 확인하세요.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>내용이 반복되어 스크롤 거리를 확인할 수 없습니다.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>이미지를 정확하게 연결할 수 없습니다(%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>확인하지 못한 애니메이션 영역이 %n개 있습니다.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>캡처 한도에 도달했습니다.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>이 단계를 다시 확인하는 중…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>원본이 변경되어 스크롤을 중지했습니다.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>마지막 스크롤 단계는 포함되지 않았습니다. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>중간에 중지했습니다. 맨 위가 마지막으로 확인한 프레임입니다. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>중간에 중지했습니다. 맨 아래가 마지막으로 확인한 프레임입니다. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>마지막 프레임 확인 후 화면이 변경되었습니다. 위쪽 가장자리를 확인하세요.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>마지막 프레임 확인 후 화면이 변경되었습니다. 아래쪽 가장자리를 확인하세요.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>마지막 프레임 또는 겹치는 부분을 확인하지 못해 이미지가 생성되지 않았습니다.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>아래쪽 가장자리가 잘렸습니다.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>스크롤 캡처 구간 · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>구간 복사됨</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>%1에 저장됨</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>구간 고정 실패</translation>
+        <source>Start Capture</source>
+        <translation>캡처 시작</translation>
     </message>
 </context>
 <context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>확인</translation>
-    </message>
+    <name>AreaControls</name>
     <message>
         <source>Cancel</source>
         <translation>취소</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <source>↓ Auto-Scroll</source>
+        <translation>↓ 자동 스크롤</translation>
+    </message>
+    <message>
+        <source>Scroll right automatically</source>
+        <translation>오른쪽으로 자동 스크롤</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>설정</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>완료</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::AreaGrab</name>
+    <message>
+        <source>Allow Screen Recording to capture a window.</source>
+        <translation>화면 기록을 허용하세요.</translation>
+    </message>
+    <message>
+        <source>Select an area at least 100 × 100 inside one window.</source>
+        <translation>한 창에서 100 × 100 이상 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Keep the selection inside one visible window.</source>
+        <translation>보이는 창 하나 안에서 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Preparing capture…</source>
+        <translation>캡처 준비 중…</translation>
+    </message>
+    <message>
+        <source>Scroll manually or choose Auto-Scroll.</source>
+        <translation>직접 또는 자동으로 스크롤하세요.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility for Auto-Scroll.</source>
+        <translation>자동 스크롤에 손쉬운 사용 권한이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Move the pointer inside the selection to scroll.</source>
+        <translation>포인터를 선택 영역으로 이동하세요.</translation>
+    </message>
+    <message>
+        <source>Paused · Return to the selected window.</source>
+        <translation>일시 정지됨. 선택한 창으로 돌아가세요.</translation>
+    </message>
+    <message>
+        <source>Paused · Move inside the selection to resume.</source>
+        <translation>일시 정지됨. 영역 안으로 돌아오면 재개됩니다.</translation>
+    </message>
+    <message>
+        <source>Could not read the window. Check screen recording access.</source>
+        <translation>창을 읽을 수 없습니다. 화면 기록 권한을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Paused · Check the scroll target and permissions.</source>
+        <translation>일시 정지됨. 대상과 권한을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Image limit reached. Choose Done to keep this part.</source>
+        <translation>한도에 도달했습니다. 완료를 눌러 이 부분을 유지하세요.</translation>
+    </message>
+    <message>
+        <source>Auto-Scroll · Move outside to pause.</source>
+        <translation>자동 스크롤 중. 밖으로 나가면 일시 정지됩니다.</translation>
+    </message>
+    <message>
+        <source>Scroll back to the last matching content to resume.</source>
+        <translation>마지막 일치 위치로 돌아가면 재개됩니다.</translation>
+    </message>
+    <message>
+        <source>Large capture. Choose Done to review the image.</source>
+        <translation>큰 이미지입니다. 완료를 눌러 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Scroll more slowly to keep the images aligned.</source>
+        <translation>정렬을 위해 천천히 스크롤하세요.</translation>
+    </message>
+    <message>
+        <source>Scroll down or right in the selection.</source>
+        <translation>아래나 오른쪽으로 스크롤하세요.</translation>
+    </message>
+    <message>
+        <source>Stopped at the last verified image.</source>
+        <translation>마지막으로 확인한 이미지에서 중지했습니다.</translation>
+    </message>
+    <message>
+        <source>Could not create the image. Try Done again.</source>
+        <translation>이미지 생성 실패. 완료를 다시 누르세요.</translation>
     </message>
 </context>
 </TS>

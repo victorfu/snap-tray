@@ -159,7 +159,7 @@ class QtDetectionTests(unittest.TestCase):
     COMMAND "${CMAKE_COMMAND}" -E make_directory bin
     COMMAND "${CMAKE_COMMAND}" -E touch bin/SnapTray-Debug.exe)
 foreach(target App_MainApplicationTrayMenu PinWindow_PinHoverBar
-        ScrollCapture_MacScrollPosition ScrollCapture_ScrollCaptureSession ScrollCapture_ScrollContentAssembler
+        ScrollCapture_AreaMosaic
         RegionSelector_RegionExportManager RegionSelector_RegionPainterChrome RegionSelector_RegionInputHandler)
     add_custom_target(${target})
 endforeach()

@@ -6001,8 +6001,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>وضع آخر صورة من أجهزتك الأخرى في الحافظة</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>تحديد نافذة وتمرير محتواها تلقائيًا</translation>
+        <source>Capture a scrolling area</source>
+        <translation>التقاط منطقة قابلة للتمرير</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -7715,152 +7715,21 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>توقف الالتقاط</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>جارٍ تحديد منطقة التمرير</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>جارٍ التحضير…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>جارٍ فحص الإطار الأخير</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>جارٍ فحص اللقطة</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>التمرير لأعلى</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>التمرير لأسفل</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>لا تمرر يدويًا ولا تبدّل النوافذ.</translation>
+        <source>Confirm</source>
+        <translation>تأكيد</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>إلغاء</translation>
     </message>
-    <message>
-        <source>Reselect</source>
-        <translation>إعادة التحديد</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>إنهاء الآن</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>إخفاء المعاينة</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>إظهار المعاينة</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 بكسل</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>AreaSelect</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>التقاط بالتمرير</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>تثبيت</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>حفظ</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>نسخ</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>تجاهل هذه اللقطة غير المحفوظة؟</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>تجاهل</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>متابعة المراجعة</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>حفظ باسم…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>جزء من لقطة بالتمرير</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 بكسل</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>تصغير</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>تكبير</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>ملاءمة العرض</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>أعلى</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>أسفل</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>إغلاق</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>جارٍ المعالجة…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>تثبيت الجزء</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>حفظ الجزء</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>نسخ الجزء</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>التقاط بالتمرير · انقر على صفحة أو محادثة للتمرير لأسفل من هنا</translation>
+        <source>Drag around the scrolling content. Leave fixed bars outside.</source>
+        <translation>حدّد المحتوى دون الأشرطة الثابتة.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7870,222 +7739,115 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Open System Settings</source>
         <translation>فتح إعدادات النظام</translation>
     </message>
-</context>
-<context>
-    <name>SnapTray::WindowScrollCapture</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>حدد نصًا في الصفحة بعيدًا عن الأزرار والنوافذ المنبثقة.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>التقاط بالتمرير · SnapTray</translation>
-    </message>
-    <message>
-        <source>Capture copied</source>
-        <translation>تم نسخ اللقطة</translation>
-    </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>توقف مبكرًا</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>تم التحقق من نطاق التمرير بالكامل</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>تم الوصول إلى الأعلى · لقطة جزئية</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>تم الوصول إلى الأسفل · لقطة جزئية</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>لم تُرصد حركة إضافية. لم يتم التحقق من نقطة النهاية.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>اسمح بالوصول إلى ميزات تسهيلات الاستخدام للتعرف على النوافذ والتمرير تلقائيًا.</translation>
-    </message>
-    <message>
-        <source>Allow Screen Recording to capture the screen.</source>
-        <translation>اسمح بتسجيل الشاشة لالتقاط محتواها.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>تعذر التحقق من الأذونات أو أن النافذة تعمل بصلاحيات مرتفعة. اختر نافذة عادية.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>ميزة Windows UI Automation غير متاحة. تحقق من إعدادات إمكانية الوصول.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>انقر للالتقاط لأسفل · اضغط على Shift وانقر للالتقاط لأعلى</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>حرّك المؤشر فوق نافذة غير محجوبة</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>تغيرت النافذة. انقر مرة أخرى.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>تعذر تنشيط النافذة المصدر.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>لم يتم العثور على منطقة قابلة للتمرير. انقر على النص الرئيسي أو المحادثة.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>المنطقة صغيرة جدًا أو تمتد عبر عدة شاشات أو محجوبة.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>لا توجد مساحة لشريط الأدوات. صغّر النافذة وحاول مجددًا.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>أبعد المؤشر عن القائمة لتجنب تمييز الصفوف.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>تغيرت النافذة المصدر أو محتوياتها.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>يتعذر تمرير هذه المنطقة. تحقق من أذونات النظام.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>لم يُرصد تمرير. تحقق من وجود محتوى في الأعلى.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>لم يُرصد تمرير. هل وصلت إلى الأسفل؟ اضغط على Shift وانقر للالتقاط لأعلى.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>المؤشر فوق القائمة. أعد التحديد ثم انقل المؤشر إلى شريط الأدوات.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>النافذة محجوبة أو تغير موضعها أو تعذرت قراءتها.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>يتغير المحتوى باستمرار. تعذر التحقق من التداخل.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>موضع التمرير لا يطابق اللقطة.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>تغير حجم اللقطة.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>تغير رأس الصفحة الثابت أو تذييلها الثابت.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>توقف التمرير. تعذر التحقق من مسافة التمرير.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>الأجزاء المتداخلة غير متطابقة. تحقق من وجود رؤوس ثابتة أو محتوى متحرك.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>يمنع المحتوى المتكرر التحقق من مسافة التمرير.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>تعذر دمج الصور بدقة (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>عدد المناطق المتحركة التي لم يتم التحقق منها: %n.</numerusform>
-            <numerusform>عدد المناطق المتحركة التي لم يتم التحقق منها: %n.</numerusform>
-            <numerusform>عدد المناطق المتحركة التي لم يتم التحقق منها: %n.</numerusform>
-            <numerusform>عدد المناطق المتحركة التي لم يتم التحقق منها: %n.</numerusform>
-            <numerusform>عدد المناطق المتحركة التي لم يتم التحقق منها: %n.</numerusform>
-            <numerusform>عدد المناطق المتحركة التي لم يتم التحقق منها: %n.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>تم بلوغ حد الالتقاط.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>جارٍ فحص هذه الخطوة مجددًا…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>توقف التمرير بسبب تغير المصدر.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>لم تُدرج الخطوة الأخيرة. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>توقف الالتقاط مبكرًا. آخر إطار تم التحقق منه عند الحافة العلوية. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>توقف الالتقاط مبكرًا. آخر إطار تم التحقق منه عند الحافة السفلية. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>تغير العرض بعد آخر إطار تم التحقق منه. راجع الحافة العلوية.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>تغير العرض بعد آخر إطار تم التحقق منه. راجع الحافة السفلية.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>فشل فحص الإطار الأخير أو التداخل. لم يتم إنشاء صورة.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>الحافة السفلية مقصوصة.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>جزء من لقطة بالتمرير · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>تم نسخ الجزء</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>تم الحفظ في %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>تعذر تثبيت الجزء</translation>
+        <source>Start Capture</source>
+        <translation>بدء الالتقاط</translation>
     </message>
 </context>
 <context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>تأكيد</translation>
-    </message>
+    <name>AreaControls</name>
     <message>
         <source>Cancel</source>
         <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>إيقاف</translation>
+    </message>
+    <message>
+        <source>↓ Auto-Scroll</source>
+        <translation>↓ تمرير تلقائي</translation>
+    </message>
+    <message>
+        <source>Scroll right automatically</source>
+        <translation>تمرير تلقائي لليمين</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>الإعدادات</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>تم</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::AreaGrab</name>
+    <message>
+        <source>Allow Screen Recording to capture a window.</source>
+        <translation>اسمح بتسجيل الشاشة.</translation>
+    </message>
+    <message>
+        <source>Select an area at least 100 × 100 inside one window.</source>
+        <translation>حدّد 100 × 100 على الأقل في نافذة واحدة.</translation>
+    </message>
+    <message>
+        <source>Keep the selection inside one visible window.</source>
+        <translation>ابق ضمن نافذة مرئية واحدة.</translation>
+    </message>
+    <message>
+        <source>Preparing capture…</source>
+        <translation>جارٍ التحضير…</translation>
+    </message>
+    <message>
+        <source>Scroll manually or choose Auto-Scroll.</source>
+        <translation>مرّر يدويًا أو تلقائيًا.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility for Auto-Scroll.</source>
+        <translation>اسمح بتسهيلات الاستخدام للتمرير التلقائي.</translation>
+    </message>
+    <message>
+        <source>Move the pointer inside the selection to scroll.</source>
+        <translation>حرّك المؤشر داخل التحديد.</translation>
+    </message>
+    <message>
+        <source>Paused · Return to the selected window.</source>
+        <translation>متوقف مؤقتًا. ارجع إلى النافذة.</translation>
+    </message>
+    <message>
+        <source>Paused · Move inside the selection to resume.</source>
+        <translation>متوقف مؤقتًا. ارجع إلى التحديد.</translation>
+    </message>
+    <message>
+        <source>Could not read the window. Check screen recording access.</source>
+        <translation>تعذرت قراءة النافذة. تحقق من إذن تسجيل الشاشة.</translation>
+    </message>
+    <message>
+        <source>Paused · Check the scroll target and permissions.</source>
+        <translation>متوقف مؤقتًا. تحقق من الهدف والأذونات.</translation>
+    </message>
+    <message>
+        <source>Image limit reached. Choose Done to keep this part.</source>
+        <translation>بلغت الحد. اختر «تم» للاحتفاظ بهذا الجزء.</translation>
+    </message>
+    <message>
+        <source>Auto-Scroll · Move outside to pause.</source>
+        <translation>تمرير تلقائي. اخرج للإيقاف المؤقت.</translation>
+    </message>
+    <message>
+        <source>Scroll back to the last matching content to resume.</source>
+        <translation>ارجع إلى آخر تطابق للمتابعة.</translation>
+    </message>
+    <message>
+        <source>Large capture. Choose Done to review the image.</source>
+        <translation>صورة كبيرة. اختر «تم» للمراجعة.</translation>
+    </message>
+    <message>
+        <source>Scroll more slowly to keep the images aligned.</source>
+        <translation>مرّر ببطء للحفاظ على المحاذاة.</translation>
+    </message>
+    <message>
+        <source>Scroll down or right in the selection.</source>
+        <translation>مرّر لأسفل أو لليمين.</translation>
+    </message>
+    <message>
+        <source>Stopped at the last verified image.</source>
+        <translation>توقف عند آخر صورة مؤكدة.</translation>
+    </message>
+    <message>
+        <source>Could not create the image. Try Done again.</source>
+        <translation>تعذر إنشاء الصورة. اختر «تم» مجددًا.</translation>
     </message>
 </context>
 </TS>

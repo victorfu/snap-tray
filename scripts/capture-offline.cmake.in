@@ -11,7 +11,7 @@ function(check executable)
         file(READ "${log}" output)
         message(FATAL_ERROR "${name} failed (${status})\n${output}")
     endif()
-    file(STRINGS "${log}" summary REGEX "SCROLL_MEMORY|SCROLL_TEST_MEMORY|^Totals:")
+    file(STRINGS "${log}" summary REGEX "^Totals:")
     foreach(line IN LISTS summary)
         message(STATUS "${line}")
     endforeach()
@@ -20,26 +20,10 @@ function(check executable)
     endif()
 endfunction()
 
-check("$<TARGET_FILE:ScrollCapture_MacScrollPosition>" pointerParkingOutsideCrop)
-check("$<TARGET_FILE:ScrollCapture_ScrollCaptureSession>"
-    recheckUsesNoAdditionalInput restartRequiresStableTopAndSharesLimit)
+check("$<TARGET_FILE:ScrollCapture_AreaMosaic>")
 check("$<TARGET_FILE:RegionSelector_RegionPainterChrome>" testFrozenFrameKeepsNativePixels)
 check("$<TARGET_FILE:RegionSelector_RegionExportManager>"
     fractionalCropAcrossScreenMidpoint fractionalSelectionUsesActualPixels)
 check("$<TARGET_FILE:RegionSelector_RegionInputHandler>"
     testDetectedWindowClickDefersSelectionUntilRealDrag testDetectedWindowRealDragClearsDetectionAndStartsSelection)
 check("$<TARGET_FILE:PinWindow_PinHoverBar>" followsPin keepsItsHeightWhenTheWindowWasResized)
-
-if(STRESS)
-    set(ENV{QTEST_FUNCTION_TIMEOUT} 2400000)
-    set(ENV{SNAPTRAY_SCROLL_STRESS} 1)
-    set(ENV{SNAPTRAY_SCROLL_TEST_MEMORY} 3)
-    set(assembler repeatedLongPage)
-    set(controller scrollCaptureRepeatedMemory)
-endif()
-check("$<TARGET_FILE:ScrollCapture_ScrollContentAssembler>"
-    respectsPixelBudget incrementalBoundedReplay rejectsRepeatingContentWithoutUniqueEvidence
-    rejectsInvalidOrBlankInput rejectsCroppingScrollingTextAroundAnOcclusion ${assembler})
-check("$<TARGET_FILE:App_MainApplicationTrayMenu>"
-    scrollCaptureStaticBands scrollCaptureRejectsFloatingButtonInsideOverlap
-    scrollCaptureKeepsVerifiedSegment ${controller})

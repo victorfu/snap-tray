@@ -38,7 +38,7 @@ class QmlHistoryWindow;
 class QmlDialog;
 class ScreenPickerViewModel;
 class QmlRecordingAreaSelector;
-class WindowScrollCapture;
+class AreaGrab;
 }
 
 class MainApplication : public QObject
@@ -61,6 +61,7 @@ private slots:
     void onFullScreenCapture();
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     void onScrollCapture();
+    void closeScrollCapture();
 #endif
     void onDelayedCaptureHotkey();
     void onCancelDelayedCapture();
@@ -146,7 +147,7 @@ private:
     QAction *m_fullScreenCaptureAction = nullptr;
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     QAction* m_scrollCaptureAction = nullptr;
-    SnapTray::WindowScrollCapture* m_scrollCapture = nullptr;
+    SnapTray::AreaGrab* m_scrollCapture = nullptr;
 #endif
     QMenu *m_delayedCaptureMenu = nullptr;
     QList<QAction*> m_delayedCapturePresetActions;

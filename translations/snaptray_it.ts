@@ -5985,8 +5985,8 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
         <translation>Copia negli appunti l’ultima immagine dagli altri tuoi dispositivi</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Seleziona una finestra e scorri automaticamente il contenuto</translation>
+        <source>Capture a scrolling area</source>
+        <translation>Cattura area scorrevole</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -7687,152 +7687,21 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>Cattura interrotta</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>Ricerca area scorrevole</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>Preparazione…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>Verifica ultimo fotogramma</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>Verifica cattura</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>Verso l’alto</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>Verso il basso</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>Non scorrere manualmente e non cambiare finestra.</translation>
+        <source>Confirm</source>
+        <translation>Conferma</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
-    <message>
-        <source>Reselect</source>
-        <translation>Riseleziona</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>Termina ora</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>Nascondi anteprima</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>Mostra anteprima</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>AreaSelect</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>Cattura a scorrimento</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Fissa</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Salva</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Copia</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>Eliminare questa cattura non salvata?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Elimina</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>Continua verifica</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Salva con nome…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>Segmento di cattura a scorrimento</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Riduci zoom</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Aumenta zoom</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>Adatta alla larghezza</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>In alto</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>In basso</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Chiudi</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>Elaborazione…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>Fissa segmento</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>Salva segmento</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>Copia segmento</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Cattura a scorrimento · Fai clic su una pagina o una chat per scorrere verso il basso da qui.</translation>
+        <source>Drag around the scrolling content. Leave fixed bars outside.</source>
+        <translation>Seleziona il contenuto senza le barre fisse.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7842,218 +7711,115 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
         <source>Open System Settings</source>
         <translation>Apri Impostazioni di Sistema</translation>
     </message>
-</context>
-<context>
-    <name>SnapTray::WindowScrollCapture</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>Seleziona del testo lontano da pulsanti e finestre a comparsa.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>Cattura a scorrimento · SnapTray</translation>
-    </message>
-    <message>
-        <source>Capture copied</source>
-        <translation>Cattura copiata</translation>
-    </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>Interruzione anticipata</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>Intero intervallo di scorrimento verificato</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>Inizio raggiunto · cattura parziale</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>Fine raggiunta · cattura parziale</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>Nessun altro movimento rilevato. Estremo non verificato.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>Consenti l’accesso alle funzioni di accessibilità per identificare le finestre e scorrere automaticamente.</translation>
-    </message>
-    <message>
-        <source>Allow Screen Recording to capture the screen.</source>
-        <translation>Consenti la registrazione dello schermo per acquisire immagini.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>Permessi non verificabili o finestra con privilegi elevati. Seleziona una finestra normale.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation non è disponibile. Controlla le impostazioni di accessibilità.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Clic per catturare verso il basso · Maiusc+clic verso l’alto</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>Sposta il puntatore su una finestra non coperta.</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>La finestra è cambiata. Fai di nuovo clic.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>Impossibile attivare la finestra di origine.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>Nessuna area scorrevole. Fai clic sul testo principale o sulla chat.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>L’area è troppo piccola, coperta o distribuita su più schermi.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>Spazio insufficiente per la barra degli strumenti. Riduci la finestra e riprova.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>Sposta il puntatore fuori dall’elenco per non evidenziare le righe.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>La finestra di origine o il suo contenuto è cambiato.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>Impossibile scorrere quest’area. Controlla i permessi di sistema.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>Nessuno scorrimento rilevato. Controlla se c’è contenuto più in alto.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>Nessuno scorrimento rilevato. Sei in fondo? Usa Maiusc+clic per catturare verso l’alto.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>Puntatore sull’elenco. Riseleziona e spostalo sulla barra degli strumenti.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>Finestra coperta, spostata o illeggibile.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>Il contenuto continua a cambiare. Impossibile verificare la sovrapposizione.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>La posizione di scorrimento non corrisponde alla cattura.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>Le dimensioni della cattura sono cambiate.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>Intestazione o piè di pagina fissi modificati.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>Scorrimento interrotto. Impossibile verificare la distanza percorsa.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>Sovrapposizione non corrispondente. Controlla intestazioni fisse o contenuti in movimento.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>I contenuti ripetuti impediscono di verificare la distanza percorsa.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>Impossibile unire le immagini in modo affidabile (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>Contiene %n area animata non verificata.</numerusform>
-            <numerusform>Contiene %n aree animate non verificate.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>Limite di cattura raggiunto.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>Nuova verifica del passaggio…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>Scorrimento interrotto perché l’origine è cambiata.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>L’ultimo passaggio non è stato incluso. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>Interruzione anticipata. L’ultimo fotogramma verificato è in alto. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>Interruzione anticipata. L’ultimo fotogramma verificato è in basso. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>Vista cambiata dopo l’ultimo fotogramma verificato. Controlla il bordo superiore.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>Vista cambiata dopo l’ultimo fotogramma verificato. Controlla il bordo inferiore.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>Verifica dell’ultimo fotogramma o della sovrapposizione non riuscita. Nessuna immagine creata.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>Bordo inferiore tagliato.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>Segmento di cattura a scorrimento · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>Segmento copiato</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Salvato in %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>Impossibile fissare il segmento</translation>
+        <source>Start Capture</source>
+        <translation>Avvia cattura</translation>
     </message>
 </context>
 <context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>Conferma</translation>
-    </message>
+    <name>AreaControls</name>
     <message>
         <source>Cancel</source>
         <translation>Annulla</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Interrompi</translation>
+    </message>
+    <message>
+        <source>↓ Auto-Scroll</source>
+        <translation>↓ Scorrimento auto</translation>
+    </message>
+    <message>
+        <source>Scroll right automatically</source>
+        <translation>Scorri automaticamente a destra</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Impostazioni</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fine</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::AreaGrab</name>
+    <message>
+        <source>Allow Screen Recording to capture a window.</source>
+        <translation>Consenti la registrazione dello schermo.</translation>
+    </message>
+    <message>
+        <source>Select an area at least 100 × 100 inside one window.</source>
+        <translation>Seleziona almeno 100 × 100 in una finestra.</translation>
+    </message>
+    <message>
+        <source>Keep the selection inside one visible window.</source>
+        <translation>Resta in una sola finestra visibile.</translation>
+    </message>
+    <message>
+        <source>Preparing capture…</source>
+        <translation>Preparazione…</translation>
+    </message>
+    <message>
+        <source>Scroll manually or choose Auto-Scroll.</source>
+        <translation>Scorri manualmente o in automatico.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility for Auto-Scroll.</source>
+        <translation>Consenti l’accessibilità per scorrere in automatico.</translation>
+    </message>
+    <message>
+        <source>Move the pointer inside the selection to scroll.</source>
+        <translation>Sposta il puntatore nella selezione.</translation>
+    </message>
+    <message>
+        <source>Paused · Return to the selected window.</source>
+        <translation>Pausa. Torna alla finestra.</translation>
+    </message>
+    <message>
+        <source>Paused · Move inside the selection to resume.</source>
+        <translation>Pausa. Rientra nella selezione.</translation>
+    </message>
+    <message>
+        <source>Could not read the window. Check screen recording access.</source>
+        <translation>Finestra illeggibile. Verifica la registrazione schermo.</translation>
+    </message>
+    <message>
+        <source>Paused · Check the scroll target and permissions.</source>
+        <translation>Pausa. Verifica destinazione e permessi.</translation>
+    </message>
+    <message>
+        <source>Image limit reached. Choose Done to keep this part.</source>
+        <translation>Limite raggiunto. Premi Fine per conservare questa parte.</translation>
+    </message>
+    <message>
+        <source>Auto-Scroll · Move outside to pause.</source>
+        <translation>Scorrimento auto. Esci per sospendere.</translation>
+    </message>
+    <message>
+        <source>Scroll back to the last matching content to resume.</source>
+        <translation>Torna all’ultima corrispondenza per riprendere.</translation>
+    </message>
+    <message>
+        <source>Large capture. Choose Done to review the image.</source>
+        <translation>Immagine grande. Premi Fine per controllare.</translation>
+    </message>
+    <message>
+        <source>Scroll more slowly to keep the images aligned.</source>
+        <translation>Scorri più lentamente per mantenere l’allineamento.</translation>
+    </message>
+    <message>
+        <source>Scroll down or right in the selection.</source>
+        <translation>Scorri in basso o a destra.</translation>
+    </message>
+    <message>
+        <source>Stopped at the last verified image.</source>
+        <translation>Arresto all’ultima immagine verificata.</translation>
+    </message>
+    <message>
+        <source>Could not create the image. Try Done again.</source>
+        <translation>Creazione fallita. Premi di nuovo Fine.</translation>
     </message>
 </context>
 </TS>
