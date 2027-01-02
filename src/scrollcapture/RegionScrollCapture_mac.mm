@@ -16,13 +16,13 @@ namespace SnapTray {
 using snaptray::scrollcapture::StripCapture;
 namespace {
 constexpr int kArmMs = 400;
-constexpr int kWheelMs = 420;
+constexpr int kWheelMs = 200;
 constexpr int kManualMs = 70;
 constexpr int kRecheckMs = 240;
-constexpr int kMaxStep = 300;
-constexpr double kStepFraction = 0.26;
+constexpr int kMaxStep = 100;
+constexpr int kStepDivisor = 3;
 constexpr int kMaxMisses = 3;
-constexpr int kStationaryFrames = 2;
+constexpr int kStationaryFrames = 4;
 constexpr int kRoundingTolerance = 2;
 constexpr int kPointerTolerance = 18;
 constexpr int kToolbarWidth = 288;
@@ -36,11 +36,12 @@ struct Source {
 
 // Only the window at the selection centre receives input. Never send
 // another wheel event after the target moves, is covered or loses focus.
-Source sourceAt(QPoint point)
+Source sourceAt(QPoint point, bool verifyHit)
 {
     @autoreleasepool {
         NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(
             kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
+        bool overlay = false;
         for (NSDictionary* info in windows) {
             const auto pid = [info[(__bridge NSString*)kCGWindowOwnerPID] intValue];
             if (pid == NSProcessInfo.processInfo.processIdentifier
@@ -50,7 +51,26 @@ Source sourceAt(QPoint point)
                 (__bridge CFDictionaryRef)info[(__bridge NSString*)kCGWindowBounds], &r)) continue;
             const auto bounds = QRectF::fromCGRect(r).toAlignedRect();
             if (!bounds.contains(point)) continue;
-            if ([info[(__bridge NSString*)kCGWindowLayer] intValue] != 0) return {};
+            // WindowServer may list the cursor itself after we move it to the anchor.
+            const int layer = [info[(__bridge NSString*)kCGWindowLayer] intValue];
+            if (layer == CGWindowLevelForKey(kCGCursorWindowLevelKey)) continue;
+            if (layer != 0) {
+                overlay = true;
+                continue;
+            }
+            // Transparent system overlays can span the entire display. Only
+            // proceed if macOS hit-testing agrees with the candidate app.
+            if (overlay && verifyHit) {
+                auto system = AXUIElementCreateSystemWide();
+                AXUIElementRef element = nullptr;
+                const auto error = AXUIElementCopyElementAtPosition(system, point.x(), point.y(), &element);
+                CFRelease(system);
+                if (error != kAXErrorSuccess || !element) return {};
+                pid_t hit = 0;
+                AXUIElementGetPid(element, &hit);
+                CFRelease(element);
+                if (hit != pid) return {};
+            }
             return {[info[(__bridge NSString*)kCGWindowNumber] unsignedIntValue], pid, bounds};
         }
     }
@@ -146,18 +166,20 @@ void RegionScrollCapture::select(QRectF local, bool upward, bool manualMode)
         return hint(tr("Allow Accessibility for automatic scrolling."));
     }
     const auto point = region.center();
-    const auto source = sourceAt(point);
+    // The selector still owns the hit point. Verify against Accessibility
+    // after it closes, before taking a frame or sending any wheel event.
+    const auto source = sourceAt(point, false);
     if (!source.window || !source.bounds.contains(region))
         return hint(tr("Select the scrolling content inside one window."));
     auto* app = [NSRunningApplication runningApplicationWithProcessIdentifier:source.pid];
     if (!app) return hint(tr("The selected window is unavailable."));
     m_manual = manualMode;
     m_upward = upward && !manualMode;
-    m_step = qMin(kMaxStep, qRound(region.height() * kStepFraction));
+    m_step = qMin(kMaxStep, region.height() / kStepDivisor);
     const auto relative = region.translated(-source.bounds.topLeft());
-    m_valid = [source, point] {
+    m_valid = [source, point, manualMode] {
         if (NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier != source.pid) return false;
-        const auto current = sourceAt(point);
+        const auto current = sourceAt(point, !manualMode);
         return current.pid == source.pid && current.window == source.window && current.bounds == source.bounds;
     };
     m_grab = [source, relative] {
@@ -217,7 +239,6 @@ void RegionScrollCapture::sample()
         const auto sample = watcher->result();
         if (!m_screen || m_screen->geometry() != m_screenBounds || !m_valid())
             return stop(tr("The selected window changed."));
-        if (sample.frame.isNull()) return stop(tr("Could not capture this window."));
         accept(sample.frame, sample.shift);
     });
     watcher->setFuture(QtConcurrent::run([grab=m_grab, previous=m_previous, up=m_upward,
@@ -233,9 +254,11 @@ void RegionScrollCapture::sample()
 void RegionScrollCapture::accept(const QImage& frame, int shift)
 {
     const bool seed = m_previous.isNull();
-    if (!seed && shift < 0) {
-        if (m_finishing || ++m_misses >= kMaxMisses)
+    if (frame.isNull() || (!seed && shift < 0)) {
+        if (++m_misses >= kMaxMisses) {
+            if (frame.isNull()) return stop(tr("Could not capture this window."));
             return stop(tr("Could not align the next frame. Try a smaller area or scroll more slowly."));
+        }
         m_timer.start(kRecheckMs);
         return;
     }

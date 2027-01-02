@@ -21,6 +21,7 @@ public:
 private:
     QVector<QImage> m_strips;
     QImage m_last;
+    int m_start = 0;
     int m_height = 0;
 };
 

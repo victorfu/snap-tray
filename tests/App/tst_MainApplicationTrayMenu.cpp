@@ -719,6 +719,16 @@ void tst_MainApplicationTrayMenu::scrollRegionWorkflow()
     QCOMPARE(status->property("lineCount").toInt(), 1);
     QVERIFY(!status->property("truncated").toBool());
     QVERIFY(!hud->grabWindow().isNull());
+    // One failed capture and two stale browser repaints must not end the
+    // session or cause another wheel event before the page catches up.
+    if (!manual) {
+        c.accept({}, -1);
+        c.accept(c.m_previous, 0);
+        c.accept(c.m_previous, 0);
+        QVERIFY(c.active());
+        QCOMPARE(c.pixels(), 180);
+        QCOMPARE(sent, 1);
+    }
     c.m_grab = [page] { return page.copy(0, 44, 150, 180); };
     if (manual) {
         QTest::mouseClick(hud, Qt::LeftButton, {}, finish->mapToScene(finish->boundingRect().center()).toPoint());

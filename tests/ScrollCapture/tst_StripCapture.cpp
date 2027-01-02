@@ -1,5 +1,6 @@
 #include "scrollcapture/StripCapture.h"
 #include <QtTest>
+#include <algorithm>
 
 using namespace snaptray::scrollcapture;
 
@@ -24,6 +25,9 @@ class tst_StripCapture : public QObject
 {
     Q_OBJECT
 private slots:
+    void movingBody();
+    void largeShift();
+    void stickyEdges();
     void stripsInReadingOrder();
     void stripsOnRealDocuments_data();
     void stripsOnRealDocuments();
@@ -104,6 +108,64 @@ void tst_StripCapture::stripStationaryAndBadJoin()
     QVERIFY(!capture.append(blank, -1));
     QVERIFY(!capture.append(blank, kHeight));
     QCOMPARE(capture.finish(false), first);
+}
+
+void tst_StripCapture::movingBody()
+{
+    const auto page = document();
+    const auto first = page.copy(0, 0, kWidth, kHeight);
+    auto animated = [&](int delta) {
+        QImage next = page.copy(0, delta, kWidth, kHeight);
+        for (int y = 0; y < kHeight; ++y) {
+            for (int x = 0; x < 43; ++x) next.setPixel(x, y, qRgb(255,255,255));
+        }
+        return next;
+    };
+    QCOMPARE(StripCapture::displacement(first, animated(45), 45), 45);
+    QCOMPARE(StripCapture::displacement(first, animated(7), 45), 7);
+    QCOMPARE(StripCapture::displacement(first, animated(0), 45), 0);
+}
+
+void tst_StripCapture::largeShift()
+{
+    const auto page = document();
+    auto first = page.copy(0, 0, kWidth, kHeight);
+    const int delta = 100;
+    auto next = page.copy(0, delta, kWidth, kHeight);
+    QCOMPARE(StripCapture::displacement(first, next, 0), delta);
+    StripCapture capture;
+    QVERIFY(capture.append(first, 0));
+    QVERIFY(capture.append(next, delta));
+    QCOMPARE(capture.finish(false), page.copy(0, 0, kWidth, kHeight + delta));
+}
+
+void tst_StripCapture::stickyEdges()
+{
+    const auto page = document();
+    constexpr int bar = 31;
+    constexpr int step = 60;
+    constexpr int tail = 3;
+    const int total = kHeight + 2 * step + tail;
+    for (bool up : {false, true}) {
+        StripCapture capture;
+        QImage previous;
+        int offset = 0;
+        for (const int d : {0, step, step, tail}) {
+            offset += d;
+            auto frame = page.copy(0, up ? total - kHeight - offset : offset, kWidth, kHeight);
+            for (int y = 0; y < bar; ++y) {
+                std::fill_n(reinterpret_cast<QRgb*>(frame.scanLine(y)), kWidth, qRgb(20, 20, 20));
+                std::fill_n(reinterpret_cast<QRgb*>(frame.scanLine(kHeight - y - 1)), kWidth, qRgb(240, 240, 240));
+            }
+            if (up) frame = frame.flipped(Qt::Vertical);
+            if (d) QCOMPARE(StripCapture::displacement(previous, frame, step), d);
+            QVERIFY(capture.append(frame, d));
+            previous = frame;
+        }
+        const auto result = capture.finish(up);
+        QCOMPARE(result.height(), total);
+        QCOMPARE(result.copy(0, bar, kWidth, total - 2 * bar), page.copy(0, bar, kWidth, total - 2 * bar));
+    }
 }
 
 QTEST_GUILESS_MAIN(tst_StripCapture)
