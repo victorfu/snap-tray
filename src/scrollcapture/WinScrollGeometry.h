@@ -23,6 +23,34 @@ inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
     return uia.intersected(renderer).intersected(workArea);
 }
 
+// In F11 mode there is no title bar or inset frame. Require the root
+// window to cover exactly this monitor, with no vertical rounding at all.
+inline QRect fullscreenDocumentPixels(QRect uia, QRect renderer, QRect root, QRect monitor)
+{
+    if (monitor.isEmpty() || root != monitor || renderer.top() != monitor.top()
+        || uia != renderer) return {};
+    return verifiedDocumentPixels(uia, renderer, monitor);
+}
+
+// A nested document (e.g. Chromium's PDF viewer) can have its own
+// toolbar and thumbnail rail. Its right edge rounds independently of
+// the renderer. Only the scrollbar can extend beyond the screen.
+inline QRect fullscreenPanePixels(QRect pane, QRect renderer, QRect root, QRect monitor, QRect enclosing)
+{
+    const QRect visible = fullscreenDocumentPixels(enclosing, renderer, root, monitor);
+    // Edge's full-width nested viewer reports both vertical edges one
+    // pixel below the toolbar boundary and the screen bottom. The first
+    // row is a divider. Keep only visible interior pixels, mark both
+    // edges clipped and never use this segment for full-range claims.
+    if (!visible.isEmpty() && pane.left() == renderer.left() && pane.right() == renderer.right()
+        && pane.top() > visible.top() && pane.bottom() == visible.bottom() + 1)
+        return pane.adjusted(0, 1, 0, 0).intersected(visible);
+    if (visible.isEmpty() || pane.isEmpty() || !visible.contains(pane.topLeft())
+        || pane.top() <= visible.top() || pane.bottom() != visible.bottom()
+        || pane.right() < visible.right() || pane.right() > renderer.right() + 1) return {};
+    return visible.intersected(pane);
+}
+
 // Maximized Edge leaves a four-DIP frame around the renderer.
 // Its right edge may round one pixel outwards. Unlike a work-area-wide
 // document this is still a rounded viewport, even with exact UIA bounds.

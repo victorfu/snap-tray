@@ -14,6 +14,36 @@ private slots:
     void logicalBounds();
     void roundedDocument_data();
     void roundedDocument();
+    void fullscreenDocument()
+    {
+        for (const auto monitor : {QRect(0, 0, 2560, 1440), QRect(-1920, 250, 1920, 1080)}) {
+            const QRect renderer = monitor.adjusted(0, 0, monitor.width() == 2560 ? 1 : 0, 0);
+            QCOMPARE(fullscreenDocumentPixels(renderer, renderer, monitor, monitor), monitor);
+            QVERIFY(fullscreenDocumentPixels(renderer.translated(0, 1), renderer, monitor, monitor).isEmpty());
+            QVERIFY(fullscreenDocumentPixels(renderer, renderer, monitor.adjusted(1, 0, 0, 0), monitor).isEmpty());
+            const QRect shortView = renderer.adjusted(0, 0, 0, -1);
+            QVERIFY(fullscreenDocumentPixels(shortView, shortView, monitor, monitor).isEmpty());
+        }
+    }
+    void fullscreenPane()
+    {
+        const QRect monitor(0, 0, 2560, 1440);
+        const QRect renderer(0, 0, 2561, 1440);
+        const QRect pane(451, 84, 2111, 1356);
+        const auto visible = [&](QRect document) {
+            return fullscreenPanePixels(document, renderer, monitor, monitor, renderer);
+        };
+        QCOMPARE(visible(pane), QRect(451, 84, 2109, 1356));
+        QVERIFY(fullscreenPanePixels(pane, renderer, monitor, monitor, {}).isEmpty());
+        const QRect edge(0, 61, 2561, 1380);
+        QCOMPARE(visible(edge), QRect(0, 62, 2560, 1378));
+        QCOMPARE(clippedDocumentEdges(edge, visible(edge)), Qt::TopEdge | Qt::BottomEdge);
+        QVERIFY(visible(edge.adjusted(0, 0, 0, 1)).isEmpty());
+        QVERIFY(visible(pane.adjusted(0, 0, 1, 0)).isEmpty());
+        QVERIFY(visible(pane.adjusted(0, 0, 0, 1)).isEmpty());
+        QVERIFY(visible(pane.adjusted(0, 0, 0, -1)).isEmpty());
+        QVERIFY(visible(pane.adjusted(0, -84, 0, 0)).isEmpty());
+    }
     void documentClipping()
     {
         const QRect edge(6, 120, 2549, 1242);

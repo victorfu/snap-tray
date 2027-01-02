@@ -34,6 +34,7 @@ namespace {
 
 constexpr int kMaxAncestorWalk = 64;
 constexpr DWORD kUiaTimeoutMs = 200;
+constexpr DWORD kPaneTraversalTimeoutMs = 650;
 constexpr double kEdgePercentEpsilon = 0.01;
 constexpr double kPercentScale = 100.0;
 constexpr int kVersionStringLength = 64;
@@ -279,6 +280,20 @@ public:
     HWND rootWindow() const { return m_rootWindow; }
     QPoint hitPoint() const { return m_logicalHitPoint; }
     int level() const { return m_level; }
+
+    QRect enclosingDocument() const
+    {
+        auto current = m_element;
+        for (int depth = 0; depth < kMaxAncestorWalk; ++depth) {
+            ComPtr<IUIAutomationElement> parent;
+            CONTROLTYPEID role = 0;
+            if (FAILED(m_walker->GetParentElement(current.Get(), &parent)) || !parent
+                || FAILED(parent->get_CurrentControlType(&role)) || role == UIA_WindowControlTypeId) break;
+            if (role == UIA_DocumentControlTypeId) return elementBounds(parent.Get());
+            current = parent;
+        }
+        return {};
+    }
 
     struct Column {
         ComPtr<IUIAutomationElement> main, left, right;
@@ -625,10 +640,28 @@ public:
         // example code samples) must not veto the hit or cost a round trip each.
         if (!request || FAILED(request->AddProperty(UIA_BoundingRectanglePropertyId))
             || FAILED(m_automation->CreatePropertyCondition(UIA_IsScrollPatternAvailablePropertyId,
-                                                        available, &condition))
-            || FAILED(m_element->FindAllBuildCache(TreeScope_Descendants, condition.Get(),
-                                                   request.Get(), &panes))
-            || !panes || FAILED(panes->get_Length(&count))) return false;
+                                                        available, &condition))) return false;
+        const auto scan = [&] {
+            return m_element->FindAllBuildCache(TreeScope_Descendants, condition.Get(),
+                                                request.Get(), panes.ReleaseAndGetAddressOf());
+        };
+        // Edge can exceed the ordinary per-call timeout on long articles.
+        // Retry the same complete search. Keep the longer budget local to
+        // this query, including later samples of the same retained area.
+        if (!m_slowTraversal) {
+            const HRESULT hr = scan();
+            if (FAILED(hr) && hr != UIA_E_TIMEOUT) return false;
+            m_slowTraversal = hr == UIA_E_TIMEOUT;
+        }
+        if (m_slowTraversal) {
+            ComPtr<IUIAutomation2> client;
+            DWORD previous = 0;
+            if (FAILED(m_automation.As(&client)) || FAILED(client->get_TransactionTimeout(&previous))
+                || FAILED(client->put_TransactionTimeout(kPaneTraversalTimeoutMs))) return false;
+            const HRESULT hr = scan();
+            if (FAILED(client->put_TransactionTimeout(previous)) || FAILED(hr)) return false;
+        }
+        if (!panes || FAILED(panes->get_Length(&count))) return false;
         for (int i = 0; i < count; ++i) {
             ComPtr<IUIAutomationElement> pane;
             RECT bounds{};
@@ -774,6 +807,7 @@ private:
     QPoint m_logicalHitPoint;
     QJsonObject m_hitDiagnostics;
     std::optional<Column> m_column;
+    mutable bool m_slowTraversal = false;
     ComPtr<IUIAutomationElement> m_filter;
     QRect m_filterBounds;
     ComPtr<IUIAutomationElement> m_list;
@@ -1081,6 +1115,12 @@ bool matchesScrollHit(const ScrollArea& area, quintptr window)
     const POINT physical{point.x(), point.y()};
     return native->columnStillVisible() && native->clearOfNestedPanes(physical)
         && native->isInnermostScrollAreaAt(physical);
+}
+
+QRect enclosingDocumentBounds(const ScrollArea& area)
+{
+    const auto* native = dynamic_cast<const WinScrollArea*>(&area);
+    return native ? native->enclosingDocument() : QRect{};
 }
 
 QRect bindArticleColumn(ScrollArea& area)

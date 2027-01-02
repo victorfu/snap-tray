@@ -22,6 +22,7 @@ struct ArticleBounds {
 
 bool canControlScrollWindow(quint32 pid);
 bool matchesScrollHit(const ScrollArea& area, quintptr window);
+QRect enclosingDocumentBounds(const ScrollArea& area);
 QRect bindArticleColumn(ScrollArea& area);
 QRect bindReadingColumn(ScrollArea& area, QRect viewport);
 QRect alignReadingArticle125(ScrollArea& area, QRect pixels, double travel);

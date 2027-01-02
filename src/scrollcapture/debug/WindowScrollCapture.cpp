@@ -615,6 +615,17 @@ bool WindowScrollCapture::showView(QQuickView* view, const QString& file, const 
     closeView();
     m_view = view;
     view->setScreen(m_screen);
+    bool activatePicker = m_phase == Selecting;
+#ifdef Q_OS_WIN
+    // Chromium shrinks a fullscreen window by one physical row on
+    // deactivation. Keep the selector mouse-only and use the HUD Escape
+    // shortcut so the selected HWND never changes size under the picker.
+    if (activatePicker && m_backend
+        && m_backend->targetAt(QRect(bounds.center(), QSize(1, 1))).bounds.toAlignedRect() == bounds) {
+        activatePicker = false;
+        view->setFlag(Qt::WindowDoesNotAcceptFocus);
+    }
+#endif
     view->setResizeMode(QQuickView::SizeRootObjectToView);
     view->setInitialProperties({{"controller", QVariant::fromValue(static_cast<QObject*>(this))}});
     view->setSource(QUrl("qrc:/scroll/" + file + ".qml"));
@@ -630,7 +641,7 @@ bool WindowScrollCapture::showView(QQuickView* view, const QString& file, const 
     view->show();
     QmlOverlayManager::preventWindowHideOnDeactivate(view);
     view->raise();
-    if (m_phase == Selecting || m_phase == Permission || m_phase == Preview) {
+    if (activatePicker || m_phase == Permission || m_phase == Preview) {
         view->requestActivate();
     } else {
         // The source application keeps focus while the HUD is visible.
@@ -735,7 +746,28 @@ void WindowScrollCapture::attach()
     m_region = attachment.crop;
     m_corners = m_backend->corners();
     if (m_upward) std::swap(m_corners.top, m_corners.bottom);
-    const auto dock = placeControls(m_screen->availableGeometry(), attachment.viewport);
+    auto dock = placeControls(m_screen->availableGeometry(), attachment.viewport);
+#ifdef Q_OS_WIN
+    // A fullscreen browser has no title bar. Keep the capture on its
+    // original screen and move only the controls to a clear display.
+    if (dock.isEmpty() && m_target.bounds.toAlignedRect() == m_screenRect && m_backend->isBrowserDocument()) {
+        for (auto* other : QGuiApplication::screens()) {
+            if (other == m_screen) continue;
+            const auto available = other->availableGeometry();
+            const QSize size = QSize(kControlsWidth, kToolbarHeight + kMaximumPreviewHeight)
+                                   .boundedTo(available.size());
+            if (size.width() < kMinimumControlsWidth || size.height() < kToolbarHeight) continue;
+            QRect candidate(QPoint(), size);
+            if (size.height() < kToolbarHeight + kMinimumPreviewHeight)
+                candidate.setHeight(kToolbarHeight);
+            candidate.moveCenter(available.center());
+            if (candidate.marginsAdded(kCaptureMargins).intersects(m_region)) continue;
+            m_view->setScreen(other);
+            dock = candidate;
+            break;
+        }
+    }
+#endif
     if (dock.isEmpty()) {
         fail(tr("No room for the toolbar. Shrink the window and try again."));
         return;
@@ -833,10 +865,10 @@ void WindowScrollCapture::discard(const QString& reason)
 {
     resetFrames();
     setPhase(Failed, reason);
-    if (!m_view || !m_screen || !m_view->rootObject()) return;
+    if (!m_view || !m_view->screen() || !m_view->rootObject()) return;
 
     // Capture has stopped, so the recovery panel may grow into the old viewport.
-    const QRect available = m_screen->availableGeometry();
+    const QRect available = m_view->screen()->availableGeometry();
     QRect bounds = m_view->geometry();
     const int height = m_view->rootObject()->property("recoveryHeight").toInt();
     bounds.setTop(bounds.bottom() - qBound(kToolbarHeight, height, available.height()) + 1);
@@ -1154,10 +1186,11 @@ void WindowScrollCapture::processManualFrame(const std::optional<Position>& befo
     // Browser link previews can briefly cover the crop. Never publish
     // those pixels. Retry only while the original pane is still valid.
     const bool popup = after && frame.isNull() && m_backend->isBrowserDocument();
-    if (popup || (!after && m_backend->viewportSettling())) {
+    const bool obstructed = !after && m_backend->manualHitObstructed();
+    if (popup || obstructed || (!after && m_backend->viewportSettling())) {
         if (!m_stable.isValid()) m_stable.start();
         if (m_stable.elapsed() < kRetryMs) return;
-        if (popup && m_phase == Capturing && m_stable.elapsed() < kBrowserPopupGraceMs) {
+        if ((popup || obstructed) && m_phase == Capturing && m_stable.elapsed() < kBrowserPopupGraceMs) {
             if (!m_recovering || m_finishRequested) manualWarning();
             return;
         }

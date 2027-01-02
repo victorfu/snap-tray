@@ -49,6 +49,12 @@ capture. The preview shows the longest accepted segment even when rewinding.
    labels. If saving fails, **Save as…** lets you pick another location.
    Closing an unsaved, uncopied image asks you to confirm.
 
+On Windows with two displays, press **F11** in Chrome or Edge before
+starting LongShot to avoid the maximized browser frame. Wait for the
+fullscreen hint to disappear and keep the pointer away from the top
+edge. LongShot places the toolbar on the other display. Leave fullscreen
+after finishing or cancelling. With one display, leave space for the toolbar.
+
 Only a verified range covers the selected scroll area from top to bottom.
 A segment can omit page edges, sidebars or later content. On Windows,
 check the top and bottom edge warnings in review. At 125%,
@@ -60,13 +66,20 @@ allow up to 512 inputs. Other targets, including nested Windows panes,
 use 128. The 64 Mi-pixel image limit applies to both. For longer pages
 start another capture and check the overlap. Avoid elevated windows and
 windows spanning monitors.
-PDFs and other applications are outside this trial.
+In fullscreen Manual mode a nested PDF viewer can produce a segment.
+Check every page and the trailing whitespace. In Edge, page transitions
+can disagree with UI Automation by a pixel and require a rewind. For
+video feeds, select a clear margin in the document away from players
+and ad controls. A nested scroller can interrupt capture until it clears.
+Other applications are outside this trial.
 
 ## macOS 與 Windows 長截圖開發版
 
 重新編譯後先退出正在執行的 Debug 版，再開啟 SnapTray-Debug。
 macOS 請使用 Safari 或 Chrome，並依提示授予螢幕錄製和輔助使用權限。
-Windows 請使用 Chrome 或 Edge。
+Windows 請使用 Chrome 或 Edge。若有兩台螢幕，可先按 **F11** 進入全螢幕，
+避開最大化視窗的邊框。等全螢幕提示消失後再啟動 LongShot，游標請避開畫面頂端。
+工具列會移到另一台螢幕。完成或取消後再退出全螢幕。單螢幕請預留工具列空間。
 
 ### 手動捲動
 
@@ -92,4 +105,7 @@ Windows 請使用 Chrome 或 Edge。
    Edge 可能少了首列像素。Chrome 在這兩種縮放下都可能少了末列。瀏覽器邊框遮住的像素會略過。
    已確認的瀏覽器文件最多 512 步，其他目標最多 128 步。
    每張圖上限為 64 Mi-pixels，長頁請分段擷取並確認接合處。
-   本次內測不涵蓋 PDF、跨螢幕視窗或其他應用程式。
+   全螢幕手動模式可嘗試擷取內建 PDF 閱讀器的片段，請核對每頁及末頁空白。
+   Edge 換頁時的實際捲動量可能和 UIA 回報相差一個像素，遇到警告請回捲。
+   影片頁請點選文件內的空白邊界，避開播放器和廣告控制項。
+   本次內測不涵蓋跨螢幕視窗或其他應用程式。
