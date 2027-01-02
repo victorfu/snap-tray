@@ -3,7 +3,7 @@ import QtQuick
 import SnapTrayQml
 
 /**
- * SettingsSidebar: Linear-style navigation sidebar for settings pages.
+ * SettingsSidebar: Navigation sidebar for settings pages.
  *
  * Displays a vertical list of navigation items with active state highlighting,
  * a left accent bar on the active item, and hover effects.
@@ -42,7 +42,12 @@ Rectangle {
         return result
     }
 
-    readonly property int itemHeight: 36
+    readonly property int itemHeight: 40
+    readonly property var pageIcons: ({
+        general: "panel-right", capture: "square-dashed", pins: "pin",
+        recording: "film", saving: "save", ocr: "ocr", devicesync: "arrow-both",
+        hotkeys: "keyboard", updates: "reset"
+    })
     readonly property int dividerSpace: 17
 
     // ── Search (#227) ───────────────────────────────────────────
@@ -108,10 +113,14 @@ Rectangle {
             e("saving", "SavingSettings", QT_TRANSLATE_NOOP("SavingSettings", "Opacity"), "watermarkOpacity", QT_TRANSLATE_NOOP("SavingSettings", "Watermark")),
             e("saving", "SavingSettings", QT_TRANSLATE_NOOP("SavingSettings", "Margin"), "watermarkMargin", QT_TRANSLATE_NOOP("SavingSettings", "Watermark")),
             e("saving", "SavingSettings", QT_TRANSLATE_NOOP("SavingSettings", "Position"), "watermarkPosition", QT_TRANSLATE_NOOP("SavingSettings", "Watermark")),
-            e("saving", "SavingSettings", QT_TRANSLATE_NOOP("SavingSettings", "Screenshots kept in Library"), "pinMaxCacheFiles", QT_TRANSLATE_NOOP("SavingSettings", "Library")),
-            e("updates", "UpdatesSettings", QT_TRANSLATE_NOOP("UpdatesSettings", "Auto-check updates"), "autoCheckUpdates", QT_TRANSLATE_NOOP("UpdatesSettings", "Automatic Updates")),
-            e("updates", "UpdatesSettings", QT_TRANSLATE_NOOP("UpdatesSettings", "Check frequency"), "checkFrequencyHours", QT_TRANSLATE_NOOP("UpdatesSettings", "Automatic Updates"))
+            e("saving", "SavingSettings", QT_TRANSLATE_NOOP("SavingSettings", "Screenshots kept in Library"), "pinMaxCacheFiles", QT_TRANSLATE_NOOP("SavingSettings", "Library"))
         ]
+        if (!settingsBackend.updatesExternallyManaged) {
+            entries.push(
+                e("updates", "UpdatesSettings", QT_TRANSLATE_NOOP("UpdatesSettings", "Auto-check updates"), "autoCheckUpdates", QT_TRANSLATE_NOOP("UpdatesSettings", "Automatic Updates")),
+                e("updates", "UpdatesSettings", QT_TRANSLATE_NOOP("UpdatesSettings", "Check frequency"), "checkFrequencyHours", QT_TRANSLATE_NOOP("UpdatesSettings", "Automatic Updates"))
+            )
+        }
         if (settingsBackend.isMacOS) {
             entries.push(e("general", "GeneralSettings", QT_TRANSLATE_NOOP("GeneralSettings", "Screen Recording"), "screenRecordingPermissionRow", QT_TRANSLATE_NOOP("GeneralSettings", "Permissions")))
             entries.push(e("general", "GeneralSettings", QT_TRANSLATE_NOOP("GeneralSettings", "Accessibility"), "accessibilityPermissionRow", QT_TRANSLATE_NOOP("GeneralSettings", "Permissions")))
@@ -235,20 +244,34 @@ Rectangle {
 
     color: ComponentTokens.settingsSidebarBg
 
+    Text {
+        id: brand
+        visible: root.height >= 520
+        anchors.left: parent.left
+        anchors.leftMargin: SemanticTokens.spacing16
+        height: visible ? 56 : 0
+        verticalAlignment: Text.AlignVCenter
+        text: "SnapTray"
+        font.family: SemanticTokens.fontFamily
+        font.pixelSize: SemanticTokens.fontSizeH2
+        font.weight: Font.Bold
+        color: SemanticTokens.textPrimary
+    }
+
     Rectangle {
         id: searchBox
         objectName: "settingsSearchBox"
-        anchors.top: parent.top
+        anchors.top: brand.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: 12
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
+        anchors.topMargin: brand.visible ? 0 : SemanticTokens.spacing12
+        anchors.leftMargin: SemanticTokens.spacing12
+        anchors.rightMargin: SemanticTokens.spacing12
         height: 32
-        radius: ComponentTokens.inputRadius
-        color: ComponentTokens.inputBackground
-        border.width: 1
-        border.color: searchInput.activeFocus ? ComponentTokens.inputBorderFocus : ComponentTokens.inputBorder
+        radius: SemanticTokens.radiusMedium
+        color: ComponentTokens.settingsRaised
+        border.width: searchInput.activeFocus ? ComponentTokens.focusRingWidth : 1
+        border.color: searchInput.activeFocus ? ComponentTokens.focusRingColor : ComponentTokens.settingsControlEdge
 
         TextInput {
             id: searchInput
@@ -295,7 +318,7 @@ Rectangle {
                 verticalAlignment: Text.AlignVCenter
                 visible: searchInput.text.length === 0
                 text: qsTr("Search settings")
-                color: SemanticTokens.textTertiary
+                color: SemanticTokens.textSecondary
                 font: searchInput.font
                 elide: Text.ElideRight
             }
@@ -437,7 +460,8 @@ Rectangle {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         visible: !root.searching
-        interactive: false
+        interactive: contentHeight > height
+        clip: true
         currentIndex: root.currentIndex
         Accessible.role: Accessible.PageTabList
         keyNavigationEnabled: true
@@ -448,7 +472,7 @@ Rectangle {
         delegate: Item {
             id: navItem
             width: navList.width
-            height: root.itemHeight + (startsGroup ? root.dividerSpace : 0)
+            height: Math.max(root.itemHeight, pageText.implicitHeight + SemanticTokens.spacing12) + (startsGroup ? root.dividerSpace : 0)
 
             required property int index
             required property var modelData
@@ -474,64 +498,69 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: root.itemHeight
+                height: navItem.height - (navItem.startsGroup ? root.dividerSpace : 0)
 
-                // Active left accent bar
                 Rectangle {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 3
-                    height: 20
-                    radius: 1.5
-                    color: SemanticTokens.accentDefault
-                    opacity: navItem.isActive ? 1.0 : 0.0
-
-                    Behavior on opacity {
-                        NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.InOutCubic }
-                    }
-                }
-
-                // Background highlight
-                Rectangle {
+                    id: highlight
                     anchors.fill: parent
-                    anchors.leftMargin: 4
-                    anchors.rightMargin: 8
-                    radius: SemanticTokens.radiusSmall
-                    color: {
-                        if (navItem.isActive)
-                            return ComponentTokens.settingsSidebarActiveItem
-                        if (hoverArea.containsMouse)
-                            return ComponentTokens.settingsSidebarHoverItem
-                        return "transparent"
+                    anchors.leftMargin: SemanticTokens.spacing12
+                    anchors.rightMargin: SemanticTokens.spacing12
+                    anchors.topMargin: SemanticTokens.spacing2
+                    anchors.bottomMargin: SemanticTokens.spacing2
+                    radius: SemanticTokens.radiusMedium
+                    color: navItem.isActive ? ComponentTokens.settingsSidebarActiveItem
+                        : hoverArea.containsMouse ? ComponentTokens.settingsSidebarHoverItem : "transparent"
+
+                    Rectangle {
+                        visible: navItem.isActive
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 3
+                        height: parent.height - SemanticTokens.spacing12
+                        radius: width / 2
+                        color: ComponentTokens.settingsSelectionInk
                     }
 
-                    Behavior on color {
-                        ColorAnimation { duration: SemanticTokens.durationFast }
+                    FocusFrame {
+                        showFocus: hoverArea.activeFocus
+                        extraRadius: highlight.radius
                     }
                 }
 
-                // Label text
+                SvgIcon {
+                    id: pageIcon
+                    anchors.left: highlight.left
+                    anchors.leftMargin: SemanticTokens.spacing8
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconSize: 16
+                    visible: navItem.modelData.key !== "about"
+                    source: visible ? "qrc:/icons/icons/" + root.pageIcons[navItem.modelData.key] + ".svg" : ""
+                    color: pageText.color
+                    Accessible.ignored: true
+                }
+
                 Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 20
+                    anchors.centerIn: pageIcon
+                    visible: !pageIcon.visible
+                    text: "ⓘ"
+                    font.pixelSize: 16
+                    color: pageText.color
+                    Accessible.ignored: true
+                }
+
+                Text {
+                    id: pageText
+                    anchors.left: pageIcon.right
+                    anchors.leftMargin: SemanticTokens.spacing8
+                    anchors.right: highlight.right
+                    anchors.rightMargin: SemanticTokens.spacing8
                     anchors.verticalCenter: parent.verticalCenter
                     text: navItem.label
-                    color: navItem.isActive
-                        ? SemanticTokens.textPrimary
-                        : SemanticTokens.textSecondary
+                    color: navItem.isActive ? ComponentTokens.settingsSelectionInk : SemanticTokens.textPrimary
                     font.pixelSize: SemanticTokens.fontSizeBody
-                    font.weight: navItem.isActive ? Font.Medium : Font.Normal
+                    font.weight: navItem.isActive ? Font.DemiBold : Font.Normal
                     font.family: SemanticTokens.fontFamily
-                    font.letterSpacing: SemanticTokens.letterSpacingDefault
-                }
-
-                FocusFrame {
-                    showFocus: hoverArea.activeFocus
-                    anchors.margins: -ComponentTokens.focusRingOffset
-                    anchors.leftMargin: 4 - ComponentTokens.focusRingOffset
-                    anchors.rightMargin: 8 - ComponentTokens.focusRingOffset
-                    anchors.fill: parent
-                    radius: SemanticTokens.radiusSmall + ComponentTokens.focusRingOffset
+                    wrapMode: Text.Wrap
                 }
 
                 MouseArea {

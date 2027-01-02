@@ -465,6 +465,7 @@ private slots:
 #endif
     void previewRejectsLateAreaSelection();
     void quitPreservesActiveRecording();
+    void previewCommitsOneFile();
     void previewCloseDiscardsTemporaryFile_data();
     void previewCloseDiscardsTemporaryFile();
     void cliClipboardPinPosition_data();
@@ -6606,7 +6607,9 @@ void tst_MainApplicationTrayMenu::libraryCloseReturnsFocus()
     case LibraryUse::Capture:
         emit library->captureRequested();
         QTRY_VERIFY(selectorHasFocus());
-        captures->cancelCapture();
+        QTest::keyClick(captures->m_regionSelector, Qt::Key_Escape);
+        QTRY_VERIFY(library->isVisible() && QGuiApplication::focusWindow() == library->view());
+        library->view()->close();
         break;
     case LibraryUse::Reedit:
         backend->edit(0);
@@ -7230,6 +7233,58 @@ void tst_MainApplicationTrayMenu::quitPreservesActiveRecording()
 
 QTEST_MAIN_WRAPPER(tst_MainApplicationTrayMenu, QTEST_QAPP_SETUP(SnapTrayApplication))
 #include "tst_MainApplicationTrayMenu.moc"
+
+void tst_MainApplicationTrayMenu::previewCommitsOneFile()
+{
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto source = dir.filePath("input.mp4");
+    QVERIFY(QFile::copy(QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4"), source));
+    auto& files = FileSettingsManager::instance();
+    auto& settings = RecordingSettingsManager::instance();
+    const bool keep = settings.keepProjects();
+    const bool autoSave = files.loadAutoSaveRecordings();
+    const auto path = files.loadRecordingPath();
+    const auto pattern = files.loadFilenameTemplate();
+    const auto restore = qScopeGuard([&] {
+        files.saveAutoSaveRecordings(autoSave);
+        files.saveRecordingPath(path);
+        files.saveFilenameTemplate(pattern);
+        settings.setKeepProjects(keep);
+    });
+    files.saveRecordingPath(dir.path());
+    files.saveAutoSaveRecordings(true);
+    files.saveFilenameTemplate("finished.{ext}");
+    settings.setKeepProjects(false);
+    MainApplication application;
+    auto* manager = new RecordingManager(&application);
+    application.m_recordingManager = manager;
+    manager->setState(RecordingManager::State::Previewing);
+    application.showRecordingPreview(source, RecordingPreviewBackend::MP4, false);
+    auto* editor = application.m_previewBackend;
+    QVERIFY(editor);
+    QTRY_VERIFY(editor->duration() > 0);
+    application.showRecordingPreview(dir.filePath("other.mp4"), RecordingPreviewBackend::GIF, false);
+    QCOMPARE(application.m_previewBackend, editor);
+    QCOMPARE(editor->videoPath(), source);
+    QSignalSpy early(manager, &RecordingManager::recordingStopped);
+    QSignalSpy committed(editor, &RecordingPreviewBackend::exportCommitted);
+    QSignalSpy closed(editor, &RecordingPreviewBackend::closed);
+    editor->save();
+    QTRY_COMPARE_WITH_TIMEOUT(committed.count(), 1, 15000);
+    QCOMPARE(early.count(), 0);
+    QCOMPARE(closed.count(), 1);
+    const auto output = dir.filePath("finished.mp4");
+    QCOMPARE(committed.first()[1].toString(), output);
+    QCOMPARE(committed.first()[2].toLongLong(), QFileInfo(output).size());
+    QVERIFY(QFileInfo(output).size() > 0);
+    QVERIFY(!application.m_previewBackend);
+    QCOMPARE(manager->state(), RecordingManager::State::Idle);
+#else
+    QSKIP("Uses the native recording player");
+#endif
+}
 
 void tst_MainApplicationTrayMenu::previewCloseDiscardsTemporaryFile_data()
 {

@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>正在使用歷史快照。請選擇檔案以儲存樣式。</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>樣式已變更，請重新選擇。</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>覆寫樣式「%1」？</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>使用圖片</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>海洋</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>長度</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>已移除背景的截圖無法重新編輯。</translation>
     </message>
@@ -934,6 +958,38 @@ File size: %3</source>
         <source>Export...</source>
         <translation>匯出...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>詳細資料</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>擷取時間</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>專案建立</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>副本建立</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>最後修改</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>保留政策</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>刪除此可編輯專案？完整錄影與編輯內容都會移除。</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>清理期限：%1 天</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>部分暫存檔無法移除。</translation>
+    </message>
     <message>
         <source>Cancel Scrolling Capture</source>
         <translation>取消長截圖</translation>
@@ -2742,6 +2802,30 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>錄製範圍（邏輯尺寸）· %1 · 目標 %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>部分失效</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>正在確認音訊…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>收音失敗</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>音訊啟動中…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>未錄製音訊</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>已暫停 %1</translation>
     </message>
@@ -3110,6 +3194,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>專案保留未遮蔽的原片。</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>套用裁切後可比較原片。</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>無法確認游標來源</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>游標已嵌入影片</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>匯出後選擇位置</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>專案保留設定已變更，請於匯出前確認。</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>跟隨游標</translation>
@@ -4793,6 +4901,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>為保護原片，請選擇其他位置。</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>此系統暫時無法對 MP4 套用遮罩。請匯出為 GIF 或 WebP，或移除遮罩後再匯出 MP4。未匯出任何內容。</translation>
     </message>
@@ -5497,6 +5609,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>範本無效，將使用預設檔案名稱。</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>儲存</translation>
     </message>
@@ -5654,6 +5770,46 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>變更</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>下一步：選取範圍</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>設定會自動保留</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>開始時需確認授權</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>本次不錄製按鍵</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>辨識螢幕</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>更多選項</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>準備錄影</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>無法預覽</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>預覽提詞稿</translation>
@@ -6208,6 +6364,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>已從上次儲存還原</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>自動清理已關閉</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>暫停自動清理</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>未達清理期限</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>已達清理期限</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>此專案需要較新版本的 SnapTray。</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>無法讀取專案。請檢查權限後重試。</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>錄影檔案無法使用</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6253,9 +6437,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>已從上次儲存還原</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>開啟內容相符且包含已儲存編輯的復原副本？</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>會保留之前的副本。</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>僅複製原始影片及內嵌聲音。原專案會保留。</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>不複製未經核實的附檔，包括按鍵、游標及獨立音軌：%1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>無法核實錄影。請檢查原始檔案後重試。</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>正在檢查錄影…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>已在另一個 SnapTray 視窗中開啟。請先在那裡關閉，然後再試一次。</translation>
@@ -6299,6 +6507,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>鏡像</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>主螢幕</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>無法預覽</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>中央</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>下方</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>上方</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>右側</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>左側</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>未連接：%1</translation>

@@ -27,13 +27,13 @@ Item {
     readonly property bool useCaptureOverlayIconPalette: root.iconPalette === 1
     property color iconNormalColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
-        : ComponentTokens.toolbarIcon
+        : ComponentTokens.annotationInk
     property color iconActionColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
-        : ComponentTokens.toolbarActionIcon
+        : ComponentTokens.annotationAccent
     property color iconCancelColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
-        : (SemanticTokens.isDarkMode ? DesignSystem.red400 : DesignSystem.red500)
+        : ComponentTokens.annotationDanger
     property color iconActiveColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
         : ComponentTokens.toolbarIconActive
@@ -109,7 +109,11 @@ Item {
     // ── Glass background ──
     GlassSurface {
         anchors.fill: parent
-        glassRadius: root.capture ? 10 : 8
+        glassRadius: ComponentTokens.annotationSurfaceRadius
+        glassBg: ComponentTokens.annotationGlass
+        glassBgTop: ComponentTokens.annotationGlassTop
+        glassHighlight: ComponentTokens.annotationHighlight
+        glassBorder: ComponentTokens.annotationEdge
     }
 
     Item {
@@ -147,8 +151,7 @@ Item {
                                 width: 2
                                 height: 2
                                 radius: 1
-                                color: ComponentTokens.toolbarIcon
-                                opacity: dragArea.pressed ? 0.85 : 0.45
+                                color: dragArea.pressed ? ComponentTokens.annotationAccent : ComponentTokens.annotationMuted
                             }
                         }
                     }
@@ -223,7 +226,7 @@ Item {
                                 anchors.centerIn: parent
                                 width: 1
                                 height: root.separatorLineHeight
-                                color: ComponentTokens.toolbarSeparator
+                                color: ComponentTokens.annotationDivider
                             }
                         }
 
@@ -237,7 +240,9 @@ Item {
                             tooltipText: delegateLoader.buttonData.tooltip
                             isAction: delegateLoader.buttonData.isAction || false
                             underlineSelection: root.capture
-                            buttonRadius: root.capture ? 6 : 4
+                            annotationStyle: true
+                            iconKey: delegateLoader.buttonData.iconKey || ""
+                            buttonRadius: ComponentTokens.annotationControlRadius
                             isCancel: delegateLoader.buttonData.isCancel || false
                             isActive: root.hasViewModel && ButtonState.isActive(delegateLoader.buttonData, root.viewModel)
                             accessibleCheckable: delegateLoader.buttonData.isDrawing || delegateLoader.buttonData.isCutout || false
@@ -280,7 +285,7 @@ Item {
                                 anchors.bottom: parent.bottom
                                 anchors.rightMargin: -1
                                 anchors.right: parent.right
-                                color: toolbarButton.iconActionColor
+                                color: toolbarButton.filled ? toolbarButton.iconActiveColor : toolbarButton.iconActionColor
                             }
                             TapHandler {
                                 enabled: toolbarButton.hasSuggestions
@@ -319,6 +324,10 @@ Item {
             }
             ToolbarButton {
                 id: moreButton
+                annotationStyle: true
+                buttonRadius: ComponentTokens.annotationControlRadius
+                iconNormalColor: root.iconNormalColor
+                iconActionColor: root.iconActionColor
                 objectName: "toolbarMoreButton"
                 visible: root.overflowButtons.length > 0
                 width: root.showDragHandle ? root.buttonWidth

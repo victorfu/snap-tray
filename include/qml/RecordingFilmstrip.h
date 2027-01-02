@@ -22,6 +22,7 @@ public:
     explicit RecordingFilmstrip(QQuickItem* parent = nullptr);
     ~RecordingFilmstrip() override;
     bool hasTiles() const { return m_hasTiles; }
+    bool loading() const { return m_timer.isActive() || m_worker; }
     QObject* backend() const;
     void setBackend(QObject* object);
     void paint(QPainter* painter) override;

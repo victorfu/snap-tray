@@ -38,8 +38,8 @@ Item {
 
     focus: true
     Keys.onEscapePressed: root.cancelled()
-    Keys.onReturnPressed: root.confirm()
-    Keys.onEnterPressed: root.confirm()
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) root.confirm() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) root.confirm() }
 
     function confirm() {
         if (hasSelection) accepted(selX, selY, selW, selH)

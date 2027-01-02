@@ -15,11 +15,18 @@ Item {
     property bool showProjectLink: false
     // Height kept clear below an overlaid inspector (playback controls and timeline).
     property real overlayBottomInset: 0
+    property alias timelineContent: timeline
+    property alias tabsContent: tabs
     property alias workspace: workspace
     property alias headerContent: headerContent
     property alias inspectorContent: inspectorContent
     readonly property int headerHeight: 52
     readonly property int inspectorWidth: Math.min(304, width - 32)
+    function resetScroll() {
+        const flick = contentScroll.contentItem as Flickable
+        if (flick) flick.contentY = 0
+    }
+    onInspectorTitleChanged: resetScroll()
     signal projectRequested()
     signal inspectorCloseRequested()
 
@@ -46,7 +53,16 @@ Item {
         objectName: "editorWorkspaceSlot"
         y: root.headerHeight
         width: parent.width - (root.inspectorVisible && !root.inspectorOverlay ? root.inspectorWidth : 0)
-        height: parent.height - y
+        height: Math.max(0, timeline.y - y)
+        Rectangle { anchors.fill: parent; color: ComponentTokens.editorCanvas; z: -1 }
+    }
+    Rectangle {
+        id: timeline
+        objectName: "editorTimelineDock"
+        anchors.bottom: parent.bottom
+        width: parent.width
+        color: ComponentTokens.editorInspector
+        Rectangle { width: parent.width; height: 1; color: ComponentTokens.editorBorder }
     }
 
     // An overlaid inspector dims what it floats over; a click outside it closes it.
@@ -86,8 +102,8 @@ Item {
         anchors.right: parent.right
         y: root.headerHeight
         width: root.inspectorWidth
-        height: parent.height - y - (root.inspectorOverlay ? root.overlayBottomInset : 0)
-        color: ComponentTokens.editorSurface
+        height: Math.max(0, workspace.height - (root.inspectorOverlay ? root.overlayBottomInset : 0))
+        color: ComponentTokens.editorInspector
         z: 10
         Rectangle { width: 1; height: parent.height; color: ComponentTokens.editorBorder }
         Rectangle {
@@ -112,7 +128,7 @@ Item {
                 visible: root.inspectorIcon != ""
                 source: root.inspectorIcon
                 iconSize: 18
-                color: SemanticTokens.textPrimary
+                color: ComponentTokens.settingsSelectionInk
             }
             Text {
                 id: titleText
@@ -122,7 +138,7 @@ Item {
                 width: parent.width - x - (closeButton.visible ? closeButton.width + 8 : 0)
                 text: root.inspectorTitle
                 color: SemanticTokens.textPrimary
-                font.pixelSize: SemanticTokens.fontSizeBody
+                font.pixelSize: SemanticTokens.fontSizeH3
                 font.weight: SemanticTokens.fontWeightSemiBold
                 elide: Text.ElideRight
                 anchors.verticalCenterOffset: subtitleText.visible ? -(subtitleText.implicitHeight + 2) / 2 : 0
@@ -179,12 +195,19 @@ Item {
             height: 1
             color: ComponentTokens.editorBorder
         }
-        ScrollView {
-            id: contentScroll
+        Item {
+            id: tabs
             x: 1
             y: inspectorHeader.y + inspectorHeader.height + SemanticTokens.spacing12 + 1
             width: parent.width - 1
-            height: parent.height - y - (projectLink.visible ? projectLink.height + 1 : 0)
+        }
+        ScrollView {
+            id: contentScroll
+            objectName: "editorPropertyScroll"
+            x: 1
+            y: tabs.y + tabs.height
+            width: parent.width - 1
+            height: Math.max(0, parent.height - y - (projectLink.visible ? projectLink.height + 1 : 0))
             clip: true
             contentWidth: availableWidth
             contentHeight: inspectorContent.childrenRect.height
@@ -199,6 +222,24 @@ Item {
             height: 1
             color: ComponentTokens.editorBorder
         }
+        Connections {
+            target: root.Window.window
+            function onActiveFocusItemChanged() {
+                const item = root.Window.window?.activeFocusItem
+                for (let node = item; node; node = node.parent) {
+                    if (node !== inspectorContent) continue
+                    const y = item.mapToItem(inspectorContent, 0, 0).y
+                    const flick = contentScroll.contentItem as Flickable
+                    if (!flick) return
+                    if (y < flick.contentY) flick.contentY = Math.max(0, y - 6)
+                    else if (y + item.height > flick.contentY + contentScroll.height)
+                        flick.contentY = Math.min(Math.max(0, flick.contentHeight - flick.height),
+                                                  y + item.height + 6 - flick.height)
+                    return
+                }
+            }
+        }
+        onVisibleChanged: if (!visible) root.resetScroll()
         // The single route back to whole-recording settings (#218).
         Rectangle {
             id: projectLink

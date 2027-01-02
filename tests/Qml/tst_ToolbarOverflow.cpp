@@ -21,6 +21,8 @@
 #include "qml/CanvasToolbarViewModel.h"
 #include "tools/ToolId.h"
 #include "settings/RegionCaptureSettingsManager.h"
+#include "settings/PinWindowSettingsManager.h"
+#include <QScopeGuard>
 #include "tools/ToolbarTraits.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -33,6 +35,7 @@ private slots:
     void init() { QTest::failOnWarning(QRegularExpression(".*Binding loop.*")); }
     void standaloneEngineCanImportModule();
     void textLabelsCreatedOnlyWhenNeeded();
+    void hostCommandBoundaries();
     void layout_data();
     void layout();
     void safePositioning();
@@ -729,6 +732,47 @@ void TestToolbarOverflow::disabledButtonsReadAsUnavailableButKeepTooltips()
     QTRY_VERIFY(!hovered.isEmpty());
     QCOMPARE(hovered.last().at(0).toInt(), int(ToolId::Undo));
     toolbar.hide();
+}
+
+void TestToolbarOverflow::hostCommandBoundaries()
+{
+    auto& settings = PinWindowSettingsManager::instance();
+    const auto hidden = settings.hiddenToolbarTools();
+    const auto restore = qScopeGuard([&] { settings.setHiddenToolbarTools(hidden); });
+    RegionToolbarViewModel capture;
+    CanvasToolbarViewModel canvas;
+    PinToolbarViewModel pin;
+    QVERIFY(!ids(capture.buttons()).contains(int(ToolId::Measure)));
+    QVERIFY(!ids(canvas.buttons()).contains(int(ToolId::Measure)));
+    QVERIFY(!ids(capture.buttons()).contains(int(ToolId::Crop)));
+    QVERIFY(!ids(canvas.buttons()).contains(int(ToolId::Crop)));
+    QVERIFY(ids(canvas.buttons()).contains(10001));
+    for (const bool hideDone : {false, true}) {
+        settings.setHiddenToolbarTools(hideDone ? QStringList{"Done"} : QStringList{});
+        pin.refreshButtons();
+        QSignalSpy done(&pin, &PinToolbarViewModel::doneClicked);
+        pin.handleButtonClicked(PinToolbarViewModel::ButtonDone);
+        QCOMPARE(done.size(), int(!hideDone));
+        for (const int width : {1, 100, 300, 640}) {
+            const auto layout = computeToolbarOverflow(pin.buttons(), width, int(ToolId::Arrow));
+            const auto main = ids(layout.visibleButtons);
+            const auto more = ids(layout.overflowButtons);
+            const auto all = main + more;
+            QCOMPARE(all.count(int(ToolId::Measure)), 1);
+            QCOMPARE(all.count(int(ToolId::Crop)), 1);
+            QCOMPARE(all.count(PinToolbarViewModel::ButtonDone), int(!hideDone));
+            QVERIFY(layout.width <= width);
+            if (width <= 100) {
+                QVERIFY(!layout.showDragHandle);
+                QVERIFY(main.isEmpty());
+                QCOMPARE(more, ids(pin.buttons()));
+            } else {
+                QVERIFY(main.contains(int(ToolId::Copy)));
+                QVERIFY(main.contains(int(ToolId::Save)));
+                QCOMPARE(main.contains(PinToolbarViewModel::ButtonDone), !hideDone);
+            }
+        }
+    }
 }
 
 void TestToolbarOverflow::layout_data()

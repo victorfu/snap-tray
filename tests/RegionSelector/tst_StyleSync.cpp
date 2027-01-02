@@ -162,6 +162,7 @@ private slots:
     void testUsesAuthorityModeByDefault();
     void testStrokeAndMosaicWidthsRestoreIndependently();
     void selectedArrowStyleIsUndoable();
+    void colorPickSamplesFrozenScreenshot_data();
     void colorPickSamplesFrozenScreenshot();
     void pickedColorEditsSelectionUndoably();
     void arrowEndpointDragIsUndoable();
@@ -1383,26 +1384,37 @@ void TestRegionSelectorStyleSync::testUsesAuthorityModeByDefault()
 
 // #271: the eyedropper samples the frozen screenshot, not annotations, and
 // only once a region is selected.
+void TestRegionSelectorStyleSync::colorPickSamplesFrozenScreenshot_data()
+{
+    QTest::addColumn<int>("dpr");
+    QTest::newRow("1x") << 1;
+    QTest::newRow("2x") << 2;
+}
+
 void TestRegionSelectorStyleSync::colorPickSamplesFrozenScreenshot()
 {
+    QFETCH(int, dpr);
     RegionSelector selector;
     selector.resize(200, 150);
-    QImage screenshot(400, 300, QImage::Format_ARGB32_Premultiplied);
+    QImage screenshot(selector.size() * dpr, QImage::Format_ARGB32_Premultiplied);
+    const QPointF underArrow(20.5, 30.5);
+    const QPoint expected(qFloor(underArrow.x() * dpr), qFloor(underArrow.y() * dpr));
     screenshot.fill(QColor(10, 20, 30));
-    screenshot.setPixelColor(41, 61, QColor(250, 128, 3));
-    screenshot.setDevicePixelRatio(2.0);
+    screenshot.setPixelColor(expected, QColor(8, 8, 7));
+    screenshot.setDevicePixelRatio(dpr);
     selector.m_backgroundPixmap = QPixmap::fromImage(screenshot);
+    const QColor frozen = ColorPick::colorAt(selector.colorPickSource().image, expected);
+    QCOMPARE(frozen, QColor(8, 8, 7));
     selector.m_annotationLayer->addItem(
         std::make_unique<ArrowAnnotation>(QPoint(0, 30), QPoint(200, 30), Qt::red, 12));
 
     const ColorPickSource source = selector.colorPickSource();
     QVERIFY(source.isValid());
     QCOMPARE(source.sampleRect.size(), QSize(200, 150));
-    QCOMPARE(source.image.devicePixelRatio(), 2.0);
-    // Logical (20.5, 30.5) is physical (41, 61), under the arrow.
-    const QPointF underArrow(20.5, 30.5);
-    const QPoint pixel = ColorPick::pixelAt(underArrow, 2.0, source.image.size());
-    QCOMPARE(ColorPick::colorAt(source.image, pixel), QColor(250, 128, 3));
+    QCOMPARE(source.image.devicePixelRatio(), qreal(dpr));
+    const QPoint pixel = ColorPick::pixelAt(underArrow, dpr, source.image.size());
+    QCOMPARE(pixel, expected);
+    QCOMPARE(ColorPick::colorAt(source.image, pixel), frozen);
 
     // Before a region is selected there is nothing to annotate.
     selector.startColorPick();
@@ -1431,7 +1443,9 @@ void TestRegionSelectorStyleSync::colorPickSamplesFrozenScreenshot()
     selector.render(&frame);
     QCOMPARE(frame.pixelColor(0, 0), screenshot.pixelColor(0, 0));
     QVERIFY(!selector.m_qmlToolbar->isVisible());
+    const auto beforeCancel = selector.m_toolOptionsViewModel->currentColor();
     QTest::keyClick(picker, Qt::Key_Escape);
+    QCOMPARE(selector.m_toolOptionsViewModel->currentColor(), beforeCancel);
     QTRY_VERIFY(!picker);
     QVERIFY(selector.isVisible());
     QVERIFY(selector.m_selectionManager->isComplete());
@@ -1443,7 +1457,7 @@ void TestRegionSelectorStyleSync::colorPickSamplesFrozenScreenshot()
     QTest::mouseClick(picker, Qt::LeftButton, Qt::NoModifier, QPoint(20, 30));
     QTRY_VERIFY(!picker);
     auto* arrow = static_cast<ArrowAnnotation*>(selector.m_annotationLayer->itemAt(0));
-    QCOMPARE(arrow->color(), screenshot.pixelColor(40, 60));
+    QCOMPARE(arrow->color(), screenshot.pixelColor(20 * dpr, 30 * dpr));
     QTRY_VERIFY(selector.m_qmlToolbar->isVisible());
 }
 

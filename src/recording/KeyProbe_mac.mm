@@ -92,6 +92,11 @@ private:
     CFRunLoopSourceRef m_source = nullptr;
 };
 }
+bool keyRecordingNeedsPermission()
+{
+    return !CGPreflightListenEventAccess();
+}
+
 std::unique_ptr<KeyProbe> createMacKeyProbe()
 {
     auto probe = std::make_unique<MacKeyProbe>();

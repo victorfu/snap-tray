@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>履歴の画像です。スタイルを保存するにはファイルを選択してください。</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>スタイルが変更されました。選択し直してください。</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>「%1」を上書きしますか？</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>画像を使用</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>オーシャン</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>長さ</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>背景を削除したスクリーンショットは再編集できません。</translation>
     </message>
@@ -934,6 +958,38 @@ File size: %3</source>
         <source>Export...</source>
         <translation>書き出し...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>詳細</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>撮影日時</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>プロジェクト作成日時</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>コピー作成日時</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>最終更新</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>保存期間</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>この編集可能なプロジェクトを削除しますか？録画全体と編集内容が削除されます。</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>自動削除の基準：%1 日</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>一部の一時ファイルを削除できませんでした。</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>先に現在の録画を終了するか閉じてください。</translation>
@@ -2706,6 +2766,30 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>録画範囲（論理）· %1 · 目標 %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>一部失敗</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>音声を確認中…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>音声取得失敗</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>音声を開始中…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>音声オフ</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>一時停止中 %1</translation>
     </message>
@@ -3074,6 +3158,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>プロジェクトの元動画にマスクはかかりません。</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>切り抜きを適用して元の映像と比較します。</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>ポインタの記録状況は不明です</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>ポインタは映像に含まれています</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>書き出し後に保存先を選択</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>プロジェクトの保存設定が変わりました。書き出す前に確認してください。</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>カーソルを追従</translation>
@@ -4757,6 +4865,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>元の録画を保護するため別の保存先を選んでください。</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>このシステムでは、まだ MP4 にマスクを適用できません。GIF または WebP で書き出すか、マスクを削除して MP4 で書き出してください。何も書き出されていません。</translation>
     </message>
@@ -5425,6 +5537,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>テンプレートが無効です。既定のファイル名を使用します。</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>保存</translation>
     </message>
@@ -5582,6 +5698,46 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>変更</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>次へ：範囲を選択</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>設定は自動保存されます</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>開始時に許可が必要です</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>今回はキーを記録しません</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>画面を識別</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>その他のオプション</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>録画の準備</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>プレビューを表示できません</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>原稿をプレビュー</translation>
@@ -6136,6 +6292,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>前回の保存から復元しました</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>自動削除はオフです</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>自動削除を一時停止中</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>保存期間内</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>自動削除の対象</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>このプロジェクトには新しいバージョンの SnapTray が必要です。</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>プロジェクトを読み取れません。権限を確認して再試行してください。</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>録画ファイルを利用できません</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6181,9 +6365,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>前回の保存から復元しました</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>保存済みの編集を含む一致した復元コピーを開きますか？</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>以前のコピーは保持されます。</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>元の動画と内蔵音声だけをコピーします。元のプロジェクトは保持されます。</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>キー操作、ポインター、個別音声など、未確認のファイルは除外されます：%1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>録画を確認できません。元のファイルを確認して再試行してください。</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>録画を確認中…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>別の SnapTray ウィンドウで開かれています。そちらで閉じてから、もう一度お試しください。</translation>
@@ -6227,6 +6435,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>ミラーリング</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>メイン</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>プレビューを表示できません</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>中央</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>末尾</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>先頭</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>右</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>左</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>未接続: %1</translation>

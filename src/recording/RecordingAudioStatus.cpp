@@ -28,6 +28,24 @@ constexpr StateText kStateTexts[] = {
 
 } // namespace
 
+AudioSummary summarizeRecordingAudio(const RecordingAudioStatus& status)
+{
+    using State = AudioSourceState;
+    if (!status.anyRequested()) return AudioSummary::Off;
+    const auto contains = [&status](State state) {
+        return status.microphone == state || status.systemAudio == state;
+    };
+    const bool active = contains(State::Active);
+    const bool pending = contains(State::Starting);
+    const bool error = contains(State::PermissionDenied) || contains(State::DeviceMissing)
+        || contains(State::Unavailable);
+    if (error || contains(State::UnsupportedFormat)) {
+        if (active || pending) return AudioSummary::Partial;
+        return error ? AudioSummary::Failed : AudioSummary::SilentFormat;
+    }
+    return pending ? AudioSummary::Starting : AudioSummary::Active;
+}
+
 bool recordingCapturesAudio(int outputFormat, bool showPreview)
 {
     return showPreview || outputFormat == kOutputFormatMp4;

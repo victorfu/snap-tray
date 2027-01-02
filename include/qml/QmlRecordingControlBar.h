@@ -1,5 +1,7 @@
 #pragma once
 
+#include "recording/RecordingAudioStatus.h"
+#include <optional>
 #include <QObject>
 #include <QRect>
 #include <QPointer>
@@ -23,9 +25,9 @@ namespace SnapTray {
  * Uses QQuickView to render the control bar with GPU-accelerated rendering.
  *
  * Features:
- *   - Recording indicator with animated gradient (recording/paused/preparing)
+ *   - Fixed status, duration and per-source audio summary
  *   - Duration, region size, FPS display
- *   - Pause/Resume, Stop, Cancel buttons
+ *   - Pause/Resume and Stop buttons
  *   - Glass effect background
  *   - Drag to reposition
  *   - QML tooltip on button hover
@@ -65,7 +67,7 @@ public:
     void setPreparingStatus(const QString& status);
     void updateRegionSize(int width, int height);
     void updateFps(double fps);
-    void setAudioEnabled(bool enabled);
+    void setAudioStatus(const RecordingAudioStatus& status);
     // Hover tooltips name the stop outcome and the configured global hotkeys.
     void setStopOpensPreview(bool opensPreview);
     void setShortcutHints(const QString& pauseResumeHotkey, const QString& stopHotkey);
@@ -92,6 +94,8 @@ private:
     friend class ::TestRecordingCaptureExclusion;
     void ensureView();
     void bindView();
+    void syncAudio();
+    void constrainToScreen(QScreen* screen);
     void ensureTooltipView();
     void applyPlatformWindowFlags();
     void applyTooltipWindowFlags();
@@ -111,7 +115,15 @@ private:
     QQuickItem* m_tooltipRootItem = nullptr;
 
     QRect m_recordingRegion;
+    std::optional<RecordingAudioStatus> m_audioStatus;
     bool m_isPaused = false;
+    bool m_preparing = false;
+    QString m_preparingStatus;
+    qint64 m_elapsedMs = 0;
+    QSize m_regionSize;
+    double m_fps = 0;
+    bool m_sizing = false;
+    QMetaObject::Connection m_screenConnection;
     bool m_stopOpensPreview = false;
     QString m_pauseResumeHotkey;
     QString m_stopHotkey;

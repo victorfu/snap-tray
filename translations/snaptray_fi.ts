@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Kuva historiasta. Tallenna tyyli valitsemalla tiedosto.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Tyylit muuttuivat. Valitse uudelleen.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Korvataanko ”%1”?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Käytä kuvaa</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Päivitä</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Valtameri</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Kesto</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Kuvakaappauksia, joista tausta on poistettu, ei voi muokata.</translation>
     </message>
@@ -934,6 +958,38 @@ Tiedoston koko: %3</translation>
         <source>Export...</source>
         <translation>Vie...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Tiedot</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Tallennettu</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Projekti luotu</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Kopio luotu</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Viimeksi muutettu</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Säilytys</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Poistetaanko muokattava projekti? Koko tallenne ja muutokset poistetaan.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Siivousraja: %1 päivää</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ Tiedoston koko: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Kaikkia väliaikaistiedostoja ei voitu poistaa.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Lopeta tai sulje nykyinen tallennus ensin.</translation>
@@ -2707,6 +2767,30 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Tallennusalue (looginen) · %1 · Tavoite %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Osittainen häiriö</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Tarkistetaan ääntä…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Äänivirhe</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Ääni käynnistyy…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Ääni pois</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>Keskeytetty %1</translation>
     </message>
@@ -3075,6 +3159,30 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Projektin alkuperäisessä videossa ei ole peitteitä.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Rajaa, jotta voit verrata alkuperäiseen.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Osoittimen lähde tuntematon</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Osoitin on osa videota</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Valitse sijainti viennin jälkeen</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Projektin säilytys muuttui. Tarkista ennen vientiä.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Seuraa kohdistinta</translation>
@@ -4761,6 +4869,10 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Suojaa alkuperäinen tallenne valitsemalla toinen sijainti.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Peitteitä ei vielä voi käyttää MP4-muodossa tässä järjestelmässä. Vie GIF- tai WebP-muodossa tai poista peitteet viedäksesi MP4:n. Mitään ei viety.</translation>
     </message>
@@ -5429,6 +5541,10 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Virheellinen malli. Käytetään oletustiedostonimeä.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Tiedostot</translation>
     </message>
@@ -5586,6 +5702,46 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Yritä uudelleen</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Muuta</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Seuraava: Valitse alue</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Asetukset tallennetaan automaattisesti</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Lupa tarvitaan alussa</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Näppäimiä ei tallenneta</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Tunnista näytöt</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Lisävalinnat</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Tallennusasetukset</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Esikatselu ei ole saatavilla</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Esikatsele käsikirjoitusta</translation>
@@ -6140,6 +6296,34 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <source>Recovered from the previous save</source>
         <translation>Palautettu edellisestä tallennuksesta</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Automaattinen siivous pois</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Automaattinen siivous keskeytetty</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Säilytysaika voimassa</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Voidaan siivota</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Projekti vaatii uudemman SnapTray-version.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Projektia ei voi lukea. Tarkista oikeudet ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Tallennetiedosto ei ole käytettävissä</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6185,9 +6369,33 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <source>Recovered from the previous save</source>
         <translation>Palautettu edellisestä tallennuksesta</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Avataanko vastaava palautuskopio tallennettuine muutoksineen?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Aiempi kopio säilyy.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Kopioidaan vain alkuperäinen video ja sen upotettu ääni. Alkuperäinen projekti säilyy.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Vahvistamattomat tiedostot jätetään pois, myös näppäimet, osoitin ja erillinen ääni: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Tallennetta ei voitu vahvistaa. Tarkista alkuperäiset tiedostot ja yritä uudelleen.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Tarkistetaan tallennetta…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Avoinna toisessa SnapTray-ikkunassa. Sulje se siellä ja yritä uudelleen.</translation>
@@ -6231,6 +6439,38 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Peilattu</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Päänäyttö</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Esikatselu ei ole saatavilla</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Keski</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Alhaalla</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Ylhäällä</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Oikea</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Vasen</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Ei yhdistetty: %1</translation>

@@ -12,6 +12,8 @@
 #include <QScreen>
 #include <QGuiApplication>
 #include <QTimer>
+#include <QScopedValueRollback>
+#include <QVariantMap>
 #include <QtMath>
 
 #ifdef Q_OS_MACOS
@@ -25,8 +27,6 @@ namespace SnapTray {
 namespace {
 
 constexpr auto kRecordingControlBarContext = "RecordingControlBar";
-const char* const kPreparingText =
-    QT_TRANSLATE_NOOP("RecordingControlBar", "Preparing...");
 const char* const kFpsText =
     QT_TRANSLATE_NOOP("RecordingControlBar", "%1 fps");
 const char* const kResumeRecordingText =
@@ -35,8 +35,6 @@ const char* const kPauseRecordingText =
     QT_TRANSLATE_NOOP("RecordingControlBar", "Pause Recording");
 const char* const kStopRecordingText =
     QT_TRANSLATE_NOOP("RecordingControlBar", "Stop Recording");
-const char* const kCancelRecordingText =
-    QT_TRANSLATE_NOOP("RecordingControlBar", "Cancel Recording");
 const char* const kStopAndReviewText =
     QT_TRANSLATE_NOOP("RecordingControlBar", "Stop and Review");
 const char* const kTooltipWithHotkeyText =
@@ -46,7 +44,23 @@ enum ControlBarButton {
     kStopButton = 0,
     kPauseResumeButton = 1,
     kPreparingLabel = 2,
+    kAudioLabel = 3,
+    kCaptureLabel = 4,
 };
+
+constexpr int kScreenInset = 10;
+constexpr int kRegionGap = 15;
+constexpr int kFullScreenOffset = 60;
+
+QPoint boundedPosition(QPoint pos, const QSize& size, QRect bounds)
+{
+    if (bounds.width() >= size.width() + 2 * kScreenInset)
+        bounds.adjust(kScreenInset, 0, -kScreenInset, 0);
+    if (bounds.height() >= size.height() + 2 * kScreenInset)
+        bounds.adjust(0, kScreenInset, 0, -kScreenInset);
+    return {qBound(bounds.left(), pos.x(), qMax(bounds.left(), bounds.right() + 1 - size.width())),
+            qBound(bounds.top(), pos.y(), qMax(bounds.top(), bounds.bottom() + 1 - size.height()))};
+}
 
 QString translateRecordingControlBar(const char* sourceText)
 {
@@ -95,6 +109,7 @@ void QmlRecordingControlBar::ensureView()
 
 void QmlRecordingControlBar::loadAsync()
 {
+    if (m_view) return;
     m_view = QmlOverlayManager::instance().createScreenOverlay(
         QUrl(QStringLiteral("qrc:/SnapTrayQml/recording/RecordingControlBarLoader.qml")));
     auto* loader = m_view->rootObject();
@@ -108,7 +123,7 @@ void QmlRecordingControlBar::loadAsync()
 
 void QmlRecordingControlBar::onLoadFinished(bool success)
 {
-    if (!m_view) return;
+    if (!m_view || sender() != m_view->rootObject()) return;
     m_rootItem = qobject_cast<QQuickItem*>(m_view->rootObject()->property("item").value<QObject*>());
     if (success && m_rootItem) {
         bindView();
@@ -130,12 +145,27 @@ void QmlRecordingControlBar::bindView()
             qWarning() << "RecordingControlBar QML error:" << error.toString();
     }
 
-    if (m_rootItem)
+    if (m_rootItem) {
         setupConnections();
+        m_rootItem->setProperty("isPreparing", m_preparing);
+        m_rootItem->setProperty("preparingStatus", m_preparingStatus);
+        m_rootItem->setProperty("isPaused", m_isPaused);
+        updateDuration(m_elapsedMs);
+        updateRegionSize(m_regionSize.width(), m_regionSize.height());
+        updateFps(m_fps);
+        setStopOpensPreview(m_stopOpensPreview);
+        syncAudio();
+        connect(m_view, &QWindow::screenChanged, this, [this](QScreen* screen) {
+            if (!m_view || sender() != m_view || !screen) return;
+            constrainToScreen(screen);
+        });
+        constrainToScreen(m_view->screen());
+    }
 
     // ESC shortcut — global application shortcut, managed in C++ (not tied to QML focus)
     m_escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), m_view);
     m_escShortcut->setContext(Qt::ApplicationShortcut);
+    m_escShortcut->setAutoRepeat(false);
     connect(m_escShortcut, &QShortcut::activated, this, &QmlRecordingControlBar::stopRequested);
 
     // SizeViewToRootObject handles view ↔ root sizing automatically
@@ -265,6 +295,7 @@ void QmlRecordingControlBar::show()
 {
     ensureView();
     if (m_escShortcut) m_escShortcut->setEnabled(true);
+    syncAudio();
     m_view->show();
     applyPlatformWindowFlags();
     raiseWithoutActivating(m_view);
@@ -286,6 +317,17 @@ void QmlRecordingControlBar::close()
 {
     hideTooltip();
     m_captureExclusionsPrepared = false;
+    disconnect(m_screenConnection);
+    m_audioStatus.reset();
+    m_elapsedMs = 0;
+    m_regionSize = {};
+    m_fps = 0;
+    m_isPaused = m_preparing = m_isDragging = false;
+    m_stopOpensPreview = false;
+    m_pauseResumeHotkey.clear();
+    m_stopHotkey.clear();
+    m_preparingStatus.clear();
+    if (m_rootItem) disconnect(m_rootItem, nullptr, this, nullptr);
 
     if (m_view) {
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
@@ -388,57 +430,57 @@ void QmlRecordingControlBar::setExcludedFromCapture(bool excluded)
 
 // ── Positioning (exact replica of Widget version) ──
 
+void QmlRecordingControlBar::constrainToScreen(QScreen* screen)
+{
+    if (!m_rootItem || !screen || m_sizing) return;
+    QScopedValueRollback<bool> sizing(m_sizing, true);
+    disconnect(m_screenConnection);
+    m_screenConnection = connect(screen, &QScreen::availableGeometryChanged, this, [this, screen] {
+        constrainToScreen(screen);
+    });
+    const QRect bounds = screen->availableGeometry();
+    // A larger desktop can afford capture details without displacing the audio label.
+    constexpr int kWideScreen = 1600;
+    constexpr int kWideBar = 734;
+    constexpr int kNormalBar = 560;
+    m_rootItem->setProperty("maximumWidth", qMax(1, bounds.width() - 2 * kScreenInset));
+    m_rootItem->setProperty("preferredWidth", bounds.width() >= kWideScreen ? kWideBar : kNormalBar);
+    m_view->resize(m_rootItem->size().toSize());
+    if (m_view->isVisible() && !m_isDragging)
+        m_view->setPosition(boundedPosition(m_view->position(), m_view->size(), bounds));
+}
+
 void QmlRecordingControlBar::positionNear(const QRect& recordingRegion)
 {
-    if (!m_view)
-        return;
-
+    if (!m_view) return;
     m_recordingRegion = recordingRegion;
-
     QScreen* screen = QGuiApplication::screenAt(recordingRegion.center());
-    if (!screen)
-        screen = QGuiApplication::primaryScreen();
-
-    const QRect screenGeom = screen->geometry();
-    const int w = m_view->width();
-    const int h = m_view->height();
-    int x, y;
-
-    const bool isFullScreen = (recordingRegion == screenGeom);
-
-    // 8px visual gap + 4px border width + 3px glow effect = 15px
-    const int kToolbarMargin = 15;
-
-    if (isFullScreen) {
-        x = screenGeom.center().x() - w / 2;
-        y = screenGeom.bottom() - h - 60;
-    } else {
-        x = recordingRegion.center().x() - w / 2;
-        y = recordingRegion.bottom() + kToolbarMargin;
-
-        if (y + h > screenGeom.bottom() - 10)
-            y = recordingRegion.top() - h - kToolbarMargin;
-
-        if (y < screenGeom.top() + 10)
-            y = recordingRegion.top() + 10;
+    if (!screen) screen = m_view->screen();
+    if (!screen) return;
+    constrainToScreen(screen);
+    const auto bounds = screen->availableGeometry();
+    const auto size = m_view->size();
+    int y = recordingRegion.bottom() + 1 + kRegionGap;
+    if (recordingRegion.contains(bounds)) {
+        y = bounds.bottom() + 1 - size.height() - kFullScreenOffset;
+    } else if (y + size.height() > bounds.bottom() + 1 - kScreenInset) {
+        y = recordingRegion.top() - size.height() - kRegionGap;
+        if (y < bounds.top() + kScreenInset) y = recordingRegion.top() + kScreenInset;
     }
-
-    x = qBound(screenGeom.left() + 10, x, screenGeom.right() - w - 10);
-
-    m_view->setPosition(x, y);
+    m_view->setPosition(boundedPosition({recordingRegion.center().x() - size.width() / 2, y}, size, bounds));
 }
 
 // ── Data update methods ──
 
 void QmlRecordingControlBar::updateDuration(qint64 elapsedMs)
 {
-    if (m_rootItem)
-        m_rootItem->setProperty("duration", formatDuration(elapsedMs));
+    m_elapsedMs = elapsedMs;
+    if (m_rootItem) m_rootItem->setProperty("duration", formatDuration(elapsedMs));
 }
 
 QString QmlRecordingControlBar::formatDuration(qint64 ms) const
 {
-    int hours = ms / 3600000;
+    const qint64 hours = ms / 3600000;
     int minutes = (ms % 3600000) / 60000;
     int seconds = (ms % 60000) / 1000;
 
@@ -451,6 +493,7 @@ QString QmlRecordingControlBar::formatDuration(qint64 ms) const
 void QmlRecordingControlBar::setStopOpensPreview(bool opensPreview)
 {
     m_stopOpensPreview = opensPreview;
+    if (m_rootItem) m_rootItem->setProperty("stopOpensPreview", opensPreview);
 }
 
 void QmlRecordingControlBar::setShortcutHints(const QString& pauseResumeHotkey,
@@ -469,46 +512,89 @@ void QmlRecordingControlBar::setPaused(bool paused)
 
 void QmlRecordingControlBar::setPreparing(bool preparing)
 {
-    if (!m_rootItem)
-        return;
-
-    m_rootItem->setProperty("isPreparing", preparing);
-    if (preparing)
-        m_rootItem->setProperty("duration", translateRecordingControlBar(kPreparingText));
-    else
-        m_rootItem->setProperty("duration", QStringLiteral("00:00:00"));
-
-    // SizeViewToRootObject auto-resizes; onWidthChanged handles repositioning
+    if (preparing && !m_preparing) {
+        setPaused(false);
+        updateDuration(0);
+    }
+    m_preparing = preparing;
+    if (m_rootItem) m_rootItem->setProperty("isPreparing", preparing);
 }
 
 void QmlRecordingControlBar::setPreparingStatus(const QString& status)
 {
-    if (m_rootItem)
-        m_rootItem->setProperty("preparingStatus", status);
-
-    // SizeViewToRootObject auto-resizes; onWidthChanged handles repositioning
+    m_preparingStatus = status;
+    if (m_rootItem) m_rootItem->setProperty("preparingStatus", status);
 }
 
 void QmlRecordingControlBar::updateRegionSize(int width, int height)
 {
-    if (m_rootItem)
-        m_rootItem->setProperty("regionSize",
-            QStringLiteral("%1\u00D7%2").arg(width).arg(height));
+    m_regionSize = QSize(width, height);
+    if (m_rootItem) m_rootItem->setProperty("regionSize", m_regionSize.isEmpty() ? QString()
+        : QStringLiteral("%1×%2").arg(width).arg(height));
 }
 
 void QmlRecordingControlBar::updateFps(double fps)
 {
-    if (m_rootItem)
-        m_rootItem->setProperty("fpsText",
-                                translateRecordingControlBar(kFpsText).arg(qRound(fps)));
+    m_fps = fps;
+    if (m_rootItem) m_rootItem->setProperty("fpsText",
+        fps > 0 ? translateRecordingControlBar(kFpsText).arg(qRound(fps)) : QString());
 }
 
-void QmlRecordingControlBar::setAudioEnabled(bool enabled)
+void QmlRecordingControlBar::setAudioStatus(const RecordingAudioStatus& status)
 {
-    if (m_rootItem)
-        m_rootItem->setProperty("audioEnabled", enabled);
+    m_audioStatus = status;
+    syncAudio();
+}
 
-    // SizeViewToRootObject auto-resizes; onWidthChanged handles repositioning
+void QmlRecordingControlBar::syncAudio()
+{
+    if (!m_rootItem || !m_audioStatus) return;
+    const auto status = *m_audioStatus;
+    const auto mic = QCoreApplication::translate("RecordingAudioStatus", "Microphone");
+    const auto system = QCoreApplication::translate("RecordingAudioStatus", "System audio");
+    const auto pair = QStringLiteral("%1 · %2");
+    const auto details = status.anyRequested() ? describeRecordingAudioStatus(status)
+        : pair.arg(mic + QStringLiteral(": ") + audioSourceStateText(status.microphone),
+                   system + QStringLiteral(": ") + audioSourceStateText(status.systemAudio));
+    using State = AudioSourceState;
+    QString kind, label;
+    switch (summarizeRecordingAudio(status)) {
+    case AudioSummary::Off:
+        kind = QStringLiteral("off");
+        label = translateRecordingControlBar(QT_TRANSLATE_NOOP("RecordingControlBar", "Audio off"));
+        break;
+    case AudioSummary::Starting:
+        kind = QStringLiteral("starting");
+        label = translateRecordingControlBar(QT_TRANSLATE_NOOP("RecordingControlBar", "Starting audio…"));
+        break;
+    case AudioSummary::Active:
+        kind = QStringLiteral("active");
+        label = status.microphone != State::Active ? system
+            : status.systemAudio != State::Active ? mic : pair.arg(mic, system);
+        break;
+    case AudioSummary::Partial: {
+        kind = QStringLiteral("partial");
+        const bool micAvailable = status.microphone == State::Active || status.microphone == State::Starting;
+        const bool starting = (micAvailable ? status.microphone : status.systemAudio) == State::Starting;
+        const auto remaining = micAvailable ? mic : system;
+        label = pair.arg(remaining + (starting ? QStringLiteral(" …") : QStringLiteral(" ✓")),
+                         (micAvailable ? system : mic) + QStringLiteral(" ×"));
+        break;
+    }
+    case AudioSummary::Failed:
+        kind = QStringLiteral("failed");
+        label = translateRecordingControlBar(QT_TRANSLATE_NOOP("RecordingControlBar", "Audio failed"));
+        break;
+    case AudioSummary::SilentFormat:
+        kind = QStringLiteral("format");
+        label = audioSourceStateText(State::UnsupportedFormat);
+        break;
+    }
+    m_rootItem->setProperty("audio", QVariantMap{{"kind", kind}, {"label", label}, {"details", details},
+        {"pending", status.microphone == State::Starting || status.systemAudio == State::Starting},
+        {"both", status.microphone == State::Active && status.systemAudio == State::Active},
+        {"micOnly", status.microphone == State::Active && status.systemAudio != State::Active},
+        {"systemOnly", status.systemAudio == State::Active && status.microphone == State::Off}});
 }
 
 // ── Tooltip management ──
@@ -543,6 +629,10 @@ QString QmlRecordingControlBar::tooltipForButton(int buttonId) const
     QString label;
     QString hotkey;
     switch (buttonId) {
+    case kAudioLabel:
+        return m_rootItem ? m_rootItem->property("audioDescription").toString() : QString();
+    case kCaptureLabel:
+        return m_rootItem ? m_rootItem->property("captureDescription").toString() : QString();
     case kPreparingLabel:
         return m_rootItem ? m_rootItem->property("preparingStatus").toString() : QString();
     case kStopButton:
@@ -563,17 +653,21 @@ QString QmlRecordingControlBar::tooltipForButton(int buttonId) const
 
 void QmlRecordingControlBar::showTooltip(const QString& text, const QRect& anchorRect)
 {
+    if (!m_view || !m_view->isVisible() || m_isDragging) return;
     ensureTooltipView();
-    if (!m_tooltipView || !m_tooltipRootItem || !m_view)
+    if (!m_tooltipView || !m_tooltipRootItem)
         return;
 
     const quint64 requestId = ++m_tooltipRequestId;
+    if (auto* screen = QGuiApplication::screenAt(anchorRect.center()))
+        m_tooltipRootItem->setProperty("maximumWidth", qMax(1, screen->availableGeometry().width() - 2 * kScreenInset));
     m_tooltipRootItem->setProperty("tooltipText", text);
     m_tooltipRootItem->polish();
 
     // Defer geometry reads until QML has applied the new text binding.
     QTimer::singleShot(0, this, [this, requestId, anchorRect]() {
-        if (requestId != m_tooltipRequestId || !m_tooltipView || !m_tooltipRootItem || !m_view)
+        if (requestId != m_tooltipRequestId || !m_tooltipView || !m_tooltipRootItem
+            || !m_view || !m_view->isVisible())
             return;
 
         const int tipWidth = qMax(1, qCeil(m_tooltipRootItem->implicitWidth()));
@@ -591,7 +685,7 @@ void QmlRecordingControlBar::showTooltip(const QString& text, const QRect& ancho
 
             if (QScreen* screen = QGuiApplication::screenAt(anchorEdge)) {
                 const QRect bounds = screen->availableGeometry();
-                x = qBound(bounds.left() + 5, x, bounds.right() - tipWidth - 5);
+                x = qBound(bounds.left() + 5, x, qMax(bounds.left() + 5, bounds.right() - tipWidth - 5));
             }
 
             m_tooltipView->setGeometry(x, y, tipWidth, tipHeight);
@@ -652,6 +746,7 @@ void QmlRecordingControlBar::onDragStarted()
 void QmlRecordingControlBar::onDragFinished()
 {
     m_isDragging = false;
+    if (m_view) constrainToScreen(m_view->screen());
     syncCursorSurface();
 }
 
@@ -665,40 +760,33 @@ void QmlRecordingControlBar::onDragMoved(double deltaX, double deltaY)
 
     QPoint newPos = m_dragStartViewPos + (QCursor::pos() - m_dragStartCursorPos);
 
-    // Clamp to screen boundaries
-    QScreen* screen = QGuiApplication::screenAt(newPos + QPoint(m_view->width() / 2, m_view->height() / 2));
+    QScreen* screen = QGuiApplication::screenAt(QCursor::pos());
+    if (!screen) screen = m_view->screen();
     if (screen) {
-        const QRect screenGeom = screen->geometry();
-        newPos.setX(qBound(screenGeom.left(), newPos.x(), screenGeom.right() - m_view->width()));
-        newPos.setY(qBound(screenGeom.top(), newPos.y(), screenGeom.bottom() - m_view->height()));
+        if (screen != m_view->screen()) constrainToScreen(screen);
+        newPos = boundedPosition(newPos, m_view->size(), screen->availableGeometry());
     }
-
     m_view->setPosition(newPos);
     hideTooltip();
 }
 
 void QmlRecordingControlBar::onWidthChanged()
 {
-    if (!m_view || !m_rootItem || m_isDragging)
-        return;
-
-    // SizeViewToRootObject auto-syncs view width to root item.
-    // Re-center the window around the old center point.
-    int viewWidth = m_view->width();
-    int rootWidth = qRound(m_rootItem->width());
-
-    // If SizeViewToRootObject hasn't caught up yet, nudge it
-    if (viewWidth != rootWidth)
-        viewWidth = rootWidth;
-
-    QPoint center(m_view->x() + m_view->width() / 2, m_view->y());
-    m_view->setPosition(center.x() - viewWidth / 2, m_view->y());
+    if (!m_view || !m_rootItem || m_isDragging || m_sizing || !m_view->screen()) return;
+    const auto size = m_rootItem->size().toSize();
+    const QPoint pos = m_view->position() + QPoint((m_view->width() - size.width()) / 2, 0);
+    m_view->setPosition(boundedPosition(pos, size, m_view->screen()->availableGeometry()));
+    hideTooltip();
     syncCursorSurface();
 }
 
 bool QmlRecordingControlBar::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == m_view && event) {
+        if (event->type() == QEvent::LanguageChange) {
+            syncAudio();
+            updateFps(m_fps);
+        }
         if (event->type() == QEvent::Hide || event->type() == QEvent::Close) {
             CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         } else if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {

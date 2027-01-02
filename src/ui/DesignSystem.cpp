@@ -595,13 +595,13 @@ int DesignSystem::badgeDisplayDuration() const { return 1500; }
 // ============================================================================
 // Component: Settings
 // ============================================================================
-QColor DesignSystem::settingsSidebarBg() const         { return m_isDark ? QColor::fromRgbF(0.07, 0.07, 0.08, 1.0) : QColor::fromRgbF(0.96, 0.96, 0.97, 1.0); }
-QColor DesignSystem::settingsSidebarActiveItem() const { return m_isDark ? QColor::fromRgbF(1, 1, 1, 0.06) : QColor::fromRgbF(0, 0, 0, 0.04); }
-QColor DesignSystem::settingsSidebarHoverItem() const  { return m_isDark ? QColor::fromRgbF(1, 1, 1, 0.03) : QColor::fromRgbF(0, 0, 0, 0.02); }
-QColor DesignSystem::settingsSectionText() const       { return textSecondary(); }
-int DesignSystem::settingsSidebarWidth() const     { return 200; }
-int DesignSystem::settingsSidebarMinWidth() const  { return 160; }
-int DesignSystem::settingsSidebarMaxWidth() const  { return 220; }
+QColor DesignSystem::settingsSidebarBg() const         { return m_isDark ? QColor(0x2B, 0x2A, 0x36) : QColor(0xF5, 0xF4, 0xFA); }
+QColor DesignSystem::settingsSidebarActiveItem() const { return m_isDark ? QColor(0x38, 0x34, 0x51) : QColor(0xEE, 0xEA, 0xFE); }
+QColor DesignSystem::settingsSidebarHoverItem() const  { return m_isDark ? QColor(255, 255, 255, 14) : QColor(0x6C, 0x5C, 0xE7, 13); }
+QColor DesignSystem::settingsSectionText() const       { return textPrimary(); }
+int DesignSystem::settingsSidebarWidth() const     { return 220; }
+int DesignSystem::settingsSidebarMinWidth() const  { return 208; }
+int DesignSystem::settingsSidebarMaxWidth() const  { return 232; }
 int DesignSystem::settingsContentPadding() const   { return 24; }
 int DesignSystem::settingsSectionTopPadding() const { return spacing16(); }
 int DesignSystem::settingsColumnSpacing() const    { return spacing4(); }
@@ -808,31 +808,31 @@ int    DesignSystem::recordingIndicatorDuration() const { return 800; }
 QColor DesignSystem::recordingAudioActive() const      { return green500(); }
 
 // ============================================================================
-// Component: Recording Control Bar (always dark)
+// Component: Recording Control Bar
 // ============================================================================
-QColor DesignSystem::recordingControlBarBg() const         { return QColor::fromRgbF(0, 0, 0, 0.6); }
-QColor DesignSystem::recordingControlBarBgTop() const      { return QColor::fromRgbF(0, 0, 0, 0.68); }
+QColor DesignSystem::recordingControlBarBg() const         { return m_isDark ? QColor(35, 34, 46, 249) : QColor(248, 247, 254, 249); }
+QColor DesignSystem::recordingControlBarBgTop() const      { return m_isDark ? QColor(46, 45, 59, 249) : QColor(255, 255, 255, 249); }
 QColor DesignSystem::recordingControlBarHighlight() const  { return QColor::fromRgbF(1, 1, 1, 0.06); }
-QColor DesignSystem::recordingControlBarBorder() const     { return QColor::fromRgbF(1, 1, 1, 0.12); }
-QColor DesignSystem::recordingControlBarText() const       { return white(); }
-QColor DesignSystem::recordingControlBarSeparator() const  { return QColor::fromRgbF(1, 1, 1, 0.2); }
-QColor DesignSystem::recordingControlBarHoverBg() const    { return QColor::fromRgbF(1, 1, 1, 0.12); }
-QColor DesignSystem::recordingControlBarIconNormal() const { return QColor(0xCC, 0xCC, 0xCC); }
+QColor DesignSystem::recordingControlBarBorder() const     { return m_isDark ? QColor(81, 79, 99) : QColor(211, 208, 228); }
+QColor DesignSystem::recordingControlBarText() const       { return textPrimary(); }
+QColor DesignSystem::recordingControlBarSeparator() const  { return m_isDark ? QColor(120, 118, 143) : QColor(151, 147, 174); }
+QColor DesignSystem::recordingControlBarHoverBg() const    { return m_isDark ? QColor(78, 69, 118) : QColor(221, 216, 255); }
+QColor DesignSystem::recordingControlBarIconNormal() const { return m_isDark ? QColor(196, 188, 255) : QColor(80, 55, 207); }
 QColor DesignSystem::recordingControlBarIconActive() const { return white(); }
-QColor DesignSystem::recordingControlBarIconRecord() const { return annotationRed(); }
+QColor DesignSystem::recordingControlBarIconRecord() const { return m_isDark ? QColor(255, 137, 150) : QColor(177, 31, 60); }
 QColor DesignSystem::recordingControlBarIconCancel() const { return QColor(0xFF, 0x45, 0x3A); }
-int DesignSystem::recordingControlBarRadius() const        { return radiusMedium() + 2; }
-int DesignSystem::recordingControlBarHeight() const        { return spacing32(); }
-int DesignSystem::recordingControlBarButtonSize() const    { return spacing24(); }
-int DesignSystem::recordingControlBarButtonSpacing() const { return spacing2(); }
-int DesignSystem::recordingControlBarMarginH() const       { return radiusMedium() + 2; }
-int DesignSystem::recordingControlBarMarginV() const       { return spacing4(); }
-int DesignSystem::recordingControlBarItemSpacing() const   { return 6; }
-int DesignSystem::recordingControlBarIndicatorSize() const { return spacing12(); }
-int DesignSystem::recordingControlBarFontSize() const      { return fontSizeCaption(); }
+int DesignSystem::recordingControlBarRadius() const        { return 12; }
+int DesignSystem::recordingControlBarHeight() const        { return 44; }
+int DesignSystem::recordingControlBarButtonSize() const    { return spacing32(); }
+int DesignSystem::recordingControlBarButtonSpacing() const { return spacing8(); }
+int DesignSystem::recordingControlBarMarginH() const       { return 10; }
+int DesignSystem::recordingControlBarMarginV() const       { return 6; }
+int DesignSystem::recordingControlBarItemSpacing() const   { return spacing8(); }
+int DesignSystem::recordingControlBarIndicatorSize() const { return 10; }
+int DesignSystem::recordingControlBarFontSize() const      { return fontSizeBody(); }
 int DesignSystem::recordingControlBarFontSizeSmall() const { return fontSizeSmall(); }
-int DesignSystem::recordingControlBarIconSize() const      { return iconSizeSmall(); }
-int DesignSystem::recordingControlBarButtonRadius() const  { return 6; }
+int DesignSystem::recordingControlBarIconSize() const      { return 16; }
+int DesignSystem::recordingControlBarButtonRadius() const  { return 8; }
 
 // ============================================================================
 // Component: Recording Region Selector (always dark)

@@ -67,6 +67,20 @@ bool FrameStyleLibrary::save(const QString& name, const FrameStyle& style)
     return true;
 }
 
+bool FrameStyleLibrary::replace(const QString& name, quint64 revision, const FrameStyle& style)
+{
+    if (revision != m_revision) return false;
+    const QString target = name.trimmed();
+    auto updated = m_styles;
+    for (auto& entry : updated) {
+        if (entry.name.compare(target, Qt::CaseInsensitive) != 0) continue;
+        entry.style = style;
+        store(updated);
+        return true;
+    }
+    return false;
+}
+
 bool FrameStyleLibrary::rename(int index, const QString& name)
 {
     const QString trimmed = name.trimmed();
@@ -89,6 +103,7 @@ void FrameStyleLibrary::remove(int index)
 void FrameStyleLibrary::reload()
 {
     m_styles = BeautifySettingsManager::instance().loadFrameStyles();
+    ++m_revision;
     emit stylesChanged();
 }
 
@@ -96,8 +111,7 @@ void FrameStyleLibrary::store(const QVector<NamedFrameStyle>& styles)
 {
     BeautifySettingsManager::instance().saveFrameStyles(styles);
     // Read back, so the list is exactly what the next start will see.
-    m_styles = BeautifySettingsManager::instance().loadFrameStyles();
-    emit stylesChanged();
+    reload();
 }
 
 } // namespace SnapTray

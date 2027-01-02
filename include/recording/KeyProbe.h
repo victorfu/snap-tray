@@ -42,5 +42,7 @@ signals:
 std::unique_ptr<KeyProbe> createKeyProbe();
 // Whether createKeyProbe() can work here, for the settings and setup UI.
 bool keyRecordingSupported();
+// Passive preflight only. A negative result may also mean undetermined.
+bool keyRecordingNeedsPermission();
 
 } // namespace SnapTray

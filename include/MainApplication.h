@@ -8,6 +8,8 @@
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QHash>
+#include <QUuid>
+#include "recording/RecordingFileUtils.h"
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -76,7 +78,8 @@ private slots:
     void onHistoryWindow();
     void onSettings();
     void showRecordingPreview(const QString &videoPath, int defaultOutputFormat, bool recordedAsIntermediate);
-    void onPreviewSaveRequested(const QString &videoPath, const QSize &outputSize);
+    void onPreviewSaveRequested(const QString &videoPath, const QSize &outputSize, const QUuid& id);
+    void offerExportCleanup(const QString& output, const SnapTray::RecordingFileUtils::CleanupFiles& pending);
     void onPreviewDiscardRequested(const QString &videoPath);
     void onHotkeyAction(SnapTray::HotkeyAction action);
     void onHotkeyChanged(SnapTray::HotkeyAction action, const SnapTray::HotkeyConfig& config);

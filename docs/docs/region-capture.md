@@ -196,14 +196,15 @@ retry results support plain text and HTML text only.
 
 **Library** in the tray menu opens one window for what SnapTray keeps: the screenshots in its history and the recordings kept as editable projects.
 
-- The sidebar has **All Captures**, **Screenshots** and **Recordings**, each with a count. **Smart Folders** (Last 7 Days, Large Files, Replayable) filter the screenshots.
+- The top tabs show counts for **All Captures**, **Screenshots** and **Recordings**. In Screenshots, use **Smart Folders** to filter by Last 7 Days, Large Files or Replayable. The **+** button starts a region capture. Press Esc to cancel and return to the Library.
+- Date sorts group items by day. Projects use their creation date. Recovery copies with no original date appear last. Sorting by size removes date headings.
 - Use the arrow keys to move through the grid or list. `Home` and `End` jump to the first and last items, and `Page Up` and `Page Down` move by a screen. Switching views keeps your selection.
 - Press `Space` for a larger preview of the saved thumbnail, including a still image for recordings. Browse with the arrow keys and press `Space` or `Esc` to close the preview.
 - Press `Shift+F10` or the Menu key on a selected capture to open its actions. Use the arrows and `Enter` to choose an action or `Esc` to close the menu.
-- Select a capture, then use the bar at the top, the right-click menu or the keys. `Return` opens it: **Edit** for a screenshot, **Open in Editor** for a project. `Delete` asks to delete it.
+- Select a capture, then use the actions below the details or results, the right-click menu or the keys. `Return` opens it: **Edit** for a screenshot, **Open in Editor** for a project. `Delete` asks to delete it.
 - Each card says what it is: **Screenshot** or **Editable project**. A project also says whether it has been saved, and under which name.
 - Deleting always asks first with **Cancel** focused and says what stays. Deleting a screenshot removes SnapTray's copy; files you saved from it stay. Deleting a project removes its full recording and edits; the file you saved from it stays.
-- In a narrow window the sections become a row of buttons above the actions.
+- The panel button toggles details in wide windows. At intermediate widths details open over the grid. Press Esc to dismiss them. On small windows the button opens the large preview.
 
 ## Next step
 

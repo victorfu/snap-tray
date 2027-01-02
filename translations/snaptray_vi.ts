@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Ảnh từ lịch sử. Chọn tệp để lưu kiểu.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Kiểu đã thay đổi. Hãy chọn lại.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Thay thế “%1”?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Dùng ảnh</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Cập nhật</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Đại dương</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Thời lượng</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Không thể chỉnh sửa ảnh chụp màn hình đã xóa nền.</translation>
     </message>
@@ -934,6 +958,38 @@ Kích thước tệp: %3</translation>
         <source>Export...</source>
         <translation>Xuất...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Chi tiết</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Đã chụp</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Tạo dự án</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Tạo bản sao</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Sửa lần cuối</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Lưu giữ</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Xóa dự án có thể chỉnh sửa này? Toàn bộ bản ghi và chỉnh sửa sẽ bị xóa.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Ngưỡng dọn dẹp: %1 ngày</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ Kích thước tệp: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Không thể xóa một số tệp tạm.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Hãy hoàn tất hoặc đóng bản ghi hiện tại trước.</translation>
@@ -2706,6 +2766,30 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Vùng ghi (lô-gic) · %1 · Mục tiêu %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Mất một phần</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Đang kiểm tra âm thanh…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Lỗi âm thanh</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Đang bật âm thanh…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Tắt âm thanh</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>Đã tạm dừng %1</translation>
     </message>
@@ -3074,6 +3158,30 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Video gốc trong dự án không có mặt nạ.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Áp dụng cắt khung để so sánh với bản gốc.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Không rõ nguồn con trỏ</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Con trỏ đã nhúng vào video</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Chọn vị trí sau khi xuất</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Cài đặt giữ dự án đã đổi. Kiểm tra trước khi xuất.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Theo dõi con trỏ</translation>
@@ -4757,6 +4865,10 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Chọn vị trí khác để bảo vệ bản ghi gốc.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Hệ thống này chưa thể áp dụng mặt nạ cho MP4. Hãy xuất dạng GIF hoặc WebP, hoặc gỡ mặt nạ để xuất MP4. Chưa có gì được xuất.</translation>
     </message>
@@ -5425,6 +5537,10 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Mẫu không hợp lệ. Sẽ dùng tên tệp mặc định.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Lưu trữ</translation>
     </message>
@@ -5582,6 +5698,46 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Thử lại</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Đổi</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Tiếp: Chọn vùng</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Tự động lưu cài đặt</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Cần cấp quyền khi bắt đầu</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Không ghi phím lần này</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Nhận dạng màn hình</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Tùy chọn khác</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Chuẩn bị ghi</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Không có bản xem trước</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Xem trước kịch bản</translation>
@@ -6136,6 +6292,34 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <source>Recovered from the previous save</source>
         <translation>Đã khôi phục từ lần lưu trước</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Đã tắt tự động dọn dẹp</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Tạm dừng tự động dọn dẹp</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Trong thời hạn lưu giữ</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Đủ điều kiện dọn dẹp</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Dự án cần phiên bản SnapTray mới hơn.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Không thể đọc dự án. Kiểm tra quyền và thử lại.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Không có tệp ghi hình</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6181,9 +6365,33 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <source>Recovered from the previous save</source>
         <translation>Đã khôi phục từ lần lưu trước</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Mở bản khôi phục tương ứng cùng các chỉnh sửa đã lưu?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Bản sao trước sẽ được giữ lại.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Chỉ sao chép video gốc và âm thanh tích hợp. Dự án gốc vẫn được giữ.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Loại trừ tệp chưa xác minh, gồm phím, con trỏ và âm thanh riêng: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Không thể xác minh bản ghi. Kiểm tra tệp gốc rồi thử lại.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Đang kiểm tra bản ghi…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Đang mở trong một cửa sổ SnapTray khác. Hãy đóng ở đó rồi thử lại.</translation>
@@ -6227,6 +6435,38 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Phản chiếu</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Màn hình chính</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Không có bản xem trước</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Giữa</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Dưới</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Trên</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Phải</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Trái</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Chưa kết nối: %1</translation>

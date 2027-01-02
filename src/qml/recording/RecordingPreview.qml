@@ -265,6 +265,8 @@ Item {
             }
         }
         if (cropOverlay.editing && !applyCropWithPendingInput()) return
+        backend.refreshExportPolicy()
+        exportPanel.reviewedRetention = backend.keepsProject
         exportPanel.returnFocusItem = Window.activeFocusItem
         exportPanel.open()
     }
@@ -774,7 +776,7 @@ Item {
             elide: Text.ElideMiddle
             // Name and status shrink first; history, Export and discard keep their room.
             Layout.fillWidth: true
-            Layout.preferredWidth: Math.min(implicitWidth, root.width * (root.wideEditor ? 0.4 : 0.25))
+            Layout.preferredWidth: Math.min(implicitWidth + 4, root.width * (root.wideEditor ? 0.4 : 0.25))
             Layout.maximumWidth: Layout.preferredWidth
             Layout.minimumWidth: 40
         }
@@ -785,9 +787,9 @@ Item {
             readonly property real maximumWidth: root.wideEditor ? 200 : 120
             Layout.preferredHeight: 22
             Layout.fillWidth: true
-            Layout.preferredWidth: Math.min(statusText.implicitWidth + 16, maximumWidth)
+            Layout.preferredWidth: Math.min(Math.ceil(statusText.implicitWidth) + 24, maximumWidth)
             Layout.minimumWidth: 0
-            Layout.maximumWidth: maximumWidth
+            Layout.maximumWidth: Layout.preferredWidth
             visible: Layout.preferredWidth > 0
             clip: true
             radius: 11
@@ -893,9 +895,10 @@ Item {
             // The framed export (#184) is bigger than the picture: the whole
             // stage is scaled to fit it and centred, so every overlay and
             // pointer mapping stays as it is.
+            readonly property int frameInset: root.height < 600 ? 8 : 20
             readonly property real fitScale: root.appearanceShown && root.appearanceCanvas.width > 0
-                ? Math.min(1, (width - 2 * SemanticTokens.spacing8) / root.appearanceCanvas.width,
-                           (height - 2 * SemanticTokens.spacing8) / root.appearanceCanvas.height)
+                ? Math.min(1, (width - 2 * frameInset) / root.appearanceCanvas.width,
+                           (height - 2 * frameInset) / root.appearanceCanvas.height)
                 : 1
             transform: [
                 Translate {
@@ -1415,7 +1418,7 @@ Item {
             id: playbackBar
             objectName: "previewPlaybackBar"
             Layout.fillWidth: true
-            Layout.preferredHeight: 48
+            Layout.preferredHeight: 44
             color: root.bgPanel
 
             Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: root.borderColor }
@@ -1435,45 +1438,55 @@ Item {
                     onClicked: videoPlayer.togglePlayPause()
                 }
 
-                Text {
-                    objectName: "previewTimecode"
-                    textFormat: Text.StyledText
-                    text: backend.formatPreciseTime(videoPlayer.position)
-                          + "<font color=\"" + root.textSecondary + "\"> / " + backend.formatPreciseTime(videoPlayer.duration) + "</font>"
-                    elide: Text.ElideRight
+                // A narrow inspector also reduces the transport width at the dock breakpoint.
+                GridLayout {
+                    id: transportTimes
+                    columns: playbackBar.width < 820 ? 1 : 2
+                    rowSpacing: 2
+                    columnSpacing: 12
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: Math.max(0, playbackBar.width - (playbackBar.width < 820 ? 480 : 540))
                     Layout.leftMargin: SemanticTokens.spacing4
-                    font.pixelSize: SemanticTokens.fontSizeSmall
-                    font.family: SemanticTokens.fontFamily
-                    font.weight: SemanticTokens.fontWeightMedium
-                    font.features: { "tnum": 1 }
-                    color: root.textPrimary
-                }
+                    Text {
+                        objectName: "previewTimecode"
+                        textFormat: Text.StyledText
+                        text: backend.formatPreciseTime(videoPlayer.position)
+                              + "<font color=\"" + root.textSecondary + "\"> / " + backend.formatPreciseTime(videoPlayer.duration) + "</font>"
+                        elide: Text.ElideRight
+                        Layout.minimumWidth: 0
+                        font.pixelSize: SemanticTokens.fontSizeSmall
+                        font.family: SemanticTokens.fontFamily
+                        font.weight: SemanticTokens.fontWeightMedium
+                        font.features: { "tnum": 1 }
+                        color: root.textPrimary
+                    }
 
-                // The timecode above is source time; once something is trimmed,
-                // cut or sped up, this says where the playhead lands in the file.
-                Text {
-                    objectName: "previewOutputTime"
-                    visible: backend.hasTrim || backend.hasTimelineEdits
-                    // Reads outputDuration so it follows every trim/cut/speed edit.
-                    readonly property real outputMs: backend.outputDuration >= 0
-                        ? backend.outputTimeAt(videoPlayer.position) : -1
-                    text: outputMs < 0
-                        ? qsTr("Not exported · export %1").arg(backend.formatPreciseTime(backend.outputDuration))
-                        : qsTr("Export %1 / %2").arg(backend.formatPreciseTime(outputMs))
-                            .arg(backend.formatPreciseTime(backend.outputDuration))
-                    Accessible.name: outputMs < 0
-                        ? qsTr("The playhead is in a part that is not exported. The export is %1 long.")
-                            .arg(backend.formatPreciseTime(backend.outputDuration))
-                        : qsTr("Exported time %1 of %2").arg(backend.formatPreciseTime(outputMs))
-                            .arg(backend.formatPreciseTime(backend.outputDuration))
-                    elide: Text.ElideRight
-                    Layout.leftMargin: SemanticTokens.spacing4
-                    Layout.maximumWidth: 220
-                    Layout.minimumWidth: 0 // gives way first in a narrow window
-                    font.pixelSize: SemanticTokens.fontSizeSmall
-                    font.family: SemanticTokens.fontFamily
-                    font.features: { "tnum": 1 }
-                    color: root.textSecondary
+                    // The timecode above is source time; once something is trimmed,
+                    // cut or sped up, this says where the playhead lands in the file.
+                    Text {
+                        objectName: "previewOutputTime"
+                        visible: backend.hasTrim || backend.hasTimelineEdits
+                        // Reads outputDuration so it follows every trim/cut/speed edit.
+                        readonly property real outputMs: backend.outputDuration >= 0
+                            ? backend.outputTimeAt(videoPlayer.position) : -1
+                        text: outputMs < 0
+                            ? qsTr("Not exported · export %1").arg(backend.formatPreciseTime(backend.outputDuration))
+                            : qsTr("Export %1 / %2").arg(backend.formatPreciseTime(outputMs))
+                                .arg(backend.formatPreciseTime(backend.outputDuration))
+                        Accessible.name: outputMs < 0
+                            ? qsTr("The playhead is in a part that is not exported. The export is %1 long.")
+                                .arg(backend.formatPreciseTime(backend.outputDuration))
+                            : qsTr("Exported time %1 of %2").arg(backend.formatPreciseTime(outputMs))
+                                .arg(backend.formatPreciseTime(backend.outputDuration))
+                        elide: Text.ElideRight
+                        Layout.leftMargin: 0
+                        Layout.maximumWidth: 220
+                        Layout.minimumWidth: 0
+                        font.pixelSize: SemanticTokens.fontSizeSmall
+                        font.family: SemanticTokens.fontFamily
+                        font.features: { "tnum": 1 }
+                        color: root.textSecondary
+                    }
                 }
 
                 Item { Layout.fillWidth: true }
@@ -1527,11 +1540,12 @@ Item {
                     iconSource: root.iconUrl("compare")
                     Accessible.name: qsTr("Compare with Original")
                     enabled: backend.hasCrop && !cropOverlay.editing
+                    Accessible.description: enabled ? tooltipText : qsTr("Apply a crop to compare with the original.")
                     opacity: enabled ? 1.0 : root.disabledControlOpacity
                     highlighted: root.comparingOriginal
                     // The shortcut goes in through %1: lupdate drops a "\\" inside qsTr().
                     tooltipText: qsTr("Compare with Original (%1)").arg("\\")
-                    onClicked: root.comparingOriginal = !root.comparingOriginal
+                    onClicked: if (enabled) root.comparingOriginal = !root.comparingOriginal
                 }
 
                 IconButton {
@@ -1559,7 +1573,7 @@ Item {
                     // Room for the label and a usable control, whatever the translation.
                     Layout.preferredWidth: implicitWidth
                     inlineLabel: true
-                    maximumInlineLabelWidth: root.wideEditor ? 220 : 140
+                    maximumInlineLabelWidth: playbackBar.width < 820 ? 84 : 140
                     label: root.approximatePlaybackRate ? qsTr("Preview speed (approximate)") : qsTr("Preview speed")
                     tooltipText: root.approximatePlaybackRate
                         ? qsTr("Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.")
@@ -1571,6 +1585,14 @@ Item {
             }
         }
 
+    }
+
+    ColumnLayout {
+        id: timelineDock
+        parent: editorShell.timelineContent
+        width: parent.width
+        spacing: 0
+        Binding { target: editorShell.timelineContent; property: "height"; value: timelineDock.implicitHeight }
         // Timeline actions only: split, cut and effect creation (#219).
         Flow {
             id: timelineCommands
@@ -1615,6 +1637,7 @@ Item {
             }
             SegmentButton {
                 objectName: "previewAddEffect"
+                emphasized: true
                 minimumButtonWidth: 0
                 iconSource: root.iconUrl("plus")
                 trailingIconSource: root.iconUrl("chevron-down")
@@ -1822,9 +1845,9 @@ Item {
             Layout.rightMargin: SemanticTokens.spacing16
 
             readonly property real labelWidth: root.wideEditor ? 112 : 92
-            readonly property real rulerHeight: 22
+            readonly property real rulerHeight: root.height < 600 ? 22 : 26
             readonly property real trackY: rulerHeight + 4
-            readonly property real trackHeight: 30
+            readonly property real trackHeight: root.height < 600 ? 30 : 44
             readonly property real laneHeight: 30
             readonly property real handleWidth: 8
             readonly property real dur: videoPlayer.duration > 0 ? videoPlayer.duration : 1
@@ -1961,6 +1984,8 @@ Item {
                     Text {
                         // A label that would run past the track is left out, never overlapped.
                         visible: parent.x + implicitWidth + 3 <= trackRect.x + trackRect.width + 2
+                            && (parent.x + implicitWidth + 6 < timeBadge.x + playhead.x
+                                || parent.x > timeBadge.x + playhead.x + timeBadge.width)
                         x: 3
                         y: 2
                         text: timelineArea.tickMs < 1000 ? backend.formatPreciseTime(parent.ms) : backend.formatTime(parent.ms)
@@ -2603,21 +2628,44 @@ Item {
                 height: parent.height
                 z: 20
                 Rectangle {
-                    x: -1
-                    y: timelineArea.rulerHeight - 4
-                    width: 2
+                    x: -1.5
+                    y: timelineArea.rulerHeight - 5
+                    width: 3
                     height: parent.height - y
-                    color: root.accent
+                    color: ComponentTokens.editorPlayhead
+                    Rectangle { anchors.centerIn: parent; width: 1; height: parent.height; color: "white" }
                 }
                 Rectangle {
-                    x: -5
-                    y: timelineArea.rulerHeight - 12
-                    width: 10
-                    height: 10
-                    radius: 3
-                    color: root.accent
+                    id: timeBadge
+                    objectName: "previewPlayheadBadge"
+                    x: Math.max(trackRect.x - playhead.x, Math.min(-width / 2, timelineArea.width - playhead.x - width))
+                    width: clockText.implicitWidth + 14
+                    height: timelineArea.rulerHeight - 2
+                    radius: 6
+                    color: ComponentTokens.editorPlayhead
+                    Text {
+                        id: clockText
+                        anchors.centerIn: parent
+                        text: timelineArea.tickMs < 1000 ? backend.formatPreciseTime(videoPlayer.position) : backend.formatTime(videoPlayer.position)
+                        color: "white"
+                        font.pixelSize: SemanticTokens.fontSizeSmall
+                        font.weight: Font.DemiBold
+                        font.features: { "tnum": 1 }
+                        Accessible.ignored: true
+                    }
                 }
             }
+        }
+
+        EditorProjectTabs {
+            id: projectTabs
+            parent: editorShell.tabsContent
+            width: parent.width
+            section: root.inspectorKind
+            categories: [canvasCategory, pointerCategory, audioCategory, keysCategory]
+            visible: ["appearance", "pointer", "audio", "keys"].includes(section)
+                && editorShell.height >= 600
+            Binding { target: editorShell.tabsContent; property: "height"; value: projectTabs.visible ? projectTabs.height : 0 }
         }
 
         Item {
@@ -2636,7 +2684,7 @@ Item {
                 x: 8
                 y: SemanticTokens.spacing12
                 width: parent.width - 16
-                spacing: 2
+                spacing: 8
                 readonly property bool shown: root.selectedPart < 0 && !cropOverlay.editing && !(backend.selectedZoom >= 0)
                                               && !(backend.selectedMask >= 0) && !pointerPanel.visible
                                               && !pointerHidePanel.visible
@@ -2658,6 +2706,7 @@ Item {
                 }
 
                 CategoryRow {
+                    id: canvasCategory
                     objectName: "previewAppearanceOptions"
                     available: backend.appearanceAvailable
                     iconSource: root.iconUrl("frame")
@@ -2668,11 +2717,12 @@ Item {
                     unavailableReason: qsTr("A frame needs GIF or WebP on this system.")
                     tooltipText: qsTr("A background, padding, rounded corners, a shadow and a border around the video")
                     selected: backend.appearanceActive
-                    onClicked: root.openSection("appearance")
+                    onClicked: if (available) root.openSection("appearance")
                 }
                 CategoryRow {
+                    id: pointerCategory
                     objectName: "previewPointerOptions"
-                    available: backend.hasPointerData && backend.cursorEffectsAvailable
+                    available: backend.pointerState === "editable"
                     iconSource: root.iconUrl("mouse-pointer")
                     text: qsTr("Pointer")
                     summary: !backend.showCursor ? qsTr("Hidden")
@@ -2680,7 +2730,9 @@ Item {
                           ? qsTr("Shown · %1 · %n hidden range(s)", "", backend.pointerHiddenRanges.length)
                                 .arg(root.speedLabel(backend.cursorScale))
                           : qsTr("Shown · %1").arg(root.speedLabel(backend.cursorScale))
-                    unavailableReason: !backend.hasPointerData ? qsTr("No pointer data was recorded.")
+                    unavailableReason: backend.pointerState === "embedded" ? qsTr("Pointer embedded in video")
+                        : backend.pointerState === "unknown" ? qsTr("Pointer source unknown")
+                        : backend.pointerState === "absent" ? qsTr("No pointer data was recorded.")
                         : qsTr("Pointer effects need GIF or WebP on this system.")
                     tooltipText: qsTr("Size, smoothing, click highlights, hide when idle, motion blur and a still ending")
                     selected: backend.cursorIdleHide > 0 || backend.cursorMotionBlur > 0
@@ -2688,6 +2740,7 @@ Item {
                     onClicked: root.openSection("pointer")
                 }
                 CategoryRow {
+                    id: audioCategory
                     objectName: "previewAudioOptions"
                     available: backend.hasSeparateTracks && backend.audioMixAvailable
                     iconSource: root.iconUrl("volume-2")
@@ -2696,7 +2749,8 @@ Item {
                         .arg(backend.microphoneMuted ? qsTr("muted") : root.gainLabel(backend.microphoneGainDb))
                         .arg(backend.systemAudioMuted ? qsTr("muted") : root.gainLabel(backend.systemAudioGainDb))
                     unavailableReason: !backend.hasSeparateTracks
-                        ? qsTr("No separate microphone and system tracks. The recorded audio is kept as it is.")
+                        ? (backend.duration > 0 && !videoPlayer.hasSourceAudio ? qsTr("no audio")
+                            : qsTr("No separate microphone and system tracks. The recorded audio is kept as it is."))
                         : backend.selectedFormat !== 0
                           ? qsTr("GIF and WebP have no sound. Choose MP4 to adjust the audio.")
                           : qsTr("Mixing the two tracks is not supported for MP4 on this system yet.")
@@ -2706,6 +2760,7 @@ Item {
                     onClicked: root.openSection("audio")
                 }
                 CategoryRow {
+                    id: keysCategory
                     objectName: "previewKeyOptions"
                     available: backend.hasKeyData && backend.keyOverlayAvailable
                     iconSource: root.iconUrl("keyboard")
@@ -2755,6 +2810,23 @@ Item {
                         root.selectedPart = part
                     }
                 }
+                Text {
+                    objectName: "previewPartDuration"
+                    width: parent.width
+                    visible: root.selectedPartData !== null && !root.selectedPartData.deleted
+                    text: visible ? qsTr("%1 kept").arg(backend.formatPreciseTime(
+                        Math.round((root.selectedPartData.end - root.selectedPartData.start) / root.selectedPartData.speed))) : ""
+                    color: root.textSecondary
+                    font.pixelSize: SemanticTokens.fontSizeSmall
+                }
+                Text {
+                    width: parent.width
+                    visible: root.selectedPartData !== null && !root.selectedPartData.deleted && root.selectedPartData.speed > 2
+                    wrapMode: Text.Wrap
+                    text: qsTr("Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.")
+                    color: ComponentTokens.settingsSelectionInk
+                    font.pixelSize: SemanticTokens.fontSizeSmall
+                }
                 EditorSwitch {
                     objectName: "previewPartKeepSound"
                     text: qsTr("Keep sound")
@@ -2799,6 +2871,15 @@ Item {
                 readonly property bool wholeRecording: root.selectedMaskData !== null
                     && root.selectedMaskData.start === 0 && root.selectedMaskData.end < 0
 
+                Text {
+                    objectName: "previewMaskRetention"
+                    width: parent.width
+                    visible: backend.keepsProject
+                    text: qsTr("The original video in the project is not masked.")
+                    color: ComponentTokens.settingsSelectionInk
+                    wrapMode: Text.Wrap
+                    font.pixelSize: SemanticTokens.fontSizeSmall
+                }
                 // The fields are shared by all masks: text typed for one and
                 // not applied must not reach the next one selected.
                 Connections {
@@ -2886,7 +2967,7 @@ Item {
                 x: SemanticTokens.spacing16
                 y: SemanticTokens.spacing16
                 width: parent.width - 2 * SemanticTokens.spacing16
-                spacing: SemanticTokens.spacing16
+                spacing: SemanticTokens.spacing12
                 visible: backend.selectedShape < 0 && backend.selectedAudioClip < 0 && root.selectedPart < 0 && root.pointerOptionsOpen && backend.cursorEffectsAvailable
                          && !(backend.selectedPointerHide >= 0) && !(backend.selectedMask >= 0) && !(backend.selectedOverlay >= 0)
                          && !(backend.selectedZoom >= 0) && !cropOverlay.editing
@@ -3442,7 +3523,7 @@ Item {
                 x: SemanticTokens.spacing16
                 y: SemanticTokens.spacing16
                 width: parent.width - 2 * SemanticTokens.spacing16
-                spacing: SemanticTokens.spacing16
+                spacing: SemanticTokens.spacing12
                 visible: backend.selectedShape < 0 && backend.selectedAudioClip < 0 && root.selectedPart < 0 && root.audioOpen && backend.audioMixAvailable && !cropOverlay.editing
                          && !(backend.selectedPointerHide >= 0) && !(backend.selectedMask >= 0) && !(backend.selectedOverlay >= 0)
                          && !(backend.selectedZoom >= 0)
@@ -3498,7 +3579,7 @@ Item {
                 x: SemanticTokens.spacing16
                 y: SemanticTokens.spacing16
                 width: parent.width - 2 * SemanticTokens.spacing16
-                spacing: SemanticTokens.spacing16
+                spacing: SemanticTokens.spacing12
                 visible: backend.selectedShape < 0 && backend.selectedAudioClip < 0 && root.selectedPart < 0 && root.keysOpen && backend.keyOverlayAvailable && !cropOverlay.editing
                          && !(backend.selectedPointerHide >= 0) && !(backend.selectedMask >= 0) && !(backend.selectedOverlay >= 0)
                          && !(backend.selectedZoom >= 0)
@@ -3550,9 +3631,9 @@ Item {
                 id: appearancePanel
                 objectName: "previewAppearancePanel"
                 x: SemanticTokens.spacing16
-                y: SemanticTokens.spacing16
+                y: SemanticTokens.spacing12
                 width: parent.width - 2 * SemanticTokens.spacing16
-                spacing: SemanticTokens.spacing16
+                spacing: SemanticTokens.spacing8
                 visible: backend.selectedShape < 0 && backend.selectedAudioClip < 0 && root.selectedPart < 0 && root.appearanceOpen && backend.appearanceAvailable && !cropOverlay.editing
                          && !(backend.selectedPointerHide >= 0) && !(backend.selectedMask >= 0) && !(backend.selectedOverlay >= 0)
                          && !(backend.selectedZoom >= 0)
@@ -3563,6 +3644,239 @@ Item {
                     tooltipText: qsTr("Draw the frame around the exported video")
                     on: backend.appearanceEnabled
                     onClicked: backend.appearanceEnabled = !backend.appearanceEnabled
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                // A gradient from a saved style that is not one of the presets.
+                Rectangle {
+                    objectName: "previewAppearanceGradientCustom"
+                    visible: backend.appearanceGradientPreset < 0
+                    readonly property bool chosen: backend.appearanceEnabled && backend.appearanceBackground === 0
+                    width: Math.floor((parent.width - 24) / 4)
+                    height: 38
+                    Rectangle {
+                        visible: parent.chosen
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        radius: SemanticTokens.radiusSmall - 1
+                        color: "transparent"
+                        border.color: "white"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✓"
+                            color: "white"
+                            style: Text.Outline
+                            styleColor: "#66000000"
+                            font.pixelSize: 15
+                        }
+                    }
+                    radius: SemanticTokens.radiusSmall
+                    border.width: chosen ? 2 : 1
+                    border.color: chosen ? root.accent : root.borderColor
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: backend.appearanceGradientStart }
+                        GradientStop { position: 1; color: backend.appearanceGradientEnd }
+                    }
+                    // Back to this gradient after another background, without
+                    // reapplying the whole style.
+                    function activate() { backend.appearanceBackground = 0 }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Background: Custom gradient")
+                    Accessible.checkable: true
+                    Accessible.checked: chosen
+                    Accessible.onPressAction: activate()
+                    activeFocusOnTab: visible
+                    Keys.onSpacePressed: activate()
+                    Keys.onReturnPressed: activate()
+                    FocusFrame { anchors.fill: parent; showFocus: parent.activeFocus }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: CursorTokens.clickable
+                        onClicked: parent.activate()
+                    }
+                }
+                Repeater {
+                    model: backend.appearanceGradients
+                    Rectangle {
+                        required property int index
+                        required property var modelData
+                        objectName: "previewAppearanceGradient" + index
+                        readonly property bool chosen: backend.appearanceEnabled && backend.appearanceBackground === 0
+                                                       && backend.appearanceGradientPreset === index
+                        width: Math.floor((parent.width - 24) / 4)
+                        height: 38
+                        Rectangle {
+                            visible: parent.chosen
+                            anchors.fill: parent
+                            anchors.margins: 3
+                            radius: SemanticTokens.radiusSmall - 1
+                            color: "transparent"
+                            border.color: "white"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✓"
+                                color: "white"
+                                style: Text.Outline
+                                styleColor: "#66000000"
+                                font.pixelSize: 15
+                            }
+                        }
+                        radius: SemanticTokens.radiusSmall
+                        border.width: chosen ? 2 : 1
+                        border.color: chosen ? root.accent : root.borderColor
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: modelData.start }
+                            GradientStop { position: 1; color: modelData.end }
+                        }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Background: %1").arg(modelData.name)
+                        Accessible.checkable: true
+                        Accessible.checked: chosen
+                        Accessible.onPressAction: backend.appearanceGradientPreset = index
+                        activeFocusOnTab: true
+                        Keys.onSpacePressed: backend.appearanceGradientPreset = index
+                        Keys.onReturnPressed: backend.appearanceGradientPreset = index
+                        FocusFrame { anchors.fill: parent; showFocus: parent.activeFocus }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: CursorTokens.clickable
+                            onClicked: backend.appearanceGradientPreset = parent.index
+                        }
+                    }
+                }
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                Repeater {
+                    model: ["#ffffff", "#000000"]
+                    Rectangle {
+                        required property int index
+                        required property string modelData
+                        objectName: "previewAppearanceSolid" + index
+                        readonly property bool chosen: backend.appearanceEnabled && backend.appearanceBackground === 1
+                                                       && Qt.colorEqual(backend.appearanceSolidColor, modelData)
+                        width: ComponentTokens.recordingPreviewControlButtonHeight
+                        height: width
+                        radius: SemanticTokens.radiusSmall
+                        color: modelData
+                        border.width: chosen ? 2 : 1
+                        border.color: chosen ? root.accent : root.borderColor
+                        Accessible.role: Accessible.Button
+                        Accessible.name: index === 0 ? qsTr("Background: White") : qsTr("Background: Black")
+                        Accessible.checkable: true
+                        Accessible.checked: chosen
+                        Accessible.onPressAction: backend.appearanceSolidColor = modelData
+                        activeFocusOnTab: true
+                        Keys.onSpacePressed: backend.appearanceSolidColor = modelData
+                        Keys.onReturnPressed: backend.appearanceSolidColor = modelData
+                        FocusFrame { anchors.fill: parent; showFocus: parent.activeFocus }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: CursorTokens.clickable
+                            onClicked: backend.appearanceSolidColor = parent.modelData
+                        }
+                    }
+                }
+                SegmentButton {
+                    objectName: "previewAppearanceBlur"
+                    minimumButtonWidth: 0
+                    text: qsTr("Blurred Video")
+                    tooltipText: qsTr("The video itself, blurred, behind it (masks applied)")
+                    selected: backend.appearanceEnabled && backend.appearanceBackground === 2
+                    exclusive: true
+                    onClicked: backend.appearanceBackground = 2
+                }
+                SegmentButton {
+                    objectName: "previewAppearanceImage"
+                    minimumButtonWidth: 0
+                    text: qsTr("Image…")
+                    tooltipText: backend.appearanceImagePath.length > 0
+                        ? qsTr("Background image: %1").arg(backend.appearanceImagePath)
+                        : qsTr("Use an image file as the background")
+                    selected: backend.appearanceEnabled && backend.appearanceBackground === 3
+                    exclusive: true
+                    onClicked: backend.chooseAppearanceImage()
+                }
+                }
+                // The chosen image, so it is recognisable without opening the file dialog.
+                Row {
+                    objectName: "previewAppearanceImageChosen"
+                    width: parent.width
+                    spacing: 8
+                    visible: backend.appearanceImagePath.length > 0
+                    Rectangle {
+                        width: 48
+                        height: 30
+                        radius: SemanticTokens.radiusSmall
+                        color: ComponentTokens.editorCanvas
+                        border.width: backend.appearanceEnabled && backend.appearanceBackground === 3 ? 2 : 1
+                        border.color: border.width > 1 ? root.accent : root.borderColor
+                        clip: true
+                        Image {
+                            objectName: "previewAppearanceImageThumbnail"
+                            anchors.fill: parent
+                            anchors.margins: parent.border.width
+                            source: visible ? backend.appearanceImageUrl : ""
+                            sourceSize: Qt.size(96, 60)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            Accessible.role: Accessible.Graphic
+                            Accessible.name: qsTr("Background image")
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 56
+                        text: backend.appearanceImageName
+                        elide: Text.ElideMiddle
+                        color: root.textSecondary
+                        font.pixelSize: SemanticTokens.fontSizeSmall
+                        font.family: SemanticTokens.fontFamily
+                    }
+                }
+                EditorChoice {
+                    objectName: "previewAppearancePadding"
+                    tooltipText: qsTr("Space around the video")
+                    label: qsTr("Padding")
+                    choices: root.appearanceAmountLabels
+                    currentIndex: backend.appearancePadding === root.appearanceCustomAmount ? -1 : backend.appearancePadding
+                    currentValueText: backend.appearancePadding === root.appearanceCustomAmount ? qsTr("Custom") : ""
+                    onActivated: function(index) { backend.appearancePadding = index }
+                }
+                EditorChoice {
+                    objectName: "previewAppearanceCorners"
+                    tooltipText: qsTr("How round the video's corners are")
+                    label: qsTr("Corners")
+                    choices: root.appearanceAmountLabels
+                    currentIndex: backend.appearanceCorners === root.appearanceCustomAmount ? -1 : backend.appearanceCorners
+                    currentValueText: backend.appearanceCorners === root.appearanceCustomAmount ? qsTr("Custom") : ""
+                    onActivated: function(index) { backend.appearanceCorners = index }
+                }
+                EditorSwitch {
+                    objectName: "previewAppearanceShadow"
+                    text: qsTr("Shadow")
+                    tooltipText: backend.appearanceShadow ? qsTr("Remove the shadow") : qsTr("Add a shadow under the video")
+                    on: backend.appearanceShadow
+                    onClicked: backend.appearanceShadow = !backend.appearanceShadow
+                }
+                EditorSwitch {
+                    objectName: "previewAppearanceBorder"
+                    text: qsTr("Border")
+                    tooltipText: backend.appearanceBorder ? qsTr("Remove the border") : qsTr("Add a thin border around the video")
+                    on: backend.appearanceBorder
+                    onClicked: backend.appearanceBorder = !backend.appearanceBorder
+                }
+                EditorChoice {
+                    objectName: "previewAppearanceRatio"
+                    tooltipText: qsTr("The shape of the exported video; the background fills the extra space")
+                    label: qsTr("Aspect ratio")
+                    choices: root.appearanceRatioLabels
+                    currentIndex: backend.appearanceAspectRatio
+                    onActivated: function(index) { backend.appearanceAspectRatio = index }
                 }
                 // Saved styles, one list with screenshot Beautify (#269).
                 Column {
@@ -3775,207 +4089,6 @@ Item {
                         Accessible.role: Accessible.AlertMessage
                         Accessible.name: text
                     }
-                }
-                Flow {
-                    width: parent.width
-                    spacing: 8
-                // A gradient from a saved style that is not one of the presets.
-                Rectangle {
-                    objectName: "previewAppearanceGradientCustom"
-                    visible: backend.appearanceGradientPreset < 0
-                    readonly property bool chosen: backend.appearanceEnabled && backend.appearanceBackground === 0
-                    width: ComponentTokens.recordingPreviewControlButtonHeight
-                    height: width
-                    radius: SemanticTokens.radiusSmall
-                    border.width: chosen ? 2 : 1
-                    border.color: chosen ? root.accent : root.borderColor
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: backend.appearanceGradientStart }
-                        GradientStop { position: 1; color: backend.appearanceGradientEnd }
-                    }
-                    // Back to this gradient after another background, without
-                    // reapplying the whole style.
-                    function activate() { backend.appearanceBackground = 0 }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Background: Custom gradient")
-                    Accessible.checkable: true
-                    Accessible.checked: chosen
-                    Accessible.onPressAction: activate()
-                    activeFocusOnTab: visible
-                    Keys.onSpacePressed: activate()
-                    Keys.onReturnPressed: activate()
-                    FocusFrame { anchors.fill: parent; showFocus: parent.activeFocus }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: CursorTokens.clickable
-                        onClicked: parent.activate()
-                    }
-                }
-                Repeater {
-                    model: backend.appearanceGradients
-                    Rectangle {
-                        required property int index
-                        required property var modelData
-                        objectName: "previewAppearanceGradient" + index
-                        readonly property bool chosen: backend.appearanceEnabled && backend.appearanceBackground === 0
-                                                       && backend.appearanceGradientPreset === index
-                        width: ComponentTokens.recordingPreviewControlButtonHeight
-                        height: width
-                        radius: SemanticTokens.radiusSmall
-                        border.width: chosen ? 2 : 1
-                        border.color: chosen ? root.accent : root.borderColor
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: modelData.start }
-                            GradientStop { position: 1; color: modelData.end }
-                        }
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Background: %1").arg(modelData.name)
-                        Accessible.checkable: true
-                        Accessible.checked: chosen
-                        Accessible.onPressAction: backend.appearanceGradientPreset = index
-                        activeFocusOnTab: true
-                        Keys.onSpacePressed: backend.appearanceGradientPreset = index
-                        Keys.onReturnPressed: backend.appearanceGradientPreset = index
-                        FocusFrame { anchors.fill: parent; showFocus: parent.activeFocus }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: CursorTokens.clickable
-                            onClicked: backend.appearanceGradientPreset = parent.index
-                        }
-                    }
-                }
-                }
-                Flow {
-                    width: parent.width
-                    spacing: 8
-                Repeater {
-                    model: ["#ffffff", "#000000"]
-                    Rectangle {
-                        required property int index
-                        required property string modelData
-                        objectName: "previewAppearanceSolid" + index
-                        readonly property bool chosen: backend.appearanceEnabled && backend.appearanceBackground === 1
-                                                       && Qt.colorEqual(backend.appearanceSolidColor, modelData)
-                        width: ComponentTokens.recordingPreviewControlButtonHeight
-                        height: width
-                        radius: SemanticTokens.radiusSmall
-                        color: modelData
-                        border.width: chosen ? 2 : 1
-                        border.color: chosen ? root.accent : root.borderColor
-                        Accessible.role: Accessible.Button
-                        Accessible.name: index === 0 ? qsTr("Background: White") : qsTr("Background: Black")
-                        Accessible.checkable: true
-                        Accessible.checked: chosen
-                        Accessible.onPressAction: backend.appearanceSolidColor = modelData
-                        activeFocusOnTab: true
-                        Keys.onSpacePressed: backend.appearanceSolidColor = modelData
-                        Keys.onReturnPressed: backend.appearanceSolidColor = modelData
-                        FocusFrame { anchors.fill: parent; showFocus: parent.activeFocus }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: CursorTokens.clickable
-                            onClicked: backend.appearanceSolidColor = parent.modelData
-                        }
-                    }
-                }
-                }
-                SegmentButton {
-                    objectName: "previewAppearanceBlur"
-                    minimumButtonWidth: 0
-                    text: qsTr("Blurred Video")
-                    tooltipText: qsTr("The video itself, blurred, behind it (masks applied)")
-                    selected: backend.appearanceEnabled && backend.appearanceBackground === 2
-                    exclusive: true
-                    onClicked: backend.appearanceBackground = 2
-                }
-                SegmentButton {
-                    objectName: "previewAppearanceImage"
-                    minimumButtonWidth: 0
-                    text: qsTr("Image…")
-                    tooltipText: backend.appearanceImagePath.length > 0
-                        ? qsTr("Background image: %1").arg(backend.appearanceImagePath)
-                        : qsTr("Use an image file as the background")
-                    selected: backend.appearanceEnabled && backend.appearanceBackground === 3
-                    exclusive: true
-                    onClicked: backend.chooseAppearanceImage()
-                }
-                // The chosen image, so it is recognisable without opening the file dialog.
-                Row {
-                    objectName: "previewAppearanceImageChosen"
-                    width: parent.width
-                    spacing: 8
-                    visible: backend.appearanceImagePath.length > 0
-                    Rectangle {
-                        width: 48
-                        height: 30
-                        radius: SemanticTokens.radiusSmall
-                        color: ComponentTokens.editorCanvas
-                        border.width: backend.appearanceEnabled && backend.appearanceBackground === 3 ? 2 : 1
-                        border.color: border.width > 1 ? root.accent : root.borderColor
-                        clip: true
-                        Image {
-                            objectName: "previewAppearanceImageThumbnail"
-                            anchors.fill: parent
-                            anchors.margins: parent.border.width
-                            source: backend.appearanceImageUrl
-                            sourceSize: Qt.size(96, 60)
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            Accessible.role: Accessible.Graphic
-                            Accessible.name: qsTr("Background image")
-                        }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 56
-                        text: backend.appearanceImageName
-                        elide: Text.ElideMiddle
-                        color: root.textSecondary
-                        font.pixelSize: SemanticTokens.fontSizeSmall
-                        font.family: SemanticTokens.fontFamily
-                    }
-                }
-                EditorChoice {
-                    objectName: "previewAppearancePadding"
-                    tooltipText: qsTr("Space around the video")
-                    label: qsTr("Padding")
-                    choices: root.appearanceAmountLabels
-                    currentIndex: backend.appearancePadding === root.appearanceCustomAmount ? -1 : backend.appearancePadding
-                    currentValueText: backend.appearancePadding === root.appearanceCustomAmount ? qsTr("Custom") : ""
-                    onActivated: function(index) { backend.appearancePadding = index }
-                }
-                EditorChoice {
-                    objectName: "previewAppearanceCorners"
-                    tooltipText: qsTr("How round the video's corners are")
-                    label: qsTr("Corners")
-                    choices: root.appearanceAmountLabels
-                    currentIndex: backend.appearanceCorners === root.appearanceCustomAmount ? -1 : backend.appearanceCorners
-                    currentValueText: backend.appearanceCorners === root.appearanceCustomAmount ? qsTr("Custom") : ""
-                    onActivated: function(index) { backend.appearanceCorners = index }
-                }
-                EditorSwitch {
-                    objectName: "previewAppearanceShadow"
-                    text: qsTr("Shadow")
-                    tooltipText: backend.appearanceShadow ? qsTr("Remove the shadow") : qsTr("Add a shadow under the video")
-                    on: backend.appearanceShadow
-                    onClicked: backend.appearanceShadow = !backend.appearanceShadow
-                }
-                EditorSwitch {
-                    objectName: "previewAppearanceBorder"
-                    text: qsTr("Border")
-                    tooltipText: backend.appearanceBorder ? qsTr("Remove the border") : qsTr("Add a thin border around the video")
-                    on: backend.appearanceBorder
-                    onClicked: backend.appearanceBorder = !backend.appearanceBorder
-                }
-                EditorChoice {
-                    objectName: "previewAppearanceRatio"
-                    tooltipText: qsTr("The shape of the exported video; the background fills the extra space")
-                    label: qsTr("Aspect ratio")
-                    choices: root.appearanceRatioLabels
-                    currentIndex: backend.appearanceAspectRatio
-                    onActivated: function(index) { backend.appearanceAspectRatio = index }
                 }
             }
 
@@ -4396,6 +4509,19 @@ Item {
                             width: parent.width - 20
                             accessibleName: qsTr("Crop %1 in pixels").arg(modelData.label)
                             value: root.draftVideoRect[modelData.key]
+                            inRange: function(v) {
+                                const r = root.draftVideoRect
+                                const size = backend.videoSize
+                                if (modelData.key === "x") return v + Math.max(backend.minCropSide, r.width) <= size.width
+                                if (modelData.key === "y") return v + Math.max(backend.minCropSide, r.height) <= size.height
+                                const w = modelData.key === "width"
+                                const limit = w ? size.width - r.x : size.height - r.y
+                                if (v < Math.min(backend.minCropSide, w ? size.width : size.height) || v > limit)
+                                    return false
+                                if (backend.cropAspectRatio <= 0) return true
+                                return w ? v / backend.cropAspectRatio <= size.height - r.y + 1
+                                         : v * backend.cropAspectRatio <= size.width - r.x + 1
+                            }
                             onCommitted: function(v) {
                                 // Before the first drag, use the frame for the other three values.
                                 const r = cropOverlay.hasShownRect ? root.draftVideoRect
@@ -4427,8 +4553,17 @@ Item {
     RecordingExportPanel {
         id: exportPanel
         parent: root
+        property bool reviewedRetention: false
+        readonly property bool policyChanged: reviewedRetention !== backend.keepsProject
         showOptions: true
+        policyNotice: policyChanged ? qsTr("Project retention changed. Review before exporting.") : ""
+        destination: backend.exportDirectory || qsTr("Choose a location after export")
         onExportRequested: {
+            backend.refreshExportPolicy()
+            if (policyChanged) {
+                reviewedRetention = backend.keepsProject
+                return
+            }
             if (backend.selectedFormat !== 0 && animatedWidthField.visible && !animatedWidthField.commitText()) return
             root.saveWithCrop()
         }
@@ -4445,8 +4580,9 @@ Item {
             const saved = backend.exportSize
             const out = saved.width > 0 ? saved.width + " × " + saved.height : source
             const parts = [qsTr("Original %1 → Output %2").arg(source).arg(out),
-                           qsTr("%1 kept").arg(backend.formatPreciseTime(backend.trimmedDuration))]
-            if (backend.selectedFormat !== 0)
+                           qsTr("%1 kept").arg(backend.formatPreciseTime(backend.outputDuration))]
+            if (backend.selectedFormat !== 0 || (!videoPlayer.hasSourceAudio && !backend.hasSeparateTracks
+                && backend.audioClips.length === 0))
                 parts.push(qsTr("no audio"))
             if (backend.hasPointerData && !backend.cursorEffectsAvailable)
                 parts.push(qsTr("pointer effects need GIF or WebP on this system"))
@@ -4454,14 +4590,15 @@ Item {
                 parts.push(backend.masksAvailable
                            ? qsTr("masks: %1, burned into the export").arg(backend.masks.length)
                            : qsTr("masks need GIF or WebP on this system"))
-            if (backend.masks.length > 0 || backend.hasKeyData)
-                parts.push(backend.keepsProject
+            if (backend.masks.length > 0 && backend.keepsProject)
+                parts.push(qsTr("The original video in the project is not masked."))
+            parts.push(backend.keepsProject
                            ? qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.")
                            : qsTranslate("RecordingPrivacy", "Without an editable project, saving deletes the temporary recording and its key data."))
             return parts.join(" · ")
         }
         footerText: backend.selectedFormat === 0 && backend.mp4EstimateText.length > 0
-            ? backend.mp4EstimateText : backend.selectedFormat !== 0 ? backend.animatedSizeText : ""
+            ? backend.mp4EstimateText : ""
 
         Column {
             parent: exportPanel.formatContent
@@ -4476,7 +4613,8 @@ Item {
             }
             Text {
                 width: parent.width
-                text: [qsTr("Video with sound. Best for sharing and long recordings."),
+                text: [videoPlayer.hasSourceAudio || backend.hasSeparateTracks || backend.audioClips.length > 0
+                       ? qsTr("Video with sound. Best for sharing and long recordings.") : qsTr("no audio"),
                        qsTr("Silent animation that plays almost anywhere. Large files."),
                        qsTr("Silent animation, smaller than GIF. Supports every edit.")][backend.selectedFormat] || ""
                 color: root.textSecondary
@@ -4509,6 +4647,7 @@ Item {
             radius: 36
             color: ComponentTokens.recordingPreviewPlayOverlay
             visible: !videoPlayer.playing && root.drawingShape < 0 && backend.selectedShape < 0
+                && backend.selectedMask < 0 && backend.selectedOverlay < 0 && !root.comparingOriginal
             opacity: visible ? 1.0 : 0.0
 
             Behavior on opacity {
@@ -4954,6 +5093,7 @@ Item {
                 width: parent.width - 28 - (retryButtonSlot.visible ? retryButtonSlot.width + errorRow.spacing : 0)
                 wrapMode: Text.Wrap
                 text: backend.errorMessage
+                textFormat: Text.PlainText
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
                 color: ComponentTokens.editorDestructiveText
@@ -4963,14 +5103,16 @@ Item {
             IconButton {
                 id: retryButtonSlot
                 objectName: "previewRetrySaveButton"
-                visible: backend.canRetrySave || backend.canRetryDraft || backend.canRetryPreviewAudio
+                visible: backend.canRetryCleanup || backend.canRetrySave || backend.canRetryDraft || backend.canRetryPreviewAudio
                 iconText: qsTr("Try Again")
                 height: 20
-                tooltipText: backend.canRetryDraft || backend.canRetryPreviewAudio ? qsTr("Try Again") : qsTr("Save again with the current settings")
+                tooltipText: backend.canRetryCleanup || backend.canRetryDraft || backend.canRetryPreviewAudio ? qsTr("Try Again") : qsTr("Save again with the current settings")
                 tooltipPreferredAbove: false
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: {
-                    if (backend.canRetryPreviewAudio) {
+                    if (backend.canRetryCleanup) {
+                        backend.retryCleanup()
+                    } else if (backend.canRetryPreviewAudio) {
                         backend.retryPreviewAudio()
                     } else if (backend.canRetryDraft) {
                         backend.retryDraft()
@@ -5055,7 +5197,7 @@ Item {
             return
         }
         if (event.key === Qt.Key_Backslash && compareButton.enabled) {
-            compareButton.clicked()
+            if (!event.isAutoRepeat) compareButton.clicked()
             event.accepted = true
             return
         }
@@ -5218,6 +5360,8 @@ Item {
     component NumberField: TextField {
         id: numberField
         readonly property bool numericEditor: true
+        property var inRange: function(value) { return true }
+        readonly property bool invalid: edited && (!acceptableInput || (Number(text) !== value && !inRange(Number(text))))
         property int value: 0
         property string accessibleName: ""
         signal committed(int value)
@@ -5238,7 +5382,7 @@ Item {
             radius: SemanticTokens.radiusSmall
             color: ComponentTokens.editorControl
             border.width: 1
-            border.color: numberField.activeFocus ? root.accent : root.borderColor
+            border.color: numberField.invalid ? SemanticTokens.textError : numberField.activeFocus ? root.accent : root.borderColor
         }
         // Typed and not applied yet (see TimeField).
         property bool edited: false
@@ -5255,7 +5399,7 @@ Item {
         function commitText() {
             if (!edited)
                 return true
-            if (!acceptableInput)
+            if (invalid)
                 return false
             edited = false
             if (parseInt(text) !== value)
@@ -5544,10 +5688,10 @@ Item {
         property bool selected: false
         signal clicked()
         width: parent ? parent.width : 0
-        height: Math.max(48, rowColumn.implicitHeight + 16)
-        radius: SemanticTokens.radiusSmall
-        color: rowMouse.containsMouse && enabled ? ComponentTokens.editorControlHover : "transparent"
-        opacity: enabled ? 1 : 0.55
+        height: Math.max(62, rowColumn.implicitHeight + 20)
+        radius: ComponentTokens.settingsCardRadius
+        border.color: selected && available ? ComponentTokens.settingsControlFill : ComponentTokens.editorBorder
+        color: rowMouse.containsMouse && enabled ? ComponentTokens.editorControlHover : ComponentTokens.settingsCard
         activeFocusOnTab: enabled
         Accessible.role: Accessible.Button
         Accessible.name: text
@@ -5563,7 +5707,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             source: categoryRow.iconSource
             iconSize: 18
-            color: root.textPrimary
+            color: categoryRow.available ? ComponentTokens.settingsSelectionInk : root.textSecondary
         }
         Column {
             id: rowColumn
@@ -5621,6 +5765,7 @@ Item {
         // One of several mutually exclusive choices (#238): read as a radio
         // button so screen readers announce which one is selected.
         property bool exclusive: false
+        property bool emphasized: false
         property bool primary: false
         property bool destructive: false
         // Text-only: secondary actions that should not compete with buttons.
@@ -5646,6 +5791,7 @@ Item {
         }
 
         readonly property color contentColor: primary ? ComponentTokens.recordingPreviewPrimaryButtonIcon
+            : emphasized ? ComponentTokens.settingsSelectionInk
             : destructive ? ComponentTokens.editorDestructiveText
             : root.textPrimary
         implicitWidth: Math.max(minimumButtonWidth, contentRow.implicitWidth + 2 * SemanticTokens.spacing12)
@@ -5666,7 +5812,7 @@ Item {
                           : fmtMouseArea.containsMouse ? ComponentTokens.recordingPreviewPrimaryButtonHover : root.accent)
              : fmtMouseArea.pressed ? root.bgPanelPressed
              : fmtMouseArea.containsMouse ? ComponentTokens.editorControlHover
-             : selected ? ComponentTokens.editorSelection
+             : selected || emphasized ? ComponentTokens.editorSelection
              : quiet ? "transparent" : root.bgPanel
 
         // Selected: a tint and an accent edge; the label keeps body contrast.
@@ -5703,7 +5849,7 @@ Item {
                 visible: segmentButton.trailingIconSource != ""
                 source: segmentButton.trailingIconSource
                 iconSize: 13
-                color: segmentButton.primary ? segmentButton.contentColor : root.textSecondary
+                color: segmentButton.primary || segmentButton.emphasized ? segmentButton.contentColor : root.textSecondary
             }
         }
 

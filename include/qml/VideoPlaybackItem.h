@@ -37,6 +37,7 @@ class VideoPlaybackItem : public QQuickPaintedItem
     // at the requested time, which can be later than its PTS for sparse video.
     Q_PROPERTY(qint64 framePosition READ framePosition NOTIFY framePositionChanged)
     Q_PROPERTY(qint64 duration READ duration NOTIFY durationChanged)
+    Q_PROPERTY(bool hasSourceAudio READ hasSourceAudio NOTIFY videoLoaded)
     Q_PROPERTY(bool audioPlaybackSupported READ audioPlaybackSupported NOTIFY audioPlaybackSupportedChanged)
     Q_PROPERTY(bool audioPlaybackPending READ audioPlaybackPending NOTIFY audioPlaybackSupportedChanged)
     Q_PROPERTY(bool muted READ isMuted WRITE setMuted NOTIFY mutedChanged)
@@ -63,6 +64,7 @@ public:
     qint64 position() const;
     qint64 framePosition() const { return m_framePosition; }
     qint64 duration() const;
+    bool hasSourceAudio() const;
     bool audioPlaybackSupported() const;
     bool audioPlaybackPending() const;
 

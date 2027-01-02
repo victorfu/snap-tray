@@ -1184,6 +1184,8 @@ set_source_files_properties(src/qml/controls/SettingsToggle.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/controls/SettingsSlider.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsSlider.qml)
 set_source_files_properties(src/qml/controls/SettingsStepper.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsStepper.qml)
 set_source_files_properties(src/qml/controls/SettingsCombo.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsCombo.qml)
+set_source_files_properties(src/qml/controls/SettingsSegments.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsSegments.qml)
+set_source_files_properties(src/qml/controls/SettingsCard.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsCard.qml)
 set_source_files_properties(src/qml/controls/SettingsPathPicker.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsPathPicker.qml)
 set_source_files_properties(src/qml/controls/SettingsButton.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsButton.qml)
 set_source_files_properties(src/qml/controls/SettingsPermissionRow.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsPermissionRow.qml)
@@ -1224,6 +1226,7 @@ set_source_files_properties(src/qml/dialogs/ScreenPickerDialog.qml PROPERTIES QT
 set_source_files_properties(src/qml/dialogs/RecordingRecoveryDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/RecordingRecoveryDialog.qml)
 
 # Recording preview
+set_source_files_properties(src/qml/recording/EditorProjectTabs.qml PROPERTIES QT_RESOURCE_ALIAS recording/EditorProjectTabs.qml)
 set_source_files_properties(src/qml/recording/EditorChoice.qml PROPERTIES QT_RESOURCE_ALIAS recording/EditorChoice.qml)
 set_source_files_properties(src/qml/recording/EditorTimelineSegment.qml PROPERTIES QT_RESOURCE_ALIAS recording/EditorTimelineSegment.qml)
 set_source_files_properties(src/qml/recording/RecordingPreview.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingPreview.qml)
@@ -1298,6 +1301,8 @@ qt_add_qml_module(snaptray_qml
         src/qml/controls/SettingsSlider.qml
         src/qml/controls/SettingsStepper.qml
         src/qml/controls/SettingsCombo.qml
+        src/qml/controls/SettingsSegments.qml
+        src/qml/controls/SettingsCard.qml
         src/qml/controls/SettingsPathPicker.qml
         src/qml/controls/SettingsButton.qml
         src/qml/controls/SettingsPermissionRow.qml
@@ -1322,6 +1327,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/settings/AboutSettings.qml
         src/qml/recording/RecordingEditorShell.qml
         src/qml/recording/RecordingExportPanel.qml
+        src/qml/recording/EditorProjectTabs.qml
         src/qml/recording/EditorChoice.qml
         src/qml/recording/EditorTimelineSegment.qml
         src/qml/recording/RecordingPreview.qml
@@ -1457,6 +1463,7 @@ qt_add_qml_module(snaptray_qml
 if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_sources(snaptray_qml PRIVATE src/qml/FFmpegSetup_linux.cpp include/qml/FFmpegSetup.h)
     set_source_files_properties(src/MainApplication.cpp src/qml/RecordingPreviewBackend.mm
+        src/qml/RecordingLibraryViewModel.cpp
         src/encoding/EncodingWorker.cpp
         PROPERTIES COMPILE_DEFINITIONS SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()

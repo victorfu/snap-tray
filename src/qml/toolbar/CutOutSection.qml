@@ -36,7 +36,7 @@ Item {
 
         width: Math.max(ComponentTokens.toolOptionTarget, choiceLabel.implicitWidth + root.buttonTextPadding)
         height: root.buttonHeight
-        radius: 4
+        radius: ComponentTokens.annotationControlRadius
         color: ComponentTokens.toolOptionFill(choiceMouse, checked, "transparent")
         activeFocusOnTab: enabled
         Accessible.role: Accessible.RadioButton
@@ -50,7 +50,7 @@ Item {
             anchors.centerIn: parent
             text: choice.label
             font.pixelSize: root.labelPixelSize
-            color: choice.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
+            color: choice.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.annotationInk
         }
 
         MouseArea {
@@ -109,7 +109,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.hasViewModel ? root.viewModel.cutOutSizeText : ""
                 font.pixelSize: root.labelPixelSize
-                color: ComponentTokens.toolbarIcon
+                color: ComponentTokens.annotationInk
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -127,7 +127,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.hasViewModel ? root.viewModel.cutOutHintText : ""
                 font.pixelSize: root.labelPixelSize
-                color: ComponentTokens.toolbarIcon
+                color: ComponentTokens.annotationInk
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -138,7 +138,7 @@ Item {
             objectName: "cutOutCancelButton"
             width: cancelLabel.implicitWidth + root.buttonTextPadding
             height: root.buttonHeight
-            radius: 4
+            radius: ComponentTokens.annotationControlRadius
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
             color: ComponentTokens.toolOptionFill(cancelMouse, false, "transparent")
@@ -157,7 +157,7 @@ Item {
                 anchors.centerIn: parent
                 text: qsTr("Cancel")
                 font.pixelSize: root.labelPixelSize
-                color: ComponentTokens.toolbarIcon
+                color: ComponentTokens.annotationInk
             }
 
             MouseArea {
@@ -174,7 +174,7 @@ Item {
             objectName: "cutOutApplyButton"
             width: applyLabel.implicitWidth + root.buttonTextPadding
             height: root.buttonHeight
-            radius: 4
+            radius: ComponentTokens.annotationControlRadius
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
             color: applyMouse.pressed ? SemanticTokens.accentPressed

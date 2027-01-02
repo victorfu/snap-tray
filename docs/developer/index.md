@@ -48,6 +48,7 @@ Dated acceptance evidence. Each record names its issue and environment, gives it
 
 ## Documents outside this section
 
+- The local Soft Studio v1.6 package in `docs/superpowers/plans/2027-01-02-soft-studio-v1.6/` includes `Plan.md`, 314 paired states (628 PNGs), `Index.csv`, `Trace.csv` for 25 design findings, `Measurements.csv` for contrast checks and `Acceptance.csv` for 90 scenarios. Open `Soft-Studio-Atlas.html` to compare themes. Separate repair proposals cover saved file cleanup in `WP-005.md` and draft recovery in `WP-006.md`.
 - [Design specs](https://github.com/victorfu/snap-tray/tree/main/docs/superpowers/specs): dated design documents written before a feature was built. They record decisions at that date and are not updated afterward.
 - `AGENTS.md` in the repository root, `src/recording/` and `tests/`: rules for coding agents. `CLAUDE.md` is a symbolic link to the root file.
 - [`tools/scroll-probe/README.md`](https://github.com/victorfu/snap-tray/blob/main/tools/scroll-probe/README.md), [`tests/Video/fixtures/README.md`](https://github.com/victorfu/snap-tray/blob/main/tests/Video/fixtures/README.md), [`packaging/windows/assets/README.md`](https://github.com/victorfu/snap-tray/blob/main/packaging/windows/assets/README.md) and [`resources/recording-cursors/README.md`](https://github.com/victorfu/snap-tray/blob/main/resources/recording-cursors/README.md) document the files next to them.

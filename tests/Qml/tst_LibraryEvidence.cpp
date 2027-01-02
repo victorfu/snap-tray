@@ -170,6 +170,16 @@ void tst_LibraryEvidence::screenshots()
 
     QMetaObject::invokeMethod(root, "selectKey", Q_ARG(QVariant, demo));
     shot(QStringLiteral("01-library-all"), QSize(1240, 820));
+    root->setProperty("inspectorWanted", false);
+    shot(QStringLiteral("06-library-wide-grid"), QSize(1120, 780));
+    root->setProperty("inspectorWanted", true);
+    view->resize(926, 700);
+    QTRY_COMPARE(view->rootObject()->width(), 926);
+    root->setProperty("overlayOpen", true);
+    shot(QStringLiteral("07-library-overlay"), QSize(926, 700));
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTRY_VERIFY(!root->property("overlayOpen").toBool());
+    QTRY_VERIFY(view->rootObject()->hasActiveFocus());
     QTest::keyClick(view, Qt::Key_Space);
     QTRY_VERIFY(root->property("popupVisible").toBool());
     shot(QStringLiteral("05-library-preview"), QSize(860, 560));
@@ -188,6 +198,30 @@ void tst_LibraryEvidence::screenshots()
 
     QMetaObject::invokeMethod(root, "showSection", Q_ARG(QVariant, int(LibraryModel::Screenshots)));
     shot(QStringLiteral("04-narrow-screenshots"), QSize(660, 760));
+
+    settings.setKeepProjects(false);
+    window.refreshProjects();
+    QMetaObject::invokeMethod(root, "showSection", Q_ARG(QVariant, int(LibraryModel::AllCaptures)));
+    QMetaObject::invokeMethod(root, "selectKey", Q_ARG(QVariant, demo));
+    shot(QStringLiteral("08-library-retention-off"), QSize(640, 480));
+
+    const QString source = QFINDTESTDATA("../Video/fixtures/frame-gap.mp4");
+    const auto broken = QDir(SnapTray::RecordingProjects::root()).filePath("Demo-01");
+    QVERIFY(QDir().mkpath(broken));
+    QVERIFY(QFile::copy(source, broken + "/recording.mp4"));
+    QFile keys(broken + "/recording.mp4.keys.jsonl");
+    QVERIFY(keys.open(QIODevice::WriteOnly));
+    keys.close();
+    window.refreshProjects();
+    QMetaObject::invokeMethod(root, "showSection", Q_ARG(QVariant, int(LibraryModel::Recordings)));
+    QMetaObject::invokeMethod(root, "selectKey", Q_ARG(QVariant, broken));
+    shot(QStringLiteral("09-recovery-source"), QSize(1180, 780));
+    QMetaObject::invokeMethod(root, "openSelected");
+    QTRY_VERIFY(root->property("popupVisible").toBool());
+    shot(QStringLiteral("10-recovery-confirm"), QSize(1180, 780));
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTRY_VERIFY(!root->property("popupVisible").toBool());
+    QCOMPARE(SnapTray::RecordingProjects::list().size(), 3);
 }
 
 QTEST_MAIN(tst_LibraryEvidence)

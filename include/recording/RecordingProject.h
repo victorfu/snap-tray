@@ -3,6 +3,7 @@
 #include "recording/PreviewEditHistory.h"
 
 #include <QDateTime>
+#include <QTemporaryDir>
 #include <QImage>
 #include <QJsonObject>
 #include <QList>
@@ -47,6 +48,11 @@ struct RecordingProject {
     QString videoName;   // "recording.mp4"
     QDateTime created;
     QDateTime modified;
+    // Legacy manifests can lack modified. The fallback preserves draft identity,
+    // but must never be presented as an edit time or used for automatic deletion.
+    bool modifiedFromCreation = false;
+    enum class ReadFailure { None, MissingMedia, UnsupportedVersion, IoError, InvalidManifest };
+    ReadFailure readFailure = ReadFailure::None;
     qint64 durationMs = 0;
     int frameRate = 0; // Unknown in older projects.
     QString savedPath;   // the last file exported from it
@@ -112,8 +118,23 @@ std::optional<RecordingProject> create(const QString& videoPath, bool copy, cons
                                        const QImage& thumbnail, qint64 durationMs, const QString& savedPath,
                                        const RecipePreparer& prepareRecipe = {},
                                        const QString& recoveredFromProjectId = {});
-// Reuses an earlier recovery copy; never edits or consumes the damaged folder.
-std::optional<RecordingProject> recoverSource(const RecordingProject& damaged, qint64 durationMs);
+// Immutable facts for a recovery confirmation. Inspection runs off the UI
+// thread. A damaged manifest cannot vouch for the origin of adjacent sidecars.
+struct RecoveryCheck {
+    QString source;
+    QString reusableDir;
+    QStringList excluded;
+    QByteArray revision;
+    bool hasPreviousCopy = false;
+    QByteArray sourceStamp;
+    QByteArray copyStamp;
+    std::shared_ptr<QTemporaryDir> staging;
+};
+RecoveryCheck inspectRecovery(const RecordingProject& damaged, const QList<RecordingProject>& candidates,
+                              bool prepareCopy = false);
+// Commit only the checked private staging copy, never move the user's source.
+std::optional<RecordingProject> recoverSource(const RecordingProject& damaged, const RecoveryCheck& check,
+                                              qint64 durationMs);
 std::optional<RecordingProject> load(const QString& dir);
 bool update(RecordingProject& project, const QJsonObject& recipe, const QString& savedPath);
 // Protect the project currently open in the editor from automatic cleanup.
@@ -121,6 +142,8 @@ void setOpenProjectDir(const QString& dir);
 std::unique_ptr<QLockFile> lockEditor(const QString& dir);
 void setPendingDraft(const QString& dir, bool pending);
 bool hasDraft(const RecordingProject& project);
+enum class CleanupState { Disabled, Protected, UnknownDate, Retained, Due };
+CleanupState cleanupState(const RecordingProject& project, int days, const QDateTime& now);
 QList<RecordingProject> list(); // newest first
 bool remove(const RecordingProject& project);
 qint64 totalBytes();

@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>لقطة من السجل. اختر ملفًا لحفظ النمط.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>تغيّرت الأنماط. اختر مجددًا.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>استبدال «%1»؟</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>استخدام الصورة</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>تحديث</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>المحيط</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>المدة</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>لا يمكن تحرير لقطات الشاشة بعد إزالة الخلفية.</translation>
     </message>
@@ -934,6 +958,38 @@ File size: %3</source>
         <source>Export...</source>
         <translation>تصدير...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>التفاصيل</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>وقت الالتقاط</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>إنشاء المشروع</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>إنشاء النسخة</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>آخر تعديل</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>الاحتفاظ</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>حذف هذا المشروع القابل للتحرير؟ سيُحذف التسجيل الكامل وتعديلاته.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>حد التنظيف: %1 يوم</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>تعذّر حذف بعض الملفات المؤقتة.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>أنهِ التسجيل الحالي أو أغلقه أولاً.</translation>
@@ -2711,6 +2771,30 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>منطقة التسجيل (منطقية) · %1 · الهدف %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>فقدان جزئي</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>جارٍ فحص الصوت…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>فشل الصوت</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>جارٍ بدء الصوت…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>الصوت متوقف</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>متوقف مؤقتًا %1</translation>
     </message>
@@ -3079,6 +3163,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>الفيديو الأصلي في المشروع غير محجوب.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>طبّق القص للمقارنة بالأصل.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>مصدر المؤشر غير معروف</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>المؤشر مضمّن في الفيديو</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>اختر موقعًا بعد التصدير</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>تغيّر حفظ المشروع. راجع الإعداد قبل التصدير.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>تتبّع المؤشر</translation>
@@ -4777,6 +4885,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>اختر موقعًا آخر لحماية التسجيل الأصلي.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>لا يمكن تطبيق الأقنعة على MP4 في هذا النظام بعد. صدّر بصيغة GIF أو WebP، أو أزل الأقنعة لتصدير MP4. لم يتم تصدير أي شيء.</translation>
     </message>
@@ -5445,6 +5557,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>القالب غير صالح. سيُستخدم اسم الملف الافتراضي.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>الحفظ</translation>
     </message>
@@ -5602,6 +5718,46 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>إعادة المحاولة</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>تغيير</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>التالي: تحديد منطقة</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>تُحفظ الإعدادات تلقائيًا</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>يلزم إذن عند البدء</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>لن تُسجّل المفاتيح</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>تحديد الشاشات</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>خيارات إضافية</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>إعداد التسجيل</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>المعاينة غير متاحة</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>معاينة النص</translation>
@@ -6156,6 +6312,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>تمت الاستعادة من الحفظ السابق</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>التنظيف التلقائي متوقف</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>التنظيف التلقائي معلّق</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>ضمن فترة الاحتفاظ</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>مؤهل للتنظيف</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>يتطلب هذا المشروع إصدارًا أحدث من SnapTray.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>تعذرت قراءة المشروع. تحقق من الأذونات وحاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>ملف التسجيل غير متاح</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6201,9 +6385,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>تمت الاستعادة من الحفظ السابق</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>فتح نسخة الاسترداد المطابقة بتعديلاتها المحفوظة؟</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>لن تُستبدل النسخة السابقة.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>نسخ الفيديو الأصلي وصوته المضمّن فقط. يبقى المشروع الأصلي.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>الملفات غير المتحقق منها مستبعدة، بما فيها المفاتيح والمؤشر والصوت المنفصل: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>تعذر التحقق من التسجيل. راجع الملفات الأصلية وحاول مجددًا.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>جارٍ التحقق من التسجيل…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>مفتوح في نافذة SnapTray أخرى. أغلقه هناك ثم حاول مرة أخرى.</translation>
@@ -6247,6 +6455,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>متطابقة</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>رئيسية</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>المعاينة غير متاحة</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>وسط</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>أسفل</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>أعلى</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>يمين</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>يسار</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>غير متصل: %1</translation>

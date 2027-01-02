@@ -4,6 +4,7 @@
 #include "qml/BeautifyPanelBackend.h"
 
 #include <QPainter>
+#include <QPainterPath>
 
 BeautifyPreviewItem::BeautifyPreviewItem(QQuickItem* parent)
     : QQuickPaintedItem(parent)
@@ -36,7 +37,7 @@ void BeautifyPreviewItem::paint(QPainter* painter)
     }
 
     painter->fillRect(boundingRect(), Qt::transparent);
-    if (!m_backend || m_backend->sourcePixmap().isNull()) {
+    if (!m_backend || !m_backend->imageReady() || m_backend->sourcePixmap().isNull()) {
         return;
     }
 
@@ -71,4 +72,23 @@ void BeautifyPreviewItem::bindBackend(SnapTray::BeautifyPanelBackend* backend)
         &SnapTray::BeautifyPanelBackend::settingsStateChanged,
         this,
         [this]() { update(); });
+}
+
+BeautifyStyleSample::BeautifyStyleSample(QQuickItem* parent)
+    : QQuickPaintedItem(parent)
+{
+    connect(this, &BeautifyStyleSample::sampleChanged, this, [this] { update(); });
+}
+
+void BeautifyStyleSample::paint(QPainter* painter)
+{
+    if (m_source.isNull() || boundingRect().isEmpty()) return;
+    const QSizeF size = QSizeF(m_source.size()).scaled(boundingRect().size(), Qt::KeepAspectRatioByExpanding);
+    QRectF target(QPointF(), size);
+    target.moveCenter(boundingRect().center());
+    QPainterPath clip;
+    clip.addRoundedRect(boundingRect(), m_radius, m_radius);
+    painter->setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+    painter->setClipPath(clip);
+    painter->drawImage(target, m_source);
 }

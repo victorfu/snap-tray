@@ -25,7 +25,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 namespace {
 
 // QmlBeautifyPanel keeps this gap to the screen edges.
-constexpr int kScreenEdgeMargin = 10;
+constexpr int kScreenEdgeMargin = 16;
 
 // Repeater delegates are visual children, not QObject children.
 QQuickItem* findItem(QQuickItem* node, const QString& name)
@@ -89,6 +89,7 @@ private slots:
     void testStyleCardAndShadowToggle();
     void testHoveredPresetTracksTheme();
     void testCustomizeAlignmentAndImageExportState();
+    void testKeyboardAcrossLayouts();
     void testAccessiblePressActivatesOnce();
     void testTallPanelScrollsOnShortScreen();
     void testCustomizeNearScreenBottomStaysOnScreen();
@@ -220,7 +221,7 @@ void tst_BeautifyPanelQml::testResultsComeFirst_CustomizeCollapsed()
 
     root->setProperty("customizeExpanded", true);
     QVERIFY(content->isVisible());
-    QTRY_VERIFY(root->height() > collapsed);
+    QTRY_VERIFY(root->property("wide").toBool() ? root->height() == collapsed : root->height() >= collapsed);
     QTRY_COMPARE(qreal(view->height()), root->height());
     // The panel moves up after it grows; on macOS the move lands a little later.
     if (QScreen* screen = view->screen()) {
@@ -293,13 +294,20 @@ void tst_BeautifyPanelQml::testPositionNearRightEdge()
     const QRect available = screen->availableGeometry();
     SnapTray::QmlBeautifyPanel panel;
     panel.setSettings(BeautifySettings{});
-    const int panelWidth = panel.window()->width();
+    panel.showNear(available);
+    panel.hide();
+    auto* view = qobject_cast<QQuickView*>(panel.window());
+    QVERIFY(view && view->rootObject());
     constexpr int kAnchorGap = 8;
-    if (available.width() < 2 * (panelWidth + kAnchorGap + kScreenEdgeMargin)) {
-        QSKIP("Screen must fit the panel on either side of the anchor");
-    }
+    // On smaller displays exercise placement at compact width, as in
+    // testScreenSizedPanelPosition. Keep the left edge fixed so the
+    // one-pixel overflow doesn't require a half-point macOS window origin.
+    const int panelWidth = qMin(view->width(), available.width() / 2 - kAnchorGap - kScreenEdgeMargin);
+    QVERIFY(panelWidth > 0);
+    view->rootObject()->setWidth(panelWidth);
+    view->resize(panelWidth, view->height());
     const int rightmost = available.right() + 1 - kScreenEdgeMargin - panelWidth;
-    const QRect anchor(QPoint(rightmost - kAnchorGap + overflow, available.center().y()), QSize(1, 1));
+    const QRect anchor(QPoint(rightmost - kAnchorGap, available.center().y()), QSize(1 + overflow, 1));
     panel.showNear(anchor);
     QCOMPARE(panel.window()->x(), overflow == 0
         ? rightmost : anchor.left() - panelWidth - kAnchorGap);
@@ -418,6 +426,55 @@ void tst_BeautifyPanelQml::testStyleCardAndShadowToggle()
     QTRY_COMPARE(root->property("customizeExpanded").toBool(), expanded);
 }
 
+void tst_BeautifyPanelQml::testKeyboardAcrossLayouts()
+{
+    SnapTray::QmlBeautifyPanel panel;
+    BeautifySettings look;
+    look.alignment = BeautifyAlignment::BottomRight;
+    look.borderEnabled = true;
+    look.borderWidth = 4;
+    auto* view = openPanel(panel, look);
+    QVERIFY(view && QTest::qWaitForWindowExposed(view));
+    auto* root = view->rootObject();
+    root->setProperty("customizeExpanded", true);
+    root->setProperty("maxHeight", 680);
+    auto* backend = panel.findChild<SnapTray::BeautifyPanelBackend*>();
+    for (const auto* name : {"beautifyColorStart", "beautifyColorEnd"}) {
+        auto* chip = findItem(root, name);
+        QVERIFY(chip && chip->isVisible() && chip->width() >= 28 && chip->height() >= 28);
+    }
+    auto* border = findItem(root, "beautifyBorderToggle");
+    auto* center = findItem(root, "beautifyAnchor4");
+    auto* corner = findItem(root, "beautifyAnchor8");
+    QVERIFY(backend && border && center && corner);
+    QSignalSpy changes(backend, &SnapTray::BeautifyPanelBackend::settingsStateChanged);
+    for (int width : {360, 1120}) {
+        root->setProperty("maxWidth", width);
+        QTRY_COMPARE(view->width(), width);
+        QCOMPARE(changes.count(), 0);
+        auto* toggle = border->nextItemInFocusChain();
+        QVERIFY(toggle && border->isAncestorOf(toggle));
+        toggle->forceActiveFocus();
+        QTest::keyClick(view, Qt::Key_Space);
+        QVERIFY(!backend->borderEnabled());
+        QCOMPARE(changes.count(), 1);
+        center->forceActiveFocus();
+        QCOMPARE(backend->alignment(), 8);
+        QTest::keyClick(view, Qt::Key_Return);
+        QCOMPARE(backend->alignment(), 4);
+        QCOMPARE(changes.count(), 2);
+        corner->forceActiveFocus();
+        QTest::keyClick(view, Qt::Key_Space);
+        toggle->forceActiveFocus();
+        QTest::keyClick(view, Qt::Key_Space);
+        QCOMPARE(changes.count(), 4);
+        QCOMPARE(backend->settings().borderWidth, 4);
+        QVERIFY(backend->borderEnabled());
+        QCOMPARE(backend->alignment(), 8);
+        changes.clear();
+    }
+}
+
 void tst_BeautifyPanelQml::testCustomizeAlignmentAndImageExportState()
 {
     SnapTray::QmlBeautifyPanel panel;
@@ -511,26 +568,41 @@ void tst_BeautifyPanelQml::testTallPanelScrollsOnShortScreen()
         QCOMPARE(root->property("maxHeight").toInt(),
                  screen->availableGeometry().height() - 2 * kScreenEdgeMargin);
     }
-    const qreal collapsed = root->property("naturalHeight").toReal();
-    QVERIFY(collapsed > 0);
-    root->setProperty("customizeExpanded", true);
-    // The Column lays out on the next polish.
-    QTRY_VERIFY(root->property("naturalHeight").toReal() > collapsed + 200);
-    const qreal natural = root->property("naturalHeight").toReal();
-    root->setProperty("maxHeight", int(natural) - 200);
-    QTRY_COMPARE(root->height(), natural - 200);
     auto* scroller = findItem(root, QStringLiteral("beautifyPanelScroller"));
-    QVERIFY(scroller);
+    auto* preview = findItem(root, QStringLiteral("beautifyPreviewFrame"));
+    auto* save = findItem(root, QStringLiteral("beautifySaveButton"));
+    QVERIFY(preview && scroller && save);
+    root->setProperty("maxWidth", 960);
+    root->setProperty("maxHeight", 620);
+    QVERIFY(root->property("wide").toBool());
+    QCOMPARE(root->width(), 960);
+    QCOMPARE(scroller->width(), 304);
+    const auto fixedPreview = preview->size();
+    root->setProperty("customizeExpanded", true);
+    QTRY_VERIFY(scroller->property("interactive").toBool());
+    QCOMPARE(preview->size(), fixedPreview);
+    QVERIFY(QMetaObject::invokeMethod(root, "startNamingStyle"));
+    auto* input = findItem(root, QStringLiteral("beautifyStyleNameInput"));
+    QVERIFY(input);
+    input->setProperty("text", QStringLiteral("Draft"));
+    QTRY_VERIFY(input->hasActiveFocus());
+    root->setProperty("maxWidth", 959);
+    QCOMPARE(root->width(), 360);
+    root->setProperty("maxHeight", 500);
+    root->setProperty("maxWidth", 1120);
+    QCOMPARE(root->width(), 360);
+    QTRY_COMPARE(view->height(), 500);
     QVERIFY(scroller->property("interactive").toBool());
-    QCOMPARE(scroller->property("contentHeight").toReal(), natural);
-
-    // Resizing the window must not reset the limit it was given.
-    QTRY_COMPARE(qreal(view->height()), natural - 200);
-    QCOMPARE(root->property("maxHeight").toInt(), int(natural) - 200);
-
-    root->setProperty("customizeExpanded", false);
-    QTRY_COMPARE(root->height(), collapsed);
-    QVERIFY(!scroller->property("interactive").toBool());
+    QVERIFY(save->mapToScene(QPointF()).y() >= scroller->y() + scroller->height());
+    QVERIFY(preview->height() < 204);
+    root->setProperty("maxHeight", 740);
+    QTRY_COMPARE(view->width(), 1120);
+    QCOMPARE(input->property("text").toString(), QStringLiteral("Draft"));
+    QVERIFY(input->hasActiveFocus());
+    panel.setOutputBusy(true);
+    QVERIFY(!save->isEnabled());
+    panel.setOutputBusy(false);
+    QVERIFY(save->isEnabled());
 }
 
 void tst_BeautifyPanelQml::testCustomizeNearScreenBottomStaysOnScreen()
@@ -549,7 +621,7 @@ void tst_BeautifyPanelQml::testCustomizeNearScreenBottomStaysOnScreen()
     const qreal collapsed = root->height();
 
     root->setProperty("customizeExpanded", true);
-    QTRY_VERIFY(root->height() > collapsed);
+    QTRY_VERIFY(root->property("wide").toBool() ? root->height() == collapsed : root->height() >= collapsed);
     QTRY_COMPARE(qreal(view->height()), root->height());
     QTRY_COMPARE(view->geometry().bottom(), available.bottom() - kScreenEdgeMargin);
     QVERIFY(view->geometry().top() >= available.top() + kScreenEdgeMargin);
@@ -747,7 +819,16 @@ void tst_BeautifyPanelQml::testSaveExplainsAFullList()
     QVERIFY(save->isEnabled());
     QVERIFY(QMetaObject::invokeMethod(root, "finishNamingStyle", Q_RETURN_ARG(QVariant, ok),
                                       Q_ARG(QVariant, true)));
-    QVERIFY(ok.toBool());
+    QVERIFY(!ok.toBool());
+    QTRY_VERIFY(root->property("confirming").toBool());
+    const auto before = library.revision();
+    QTest::keyClick(view, Qt::Key_Escape);
+    QCOMPARE(library.revision(), before);
+    QVERIFY(root->property("namingStyle").toBool());
+    QVERIFY(QMetaObject::invokeMethod(root, "finishNamingStyle", Q_ARG(QVariant, true)));
+    QVERIFY(QMetaObject::invokeMethod(root, "applyUpdate"));
+    QCOMPARE(library.revision(), before + 1);
+    QCOMPARE(library.count(), BeautifySettingsManager::kMaxCustomStyles);
     QVERIFY(!root->property("namingStyle").toBool());
 }
 

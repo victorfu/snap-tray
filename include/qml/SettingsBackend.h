@@ -107,6 +107,7 @@ class SettingsBackend : public QObject
     Q_PROPERTY(QString recordingPath READ recordingPath WRITE setRecordingPath NOTIFY recordingPathChanged)
     Q_PROPERTY(QString filenameTemplate READ filenameTemplate WRITE setFilenameTemplate NOTIFY filenameTemplateChanged)
     Q_PROPERTY(QString filenamePreview READ filenamePreview NOTIFY filenameTemplateChanged)
+    Q_PROPERTY(bool filenameUsesFallback READ filenameUsesFallback NOTIFY filenameTemplateChanged)
     Q_PROPERTY(bool autoSaveScreenshots READ autoSaveScreenshots WRITE setAutoSaveScreenshots NOTIFY autoSaveScreenshotsChanged)
     Q_PROPERTY(bool useLastScreenshotSaveLocation READ useLastScreenshotSaveLocation WRITE setUseLastScreenshotSaveLocation NOTIFY useLastScreenshotSaveLocationChanged)
     Q_PROPERTY(bool autoSaveRecordings READ autoSaveRecordings WRITE setAutoSaveRecordings NOTIFY autoSaveRecordingsChanged)
@@ -276,6 +277,7 @@ public:
     QString filenameTemplate() const;
     void setFilenameTemplate(const QString& v);
     QString filenamePreview() const;
+    bool filenameUsesFallback() const;
     bool autoSaveScreenshots() const;
     void setAutoSaveScreenshots(bool v);
     bool useLastScreenshotSaveLocation() const;
@@ -453,7 +455,7 @@ private:
     void setStartOnLoginWithSetter(bool v, const StartOnLoginSetter& setter);
     void refreshStartOnLoginStatus();
     void applyStartOnLoginStatus(const AutoLaunchStatus& status);
-    QString computeFilenamePreview() const;
+    QString computeFilenamePreview(bool* usedFallback = nullptr) const;
     bool normalizeRecordingAudioSettings();
     bool hasRecordingAudioDevice(const QString& deviceId) const;
     void ensureOcrSettingsLoaded();

@@ -3,6 +3,7 @@
 // variables are set:
 //   SNAPTRAY_SETTINGS_DESIGN_DIR    screenshots
 //   SNAPTRAY_SETTINGS_SAVING_PINS_ONLY   omit Capture and toolbar customization screenshots
+//   SNAPTRAY_BEAUTIFY_MATRIX       wide, compact, image and saved style states only
 //   SNAPTRAY_SETTINGS_MATRIX        all supported pages at minimum and enlarged sizes
 //   SNAPTRAY_SETTINGS_TRANSLATION   a .qm to load (language added to the names)
 #include <QtTest>
@@ -24,6 +25,7 @@
 #include "qml/QmlOverlayManager.h"
 #include "qml/SettingsBackend.h"
 #include "settings/Settings.h"
+#include "sync/DeviceSyncController.h"
 #include "ui/DesignSystem.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -108,12 +110,107 @@ void tst_SettingsEvidence::screenshots()
         QVERIFY(image.save(QDir(out).filePath(name + QLatin1Char('-') + suffix + QStringLiteral(".png"))));
     };
 
+    if (qEnvironmentVariableIsSet("SNAPTRAY_BEAUTIFY_MATRIX")) {
+        SnapTray::QmlBeautifyPanel panel;
+        const QString path = QFINDTESTDATA("../../src/qml/settings/PreviewLake.jpg");
+        QPixmap source(path);
+        QVERIFY(!source.isNull());
+        panel.setSettings(BeautifySettings{});
+        panel.setSourcePixmap(source);
+        panel.showNear(QRect(80, 80, 300, 200));
+        QVERIFY(QTest::qWaitForWindowExposed(panel.window()));
+        auto* view = qobject_cast<QQuickView*>(panel.window());
+        auto* backend = panel.findChild<SnapTray::BeautifyPanelBackend*>();
+        QVERIFY(view && view->rootObject() && backend);
+        auto* root = view->rootObject();
+        auto* scroll = root->findChild<QQuickItem*>("beautifyPanelScroller");
+        QVERIFY(scroll);
+        const auto layout = [&](int width, int height) {
+            root->setProperty("maxWidth", width);
+            root->setProperty("maxHeight", height);
+            QTRY_COMPARE(view->size(), root->size().toSize());
+        };
+        const auto end = [&] {
+            QTest::qWait(150);
+            scroll->setProperty("contentY", scroll->property("contentHeight").toReal() - scroll->height());
+        };
+        layout(1120, 740);
+        backend->applyPreset(2);
+        save(view, "01-standard");
+        backend->setBorderEnabled(true);
+        backend->setAspectRatio(int(BeautifyAspectRatio::Wide_4_3));
+        backend->setAlignment(8);
+        root->setProperty("customizeExpanded", true);
+        end();
+        save(view, "02-alignment");
+        backend->setPadding(48);
+        backend->setCornerRadius(16);
+        backend->setBackgroundType(int(BeautifyBackgroundType::RadialGradient));
+        save(view, "03-radial");
+        root->setProperty("customizeExpanded", false);
+        layout(360, 760);
+        save(view, "04-compact");
+        layout(360, 560);
+        root->setProperty("customizeExpanded", true);
+        end();
+        save(view, "05-short");
+        layout(1120, 740);
+        root->setProperty("customizeExpanded", false);
+        backend->setBackgroundType(int(BeautifyBackgroundType::Transparent));
+        save(view, "06-transparent");
+        auto look = backend->settings();
+        look.backgroundType = BeautifyBackgroundType::Image;
+        look.backgroundImagePath = QStringLiteral("missing.png");
+        panel.setSourcePixmap(demoScreenshot());
+        panel.setSettings(look);
+        save(view, "07-missing");
+        QFile asset(path);
+        QVERIFY(asset.open(QIODevice::ReadOnly));
+        look.historyBackgroundPath = QStringLiteral("history.image");
+        look.backgroundImageData = asset.readAll();
+        panel.setSettings(look);
+        QTRY_VERIFY(backend->imageReady());
+        save(view, "08-snapshot");
+        look.backgroundImagePath = path;
+        backend->previewFile(look);
+        QTRY_VERIFY(backend->imageReady());
+        save(view, "09-replace");
+        backend->finishReplacement(true);
+        panel.setSettings(BeautifySettings{});
+        panel.setSourcePixmap(source);
+        backend->applyPreset(2);
+        for (int i = 0; i < 8; ++i) {
+            backend->setPadding(28 + i * 4);
+            QVERIFY(backend->saveCustomStyle(QStringLiteral("Studio %1").arg(i + 1)));
+        }
+        const auto clearStyles = qScopeGuard([backend] {
+            for (int i = 7; i >= 0; --i) backend->deleteCustomStyle(i);
+        });
+        save(view, "10-saved");
+        const auto update = [root] {
+            QVERIFY(QMetaObject::invokeMethod(root, "requestUpdate",
+                Q_ARG(QVariant, QStringLiteral("Studio 2")), Q_ARG(QVariant, 1)));
+        };
+        update();
+        save(view, "11-confirm");
+        QVERIFY(backend->renameCustomStyle(0, "Travel"));
+        QVERIFY(QMetaObject::invokeMethod(root, "applyUpdate"));
+        QVERIFY(root->property("stale").toBool());
+        save(view, "12-stale");
+        return;
+    }
+
     // Settings: the same view setup as QmlSettingsWindow, without its window chrome.
     {
         // Include the send icon without starting a network service.
         QQmlPropertyMap sync;
         sync.insert("enabled", true);
         sync.insert("running", false);
+        sync.insert("startErrorMessage", QString());
+        sync.insert("autoCopyToClipboard", false);
+        sync.insert("receiveMinuteChoices", SnapTray::DeviceSyncController::receiveMinuteChoices());
+        sync.insert("receivedFolder", QStringLiteral("/Demo/Received"));
+        sync.insert("connectAnswerTimeoutMs", SnapTray::DeviceSyncController::connectAnswerTimeoutMs());
         SnapTray::SettingsBackend::registerDeviceSync(&sync);
         const auto unregister = qScopeGuard([] { SnapTray::SettingsBackend::registerDeviceSync(nullptr); });
         SnapTray::SettingsBackend backend;

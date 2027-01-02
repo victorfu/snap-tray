@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Imagen del historial. Elige un archivo para guardar el estilo.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Los estilos cambiaron. Vuelve a elegir.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>¿Reemplazar «%1»?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Usar imagen</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Océano</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Duración</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>No se pueden editar las capturas de pantalla sin fondo.</translation>
     </message>
@@ -934,6 +958,38 @@ Tamaño del archivo: %3</translation>
         <source>Export...</source>
         <translation>Exportar...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Detalles</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Captura</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Creación del proyecto</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Creación de la copia</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Última modificación</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Conservación</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>¿Eliminar este proyecto editable? Se borrarán la grabación completa y los cambios.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Umbral de limpieza: %1 días</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ Tamaño del archivo: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>No se pudieron eliminar algunos archivos temporales.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Termina o cierra primero la grabación actual.</translation>
@@ -2707,6 +2767,30 @@ El inglés siempre está incluido y no se puede quitar.</translation>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Área de grabación (lógica) · %1 · Objetivo %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Pérdida parcial</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Verificando audio…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Error de audio</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Iniciando audio…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Sin audio</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>En pausa %1</translation>
     </message>
@@ -3075,6 +3159,30 @@ El inglés siempre está incluido y no se puede quitar.</translation>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>El video original del proyecto no tiene máscaras.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Aplica un recorte para comparar con el original.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Origen del puntero desconocido</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Puntero integrado en el video</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Elegir ubicación al terminar de exportar</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Cambió la conservación del proyecto. Revísala antes de exportar.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Seguir el cursor</translation>
@@ -4761,6 +4869,10 @@ El inglés siempre está incluido y no se puede quitar.</translation>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Elige otra ubicación para proteger la grabación original.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Las máscaras aún no se pueden aplicar a MP4 en este sistema. Exporta como GIF o WebP, o quita las máscaras para exportar MP4. No se exportó nada.</translation>
     </message>
@@ -5429,6 +5541,10 @@ El inglés siempre está incluido y no se puede quitar.</translation>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Plantilla no válida. Se usará el nombre de archivo predeterminado.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Guardado</translation>
     </message>
@@ -5586,6 +5702,46 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Cambiar</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Siguiente: Elegir área</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Los ajustes se guardan automáticamente</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Se requiere permiso al iniciar</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Sin registro de teclas</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Identificar pantallas</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Más opciones</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Preparar grabación</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Vista previa no disponible</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Vista previa del guion</translation>
@@ -6140,6 +6296,34 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <source>Recovered from the previous save</source>
         <translation>Restaurado desde el guardado anterior</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Limpieza automática desactivada</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Limpieza automática en pausa</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Dentro del plazo de conservación</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Se puede limpiar</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Este proyecto requiere una versión más reciente de SnapTray.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>No se puede leer el proyecto. Revisa los permisos e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Archivo de grabación no disponible</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6185,9 +6369,33 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <source>Recovered from the previous save</source>
         <translation>Restaurado desde el guardado anterior</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>¿Abrir la copia de recuperación correspondiente con sus cambios guardados?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Se conservará la copia anterior.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Se copiará solo el video original con su audio integrado. Se conservará el proyecto original.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Se excluyen archivos sin verificar, incluidas las teclas, el puntero y el audio separado: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>No se pudo verificar la grabación. Revisa los archivos originales e inténtalo de nuevo.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Comprobando grabación…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Abierto en otra ventana de SnapTray. Ciérralo allí e inténtalo de nuevo.</translation>
@@ -6231,6 +6439,38 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Duplicada</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Principal</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Vista previa no disponible</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>No conectado: %1</translation>

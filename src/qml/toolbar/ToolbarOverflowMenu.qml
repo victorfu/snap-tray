@@ -51,7 +51,14 @@ Item {
             actionTriggered(buttons[selectedIndex].id)
     }
 
-    GlassSurface { anchors.fill: parent; glassRadius: 8 }
+    GlassSurface {
+        anchors.fill: parent
+        glassRadius: ComponentTokens.annotationSurfaceRadius
+        glassBg: ComponentTokens.annotationGlass
+        glassBgTop: ComponentTokens.annotationGlassTop
+        glassHighlight: ComponentTokens.annotationHighlight
+        glassBorder: ComponentTokens.annotationEdge
+    }
     ListView {
         id: list
         objectName: "toolbarOverflowList"
@@ -88,12 +95,15 @@ Item {
                 width: parent.width
                 height: 1
                 y: 3
-                color: ComponentTokens.toolbarSeparator
+                color: ComponentTokens.annotationDivider
             }
             Rectangle {
                 anchors.fill: actionArea
-                radius: 4
-                color: row.active ? DesignSystem.accentDefault : ComponentTokens.thumbnailCardHover
+                radius: ComponentTokens.annotationControlRadius
+                color: mouse.pressed ? ComponentTokens.annotationPressed
+                    : row.active ? ComponentTokens.annotationTint : ComponentTokens.annotationHover
+                border.width: root.selectedIndex === row.index && !mouse.containsMouse ? 2 : 0
+                border.color: ComponentTokens.annotationFocus
                 visible: row.active || root.selectedIndex === row.index || mouse.containsMouse
             }
             Item {
@@ -101,14 +111,28 @@ Item {
                 y: row.separated ? root.separatorHeight : 0
                 width: parent.width
                 height: root.rowHeight
-                opacity: row.disabled ? 0.4 : 1
+                opacity: row.disabled ? 0.58 : 1
+                readonly property color ink: row.active ? ComponentTokens.annotationAccent : ComponentTokens.annotationInk
+                Rectangle {
+                    visible: row.modelData.iconKey === "whiteboard" || row.modelData.iconKey === "blackboard"
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 12
+                    height: 12
+                    radius: 2
+                    color: row.modelData.iconKey === "whiteboard" ? ComponentTokens.annotationBoardPaper : ComponentTokens.annotationBoardSlate
+                }
                 SvgIcon {
                     anchors.left: parent.left
                     anchors.leftMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     iconSize: 16
                     source: row.modelData.iconSource
-                    color: row.active ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
+                    color: row.modelData.iconKey === "whiteboard" ? ComponentTokens.annotationBoardPaperInk
+                        : row.modelData.iconKey === "blackboard" ? ComponentTokens.annotationBoardSlateInk
+                        : row.modelData.isCancel ? ComponentTokens.annotationDanger
+                        : row.modelData.isAction || row.modelData.iconKey === "copy"
+                            ? ComponentTokens.annotationAccent : actionArea.ink
                 }
                 SvgIcon {
                     objectName: "suggestionDot_" + row.modelData.id
@@ -117,7 +141,7 @@ Item {
                     y: 18
                     iconSize: 10
                     source: "qrc:/icons/icons/chevron-down.svg"
-                    color: SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentDefault
+                    color: ComponentTokens.annotationAccent
                 }
                 Text {
                     anchors.left: parent.left
@@ -126,7 +150,7 @@ Item {
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.tooltip
-                    color: row.active ? ComponentTokens.toolbarIconActive : SemanticTokens.textPrimary
+                    color: actionArea.ink
                     font.pixelSize: SemanticTokens.fontSizeBody
                     font.family: SemanticTokens.fontFamily
                     elide: Text.ElideRight

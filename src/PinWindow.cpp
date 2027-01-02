@@ -2012,7 +2012,7 @@ void PinWindow::finishExportBeforeQuit()
     }
 }
 
-void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixmap& snapshot,
+void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixmap& snapshot, EditSnapshot edits,
                                 bool rememberDirectoryOnSuccess,
                                 std::optional<SnapTray::CaptureSessionWriteRequest> history)
 {
@@ -2020,7 +2020,7 @@ void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixma
     const QString requestedPath = request.filePath;
     const bool started = m_exportRunner->start(
         std::move(request),
-        [this, snapshot, edits = editSnapshot(), beautified, rememberDirectoryOnSuccess, history = std::move(history)](
+        [this, snapshot, edits = std::move(edits), beautified, rememberDirectoryOnSuccess, history = std::move(history)](
             const SnapTray::PinExportResult& result) mutable {
             if (result.renderFailed) {
                 emit saveFailed(result.filePath,
@@ -2139,7 +2139,7 @@ void PinWindow::saveToFile()
     }
     request.source = pixmapToSave.toImage();
     request.screenColorSpace = pinExportColorSpace();
-    startFileExport(std::move(request), pixmapToSave, rememberDirectoryOnSuccess, std::nullopt);
+    startFileExport(std::move(request), pixmapToSave, editSnapshot(), rememberDirectoryOnSuccess, std::nullopt);
 }
 
 void PinWindow::exportImage()
@@ -8279,6 +8279,9 @@ void PinWindow::showBeautifyPanel()
     if (!m_beautifyPanel) {
         m_beautifyPanel = std::make_unique<SnapTray::QmlBeautifyPanel>(this);
 
+        const auto syncBusy = [this] { m_beautifyPanel->setOutputBusy(m_exportRunner->isBusy()); };
+        connect(m_exportRunner.get(), &SnapTray::PinExportRunner::started, m_beautifyPanel.get(), syncBusy);
+        connect(m_exportRunner.get(), &SnapTray::PinExportRunner::finished, m_beautifyPanel.get(), syncBusy);
         connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::copyRequested,
                 this, &PinWindow::onBeautifyCopy);
         connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::saveRequested,
@@ -8306,6 +8309,7 @@ void PinWindow::presentBeautifyPanel(const BeautifySettings& settings)
     // Clear any stale preview first so the panel can appear before export work completes.
     m_beautifyPanel->setSourcePixmap(QPixmap());
     m_beautifyPanel->setSettings(settings);
+    m_beautifyPanel->setOutputBusy(m_exportRunner->isBusy());
     m_beautifyPanel->showNear(frameGeometry());
     if (m_toolbar) {
         m_toolbar->setAssociatedTransientWindow(m_beautifyPanel->window());
@@ -8361,6 +8365,44 @@ void PinWindow::rememberBeautifyLook(const BeautifySettings& settings)
     // A chosen file is reread when the panel reopens. A reopened history
     // entry's asset is kept, since the entry can be pruned meanwhile.
     if (settings.historyBackgroundPath.isEmpty()) m_beautifySettings->backgroundImageData.clear();
+
+    auto global = settings;
+    auto& manager = BeautifySettingsManager::instance();
+    if (global.backgroundType == BeautifyBackgroundType::Image
+        && (!global.historyBackgroundPath.isEmpty() || global.backgroundImagePath.isEmpty())) {
+        // History owns the asset. The settings store can only restore a file
+        // path, which may now contain unrelated pixels or be gone entirely.
+        auto previous = manager.loadSettings();
+        if (previous.backgroundType == BeautifyBackgroundType::Image
+            && !QFileInfo(previous.backgroundImagePath).isReadable())
+            previous = BeautifySettings{};
+        global.backgroundType = previous.backgroundType;
+        global.backgroundColor = previous.backgroundColor;
+        global.gradientStartColor = previous.gradientStartColor;
+        global.gradientEndColor = previous.gradientEndColor;
+        global.gradientAngle = previous.gradientAngle;
+        global.backgroundImagePath = previous.backgroundImagePath;
+    }
+    if (global.backgroundType != BeautifyBackgroundType::Image)
+        global.backgroundImagePath.clear();
+    global.historyBackgroundPath.clear();
+    global.backgroundImageData.clear();
+    manager.saveSettings(global);
+}
+
+QPixmap PinWindow::acceptBeautifyOutput(const BeautifySettings& settings)
+{
+    if (m_backgroundRemovalInProgress || m_choosingSavePath || m_confirmingClose
+        || m_isDestructing || rejectIfExportInProgress()) return {};
+    if (settings.backgroundType == BeautifyBackgroundType::Image && settings.backgroundImageData.isEmpty())
+        return {};
+    const QPixmap source = beautifySourcePixmap();
+    if (source.isNull()) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("No image available to save"));
+        return {};
+    }
+    rememberBeautifyLook(settings);
+    return source;
 }
 
 void PinWindow::setHistoryOrigin(const QString& entryId,
@@ -8419,18 +8461,8 @@ SnapTray::CaptureSessionWriteRequest PinWindow::beautifiedHistoryRequest(
 
 void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
 {
-    if (m_backgroundRemovalInProgress) return;
-    if (rejectIfExportInProgress()) {
-        return;
-    }
-
-    rememberBeautifyLook(settings);
-    BeautifySettingsManager::instance().saveSettings(settings);
-    QPixmap source = beautifySourcePixmap();
-    if (source.isNull()) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Copy failed"));
-        return;
-    }
+    const QPixmap source = acceptBeautifyOutput(settings);
+    if (source.isNull()) return;
 
     SnapTray::PinExportRequest request;
     request.destination = SnapTray::PinExportRequest::Destination::Clipboard;
@@ -8484,15 +8516,13 @@ void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
 
 void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 {
-    if (m_backgroundRemovalInProgress) return;
-    if (rejectIfExportInProgress()) return;
+    const QPixmap source = acceptBeautifyOutput(settings);
+    if (source.isNull()) return;
     // Freeze before rendering so a live frame cannot invalidate the job.
     pauseLiveCapture();
-    rememberBeautifyLook(settings);
-    BeautifySettingsManager::instance().saveSettings(settings);
     SnapTray::PinExportRequest request;
     request.destination = SnapTray::PinExportRequest::Destination::ExportDialog;
-    request.source = beautifySourcePixmap().toImage();
+    request.source = source.toImage();
     request.beautify = settings;
     const quint64 revision = ++m_exportDialogRevision;
     const bool started = m_exportRunner->start(std::move(request), [this, revision](const auto& result) {
@@ -8510,22 +8540,13 @@ void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 
 void PinWindow::onBeautifySave(BeautifySettings settings)
 {
-    if (m_backgroundRemovalInProgress) return;
-    if (m_choosingSavePath) {
-        return;
-    }
+    const QPixmap source = acceptBeautifyOutput(settings);
+    if (source.isNull()) return;
+    // The modal picker runs a nested event loop. Keep the edit baseline
+    // and history document paired with the pixels accepted above.
+    auto edits = editSnapshot();
+    auto history = beautifiedHistoryRequest(source, settings);
     QScopedValueRollback<bool> choosingPath(m_choosingSavePath, true);
-    if (rejectIfExportInProgress()) {
-        return;
-    }
-
-    rememberBeautifyLook(settings);
-    BeautifySettingsManager::instance().saveSettings(settings);
-    const QPixmap sizeReferencePixmap = !m_displayPixmap.isNull() ? m_displayPixmap : m_originalPixmap;
-    if (sizeReferencePixmap.isNull()) {
-        emit saveFailed(QString(), tr("No image available to save"));
-        return;
-    }
 
     auto& fileSettings = FileSettingsManager::instance();
     QString savePath = fileSettings.loadScreenshotPath();
@@ -8537,7 +8558,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
     const int monitor = QGuiApplication::screens().indexOf(exportScreen);
     if (monitor >= 0) context.monitor = QString::number(monitor);
     if (!m_storedRegions.isEmpty()) context.regionIndex = m_storedRegions.first().index;
-    const QSize logicalSourceSize = logicalSizeFromPixmap(sizeReferencePixmap);
+    const QSize logicalSourceSize = logicalSizeFromPixmap(source);
     const QSize logicalOutputSize = BeautifyRenderer::calculateOutputSize(logicalSourceSize, settings);
     context.width = logicalOutputSize.width();
     context.height = logicalOutputSize.height();
@@ -8570,18 +8591,10 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
         request.filePath = filePath;
     }
 
-    // The snapshot is taken on the GUI thread; beautifying, encoding and
-    // writing are not.
-    const QPixmap source = beautifySourcePixmap();
-    if (source.isNull()) {
-        emit saveFailed(request.filePath, tr("No image available to save"));
-        return;
-    }
     request.source = source.toImage();
     request.beautify = settings;
     request.screenColorSpace = pinExportColorSpace();
-    startFileExport(std::move(request), source, rememberDirectoryOnSuccess,
-                    beautifiedHistoryRequest(source, settings));
+    startFileExport(std::move(request), source, std::move(edits), rememberDirectoryOnSuccess, std::move(history));
 }
 
 void PinWindow::keyReleaseEvent(QKeyEvent* event)

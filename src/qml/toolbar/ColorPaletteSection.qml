@@ -45,19 +45,19 @@ Item {
             anchors.centerIn: parent
             width: root.swatchSize
             height: width
-            radius: 3
+            radius: width / 2
             color: chip.color
             border.width: 1
-            border.color: chip.brightness > 0.7 ? "#606060" : "#c0c0c0"
+            border.color: ComponentTokens.annotationEdge
         }
 
         Rectangle {
             anchors.fill: parent
-            radius: 4
+            radius: width / 2
             color: "transparent"
             border.width: swatchMouse.pressed ? 3 : 2
             border.color: swatchMouse.pressed ? SemanticTokens.accentPressed
-                        : chip.selected ? SemanticTokens.accentDefault : SemanticTokens.accentHover
+                        : chip.selected ? ComponentTokens.annotationAccent : ComponentTokens.annotationMuted
             visible: chip.selected || swatchMouse.containsMouse || swatchMouse.pressed
         }
 
@@ -179,7 +179,7 @@ Item {
         }
         width: ComponentTokens.toolOptionTarget
         height: width
-        radius: 4
+        radius: ComponentTokens.annotationControlRadius
         color: ComponentTokens.toolOptionFill(pickMouse, false, "transparent")
 
         SvgIcon {
@@ -187,7 +187,7 @@ Item {
             anchors.centerIn: parent
             source: "qrc:/icons/icons/eyedropper.svg"
             iconSize: root.pickIconSize
-            color: ComponentTokens.toolbarIcon
+            color: ComponentTokens.annotationInk
         }
 
         MouseArea {

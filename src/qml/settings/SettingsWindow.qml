@@ -175,7 +175,7 @@ Item {
     // Background fill
     Rectangle {
         anchors.fill: parent
-        color: SemanticTokens.backgroundPrimary
+        color: ComponentTokens.settingsWorkspace
     }
 
     RowLayout {
@@ -195,7 +195,7 @@ Item {
         Rectangle {
             Layout.fillHeight: true
             Layout.preferredWidth: 1
-            color: SemanticTokens.borderDefault
+            color: ComponentTokens.settingsDivider
         }
 
         // Content area

@@ -5,6 +5,8 @@
 #include "recording/Mp4ExportOptions.h"
 #include "recording/AnimatedExportOptions.h"
 #include "recording/RecordingProject.h"
+#include "recording/RecordingFileUtils.h"
+#include <QUuid>
 #include "video/Mp4VideoSamples.h"
 #include "video/IVideoTranscoder.h"
 #include "encoding/EncoderFactory.h"
@@ -111,6 +113,9 @@ class RecordingPreviewBackend : public QObject
     Q_PROPERTY(bool hasEdits READ hasEdits NOTIFY editHistoryChanged)
 
     // Pointer effects (#160), drawn the same way by the preview and exports.
+    Q_PROPERTY(QString pointerState READ pointerState NOTIFY cursorEffectsChanged)
+    Q_PROPERTY(QString exportDirectory READ exportDirectory NOTIFY projectChanged)
+    Q_PROPERTY(bool canRetryCleanup READ canRetryCleanup NOTIFY errorMessageChanged)
     Q_PROPERTY(bool hasPointerData READ hasPointerData NOTIFY cursorEffectsChanged)
     Q_PROPERTY(bool cursorEffectsAvailable READ cursorEffectsAvailable NOTIFY cursorEffectsChanged)
     Q_PROPERTY(bool clickEffectsAvailable READ clickEffectsAvailable NOTIFY cursorEffectsChanged)
@@ -310,8 +315,15 @@ public:
     Q_INVOKABLE void save();
 
     // What happened to a file handed over with saveRequested.
-    enum class SaveOutcome { Saved, Cancelled, Failed };
+    enum class SaveOutcome { Saved, Cancelled, Failed, Protected };
     Q_ENUM(SaveOutcome)
+    enum class ProjectResult { Skipped, Created, Updated, CreateFailed, UpdateFailed };
+    Q_ENUM(ProjectResult)
+    QUuid pendingSaveId() const { return m_awaitingSave ? m_saveId : QUuid(); }
+    bool retainSourceForSave() const { return m_keepProjectForSave; }
+    bool canRetryCleanup() const { return !m_cleanupPending.isEmpty(); }
+    Q_INVOKABLE void retryCleanup();
+    void completeTransaction(const QUuid& id, SaveOutcome outcome, const QString& path);
     // The owner of saveRequested reports the result. Until then the preview
     // stays open and keeps the source recording. Saved removes the source
     // (unless it is the saved file) and closes; Cancelled and Failed remove
@@ -386,6 +398,9 @@ public:
     Q_INVOKABLE void resetEdits();
 
     // A usable pointer sidecar exists for this recording.
+    QString pointerState() const;
+    QString exportDirectory() const;
+    Q_INVOKABLE void refreshExportPolicy();
     bool hasPointerData() const;
     // The options can be used with the selected format on this platform.
     bool cursorEffectsAvailable() const;
@@ -766,6 +781,8 @@ signals:
     // pixel size of a cropped export (for the filename's {w}x{h}); it is
     // empty when the output is not cropped.
     void saveRequested(const QString &videoPath, const QSize &outputSize);
+    void exportCommitted(const QUuid& id, const QString& path, qint64 bytes, ProjectResult project,
+                         const SnapTray::RecordingFileUtils::CleanupFiles& pending);
     void discardRequested(const QString &videoPath);
     void closed(bool saved);
 
@@ -1010,6 +1027,11 @@ private:
     bool m_discardConfirmationPending = false;
     // Save hand-off: the output waiting for completeSave().
     bool m_awaitingSave = false;
+    QUuid m_saveId;
+    SnapTray::RecordingFileUtils::CleanupFiles m_ownedFiles;
+    SnapTray::RecordingFileUtils::CleanupFiles m_cleanupPending;
+    QString m_cleanupSavedPath;
+    quint64 m_cleanupGeneration = 0;
     bool m_keepProjectForSave = false;
     QString m_pendingSaveOutput;
     bool m_processIndeterminate = false;

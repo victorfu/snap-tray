@@ -7,6 +7,7 @@
 #include "recording/KeyTimeline.h"
 #include "recording/WindowTimelineSidecar.h"
 
+#include <QDataStream>
 #include <QDebug>
 #include <QHash>
 #include <QSignalBlocker>
@@ -155,10 +156,11 @@ bool commitJson(const QString& path, const QJsonObject& object)
     return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit();
 }
 
-bool writeJson(const QString& path, const QJsonObject& object)
+bool writeJson(const QString& path, const QJsonObject& object, const std::function<bool()>& canCommit = {})
 {
     if (auto callback = std::exchange(beforeManifestWrite(), {})) callback();
     if (std::exchange(failNextManifestWrite(), false)) return false;
+    if (canCommit && !canCommit()) return false;
     QJsonObject previous;
     const auto status = readManifest(path, previous);
     if (status == ManifestRead::IoError || status == ManifestRead::UnsupportedVersion) return false;
@@ -399,9 +401,10 @@ QStringList sidecarSuffixes()
             QLatin1String(AudioTracks::kSystemAudioSuffix), QLatin1String(AudioClipTrack::kSuffix), QLatin1String(AudioClipTrack::kMixedSuffix), QStringLiteral(".imports.json")};
 }
 
-std::optional<RecordingProject> create(const QString& videoPath, bool copy, const QJsonObject& recipe,
+static std::optional<RecordingProject> createImpl(const QString& videoPath, bool copy, const QJsonObject& recipe,
                                        const QImage& thumbnail, qint64 durationMs, const QString& savedPath,
-                                       const RecipePreparer& prepareRecipe, const QString& recoveredFromProjectId)
+                                       const RecipePreparer& prepareRecipe, const QString& recoveredFromProjectId,
+                                       const std::function<bool()>& canCommit)
 {
     if (!QFileInfo::exists(videoPath)) return std::nullopt;
     QDir projects(root());
@@ -459,11 +462,15 @@ std::optional<RecordingProject> create(const QString& videoPath, bool copy, cons
         return true;
     };
     ok = ok && transfer(videoPath, project.videoPath());
-    for (const QString& sidecar : sidecarSuffixes()) {
-        if (ok && QFileInfo::exists(videoPath + sidecar)) ok = transfer(videoPath + sidecar, project.videoPath() + sidecar);
+    // The recovery path has only authorized the staged media.
+    if (recoveredFromProjectId.isEmpty()) {
+        for (const QString& sidecar : sidecarSuffixes()) {
+            if (ok && QFileInfo::exists(videoPath + sidecar))
+                ok = transfer(videoPath + sidecar, project.videoPath() + sidecar);
+        }
     }
     // The only commit point: no partially prepared project is published.
-    ok = ok && writeJson(QDir(project.dir).filePath(QLatin1String(kManifestName)), manifestOf(project));
+    ok = ok && writeJson(QDir(project.dir).filePath(QLatin1String(kManifestName)), manifestOf(project), canCommit);
     if (!ok) {
         qWarning() << "RecordingProjects: could not create a project";
         if (!std::exchange(failNextProjectCleanup(), false) && QDir(project.dir).removeRecursively()) {
@@ -492,14 +499,118 @@ std::optional<RecordingProject> create(const QString& videoPath, bool copy, cons
     return project;
 }
 
-std::optional<RecordingProject> recoverSource(const RecordingProject& damaged, qint64 durationMs)
+std::optional<RecordingProject> create(const QString& videoPath, bool copy, const QJsonObject& recipe,
+                                       const QImage& thumbnail, qint64 durationMs, const QString& savedPath,
+                                       const RecipePreparer& prepareRecipe, const QString& recoveredFromProjectId)
 {
-    if (!damaged.unreadable || !damaged.sourceRecoverable || !contains(damaged.dir)) return std::nullopt;
-    const QString sourceId = QFileInfo(damaged.dir).fileName();
-    for (const auto& project : list()) {
-        if (!project.unreadable && project.recoveredFromProjectId == sourceId) return project;
+    return createImpl(videoPath, copy, recipe, thumbnail, durationMs, savedPath, prepareRecipe,
+                      recoveredFromProjectId, {});
+}
+
+// A worker may compare snapshots, but only the application thread may
+// publish a new project or access the live project list.
+static QByteArray recoveryStamp(const QString& video)
+{
+    const QFileInfo source(video);
+    if (!source.isFile() || source.isSymLink() || QFileInfo(source.absolutePath()).isSymLink()) return {};
+    QByteArray stamp;
+    QDataStream stream(&stamp, QIODevice::WriteOnly);
+    auto paths = QStringList{video, source.dir().filePath(kManifestName),
+                             source.dir().filePath(kPreviousManifestName)};
+    for (const auto& suffix : sidecarSuffixes()) paths << video + suffix;
+    for (const auto& path : paths) {
+        const QFileInfo info(path);
+        stream << path << info.exists() << info.isSymLink() << info.size()
+               << info.lastModified() << info.metadataChangeTime();
     }
-    return create(damaged.videoPath(), true, RecordingRecipe::toJson({}, {}), {}, durationMs, {}, {}, sourceId);
+    return stamp;
+}
+
+static QByteArray fileDigest(const QString& path)
+{
+    QFile file(path);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    if (!file.open(QIODevice::ReadOnly) || !hash.addData(&file) || file.error() != QFile::NoError)
+        return {};
+    return hash.result();
+}
+
+RecoveryCheck inspectRecovery(const RecordingProject& damaged, const QList<RecordingProject>& candidates,
+                              bool prepareCopy)
+{
+    if (!damaged.unreadable || !damaged.sourceRecoverable) return {};
+    RecoveryCheck check;
+    check.source = damaged.videoPath();
+    check.sourceStamp = recoveryStamp(check.source);
+    if (check.sourceStamp.isEmpty()) return {};
+    const auto videoHash = fileDigest(check.source);
+    if (videoHash.isEmpty()) return {};
+    const auto id = QFileInfo(damaged.dir).fileName();
+    for (const auto& suffix : sidecarSuffixes()) {
+        const QFileInfo info(check.source + suffix);
+        if (info.exists() || info.isSymLink()) check.excluded << suffix;
+    }
+    for (const auto& other : candidates) {
+        if (other.unreadable || other.recoveredFromProjectId != id) continue;
+        check.hasPreviousCopy = true;
+        // No trusted association in a damaged legacy project. Do not
+        // resurrect key, cursor or audio data, even when the MP4 matches.
+        if (!check.excluded.isEmpty() || other.recoveredFromBackup) continue;
+        const auto copy = other.videoPath();
+        const auto stamp = recoveryStamp(copy);
+        if (stamp.isEmpty() || QFileInfo(copy).size() != QFileInfo(check.source).size()) continue;
+        bool hasExtras = false;
+        for (const auto& suffix : sidecarSuffixes()) {
+            const QFileInfo info(copy + suffix);
+            if (info.exists() || info.isSymLink()) { hasExtras = true; break; }
+        }
+        if (hasExtras || videoHash != fileDigest(copy) || stamp != recoveryStamp(copy)) continue;
+        check.reusableDir = other.dir;
+        check.copyStamp = stamp;
+        break;
+    }
+    if (prepareCopy && check.reusableDir.isEmpty()) {
+        // Stage on the same volume as the projects for a cheap commit. Use
+        // a sibling of the root so list() cannot expose a partial project.
+        const auto base = QFileInfo(damaged.dir).dir().absolutePath();
+        const auto pattern = QFileInfo(base).dir().filePath(QStringLiteral(".snaptray-recovery-XXXXXX"));
+        check.staging = std::make_shared<QTemporaryDir>(pattern);
+        if (!check.staging->isValid()) return {};
+        const auto staged = check.staging->filePath(damaged.videoName);
+        if (!QFile::copy(check.source, staged) || fileDigest(staged) != videoHash) return {};
+    }
+    if (check.sourceStamp != recoveryStamp(check.source)) return {};
+    QDataStream revision(&check.revision, QIODevice::WriteOnly);
+    revision << check.sourceStamp << videoHash << check.reusableDir << check.copyStamp << check.hasPreviousCopy;
+    return check;
+}
+
+std::optional<RecordingProject> recoverSource(const RecordingProject& damaged, const RecoveryCheck& check,
+                                              qint64 durationMs)
+{
+    if (!damaged.unreadable || !damaged.sourceRecoverable || !contains(damaged.dir)
+        || check.revision.isEmpty() || check.source != damaged.videoPath()) return std::nullopt;
+    auto lock = lockEditor(damaged.dir);
+    if (!lock || check.sourceStamp != recoveryStamp(check.source) || hasDraft(damaged)) return std::nullopt;
+    // A new or repaired manifest invalidates the recovery intent, even if
+    // the Library was not refreshed between selection and the first probe.
+    QJsonObject metadata;
+    for (auto name : {kManifestName, kPreviousManifestName}) {
+        const auto status = readManifest(QDir(damaged.dir).filePath(QLatin1String(name)), metadata);
+        if (status != ManifestRead::Missing && status != ManifestRead::Corrupt) return std::nullopt;
+    }
+    const auto id = QFileInfo(damaged.dir).fileName();
+    if (!check.reusableDir.isEmpty()) {
+        auto other = load(check.reusableDir);
+        if (!other || other->recoveredFromProjectId != id || check.copyStamp != recoveryStamp(other->videoPath()))
+            return std::nullopt;
+        return other;
+    }
+    if (!check.staging || !check.staging->isValid()) return std::nullopt;
+    return createImpl(check.staging->filePath(damaged.videoName), false, RecordingRecipe::toJson({}, {}),
+                      {}, durationMs, {}, {}, id, [&] {
+                          return !hasDraft(damaged) && check.sourceStamp == recoveryStamp(check.source);
+                      });
 }
 
 std::optional<RecordingProject> load(const QString& dir)
@@ -531,7 +642,8 @@ std::optional<RecordingProject> load(const QString& dir)
     p.videoName = QFileInfo(m.value(QStringLiteral("video")).toString()).fileName(); // never a path out of the folder
     p.created = QDateTime::fromString(m.value(QStringLiteral("created")).toString(), Qt::ISODateWithMs);
     p.modified = QDateTime::fromString(m.value(QStringLiteral("modified")).toString(), Qt::ISODateWithMs);
-    if (!p.modified.isValid()) p.modified = p.created;
+    p.modifiedFromCreation = !p.modified.isValid();
+    if (p.modifiedFromCreation) p.modified = p.created;
     p.durationMs = qint64(m.value(QStringLiteral("durationMs")).toDouble(0));
     p.frameRate = m.value(QStringLiteral("frameRate")).toInt();
     p.savedPath = m.value(QStringLiteral("savedPath")).toString();
@@ -552,6 +664,7 @@ bool update(RecordingProject& project, const QJsonObject& recipe, const QString&
     next.recipe = recipe;
     if (!savedPath.isEmpty()) next.savedPath = savedPath;
     next.modified = QDateTime::currentDateTime();
+    next.modifiedFromCreation = false;
     if (changed) next.thumbnailGeneration = QUuid::createUuid().toString(QUuid::WithoutBraces);
     if (!writeJson(QDir(next.dir).filePath(QLatin1String(kManifestName)), manifestOf(next))) return false;
     next.recoveredFromBackup = false;
@@ -587,7 +700,6 @@ QList<RecordingProject> list()
             RecordingProject damaged;
             damaged.dir = path;
             damaged.unreadable = true;
-            damaged.created = damaged.modified = QFileInfo(path).lastModified();
             const QDir folder(path);
             const auto videos = folder.entryList({QStringLiteral("recording.mp4"), QStringLiteral("recording.gif"),
                                                   QStringLiteral("recording.webp")}, QDir::Files | QDir::NoSymLinks);
@@ -595,9 +707,16 @@ QList<RecordingProject> list()
             QJsonObject ignored;
             const auto primary = readManifest(folder.filePath(QLatin1String(kManifestName)), ignored);
             const auto backup = readManifest(folder.filePath(QLatin1String(kPreviousManifestName)), ignored);
+            using Failure = RecordingProject::ReadFailure;
+            if (primary == ManifestRead::IoError || backup == ManifestRead::IoError)
+                damaged.readFailure = Failure::IoError;
+            else if (primary == ManifestRead::UnsupportedVersion || backup == ManifestRead::UnsupportedVersion)
+                damaged.readFailure = Failure::UnsupportedVersion;
+            else
+                damaged.readFailure = videos.isEmpty() ? Failure::MissingMedia : Failure::InvalidManifest;
             damaged.sourceRecoverable = !damaged.videoName.isEmpty() && !RecordingDraft::exists(damaged.videoPath())
-                && primary != ManifestRead::IoError && backup != ManifestRead::IoError
-                && primary != ManifestRead::UnsupportedVersion && backup != ManifestRead::UnsupportedVersion;
+                && damaged.readFailure == Failure::InvalidManifest
+                && primary != ManifestRead::Valid && backup != ManifestRead::Valid;
             projects.append(damaged);
         }
     }
@@ -606,10 +725,24 @@ QList<RecordingProject> list()
     return projects;
 }
 
-static bool removeProject(const RecordingProject& project, bool automatic)
+CleanupState cleanupState(const RecordingProject& project, int days, const QDateTime& now)
+{
+    if (days <= 0) return CleanupState::Disabled;
+    if (project.unreadable || project.recoveredFromBackup || project.dir == openProjectDir || hasDraft(project))
+        return CleanupState::Protected;
+    if (project.modifiedFromCreation || !project.modified.isValid()) return CleanupState::UnknownDate;
+    return project.modified.daysTo(now) >= days ? CleanupState::Due : CleanupState::Retained;
+}
+
+static bool removeProject(const RecordingProject& project, int days = 0, const QDateTime& now = {})
 {
     auto lock = lockEditor(project.dir);
-    if (!lock || (automatic && hasDraft(project))) return false;
+    if (!lock) return false;
+    if (days > 0) {
+        const auto current = load(project.dir);
+        if (!current || current->modified != project.modified || current->created != project.created
+            || cleanupState(*current, days, now) != CleanupState::Due) return false;
+    }
     // Only ever a folder inside the projects root.
     if (!contains(project.dir) || QDir::cleanPath(project.dir) == QDir::cleanPath(root())) return false;
     const bool removed = QDir(project.dir).removeRecursively();
@@ -622,7 +755,7 @@ static bool removeProject(const RecordingProject& project, bool automatic)
 
 bool remove(const RecordingProject& project)
 {
-    return removeProject(project, false);
+    return removeProject(project);
 }
 
 qint64 totalBytes()
@@ -639,10 +772,8 @@ int removeOlderThan(int days, const QDateTime& now)
     {
         const QSignalBlocker batch(events());
         for (const auto& project : list()) {
-            // A fallback manifest may predate the latest successful edit.
-            if (project.unreadable || project.recoveredFromBackup
-                || project.dir == openProjectDir || RecordingDraft::exists(project.videoPath())) continue;
-            if (project.modified.daysTo(now) >= days && removeProject(project, true)) ++removed;
+            if (cleanupState(project, days, now) == CleanupState::Due
+                && removeProject(project, days, now)) ++removed;
         }
     }
     if (removed) emit events()->changed();

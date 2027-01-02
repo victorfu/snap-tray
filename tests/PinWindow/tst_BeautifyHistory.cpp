@@ -13,6 +13,8 @@
 #include <QTemporaryDir>
 
 #include "PinWindow.h"
+#include "pinwindow/PinExportJob.h"
+#include "qml/BeautifyPanelBackend.h"
 
 #include "annotations/AnnotationLayer.h"
 #include "annotations/ShapeAnnotation.h"
@@ -130,6 +132,8 @@ private slots:
     void pinWithoutCaptureIsFlattened();
     void failedSaveAddsNoEntry();
     void manualSaveKeepsBackgroundWhileChoosingFile();
+    void rejectReentryAndKeepSnapshotPrivate();
+    void rejectDuringSaveAndRememberCancelledLook();
 
 private:
     // Saves through the same path as the panel's Save button.
@@ -386,14 +390,18 @@ void TestPinWindowBeautifyHistory::manualSaveKeepsBackgroundWhileChoosingFile()
     FileSettingsManager::instance().saveUseLastScreenshotSaveLocation(false);
     PinWindow window(patternPixmap(QSize(80, 60), 1.0), QPoint(0, 0), nullptr, false, false);
     QSignalSpy completed(&window, &PinWindow::saveCompleted);
-    QTimer::singleShot(0, &window, [&] {
+    QTimer choose;
+    connect(&choose, &QTimer::timeout, &window, [&] {
+        auto* picker = window.findChild<QFileDialog*>();
+        if (!picker || !picker->isVisible()) return;
+        choose.stop();
         // A file-watcher notification can clear or replace the panel's current
         // settings while the native picker runs a nested event loop.
         settings.backgroundImageData.clear();
-        if (auto* picker = window.findChild<QFileDialog*>()) {
-            QMetaObject::invokeMethod(picker, "accept");
-        }
+        picker->selectFile(m_dir.filePath("background-save.png"));
+        QMetaObject::invokeMethod(picker, "accept");
     });
+    choose.start(20);
     beautifySave(window, settings);
     const auto entries = SnapTray::HistoryStore::loadEntries();
     QCOMPARE(entries.size(), 1);
@@ -408,6 +416,94 @@ void TestPinWindowBeautifyHistory::manualSaveKeepsBackgroundWhileChoosingFile()
     image.setColorSpace(QColorSpace::SRgb);
     if (saved.colorSpace().isValid()) image.convertToColorSpace(saved.colorSpace());
     QCOMPARE(saved.pixelColor(0, 0), image.pixelColor(0, 0));
+}
+
+void TestPinWindowBeautifyHistory::rejectReentryAndKeepSnapshotPrivate()
+{
+    const auto pixmap = patternPixmap(QSize(120, 80), 1.0);
+    PinWindow pin(pixmap, QPoint(), nullptr, false, false);
+    auto& manager = BeautifySettingsManager::instance();
+    manager.saveSettings(pinLook());
+    auto draft = otherLook();
+    draft.padding = 93;
+    draft.borderEnabled = true;
+    draft.alignment = BeautifyAlignment::BottomRight;
+    draft.backgroundType = BeautifyBackgroundType::Image;
+    draft.backgroundImagePath = m_dir.filePath("gone.png");
+    draft.historyBackgroundPath = m_dir.filePath("asset.image");
+    QBuffer encoded(&draft.backgroundImageData);
+    QVERIFY(encoded.open(QIODevice::WriteOnly));
+    QVERIFY(pixmap.save(&encoded, "PNG"));
+    encoded.close();
+    pin.m_choosingSavePath = true;
+    pin.onBeautifyCopy(draft);
+    pin.onBeautifySave(draft);
+    pin.onBeautifyExport(draft);
+    QVERIFY(!pin.m_beautifySettings);
+    QCOMPARE(json(manager.loadSettings()), json(pinLook()));
+    pin.m_choosingSavePath = false;
+    QVERIFY(!pin.acceptBeautifyOutput(draft).isNull());
+    QCOMPARE(pin.beautifyPanelSettings().backgroundImageData, draft.backgroundImageData);
+    PinWindow other(pixmap, QPoint(), nullptr, false, false);
+    const auto global = other.beautifyPanelSettings();
+    QCOMPARE(global.backgroundType, pinLook().backgroundType);
+    QCOMPARE(global.backgroundColor, pinLook().backgroundColor);
+    QCOMPARE(global.padding, draft.padding);
+    QVERIFY(global.borderEnabled);
+    QCOMPARE(global.alignment, draft.alignment);
+    for (auto type : {BeautifyBackgroundType::Solid, BeautifyBackgroundType::Transparent}) {
+        draft.backgroundType = type;
+        QVERIFY(!pin.acceptBeautifyOutput(draft).isNull());
+        QCOMPARE(pin.beautifyPanelSettings().backgroundImageData, draft.backgroundImageData);
+        const auto saved = manager.loadSettings();
+        QCOMPARE(saved.backgroundType, type);
+        QVERIFY(saved.backgroundImagePath.isEmpty());
+        QVERIFY(saved.backgroundImageData.isEmpty());
+    }
+}
+
+void TestPinWindowBeautifyHistory::rejectDuringSaveAndRememberCancelledLook()
+{
+    const auto pixmap = patternPixmap(QSize(120, 80), 1.0);
+    PinWindow pin(pixmap, QPoint(), nullptr, false, false);
+    QSignalSpy completed(&pin, &PinWindow::saveCompleted);
+    pin.onBeautifySave(pinLook());
+    QVERIFY(pin.m_exportRunner->isBusy());
+    pin.onBeautifyCopy(otherLook());
+    pin.onBeautifyExport(otherLook());
+    pin.onBeautifySave(otherLook());
+    QCOMPARE(json(pin.beautifyPanelSettings()), json(pinLook()));
+    QCOMPARE(json(BeautifySettingsManager::instance().loadSettings()), json(pinLook()));
+    QTRY_COMPARE(completed.count(), 1);
+    FileSettingsManager::instance().saveAutoSaveScreenshots(false);
+    const bool previous = qApp->testAttribute(Qt::AA_DontUseNativeDialogs);
+    qApp->setAttribute(Qt::AA_DontUseNativeDialogs);
+    const auto restore = qScopeGuard([=] { qApp->setAttribute(Qt::AA_DontUseNativeDialogs, previous); });
+    SnapTray::BeautifyPanelBackend editor;
+    editor.applyPreset(5);
+    editor.applyStyle(0);
+    editor.setBorderEnabled(true);
+    editor.setAlignment(8);
+    QTimer cancel;
+    bool cancelled = false;
+    connect(&cancel, &QTimer::timeout, &pin, [&] {
+        if (auto* picker = pin.findChild<QFileDialog*>(); picker && picker->isVisible()) {
+            cancelled = true;
+            picker->reject();
+        }
+    });
+    cancel.start(20);
+    pin.onBeautifySave(editor.draftSettings());
+    cancel.stop();
+    QVERIFY(cancelled);
+    QCOMPARE(completed.count(), 1);
+    QVERIFY(!pin.m_exportRunner->isBusy());
+    SnapTray::BeautifyPanelBackend fresh;
+    QCOMPARE(fresh.currentPreset(), 5);
+    QCOMPARE(fresh.currentStyle(), 0);
+    QVERIFY(fresh.borderEnabled());
+    QCOMPARE(fresh.alignment(), 8);
+    QCOMPARE(json(pin.beautifyPanelSettings()), json(fresh.settings()));
 }
 
 QTEST_MAIN(TestPinWindowBeautifyHistory)

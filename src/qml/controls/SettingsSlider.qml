@@ -52,7 +52,7 @@ SettingsRow {
                 width: slider.visualPosition * parent.width
                 height: parent.height
                 radius: parent.radius
-                color: ComponentTokens.sliderFill
+                color: ComponentTokens.settingsControlFill
 
                 Behavior on width {
                     enabled: !slider.pressed && !SemanticTokens.reducedMotion
@@ -69,7 +69,7 @@ SettingsRow {
             radius: ComponentTokens.sliderKnobSize / 2
             color: ComponentTokens.sliderKnob
             border.width: 1
-            border.color: SemanticTokens.borderDefault
+            border.color: ComponentTokens.settingsControlEdge
 
             FocusFrame {
                 showFocus: slider.activeFocus

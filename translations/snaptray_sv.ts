@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Bild från historiken. Välj en fil för att spara stilen.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Stilarna har ändrats. Välj igen.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Ersätt ”%1”?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Använd bild</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Uppdatera</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Hav</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Längd</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Skärmbilder med borttagen bakgrund kan inte redigeras.</translation>
     </message>
@@ -934,6 +958,38 @@ Filstorlek: %3</translation>
         <source>Export...</source>
         <translation>Exportera...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Detaljer</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Inspelat</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Projekt skapat</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Kopia skapad</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Senast ändrad</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Lagring</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Ta bort detta redigerbara projekt? Hela inspelningen och ändringarna tas bort.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Rensningsgräns: %1 dagar</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ Filstorlek: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Vissa tillfälliga filer kunde inte tas bort.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Avsluta eller stäng den pågående inspelningen först.</translation>
@@ -2707,6 +2767,30 @@ Engelska ingår alltid och kan inte tas bort.</translation>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Inspelningsområde (logiskt) · %1 · Mål %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Delvis bortfall</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Kontrollerar ljud…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Ljudfel</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Startar ljud…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Ljud av</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>Pausad %1</translation>
     </message>
@@ -3075,6 +3159,30 @@ Engelska ingår alltid och kan inte tas bort.</translation>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Originalvideon i projektet saknar maskering.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Beskär för att jämföra med originalet.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Okänd pekarkälla</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Pekaren ingår i videon</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Välj plats efter export</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Projektets lagring har ändrats. Kontrollera före export.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Följ markören</translation>
@@ -4761,6 +4869,10 @@ Engelska ingår alltid och kan inte tas bort.</translation>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Välj en annan plats för att skydda originalet.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Masker kan ännu inte tillämpas på MP4 på det här systemet. Exportera som GIF eller WebP, eller ta bort maskerna för att exportera MP4. Inget exporterades.</translation>
     </message>
@@ -5429,6 +5541,10 @@ Engelska ingår alltid och kan inte tas bort.</translation>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Ogiltig mall. Standardfilnamnet används.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Sparande</translation>
     </message>
@@ -5586,6 +5702,46 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Försök igen</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Ändra</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Nästa: välj område</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Inställningar sparas automatiskt</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Behörighet krävs vid start</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Inga tangenter spelas in</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Identifiera skärmar</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Fler alternativ</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Förbered inspelning</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Förhandsvisning ej tillgänglig</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Förhandsvisa manus</translation>
@@ -6140,6 +6296,34 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <source>Recovered from the previous save</source>
         <translation>Återställd från föregående sparning</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Automatisk rensning av</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Automatisk rensning pausad</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Inom lagringstiden</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Kan rensas</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Projektet kräver en nyare version av SnapTray.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Projektet kan inte läsas. Kontrollera behörigheter och försök igen.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Inspelningsfilen är inte tillgänglig</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6185,9 +6369,33 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <source>Recovered from the previous save</source>
         <translation>Återställd från föregående sparning</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Öppna motsvarande återställningskopia med sparade ändringar?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Föregående kopia behålls.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Kopiera bara originalvideon och det inbäddade ljudet. Originalprojektet behålls.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Overifierade filer utesluts, inklusive tangenter, pekare och separat ljud: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Inspelningen kunde inte verifieras. Kontrollera originalfilerna och försök igen.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Kontrollerar inspelningen…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Öppen i ett annat SnapTray-fönster. Stäng den där och försök igen.</translation>
@@ -6231,6 +6439,38 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Speglad</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Huvudskärm</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Förhandsvisning ej tillgänglig</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Mitten</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Nederst</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Överst</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Höger</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Vänster</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Inte ansluten: %1</translation>

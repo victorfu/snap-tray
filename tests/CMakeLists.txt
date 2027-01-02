@@ -104,7 +104,9 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_link_libraries(Encoding_LinuxMedia PRIVATE snaptray_platform Qt6::Test)
     add_test(NAME Encoding_LinuxMedia COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/Encoding/run_linux_media_test.py $<TARGET_FILE:Encoding_LinuxMedia>)
-    set_tests_properties(Encoding_LinuxMedia PROPERTIES TIMEOUT 60 LABELS "integration;encoding")
+    # Private PulseAudio startup and all real-time playback cases share this
+    # budget. A passing CI run already takes about 57 seconds.
+    set_tests_properties(Encoding_LinuxMedia PROPERTIES TIMEOUT 120 LABELS "integration;encoding")
     # Recording sync matrix (#163): synthetic content through the real timing
     # pipeline and encoder, then decoded and checked.
     add_executable(Encoding_SyncMatrix Encoding/tst_SyncMatrix.cpp Encoding/SyncMatrix.cpp)
@@ -1074,7 +1076,8 @@ add_test(NAME PinWindow_LayoutScreens
 set_tests_properties(PinWindow_LayoutScreens PROPERTIES TIMEOUT 60 LABELS "integration")
 
 add_executable(PinWindow_BeautifyHistory PinWindow/tst_BeautifyHistory.cpp)
-target_link_libraries(PinWindow_BeautifyHistory PRIVATE snaptray_ui Qt6::Test)
+target_sources(PinWindow_BeautifyHistory PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+target_link_libraries(PinWindow_BeautifyHistory PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 add_test(NAME PinWindow_BeautifyHistory COMMAND PinWindow_BeautifyHistory)
 set_tests_properties(PinWindow_BeautifyHistory PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 

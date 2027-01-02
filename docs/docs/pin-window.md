@@ -191,6 +191,14 @@ Values use the underlying image's pixels at any zoom. Images from a high-DPI dis
 
 It is not available during Live Update or while you are drawing; if one of these starts before it finishes, the result is discarded. Images are limited to 40 megapixels (a full 8K screen).
 
+## Beautify a pin
+
+In **Beautify**, choose a style and background, then expand **Customize** for borders, aspect ratio and alignment. The preview stays in place while the controls scroll. Use the arrow beside **Save** to export at a different size.
+
+Save up to eight styles. **Update** replaces a style after confirmation. Use **F2** to rename or **Delete** to remove a selected style. A background from Library history can still be copied or exported. To reuse it in a saved style, choose an image file and confirm the preview.
+
+Each pin remembers its look when it accepts Copy, Save or Export, even if you later cancel the file picker. Closing the panel without requesting output discards unsubmitted adjustments.
+
 ## Protect edited pins when closing
 
 Enable **Confirm before closing edited pins** in **Settings → Pin Windows** to choose Save, Discard, or Cancel before closing a pin with unsaved edits. The setting is off by default. Moving or zooming a pin does not require saving. Save and Beautify Save protect the snapshot written to disk. Copying or exporting a derived image leaves the pin's edit state intact.

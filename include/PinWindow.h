@@ -279,7 +279,8 @@ private:
     // saveCompleted/saveFailed once the file is published or has failed.
     // `snapshot` is the pixmap saveCompleted reports for an unbeautified
     // save. Edits made meanwhile are not part of the file (#353).
-    void startFileExport(SnapTray::PinExportRequest request, const QPixmap& snapshot,
+    struct EditSnapshot;
+    void startFileExport(SnapTray::PinExportRequest request, const QPixmap& snapshot, EditSnapshot edits,
                          bool rememberDirectoryOnSuccess,
                          std::optional<SnapTray::CaptureSessionWriteRequest> history);
     QPixmap getExportPixmapCore(bool includeDisplayEffects, bool nativeResolution = false) const;
@@ -815,6 +816,7 @@ private:
 
     // Beautify
     void rememberBeautifyLook(const BeautifySettings& settings);
+    QPixmap acceptBeautifyOutput(const BeautifySettings& settings);
     void onBeautifyCopy(const BeautifySettings& settings);
     void onBeautifySave(BeautifySettings settings);
     void onBeautifyExport(const BeautifySettings& settings);

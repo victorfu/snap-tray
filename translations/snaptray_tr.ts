@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Geçmişten görüntü. Stili kaydetmek için dosya seçin.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Stiller değişti. Yeniden seçin.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>“%1” değiştirilsin mi?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Görseli kullan</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Güncelle</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Okyanus</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Süre</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Arka planı kaldırılmış ekran görüntüleri düzenlenemez.</translation>
     </message>
@@ -934,6 +958,38 @@ Dosya boyutu: %3</translation>
         <source>Export...</source>
         <translation>Dışa aktar...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Ayrıntılar</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Yakalandı</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Proje oluşturuldu</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Kopya oluşturuldu</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Son değişiklik</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Saklama</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Bu düzenlenebilir proje silinsin mi? Tüm kayıt ve düzenlemeler silinecek.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Temizleme eşiği: %1 gün</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ Dosya boyutu: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Bazı geçici dosyalar kaldırılamadı.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Önce geçerli kaydı bitirin veya kapatın.</translation>
@@ -2706,6 +2766,30 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Kayıt alanı (mantıksal) · %1 · Hedef %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Kısmi kayıp</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Ses denetleniyor…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Ses hatası</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Ses başlatılıyor…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Ses kapalı</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>Duraklatıldı %1</translation>
     </message>
@@ -3074,6 +3158,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Projedeki orijinal videoda maske yoktur.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Orijinalle karşılaştırmak için kırpmayı uygulayın.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>İşaretçi kaynağı bilinmiyor</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>İşaretçi videoya gömülü</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Dışa aktardıktan sonra konum seç</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Proje saklama ayarı değişti. Dışa aktarmadan önce kontrol edin.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>İmleci takip et</translation>
@@ -4757,6 +4865,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Orijinal kaydı korumak için başka bir konum seçin.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Bu sistemde maskeler henüz MP4'e uygulanamıyor. GIF veya WebP olarak dışa aktarın ya da MP4 için maskeleri kaldırın. Hiçbir şey dışa aktarılmadı.</translation>
     </message>
@@ -5425,6 +5537,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Geçersiz şablon. Varsayılan dosya adı kullanılacak.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Kaydetme</translation>
     </message>
@@ -5582,6 +5698,46 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Yeniden dene</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Değiştir</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>İleri: Alan seç</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Ayarlar otomatik kaydedilir</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Başlangıçta izin gerekir</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Tuşlar kaydedilmeyecek</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Ekranları tanımla</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Diğer seçenekler</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Kayıt ayarları</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Önizleme kullanılamıyor</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Metni önizle</translation>
@@ -6136,6 +6292,34 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <source>Recovered from the previous save</source>
         <translation>Önceki kayıttan geri yüklendi</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Otomatik temizleme kapalı</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Otomatik temizleme duraklatıldı</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Saklama süresi içinde</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Temizlenebilir</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Bu proje için daha yeni bir SnapTray sürümü gerekiyor.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Proje okunamıyor. İzinleri denetleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Kayıt dosyası kullanılamıyor</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6181,9 +6365,33 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <source>Recovered from the previous save</source>
         <translation>Önceki kayıttan geri yüklendi</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Eşleşen kurtarma kopyası kaydedilen düzenlemelerle açılsın mı?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Önceki kopya korunacak.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Yalnızca özgün video ve gömülü ses kopyalanır. Özgün proje korunur.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Tuşlar, işaretçi ve ayrı ses dahil doğrulanmamış dosyalar hariç tutuldu: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Kayıt doğrulanamadı. Özgün dosyaları denetleyip yeniden deneyin.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Kayıt denetleniyor…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Başka bir SnapTray penceresinde açık. Orada kapatıp yeniden deneyin.</translation>
@@ -6227,6 +6435,38 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Yansıtılmış</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Ana ekran</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Önizleme kullanılamıyor</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Orta</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Alt</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Üst</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Sağ</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Sol</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Bağlı değil: %1</translation>

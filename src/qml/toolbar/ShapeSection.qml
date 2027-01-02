@@ -42,7 +42,7 @@ Item {
                 required property var modelData
                 width: ComponentTokens.toolOptionTarget
                 height: width
-                radius: 4
+                radius: ComponentTokens.annotationControlRadius
                 // Screen readers (#248).
                 activeFocusOnTab: enabled
                 Accessible.role: Accessible.RadioButton
@@ -61,7 +61,7 @@ Item {
                     iconSize: 14
                     color: root.shapeTypeValue === shape.modelData.value
                         ? ComponentTokens.toolbarIconActive
-                        : ComponentTokens.toolbarIcon
+                        : ComponentTokens.annotationInk
                 }
 
                 MouseArea {
@@ -86,7 +86,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: ComponentTokens.toolOptionTarget
         height: width
-        radius: 4
+        radius: ComponentTokens.annotationControlRadius
         // A toggle between outline and filled (#248): a checkbox, not a cycle.
         activeFocusOnTab: enabled
         Accessible.role: Accessible.CheckBox
@@ -115,7 +115,7 @@ Item {
             iconSize: 14
             color: root.shapeFillModeValue === 1
                 ? ComponentTokens.toolbarIconActive
-                : ComponentTokens.toolbarIcon
+                : ComponentTokens.annotationInk
         }
 
         MouseArea {

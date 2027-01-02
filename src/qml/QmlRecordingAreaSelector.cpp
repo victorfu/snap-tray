@@ -5,9 +5,9 @@
 #include "utils/VideoCropGeometry.h"
 
 #include <QDebug>
+#include <QGuiApplication>
 #include <QQuickItem>
 #include <QQuickView>
-#include <QScopeGuard>
 #include <QScreen>
 #include <QtMath>
 
@@ -27,7 +27,11 @@ void QmlRecordingAreaSelector::start(QScreen* screen)
 {
     close();
     if (!screen) return;
+    m_terminal = false;
+    ++m_generation;
     m_screen = screen;
+    m_geometry = screen->geometry();
+    m_dpr = screen->devicePixelRatio();
     m_view = QmlOverlayManager::instance().createScreenOverlay(
         QUrl(QStringLiteral("qrc:/SnapTrayQml/components/RecordingAreaSelector.qml")));
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
@@ -42,14 +46,21 @@ void QmlRecordingAreaSelector::start(QScreen* screen)
     m_rootItem->setProperty("devicePixelRatio", dpr);
     m_rootItem->setProperty("minSide", qCeil(VideoCropGeometry::kMinCropSide / dpr));
     connect(m_rootItem, SIGNAL(accepted(qreal,qreal,qreal,qreal)), this, SLOT(onAccepted(qreal,qreal,qreal,qreal)));
-    connect(m_rootItem, SIGNAL(cancelled()), this, SIGNAL(cancelled()));
+    connect(m_rootItem, SIGNAL(cancelled()), this, SLOT(cancelOnce()));
     connect(m_rootItem, SIGNAL(fullScreenChosen()), this, SLOT(onFullScreenChosen()));
     // Closed by the window manager (Alt+F4): the same as Cancel, so the
     // recording setup ends instead of holding other captures (PR #205
     // review). Queued: the cancel handler closes this window again.
+    m_removed = connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this, screen](QScreen* removed) {
+        if (removed == screen) cancelOnce();
+    });
+    m_resized = connect(screen, &QScreen::geometryChanged, this, [this] { cancelOnce(); });
     connect(m_view, &QQuickWindow::closing, this, [this]() {
-        if (m_closing) return;
-        QMetaObject::invokeMethod(this, [this]() { emit cancelled(); }, Qt::QueuedConnection);
+        if (m_terminal) return;
+        m_terminal = true;
+        QMetaObject::invokeMethod(this, [this, generation = m_generation]() {
+            if (generation == m_generation) emit cancelled();
+        }, Qt::QueuedConnection);
     });
     m_view->setScreen(screen);
     m_view->setGeometry(screen->geometry());
@@ -72,9 +83,13 @@ void QmlRecordingAreaSelector::start(QScreen* screen)
 
 void QmlRecordingAreaSelector::close()
 {
+    ++m_generation;
+    m_terminal = true;
     if (!m_view) return;
-    m_closing = true;
-    const auto reset = qScopeGuard([this] { m_closing = false; });
+    disconnect(m_removed);
+    disconnect(m_resized);
+    if (m_rootItem) disconnect(m_rootItem, nullptr, this, nullptr);
+    disconnect(m_view, nullptr, this, nullptr);
     m_view->close();
     m_view->deleteLater();
     m_view = nullptr;
@@ -83,16 +98,31 @@ void QmlRecordingAreaSelector::close()
 
 void QmlRecordingAreaSelector::onAccepted(qreal x, qreal y, qreal width, qreal height)
 {
-    const QRect screenGeometry = m_screen ? m_screen->geometry() : QRect();
-    // From where the window really is (a window manager may have moved it).
-    const QPoint origin = m_view ? m_view->position() : screenGeometry.topLeft();
+    if (m_terminal || !m_view) return;
+    if (!m_screen || m_screen->geometry() != m_geometry || m_screen->devicePixelRatio() != m_dpr
+        || m_view->geometry() != m_geometry) {
+        cancelOnce();
+        return;
+    }
+    const QRect screenGeometry = m_geometry;
+    const QPoint origin = m_view->position();
     const QRectF area(origin.x() + x, origin.y() + y, width, height);
-    emit areaChosen(area.intersected(QRectF(screenGeometry)));
+    if (!QRectF(screenGeometry).contains(area) || width * m_dpr < VideoCropGeometry::kMinCropSide
+        || height * m_dpr < VideoCropGeometry::kMinCropSide) return;
+    m_terminal = true;
+    emit areaChosen(area);
 }
 
 void QmlRecordingAreaSelector::onFullScreenChosen()
 {
-    if (m_screen) emit areaChosen(QRectF(m_screen->geometry()));
+    onAccepted(0, 0, m_geometry.width(), m_geometry.height());
+}
+
+void QmlRecordingAreaSelector::cancelOnce()
+{
+    if (m_terminal) return;
+    m_terminal = true;
+    emit cancelled();
 }
 
 } // namespace SnapTray

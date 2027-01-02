@@ -23,6 +23,10 @@
 #include "../Encoding/FakeAudioEncoder.h"
 #include <QQuickItem>
 #include <QQuickView>
+#include <QTranslator>
+#include "ToolbarStyle.h"
+#include "ui/DesignSystem.h"
+#include "qml/QmlOverlayManager.h"
 #include <thread>
 #ifdef Q_OS_WIN
 #include <QEventLoop>
@@ -158,6 +162,8 @@ private slots:
     void failedFinishSaysWhatWasKept_data();
     void failedFinishSaysWhatWasKept();
     void microphoneLossIsReported();
+    void audioDeadline_data();
+    void audioDeadline();
     void asynchronousAudioStart_data();
     void asynchronousAudioStart();
     void recoveredAnimationIsSavedDirectly();
@@ -165,6 +171,9 @@ private slots:
     void saveDialogSessionSurvivesANewRecording();
     void bufferedAnimationCountsTowardTheDiskGuard();
     void encoderWrittenBytesFeedTheDiskGuard();
+    void controlBarBoundsAndDrag();
+    void controlBarAudioMatrix();
+    void controlBarEvidence();
     void controlBarOffersPauseResumeAndStop_data();
     void controlBarOffersPauseResumeAndStop();
     void waitingKeepsEventLoopResponsiveAndSettingsSnapshot();
@@ -175,8 +184,8 @@ private slots:
     void permissionWaitIsOutsideTimelineAndOldTimerIsIgnored();
     void encoderCapabilityControlsAudioPipeline_data();
     void encoderCapabilityControlsAudioPipeline();
-    void systemOnlyAfterPermissionDenial_data();
-    void systemOnlyAfterPermissionDenial();
+    void missingInputBlocksStart();
+    void denialBlocksCombinedRecording();
     void stopBeforeQueuedAudioStart_data();
     void stopBeforeQueuedAudioStart();
     void interruptedAudioStartup_data();
@@ -319,7 +328,7 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
     manager.m_controlBar = new SnapTray::QmlRecordingControlBar();
     manager.m_controlBar->ensureView();
     QVERIFY(manager.m_controlBar->m_rootItem);
-    manager.m_controlBar->setAudioEnabled(true);
+    manager.m_controlBar->setAudioStatus(manager.audioStatus());
     manager.m_initTask = task;
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
     QSignalSpy errors(&manager, &RecordingManager::recordingError);
@@ -345,7 +354,10 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
         QCOMPARE(manager.audioStatus().systemAudio, expected);
     }
     QCOMPARE(manager.m_audioEnabled, audioEnabled);
-    QCOMPARE(manager.m_controlBar->m_rootItem->property("audioEnabled").toBool(), audioEnabled);
+    const auto audioKind = [&] {
+        return manager.m_controlBar->m_rootItem->property("audio").toMap().value("kind").toString();
+    };
+    QCOMPARE(audioKind(), audioEnabled ? "active" : requested ? "failed" : "off");
     QCOMPARE(audioState->created, audioEnabled ? 1 : 0);
     QCOMPARE(warnings.count(), requested && !acceptsAudio ? 1 : 0);
     if (requested && !acceptsAudio) {
@@ -366,7 +378,7 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
         QCOMPARE(manager.audioStatus().systemAudio, AudioState::Active);
         QCOMPARE(manager.state(), RecordingManager::State::Recording);
         QVERIFY(manager.m_audioEnabled);
-        QVERIFY(manager.m_controlBar->m_rootItem->property("audioEnabled").toBool());
+        QCOMPARE(audioKind(), "partial");
         audio->sendPcm();
         QTRY_COMPARE(encoderState->audioWrites.load(), 2);
         audio->activeSourceChanged(IAudioCaptureEngine::AudioSource::None);
@@ -379,7 +391,7 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
         QCOMPARE(manager.audioStatus().microphone, AudioState::DeviceMissing);
         QCOMPARE(manager.state(), RecordingManager::State::Recording);
         QVERIFY(!manager.m_audioEnabled);
-        QVERIFY(!manager.m_controlBar->m_rootItem->property("audioEnabled").toBool());
+        QCOMPARE(audioKind(), "failed");
         QCOMPARE(RecordingSettingsManager::instance().audioSource(), kBothSourcesSetting);
     } else {
         QVERIFY(!manager.m_audioEngine);
@@ -392,43 +404,41 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
     QCOMPARE(audioState->destroyed, audioState->created);
 }
 
-void TestRecordingStartup::systemOnlyAfterPermissionDenial_data()
+void TestRecordingStartup::denialBlocksCombinedRecording()
 {
-    QTest::addColumn<bool>("starts");
-    QTest::newRow("failed") << false;
-    QTest::newRow("started-then-lost") << true;
-}
-
-void TestRecordingStartup::systemOnlyAfterPermissionDenial()
-{
-    QFETCH(bool, starts);
     auto& settings = RecordingSettingsManager::instance();
     settings.setAudioSource(2);
-    settings.setAudioEnabled(true);
     RecordingManager manager;
     prepare(manager);
     manager.m_checkMicrophonePermission = [] { return IAudioCaptureEngine::MicrophonePermission::Denied; };
-    bool ready = false;
-    manager.m_initializeRecording = [&] { ready = true; };
-    auto state = std::make_shared<AudioCaptureTestState>();
-    state->asynchronous = true;
-    manager.m_createAudioEngine = [state] { return new FakeStartupAudio(state); };
-    QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
+    manager.m_initializeRecording = [] { QFAIL("Denied microphone must not fall back to system-only"); };
+    QSignalSpy errors(&manager, &RecordingManager::recordingError);
     manager.prepareAudioPermission();
-    QTRY_VERIFY(ready);
-    startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), "unused-denial.mp4", true);
-    if (QTest::currentTestFailed()) return;
-    auto* engine = manager.m_audioEngine.get();
-    QVERIFY(engine);
-    emit engine->startCompleted(starts);
-    QCOMPARE(warnings.size(), 1);
-    QCOMPARE(warnings.first().first().toString().contains("Recording system audio only"), starts);
-    if (starts) {
-        emit engine->activeSourceChanged(IAudioCaptureEngine::AudioSource::None);
-        QCOMPARE(warnings.size(), 2);
-        QVERIFY(!warnings.last().first().toString().contains("will be silent"));
-    }
-    manager.cancelRecording();
+    QCOMPARE(manager.state(), RecordingManager::State::Idle);
+    QCOMPARE(errors.size(), 1);
+    QCOMPARE(settings.audioSource(), 2);
+}
+
+void TestRecordingStartup::missingInputBlocksStart()
+{
+    RecordingSettingsManager::instance().setAudioDevice("removed-microphone");
+    RecordingManager manager;
+    prepare(manager);
+    auto state = std::make_shared<AudioCaptureTestState>();
+    manager.m_createAudioEngine = [state] { return new FakeStartupAudio(state); };
+    auto task = makeInitTask(std::make_shared<AudioEncoderTestState>(), "unused-input.mp4", true);
+    QVERIFY(task->initializeEncoder());
+    task->result().success = true;
+    task->result().captureEngine = std::make_unique<FakeStartupCapture>();
+    task->result().captureEngineStarted = true;
+    manager.m_initTask = task;
+    QSignalSpy errors(&manager, &RecordingManager::recordingError);
+    QSignalSpy started(&manager, &RecordingManager::recordingStarted);
+    manager.onInitializationComplete(task, manager.m_initGeneration);
+    QCOMPARE(manager.state(), RecordingManager::State::Idle);
+    QCOMPARE(errors.size(), 1);
+    QCOMPARE(started.size(), 0);
+    QVERIFY(!manager.m_audioEngine);
 }
 
 void TestRecordingStartup::stopBeforeQueuedAudioStart_data()
@@ -452,7 +462,7 @@ void TestRecordingStartup::stopBeforeQueuedAudioStart()
     const auto path = dir.filePath("queued.mp4");
     auto& settings = RecordingSettingsManager::instance();
     settings.setAudioSource(2);
-    settings.setAudioDevice("removed-microphone");
+    settings.setAudioDevice("saved-device");
     auto state = std::make_shared<AudioCaptureTestState>();
     state->asynchronous = state->split = true;
     RecordingManager manager;
@@ -479,7 +489,7 @@ void TestRecordingStartup::stopBeforeQueuedAudioStart()
     int notices = 0;
     for (const auto& event : warnings)
         if (event.first().toString().contains("Recording from the default microphone")) ++notices;
-    QCOMPARE(notices, int(source != Source::SystemAudio));
+    QCOMPARE(notices, 0);
     manager.cancelRecording();
 }
 
@@ -505,7 +515,7 @@ void TestRecordingStartup::interruptedAudioStartup()
     const auto path = dir.filePath("SnapTray_Recording_interrupted.mp4");
     auto& settings = RecordingSettingsManager::instance();
     settings.setAudioSource(2);
-    settings.setAudioDevice("removed-microphone");
+    settings.setAudioDevice("saved-device");
     auto state = std::make_shared<AudioCaptureTestState>();
     state->asynchronous = state->split = true;
     RecordingManager manager;
@@ -537,7 +547,7 @@ void TestRecordingStartup::interruptedAudioStartup()
     int notices = 0;
     for (const auto& event : warnings)
         if (event.first().toString().contains("Recording from the default microphone")) ++notices;
-    QCOMPARE(notices, int(mic));
+    QCOMPARE(notices, 0);
     manager.closeAudioTracks();
     QCOMPARE(SnapTray::AudioTracks::exist(path), completed);
     manager.cancelRecording();
@@ -638,7 +648,7 @@ void TestRecordingStartup::initialAudioFallback()
     const auto path = dir.filePath(QStringLiteral("fallback.mp4"));
     auto& settings = RecordingSettingsManager::instance();
     settings.setAudioSource(2);
-    settings.setAudioDevice("removed-microphone");
+    settings.setAudioDevice("saved-device");
     auto state = std::make_shared<AudioCaptureTestState>();
     state->initial = initial;
     state->split = true;
@@ -652,7 +662,7 @@ void TestRecordingStartup::initialAudioFallback()
     QStringList messages;
     for (const auto& event : warnings) messages.append(event.first().toString());
     const auto warning = messages.join(' ');
-    QCOMPARE(warning.contains("Recording from the default microphone"), initial != Source::SystemAudio);
+    QVERIFY(!warning.contains("Recording from the default microphone"));
     QCOMPARE(warning.contains("Recording system audio only"), initial == Source::SystemAudio);
     const QByteArray samples(480 * 4, '\1');
     auto* engine = manager.m_audioEngine.get();
@@ -1092,33 +1102,35 @@ void TestRecordingStartup::permissionPolicy()
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
     prepare(manager);
     manager.prepareAudioPermission();
-    QTRY_COMPARE(initialized, 1);
+
     const bool audioSupported = requested && (preview || format == 0);
     const bool microphone = audioSupported && source != 1;
     const bool denied = microphone && permission != int(IAudioCaptureEngine::MicrophonePermission::Authorized);
     QCOMPARE(checks, microphone ? 1 : 0);
     QCOMPARE(prompts, microphone && permission == int(IAudioCaptureEngine::MicrophonePermission::NotDetermined) ? 1 : 0);
-    QCOMPARE(manager.m_audioEnabled, audioSupported && !(denied && source == 0));
-    QCOMPARE(manager.m_audioSource, denied && source == 2 ? 1 : source);
+    if (denied) {
+        QTRY_COMPARE(manager.state(), RecordingManager::State::Idle);
+        QCOMPARE(initialized, 0);
+        QCOMPARE(settings.audioSource(), source);
+        QCOMPARE(settings.audioEnabled(), requested);
+        return;
+    }
+    QTRY_COMPARE(initialized, 1);
+    QCOMPARE(manager.m_audioEnabled, audioSupported);
+    QCOMPARE(manager.m_audioSource, source);
     manager.flushStartupAudioWarnings();
     manager.flushStartupAudioWarnings();
-    QCOMPARE(warnings.count(), denied && source == 0 ? 1 : 0);
+    QCOMPARE(warnings.count(), 0);
     QCOMPARE(settings.audioSource(), source);
     QCOMPARE(settings.audioEnabled(), requested);
     using AudioState = SnapTray::AudioSourceState;
     const auto requestedState = !requested ? AudioState::Off
         : audioSupported ? AudioState::Starting : AudioState::UnsupportedFormat;
     const auto expectedMic = source == 1 ? AudioState::Off
-        : denied ? AudioState::PermissionDenied : requestedState;
+        : requestedState;
     const auto expectedSystem = source == 0 ? AudioState::Off : requestedState;
     QCOMPARE(manager.audioStatus().microphone, expectedMic);
     QCOMPARE(manager.audioStatus().systemAudio, expectedSystem);
-    if (denied && source == 2) {
-        manager.applyStartedAudioSources();
-        manager.flushStartupAudioWarnings();
-        QCOMPARE(warnings.count(), 1);
-        QVERIFY(warnings.first().first().toString().contains("Recording system audio only"));
-    }
     manager.cancelRecording();
     QCOMPARE(manager.audioStatus(), SnapTray::RecordingAudioStatus{});
 }
@@ -1178,7 +1190,10 @@ void TestRecordingStartup::permissionWaitIsOutsideTimelineAndOldTimerIsIgnored()
     std::function<void(bool)> reply;
     manager.m_checkMicrophonePermission = [] { return IAudioCaptureEngine::MicrophonePermission::NotDetermined; };
     manager.m_requestMicrophonePermission = [&](auto callback) { reply = std::move(callback); };
-    manager.m_initializeRecording = [&] { manager.startRecordingAfterCountdown(); };
+    manager.m_initializeRecording = [&] {
+        manager.m_audioEngine.reset(new FakeStartupAudio(std::make_shared<AudioCaptureTestState>()));
+        manager.startRecordingAfterCountdown();
+    };
     prepare(manager);
     manager.prepareAudioPermission();
     QTest::qWait(50);
@@ -1228,6 +1243,226 @@ void TestRecordingStartup::controlBarOffersPauseResumeAndStop_data()
 #endif
 }
 
+void TestRecordingStartup::controlBarBoundsAndDrag()
+{
+    using Bar = SnapTray::QmlRecordingControlBar;
+    Bar cancelled(nullptr, Bar::LoadMode::Deferred);
+    QSignalSpy stale(&cancelled, &Bar::loadFinished);
+    cancelled.loadAsync();
+    cancelled.close();
+
+    Bar bar;
+    bar.show();
+    QVERIFY(QTest::qWaitForWindowExposed(bar.m_view));
+    const auto bounds = bar.m_view->screen()->availableGeometry();
+    const auto nativeId = bar.winId();
+    for (const auto point : {bounds.topLeft(), bounds.topRight(), bounds.bottomLeft(), bounds.bottomRight()}) {
+        QRect region(QPoint(), QSize(120, 80));
+        region.moveCenter(point);
+        bar.positionNear(region.intersected(bounds));
+        QTRY_VERIFY(bounds.contains(bar.m_view->geometry()));
+    }
+    QSignalSpy stop(&bar, &Bar::stopRequested);
+    auto* button = bar.m_rootItem->findChild<QQuickItem*>("stopButton");
+    QVERIFY(button);
+    const auto center = button->mapToScene(button->boundingRect().center()).toPoint();
+    bar.setPreparing(true);
+    QTest::mouseClick(bar.m_view, Qt::LeftButton, Qt::NoModifier, center);
+    QCOMPARE(stop.count(), 0);
+    bar.setPreparing(false);
+    QTest::mousePress(bar.m_view, Qt::LeftButton, Qt::NoModifier, center);
+    QVERIFY(!bar.m_isDragging);
+    QTest::mouseRelease(bar.m_view, Qt::LeftButton, Qt::NoModifier, center);
+    QCOMPARE(stop.count(), 1);
+    QTest::mousePress(bar.m_view, Qt::LeftButton, Qt::NoModifier, QPoint(12, 22));
+    QVERIFY(bar.m_isDragging);
+    QTest::mouseRelease(bar.m_view, Qt::LeftButton, Qt::NoModifier, QPoint(12, 22));
+    QVERIFY(!bar.m_isDragging);
+    QCOMPARE(bar.winId(), nativeId);
+    QCOMPARE(stale.size(), 0);
+    QVERIFY(!cancelled.isReady());
+}
+
+void TestRecordingStartup::controlBarAudioMatrix()
+{
+    using Bar = SnapTray::QmlRecordingControlBar;
+    using State = SnapTray::AudioSourceState;
+    Bar bar(nullptr, Bar::LoadMode::Deferred);
+    bar.updateRegionSize(1440, 900);
+    bar.updateFps(30);
+    bar.setAudioStatus({State::Active, State::Starting});
+    bar.updateDuration(3599000);
+    QSignalSpy ready(&bar, &Bar::loadFinished);
+    bar.loadAsync();
+    QTRY_COMPARE(ready.size(), 1);
+    QVERIFY(bar.isReady());
+    auto* root = bar.m_rootItem;
+    const auto summary = [root] { return root->property("audio").toMap(); };
+    QCOMPARE(summary().value("kind").toString(), "starting");
+    QCOMPARE(root->property("duration").toString(), "00:59:59");
+    QVERIFY(!root->property("regionSize").toString().isEmpty());
+    bar.show();
+    bar.positionNear(QGuiApplication::primaryScreen()->geometry());
+    QVERIFY(QTest::qWaitForWindowExposed(bar.m_view));
+    const auto bounds = bar.m_view->screen()->availableGeometry();
+    QVERIFY(bounds.contains(bar.m_view->geometry()));
+    QList<QQuickItem*> items;
+    for (auto name : {"durationLabel", "recordingFirstDivider", "recordingLastDivider",
+                      "pauseResumeButton", "stopButton"}) {
+        auto* item = root->findChild<QQuickItem*>(name);
+        QVERIFY(item);
+        items << item;
+    }
+    const auto positions = [&] {
+        QList<qreal> result;
+        for (auto* item : items)
+            result << item->mapToGlobal(item->boundingRect().center()).x();
+        return result;
+    };
+    for (int width : {734, 560, 422, 320}) {
+        root->setProperty("preferredWidth", width);
+        QTRY_COMPARE(bar.m_view->width(), width);
+        QCOMPARE(bar.m_view->height(), 44);
+        const auto baseline = positions();
+        QCOMPARE(baseline.last() - baseline.at(3), 40);
+        bar.updateDuration(3600000);
+        bar.setPaused(true);
+        QCOMPARE(root->property("duration").toString(), "01:00:00");
+        QCOMPARE(positions(), baseline);
+        bar.setPaused(false);
+        for (int m = 0; m <= int(State::UnsupportedFormat); ++m) {
+            for (int s = 0; s <= int(State::UnsupportedFormat); ++s) {
+                const SnapTray::RecordingAudioStatus status{State(m), State(s)};
+                bar.setAudioStatus(status);
+                const auto kind = summary().value("kind").toString();
+                const bool error = m >= int(State::PermissionDenied) || s >= int(State::PermissionDenied);
+                const bool active = m == int(State::Active) || s == int(State::Active);
+                const bool pending = m == int(State::Starting) || s == int(State::Starting);
+                const bool formatOnly = (m == 0 || m == int(State::UnsupportedFormat))
+                    && (s == 0 || s == int(State::UnsupportedFormat));
+                const QString expected = !status.anyRequested() ? "off" : formatOnly ? "format"
+                    : error ? (active || pending ? "partial" : "failed") : pending ? "starting" : "active";
+                QCOMPARE(kind, expected);
+                QVERIFY(!bar.tooltipForButton(3).isEmpty());
+                if (status.anyRequested()) QCOMPARE(bar.tooltipForButton(3), describeRecordingAudioStatus(status));
+                QCOMPARE(positions(), baseline);
+            }
+        }
+        bar.updateDuration(3599000);
+    }
+    bar.hide();
+    bar.setAudioStatus({State::Unavailable, State::Active});
+    bar.show();
+    QCOMPARE(summary().value("kind").toString(), "partial");
+    bar.close();
+    bar.show();
+    QVERIFY(!bar.m_rootItem->property("audio").toMap().contains("kind"));
+}
+
+void TestRecordingStartup::controlBarEvidence()
+{
+    using State = SnapTray::AudioSourceState;
+    const auto dir = qEnvironmentVariable("SNAPTRAY_BAR_EVIDENCE");
+    if (dir.isEmpty()) QSKIP("Set SNAPTRAY_BAR_EVIDENCE to capture the native control bar");
+    const auto qm = qEnvironmentVariable("SNAPTRAY_BAR_QM");
+    QTranslator translator;
+    if (!qm.isEmpty()) {
+        QVERIFY(translator.load(qm));
+        QCoreApplication::installTranslator(&translator);
+    }
+    const auto original = ToolbarStyleConfig::loadStyle();
+    const auto restore = qScopeGuard([&] {
+        ToolbarStyleConfig::saveStyle(original);
+        DesignSystem::instance().refreshTheme();
+        QCoreApplication::removeTranslator(&translator);
+    });
+    SnapTray::QmlRecordingControlBar bar;
+    bar.updateRegionSize(1440, 900);
+    bar.updateFps(30);
+    bar.setStopOpensPreview(true);
+    bar.setShortcutHints("F9", "F10");
+    bar.show();
+    bar.positionNear(QGuiApplication::primaryScreen()->geometry());
+    QVERIFY(QTest::qWaitForWindowExposed(bar.m_view));
+    auto* root = bar.m_rootItem;
+    root->setProperty("reducedMotion", true);
+    for (bool dark : {false, true}) {
+        ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
+        DesignSystem::instance().refreshTheme();
+        const QString suffix = dark ? "-dark.png" : "-light.png";
+        const auto save = [&](const QString& name, QQuickView* window = nullptr) {
+            if (!window) window = bar.m_view;
+            QTest::qWait(95);
+            const auto image = window->grabWindow();
+            QVERIFY(!image.isNull());
+            QVERIFY(image.save(QDir(dir).filePath(name + suffix)));
+        };
+        root->setProperty("preferredWidth", 560);
+        bar.setPreparing(true);
+        bar.setPreparingStatus(RecordingManager::tr("Waiting for microphone permission..."));
+        bar.m_audioStatus.reset();
+        root->setProperty("audio", QVariant());
+        save("01-prepare");
+        bar.setPreparing(false);
+        bar.setAudioStatus({State::Starting, State::Starting});
+        save("02-starting");
+        bar.setAudioStatus({State::Active, State::Active});
+        bar.updateDuration(206000);
+        save("03-recording");
+        bar.setPaused(true);
+        save("04-paused");
+        bar.setPaused(false);
+        bar.setAudioStatus({State::Active, State::Off});
+        save("05-microphone");
+        bar.setAudioStatus({State::Off, State::Active});
+        save("06-system");
+        bar.setAudioStatus({});
+        save("07-muted");
+        bar.setAudioStatus({State::UnsupportedFormat, State::UnsupportedFormat});
+        save("08-format");
+        bar.setAudioStatus({State::DeviceMissing, State::Active});
+        save("09-mic-lost");
+        bar.setAudioStatus({State::Active, State::Unavailable});
+        save("10-system-lost");
+        bar.setAudioStatus({State::PermissionDenied, State::Starting});
+        save("11-pending");
+        bar.setAudioStatus({State::Unavailable, State::DeviceMissing});
+        save("12-failed");
+        bar.setAudioStatus({State::Active, State::Active});
+        root->setProperty("preferredWidth", 734);
+        bar.updateDuration(3599000);
+        save("13-wide");
+        bar.updateDuration(3600000);
+        bar.setPaused(true);
+        save("14-hour");
+        bar.setPaused(false);
+        root->setProperty("preferredWidth", 422);
+        save("15-compact");
+        bar.setAudioStatus({State::Active, State::Unavailable});
+        save("16-compact-loss");
+        bar.setPaused(true);
+        root->setProperty("preferredWidth", 320);
+        save("17-minimum");
+        for (int code : {0, 1, 3, 4}) {
+            bar.showTooltip(bar.tooltipForButton(code), bar.m_view->geometry());
+            QTRY_VERIFY(bar.m_tooltipRootItem->isVisible());
+            save(QStringLiteral("%1-tip").arg(18 + (code > 1 ? code - 1 : code)), bar.m_tooltipView);
+            bar.hideTooltip();
+        }
+        QQuickView countdown(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+        countdown.setResizeMode(QQuickView::SizeRootObjectToView);
+        countdown.setSource(QUrl("qrc:/SnapTrayQml/components/Countdown.qml"));
+        QVERIFY(countdown.rootObject());
+        countdown.resize(320, 180);
+        countdown.rootObject()->setProperty("reducedMotion", true);
+        countdown.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&countdown));
+        QVERIFY(QMetaObject::invokeMethod(countdown.rootObject(), "start"));
+        save("22-countdown", &countdown);
+        countdown.close();
+    }
+}
+
 void TestRecordingStartup::controlBarOffersPauseResumeAndStop()
 {
     QFETCH(bool, deferred);
@@ -1263,9 +1498,14 @@ void TestRecordingStartup::controlBarOffersPauseResumeAndStop()
     auto* label = bar.m_rootItem->findChild<QQuickItem*>(QStringLiteral("durationLabel"));
     QVERIFY(label);
     QVERIFY(label->property("text").toString().contains(QStringLiteral("00:01:05")));
-    QVERIFY(label->property("text").toString() != QStringLiteral("00:01:05"));
+    auto* state = bar.m_rootItem->findChild<QQuickItem*>("recordingState");
+    QVERIFY(state);
+    QCOMPARE(state->property("text").toString(), QStringLiteral("Paused"));
+    const auto timerPosition = label->mapToScene(QPointF());
     bar.setPaused(false);
     QCOMPARE(label->property("text").toString(), QStringLiteral("00:01:05"));
+
+    QCOMPARE(label->mapToScene(QPointF()), timerPosition);
 
     // Tooltips name the outcome of Stop and the configured hotkeys.
     QCOMPARE(bar.tooltipForButton(0), QStringLiteral("Stop Recording"));
@@ -1969,6 +2209,54 @@ void TestRecordingStartup::recoveredAnimationIsSavedDirectly()
 
 QTEST_MAIN(TestRecordingStartup)
 #include "tst_Startup.moc"
+
+void TestRecordingStartup::audioDeadline_data()
+{
+    QTest::addColumn<int>("arrivalMs");
+    for (int ms : {0, 999, 1000, 1001})
+        QTest::newRow(qPrintable(QString::number(ms))) << ms;
+}
+
+void TestRecordingStartup::audioDeadline()
+{
+    QFETCH(int, arrivalMs);
+    using State = SnapTray::AudioSourceState;
+    auto& settings = RecordingSettingsManager::instance();
+    settings.setAudioSource(SnapTray::kAudioSourceBoth);
+    auto audio = std::make_shared<AudioCaptureTestState>();
+    audio->asynchronous = true;
+    std::atomic<qint64> now{0};
+    RecordingManager manager;
+    manager.m_audioNowNs = [&now] { return now.load() * 1'000'000; };
+    manager.m_createAudioEngine = [audio] { return new FakeStartupAudio(audio); };
+    prepare(manager);
+    manager.m_controlBar = new SnapTray::QmlRecordingControlBar(&manager);
+    QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
+    startWithFakeEngines(manager, std::make_shared<AudioEncoderTestState>(), "unused-deadline.mp4", true);
+    if (QTest::currentTestFailed()) return;
+    auto* engine = manager.m_audioEngine.get();
+    QVERIFY(engine);
+    emit engine->microphoneStarted();
+    QCOMPARE(manager.audioStatus().microphone, State::Active);
+    QCOMPARE(manager.audioStatus().systemAudio, State::Starting);
+    auto* root = manager.m_controlBar->m_rootItem;
+    const auto kind = [root] { return root->property("audio").toMap().value("kind").toString(); };
+    QCOMPARE(kind(), "starting");
+    now = arrivalMs;
+    // The GUI is busy until after the deadline. Arrival on the engine thread wins.
+    std::thread([engine] { emit engine->startCompleted(true); }).join();
+    now = 1010;
+    manager.audioStartTimedOut();
+    QCoreApplication::sendPostedEvents(&manager, QEvent::MetaCall);
+    QVERIFY(!manager.m_audioStartPending);
+    QCOMPARE(manager.audioStatus().microphone, State::Active);
+    QCOMPARE(manager.audioStatus().systemAudio, arrivalMs < 1000 ? State::Active : State::Unavailable);
+    QCOMPARE(kind(), arrivalMs < 1000 ? "active" : "partial");
+    QCOMPARE(warnings.count(), int(arrivalMs >= 1000));
+    emit engine->startCompleted(false);
+    QCOMPARE(warnings.count(), int(arrivalMs >= 1000));
+    manager.cancelRecording();
+}
 
 void TestRecordingStartup::asynchronousAudioStart_data()
 {

@@ -43,6 +43,11 @@ QmlBeautifyPanel::~QmlBeautifyPanel()
     close();
 }
 
+void QmlBeautifyPanel::setOutputBusy(bool busy)
+{
+    if (m_rootItem) m_rootItem->setProperty("outputBusy", busy);
+}
+
 void QmlBeautifyPanel::setSourcePixmap(const QPixmap& pixmap)
 {
     ensureView();
@@ -67,7 +72,7 @@ void QmlBeautifyPanel::showNear(const QRect& anchorRect)
     if (!screen) {
         screen = QGuiApplication::primaryScreen();
     }
-    updateMaxHeight(screen);
+    updateScreenLimits(screen);
     positionNear(anchorRect);
     m_backend->setPreviewActive(true);
     m_view->show();
@@ -160,7 +165,7 @@ void QmlBeautifyPanel::onDragFinished()
     m_isDragging = false;
     // The drag may have ended on a shorter screen.
     if (m_view && m_view->isVisible()) {
-        updateMaxHeight(m_view->screen());
+        updateScreenLimits(m_view->screen());
         keepOnScreen();
     }
     syncCursorSurface();
@@ -215,30 +220,33 @@ void QmlBeautifyPanel::ensureView()
     });
     connect(m_view, &QWindow::screenChanged, this, [this](QScreen* screen) {
         if (m_view && m_view->isVisible() && !m_isDragging) {
-            updateMaxHeight(screen);
+            updateScreenLimits(screen);
+            keepOnScreen();
         }
     });
 }
 
-void QmlBeautifyPanel::updateMaxHeight(QScreen* screen)
+void QmlBeautifyPanel::updateScreenLimits(QScreen* screen)
 {
-    // A panel taller than the screen scrolls instead (Customize open on a short screen).
-    if (m_rootItem && screen) {
-        m_rootItem->setProperty("maxHeight", screen->availableGeometry().height() - 2 * kScreenEdgeMargin);
-    }
+    if (!m_rootItem || !screen) return;
+    disconnect(m_screenConnection);
+    m_screenConnection = connect(screen, &QScreen::availableGeometryChanged, m_view, [this, screen] {
+        if (!m_isDragging && isVisible()) {
+            updateScreenLimits(screen);
+            keepOnScreen();
+        }
+    });
+    const QSize available = screen->availableGeometry().size() - QSize(2, 2) * kScreenEdgeMargin;
+    m_rootItem->setProperty("maxWidth", available.width());
+    m_rootItem->setProperty("maxHeight", available.height());
+    m_view->resize(m_rootItem->size().toSize());
 }
 
-// Moves the panel only; the height limit is set by updateMaxHeight().
 void QmlBeautifyPanel::keepOnScreen()
 {
-    QScreen* screen = m_view->screen();
-    if (!screen) {
-        return;
-    }
-    const QRect screenGeom = screen->availableGeometry();
-    const int bottomLimit = screenGeom.bottom() + 1 - kScreenEdgeMargin - m_view->height();
-    if (m_view->y() > bottomLimit) {
-        m_view->setY(qMax(screenGeom.top() + kScreenEdgeMargin, bottomLimit));
+    if (auto* screen = m_view->screen()) {
+        m_view->setPosition(boundedPanelPosition(m_view->position(), m_view->size(),
+                                                 screen->availableGeometry(), kScreenEdgeMargin));
     }
 }
 
@@ -280,16 +288,22 @@ bool QmlBeautifyPanel::eventFilter(QObject* watched, QEvent* event)
         if (keyEvent->key() == Qt::Key_Escape) {
             if (keyEvent->isAutoRepeat())
                 return true;
+            if (m_rootItem && m_rootItem->property("confirming").toBool()) {
+                QMetaObject::invokeMethod(m_rootItem, "cancelConfirmation");
+                return true;
+            }
             // A resize can return native focus to the panel while the menu is open.
             if (m_rootItem && m_rootItem->property("exportMenuVisible").toBool()) {
                 QMetaObject::invokeMethod(m_rootItem, "dismissExportMenu");
                 return true;
             }
-            if (!(m_rootItem && m_rootItem->property("namingStyle").toBool())) {
-                hide();
-                emit closeRequested();
+            if (m_rootItem && m_rootItem->property("namingStyle").toBool()) {
+                QMetaObject::invokeMethod(m_rootItem, "cancelNaming");
                 return true;
             }
+            hide();
+            emit closeRequested();
+            return true;
         }
     }
 
@@ -297,6 +311,7 @@ bool QmlBeautifyPanel::eventFilter(QObject* watched, QEvent* event)
         if (m_rootItem && m_rootItem->property("exportMenuVisible").toBool())
             QMetaObject::invokeMethod(m_rootItem, "dismissExportMenu");
         m_backend->setPreviewActive(false);
+        if (m_rootItem) QMetaObject::invokeMethod(m_rootItem, "resetTransientState");
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
     } else if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
         syncCursorSurface();

@@ -7,6 +7,8 @@
 #include <QScopeGuard>
 
 #include "RecordingManager.h"
+#include "recording/RecordingFileUtils.h"
+#include <filesystem>
 #include "recording/CapturedFrame.h"
 #include "capture/IAudioCaptureEngine.h"
 #include "recording/AudioTracks.h"
@@ -58,6 +60,7 @@ private slots:
     // Error handling tests
     void testErrorSignalOnInvalidOperation();
     void testAutoSaveKeepsExistingRecording();
+    void previewSaveProtectsSource();
     void testDeclineNormalizedOverwrite_data();
     void testDeclineNormalizedOverwrite();
     void testSaveNameUsesCroppedOutputSize();
@@ -196,6 +199,40 @@ void TestRecordingManagerLifecycle::testErrorSignalOnInvalidOperation()
     // These operations silently fail when in wrong state (no error signal)
     // This documents current behavior
     QCOMPARE(m_manager->state(), RecordingManager::State::Idle);
+}
+
+void TestRecordingManagerLifecycle::previewSaveProtectsSource()
+{
+    using SnapTray::RecordingFileUtils::separateDestination;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto source = dir.filePath("source.mp4");
+    const auto temp = dir.filePath("edited.mp4");
+    for (const auto& path : {source, temp}) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write("video"), 5);
+    }
+    QVERIFY(!separateDestination(source, source));
+    const auto link = dir.filePath("link.mp4");
+    std::error_code error;
+    std::filesystem::create_hard_link(QFileInfo(source).filesystemAbsoluteFilePath(),
+                                      QFileInfo(link).filesystemAbsoluteFilePath(), error);
+    QVERIFY2(!error, error.message().c_str());
+    QVERIFY(!separateDestination(source, link));
+    QVERIFY(separateDestination(source, temp));
+    QVERIFY(!RecordingManager::isAllowedSaveDestination(
+        QDir(SnapTray::RecordingSession::tempDirectory()).filePath("SnapTray_Recording_result.mp4")));
+    auto& settings = FileSettingsManager::instance();
+    settings.saveAutoSaveRecordings(true);
+    settings.saveRecordingPath(dir.path());
+    settings.saveFilenameTemplate("output.{ext}");
+    QSignalSpy early(m_manager, &RecordingManager::recordingStopped);
+    QString result;
+    QCOMPARE(m_manager->triggerSaveDialog(temp, {}, &result, source, true), RecordingManager::SaveOutcome::Saved);
+    QVERIFY(QFileInfo::exists(result));
+    QVERIFY(QFileInfo::exists(source));
+    QCOMPARE(early.count(), 0);
 }
 
 void TestRecordingManagerLifecycle::testAutoSaveKeepsExistingRecording()

@@ -63,7 +63,7 @@ private slots:
     void testApplyStyle_SetsInsetOnly();
     void testCurrentStyle_CustomWhenNoneMatch();
     void testCurrentPreset_FollowsBackground();
-    void testChosenStateSurvivesSaveAndReload();
+    void testRequestsLeavePersistenceToHost();
     void testCustomStyle_SaveApplyDelete();
     void testCustomStyle_SameNameUpdates();
     void testCustomStyle_LimitAndNames();
@@ -237,18 +237,35 @@ void tst_BeautifyPanelBackend::testCurrentPreset_FollowsBackground()
     QCOMPARE(backend.currentPreset(), 2);
 }
 
-void tst_BeautifyPanelBackend::testChosenStateSurvivesSaveAndReload()
+void tst_BeautifyPanelBackend::testRequestsLeavePersistenceToHost()
 {
-    // Copy/Save store the look; the next panel must still show it chosen.
-    {
-        SnapTray::BeautifyPanelBackend backend;
-        backend.applyPreset(5);
-        backend.applyStyle(0);
-        backend.requestCopy();
+    using Backend = SnapTray::BeautifyPanelBackend;
+    Backend backend;
+    const int preset = backend.currentPreset();
+    const int style = backend.currentStyle();
+    backend.applyPreset(5);
+    backend.applyStyle(0);
+    backend.setBorderEnabled(true);
+    backend.setAlignment(8);
+    QSignalSpy copied(&backend, &Backend::copyRequested);
+    QSignalSpy saved(&backend, &Backend::saveRequested);
+    QSignalSpy exported(&backend, &Backend::exportRequested);
+    backend.requestCopy();
+    backend.requestSave();
+    backend.requestExport();
+    for (auto* spy : {&copied, &saved, &exported}) {
+        QCOMPARE(spy->count(), 1);
+        Backend payload;
+        payload.setSettings(spy->first().first().value<BeautifySettings>());
+        QCOMPARE(payload.currentPreset(), 5);
+        QCOMPARE(payload.currentStyle(), 0);
+        QVERIFY(payload.borderEnabled());
+        QCOMPARE(payload.alignment(), 8);
     }
-    SnapTray::BeautifyPanelBackend reopened;
-    QCOMPARE(reopened.currentPreset(), 5);
-    QCOMPARE(reopened.currentStyle(), 0);
+    Backend reopened;
+    QCOMPARE(reopened.currentPreset(), preset);
+    QCOMPARE(reopened.currentStyle(), style);
+    QVERIFY(!reopened.borderEnabled());
 }
 
 void tst_BeautifyPanelBackend::testCustomStyle_SaveApplyDelete()
@@ -296,7 +313,22 @@ void tst_BeautifyPanelBackend::testCustomStyle_SameNameUpdates()
     backend.setPadding(40);
     QVERIFY(backend.saveCustomStyle(QStringLiteral("Blog")));
     backend.setPadding(150);
-    QVERIFY(backend.saveCustomStyle(QStringLiteral("blog"))); // same name, any case: update
+    QVERIFY(!backend.saveCustomStyle(QStringLiteral("blog")));
+    SnapTray::BeautifyPanelBackend other;
+    QVERIFY(backend.beginStyleUpdate("blog"));
+    other.deleteCustomStyle(0);
+    QVERIFY(other.saveCustomStyle("Blog"));
+    QVERIFY(!backend.confirmStyleUpdate());
+    QVERIFY(backend.beginStyleUpdate("blog"));
+    QVERIFY(other.renameCustomStyle(0, "Notes"));
+    QVERIFY(!backend.confirmStyleUpdate());
+    QVERIFY(backend.beginStyleUpdate("Notes"));
+    QVERIFY(other.beginStyleUpdate("Notes"));
+    QVERIFY(other.confirmStyleUpdate());
+    QVERIFY(!backend.confirmStyleUpdate());
+    QVERIFY(backend.beginStyleUpdate("Notes"));
+    QVERIFY(backend.confirmStyleUpdate());
+    QVERIFY(!backend.confirmStyleUpdate());
     QCOMPARE(backend.customStyleModel().size(), 1);
     QCOMPARE(backend.customStyleModel().at(0).toMap().value(QStringLiteral("padding")).toInt(), 150);
     QCOMPARE(backend.currentCustomStyle(), 0);
@@ -480,14 +512,8 @@ void tst_BeautifyPanelBackend::testCustomStyle_SavedInRecordingEditorApplies()
 
 void tst_BeautifyPanelBackend::testBorder_SavedWithTheLook()
 {
-    {
-        SnapTray::BeautifyPanelBackend backend;
-        QVERIFY(!backend.borderEnabled());
-        backend.setBorderEnabled(true);
-        backend.requestSave(); // keeps the look for the next panel
-    }
     SnapTray::BeautifyPanelBackend reopened;
-    QVERIFY(reopened.borderEnabled());
+    reopened.setBorderEnabled(true);
     QVERIFY(reopened.saveCustomStyle(QStringLiteral("Bordered")));
     reopened.setBorderEnabled(false);
     QCOMPARE(reopened.currentCustomStyle(), -1); // the border is part of the look
@@ -554,6 +580,25 @@ void tst_BeautifyPanelBackend::testHistoryBackgroundOutlivesItsEntry()
     QTRY_VERIFY(backend.imageReady());
     QCOMPARE(backend.backgroundPreview().pixelColor(0, 0), QColor(Qt::magenta));
     QCOMPARE(backend.settings().backgroundImageData, asset);
+    QVERIFY(!backend.saveCustomStyle("Snapshot"));
+    QVERIFY(image.save(settings.backgroundImagePath, "PNG"));
+    image.fill(Qt::cyan);
+    QVERIFY(image.save(settings.backgroundImagePath, "PNG"));
+    SnapTray::BeautifyPanelBackend other;
+    settings.historyBackgroundPath.clear();
+    other.setSettings(settings);
+    QTRY_VERIFY(other.imageReady());
+    QVERIFY(other.saveCustomStyle("File"));
+    QCOMPARE(backend.currentCustomStyle(), -1);
+    QVERIFY(!backend.beginStyleUpdate("File"));
+    backend.applyCustomStyle(0);
+    QTRY_VERIFY(backend.imageReady());
+    QCOMPARE(backend.backgroundPreview().pixelColor(0, 0), QColor(Qt::cyan));
+    QVERIFY(!backend.canSaveStyle());
+    QCOMPARE(backend.draftSettings().backgroundImageData, asset);
+    backend.finishReplacement(false);
+    QTRY_VERIFY(backend.imageReady());
+    QCOMPARE(backend.backgroundPreview().pixelColor(0, 0), QColor(Qt::magenta));
     // Switching away and back keeps the snapshot.
     backend.setBackgroundType(int(BeautifyBackgroundType::Solid));
     const auto suspended = backend.draftSettings();
@@ -582,6 +627,11 @@ void tst_BeautifyPanelBackend::testHistoryBackgroundOutlivesItsEntry()
     backend.setBackgroundType(int(BeautifyBackgroundType::Image));
     QTRY_VERIFY(backend.imageReady());
     QCOMPARE(backend.settings().backgroundImageData, asset);
+    backend.applyCustomStyle(0);
+    QTRY_VERIFY(backend.imageReady());
+    backend.finishReplacement(true);
+    QCOMPARE(backend.currentCustomStyle(), 0);
+    QVERIFY(backend.canSaveStyle());
 }
 
 QTEST_MAIN(tst_BeautifyPanelBackend)

@@ -28,6 +28,7 @@ private slots:
     void clickStyleControlsPersistAndUndo();
     void controlsFollowThePointerData();
     void controlsHiddenWithoutPointerData();
+    void pointerProvenance();
     void overlayFollowsEachFrameTime();
     void springOverlayInvalidatesWithEdits();
     void advancedPointerOptions();
@@ -466,6 +467,26 @@ void tst_RecordingPreviewPointer::audioPanelMixesTheTracks()
     QTRY_VERIFY(!audio->isEnabled());
     QVERIFY(!backend.audioMixAvailable());
     backend.requestDiscard();
+}
+
+void tst_RecordingPreviewPointer::pointerProvenance()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto video = dir.filePath("sample.mp4");
+    QCOMPARE(RecordingPreviewBackend(video).pointerState(), "unknown");
+    for (bool embedded : {false, true}) {
+        SnapTray::CursorTimelineWriter writer(SnapTray::CursorTimelineSidecar::pathFor(video));
+        SnapTray::CursorTimelineInfo info;
+        info.frameSize = {320, 240};
+        info.cursorInVideo = embedded;
+        QVERIFY(writer.open(info));
+        if (embedded) writer.addSample({0, {10, 10}, true, 0});
+        QVERIFY(writer.finish());
+        RecordingPreviewBackend backend(video);
+        QVERIFY(!backend.hasPointerData());
+        QCOMPARE(backend.pointerState(), embedded ? "embedded" : "unknown");
+    }
 }
 
 void tst_RecordingPreviewPointer::controlsHiddenWithoutPointerData()

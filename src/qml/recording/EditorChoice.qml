@@ -78,10 +78,10 @@ Item {
             onActivated: function(index) {
                 if (index >= 0 && index < root.choices.length) root.activated(index)
             }
-            radius: SemanticTokens.radiusSmall
+            radius: SemanticTokens.radiusMedium
             color: ComponentTokens.editorControl
             border.width: 1
-            border.color: activeFocus ? SemanticTokens.accentDefault : ComponentTokens.editorBorder
+            border.color: activeFocus ? ComponentTokens.settingsControlFill : ComponentTokens.editorBorder
             activeFocusOnTab: root.enabled
             Accessible.role: Accessible.Grouping
             Accessible.name: root.label
@@ -113,8 +113,10 @@ Item {
                         readonly property bool chosen: !root.hasCustomValue && index === root.currentIndex
                         width: (track.width - 4) / Math.max(1, root.choices.length)
                         height: track.height - 4
-                        radius: SemanticTokens.radiusSmall - 1
-                        color: chosen ? SemanticTokens.accentDefault
+                        radius: SemanticTokens.radiusSmall
+                        border.width: chosen ? 1 : 0
+                        border.color: ComponentTokens.settingsControlFill
+                        color: chosen ? ComponentTokens.settingsRaised
                              : segmentMouse.containsMouse && root.enabled ? ComponentTokens.editorControlHover : "transparent"
                         Accessible.role: Accessible.RadioButton
                         Accessible.checked: chosen
@@ -128,7 +130,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
-                            color: segment.chosen ? SemanticTokens.textOnAccent : SemanticTokens.textPrimary
+                            color: segment.chosen ? ComponentTokens.settingsSelectionInk : SemanticTokens.textPrimary
                             font.pixelSize: SemanticTokens.fontSizeSmall
                             font.weight: segment.chosen ? SemanticTokens.fontWeightSemiBold : SemanticTokens.fontWeightRegular
                         }

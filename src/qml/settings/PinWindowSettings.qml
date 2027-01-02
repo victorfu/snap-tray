@@ -14,7 +14,8 @@ Flickable {
 
     Column {
         id: content
-        width: root.width
+        width: Math.min(root.width, ComponentTokens.settingsMaxContentWidth + 2 * ComponentTokens.settingsContentPadding)
+        x: (root.width - width) / 2
         padding: ComponentTokens.settingsContentPadding
         spacing: ComponentTokens.settingsColumnSpacing
 
@@ -27,11 +28,11 @@ Flickable {
             width: parent.width - 2 * parent.padding
             readonly property int previewHeight: 144
             height: previewHeight
-            radius: SemanticTokens.radiusMedium
+            radius: ComponentTokens.settingsCardRadius
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: ComponentTokens.editorCanvas }
-                GradientStop { position: 1; color: ComponentTokens.editorSelection }
+                GradientStop { position: 0; color: ComponentTokens.settingsSidebarActiveItem }
+                GradientStop { position: 1; color: ComponentTokens.settingsDivider }
             }
 
             Text {
@@ -83,57 +84,63 @@ Flickable {
             }
         }
 
-        SettingsSection { title: qsTr("Appearance") }
+        SettingsSection { iconSource: "qrc:/icons/icons/pin.svg"; title: qsTr("Appearance") }
 
-        SettingsSlider {
-            resetKey: "pinDefaultOpacity"
-            objectName: "pinDefaultOpacitySlider"
-            label: qsTr("Default opacity")
-            value: settingsBackend.pinDefaultOpacity
-            from: 10
-            to: 100
-            suffix: "%"
-            onMoved: function(value) { settingsBackend.pinDefaultOpacity = value }
+        SettingsCard {
+            SettingsSlider {
+                resetKey: "pinDefaultOpacity"
+                objectName: "pinDefaultOpacitySlider"
+                label: qsTr("Default opacity")
+                value: settingsBackend.pinDefaultOpacity
+                from: 10
+                to: 100
+                suffix: "%"
+                onMoved: function(value) { settingsBackend.pinDefaultOpacity = value }
+            }
+
+            SettingsToggle {
+                trailingSwitch: true
+                resetKey: "pinShowHoverControls"
+                objectName: "pinHoverControlsToggle"
+                label: qsTr("Show controls on hover")
+                checked: settingsBackend.pinShowHoverControls
+                onToggled: function(checked) { settingsBackend.pinShowHoverControls = checked }
+            }
+
+            SettingsToggle {
+                trailingSwitch: true
+                resetKey: "pinProtectUnsavedEdits"
+                objectName: "pinProtectUnsavedEditsToggle"
+                label: qsTr("Confirm before closing edited pins")
+                checked: settingsBackend.pinProtectUnsavedEdits
+                onToggled: function(checked) { settingsBackend.pinProtectUnsavedEdits = checked }
+            }
         }
 
-        SettingsToggle {
-            resetKey: "pinShowHoverControls"
-            objectName: "pinHoverControlsToggle"
-            label: qsTr("Show controls on hover")
-            checked: settingsBackend.pinShowHoverControls
-            onToggled: function(checked) { settingsBackend.pinShowHoverControls = checked }
-        }
+        SettingsSection { iconSource: "qrc:/icons/icons/zoom-in.svg"; title: qsTr("Steps") }
 
-        SettingsToggle {
-            resetKey: "pinProtectUnsavedEdits"
-            objectName: "pinProtectUnsavedEditsToggle"
-            label: qsTr("Confirm before closing edited pins")
-            checked: settingsBackend.pinProtectUnsavedEdits
-            onToggled: function(checked) { settingsBackend.pinProtectUnsavedEdits = checked }
-        }
+        SettingsCard {
+            SettingsStepper {
+                resetKey: "pinOpacityStep"
+                objectName: "pinOpacityStepSlider"
+                label: qsTr("Opacity step")
+                value: settingsBackend.pinOpacityStep
+                from: 1
+                to: 20
+                suffix: "%"
+                onMoved: function(value) { settingsBackend.pinOpacityStep = value }
+            }
 
-        SettingsSection { title: qsTr("Steps") }
-
-        SettingsStepper {
-            resetKey: "pinOpacityStep"
-            objectName: "pinOpacityStepSlider"
-            label: qsTr("Opacity step")
-            value: settingsBackend.pinOpacityStep
-            from: 1
-            to: 20
-            suffix: "%"
-            onMoved: function(value) { settingsBackend.pinOpacityStep = value }
-        }
-
-        SettingsStepper {
-            resetKey: "pinZoomStep"
-            objectName: "pinZoomStepSlider"
-            label: qsTr("Zoom step")
-            value: settingsBackend.pinZoomStep
-            from: 1
-            to: 20
-            suffix: "%"
-            onMoved: function(value) { settingsBackend.pinZoomStep = value }
+            SettingsStepper {
+                resetKey: "pinZoomStep"
+                objectName: "pinZoomStepSlider"
+                label: qsTr("Zoom step")
+                value: settingsBackend.pinZoomStep
+                from: 1
+                to: 20
+                suffix: "%"
+                onMoved: function(value) { settingsBackend.pinZoomStep = value }
+            }
         }
 
         ToolbarSettings {

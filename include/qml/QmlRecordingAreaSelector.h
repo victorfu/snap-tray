@@ -36,12 +36,18 @@ signals:
 private slots:
     void onAccepted(qreal x, qreal y, qreal width, qreal height);
     void onFullScreenChosen();
+    void cancelOnce();
 
 private:
     QQuickView* m_view = nullptr;
     QQuickItem* m_rootItem = nullptr;
     QPointer<QScreen> m_screen;
-    bool m_closing = false; // close() itself, not the window manager
+    bool m_terminal = true;
+    quint64 m_generation = 0;
+    QRect m_geometry;
+    qreal m_dpr = 1;
+    QMetaObject::Connection m_removed;
+    QMetaObject::Connection m_resized;
 };
 
 } // namespace SnapTray

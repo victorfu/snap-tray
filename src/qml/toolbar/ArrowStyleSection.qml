@@ -136,17 +136,17 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.buttonWidth
         height: root.buttonHeight
-        radius: 4
-        color: ComponentTokens.toolOptionFill(styleMouse, false, ComponentTokens.toolbarControlBackground)
+        radius: ComponentTokens.annotationControlRadius
+        color: ComponentTokens.toolOptionFill(styleMouse, false, ComponentTokens.annotationField)
         border.width: 1
-        border.color: SemanticTokens.borderDefault
+        border.color: ComponentTokens.annotationEdge
 
         ArrowPreview {
             anchors.left: parent.left
             anchors.leftMargin: 4
             anchors.verticalCenter: parent.verticalCenter
             styleValue: root.hasViewModel ? root.viewModel.arrowStyle : 0
-            strokeColor: ComponentTokens.toolbarIcon
+            strokeColor: ComponentTokens.annotationInk
             backgroundColor: buttonRect.color
         }
 
@@ -154,7 +154,7 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: 5
             anchors.verticalCenter: parent.verticalCenter
-            strokeColor: ComponentTokens.toolbarIcon
+            strokeColor: ComponentTokens.annotationInk
         }
 
         MouseArea {

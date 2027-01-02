@@ -4,6 +4,7 @@
 #include "qml/RecordingLibraryViewModel.h"
 #include "qml/RecordingRecoveryViewModel.h"
 
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QLocale>
 #include <QUrl>
@@ -107,7 +108,9 @@ void LibraryModel::rebuild()
             row.kind = Recording;
             row.sourceRow = i;
             row.key = items.at(i).dir;
-            row.time = items.at(i).created;
+            const auto& project = items.at(i);
+            if (!project.unreadable && project.recoveredFromProjectId.isEmpty())
+                row.time = project.created;
             row.bytes = items.at(i).sizeBytes();
             projects.append(row);
         }
@@ -117,6 +120,10 @@ void LibraryModel::rebuild()
     // order to both kinds. Stable, so equal keys keep HistoryModel's order.
     const int order = m_history ? m_history->sortOrder() : int(HistoryModel::NewestFirst);
     std::stable_sort(m_rows.begin(), m_rows.end(), [order](const Row& a, const Row& b) {
+        if (order != HistoryModel::LargestFirst) {
+            if (a.time.isValid() != b.time.isValid()) return a.time.isValid();
+            if (!a.time.isValid()) return a.key < b.key;
+        }
         switch (order) {
         case HistoryModel::OldestFirst: return a.time < b.time;
         case HistoryModel::LargestFirst: return a.bytes > b.bytes;
@@ -129,6 +136,33 @@ void LibraryModel::rebuild()
     if (before != m_rows.size()) emit countChanged();
 }
 
+QVariantList LibraryModel::layoutRows(int columns) const
+{
+    const bool grouped = !m_history || m_history->sortOrder() != HistoryModel::LargestFirst;
+    const auto today = QDate::currentDate();
+    QVariantList rows;
+    QDate previous;
+    for (int first = 0; first < m_rows.size();) {
+        const auto date = m_rows.at(first).time.toLocalTime().date();
+        int end = first + 1;
+        while (end < m_rows.size() && end - first < columns
+               && (!grouped || m_rows.at(end).time.toLocalTime().date() == date))
+            ++end;
+        QString heading;
+        if (grouped && (first == 0 || date != previous)) {
+            if (!date.isValid())
+                heading = QCoreApplication::translate("SnapTray::RecordingRecoveryViewModel", "Unknown date");
+            else if (date == today || date == today.addDays(-1))
+                heading = HistoryModel::relativeDateFor(m_rows.at(first).time.toLocalTime());
+            else heading = QLocale().toString(date, QLocale::LongFormat);
+        }
+        rows.append(QVariantMap{{"first", first}, {"length", end - first}, {"heading", heading}});
+        previous = date;
+        first = end;
+    }
+    return rows;
+}
+
 QVariant LibraryModel::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size()) return {};
@@ -137,6 +171,8 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
     case KeyRole: return row.key;
     case KindRole: return int(row.kind);
     case SourceRowRole: return row.sourceRow;
+    case SortTimeRole: return row.time;
+    case CaptureTimeRole: return row.kind == Screenshot ? row.time : QDateTime{};
     case KindLabelRole: return row.kind == Screenshot ? tr("Screenshot") : tr("Editable project");
     default: break;
     }
@@ -147,6 +183,7 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
         switch (role) {
         case TitleRole: return m_history->data(source, HistoryModel::DisplayTitleRole);
         case ThumbnailUrlRole: return m_history->data(source, HistoryModel::ThumbnailUrlRole);
+        case ResolutionRole: return m_history->data(source, HistoryModel::ResolutionTextRole);
         case DurationTextRole: return QStringLiteral("");
         case GridSummaryRole:
             return QStringLiteral("%1 · %2")
@@ -168,31 +205,60 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
     if (!m_recordings || row.sourceRow >= m_recordings->items().size()) return {};
     const RecordingProject& project = m_recordings->items().at(row.sourceRow);
     const bool busy = !m_recordings->openProjectDir().isEmpty() && project.dir == m_recordings->openProjectDir();
-    const bool savedExists = !project.savedPath.isEmpty() && QFileInfo::exists(project.savedPath);
+    const auto savedExists = [&] { return !project.savedPath.isEmpty() && QFileInfo::exists(project.savedPath); };
     switch (role) {
+    case ProjectCreatedRole: return project.created;
+    case ProjectModifiedRole: return project.modifiedFromCreation ? QDateTime{} : project.modified;
+    case RecoveredCopyRole: return !project.recoveredFromProjectId.isEmpty();
+    case CanOpenRole: return !busy && (!project.unreadable || project.sourceRecoverable);
+    case RecoverableRole: return project.sourceRecoverable;
+    case SourceNameRole: return QFileInfo(project.dir).fileName() + " / " + project.videoName;
+    case ExportStatusRole:
+        if (project.unreadable) return QString{};
+        if (project.savedPath.isEmpty()) return tr("Not saved yet");
+        return savedExists() ? tr("Saved as %1").arg(QFileInfo(project.savedPath).fileName())
+                           : tr("Saved file was moved or deleted");
+    case CleanupStatusRole: {
+        using namespace RecordingProjects;
+        switch (cleanupState(project, m_recordings->cleanupDays(), QDateTime::currentDateTime())) {
+        case CleanupState::Disabled: return tr("Automatic cleanup is off");
+        case CleanupState::UnknownDate:
+        case CleanupState::Protected: return tr("Automatic cleanup paused");
+        case CleanupState::Retained: return tr("Within retention period");
+        case CleanupState::Due: return tr("Eligible for cleanup");
+        }
+        return {};
+    }
     case TitleRole: return project.unreadable ? tr("Unreadable project") : project.title();
     case ThumbnailUrlRole:
         return project.thumbnailUrl();
-    case DurationTextRole: return RecordingRecoveryViewModel::durationText(project.durationMs);
+    case DurationTextRole: return project.durationMs > 0
+        ? RecordingRecoveryViewModel::durationText(project.durationMs) : QString{};
     case GridSummaryRole:
-        return QStringLiteral("%1 · %2").arg(HistoryModel::relativeDateFor(project.created),
+        return QStringLiteral("%1 · %2").arg(HistoryModel::relativeDateFor(row.time),
                                              QLocale().formattedDataSize(row.bytes));
-    case MetaTextRole:
+    case MetaTextRole: {
+        const auto duration = data(index, DurationTextRole).toString();
         return QStringLiteral("%1 · %2 · %3")
-            .arg(HistoryModel::relativeDateFor(project.created),
-                 RecordingRecoveryViewModel::durationText(project.durationMs),
+            .arg(HistoryModel::relativeDateFor(row.time),
+                 duration.isEmpty() ? QStringLiteral("—") : duration,
                  QLocale().formattedDataSize(row.bytes));
+    }
     case DetailTextRole:
         if (busy) return tr("Open in the recording preview");
+        if (project.readFailure == RecordingProject::ReadFailure::UnsupportedVersion)
+            return tr("This project needs a newer version of SnapTray.");
+        if (project.readFailure == RecordingProject::ReadFailure::IoError)
+            return tr("Cannot read the project. Check permissions and try again.");
+        if (project.readFailure == RecordingProject::ReadFailure::MissingMedia)
+            return tr("Recording file unavailable");
         if (project.unreadable) return project.sourceRecoverable
             ? tr("Open the recording without edits, show its folder, or delete it.")
             : tr("Show the project folder or delete it.");
         if (project.recoveredFromBackup) return tr("Recovered from the previous save");
-        if (project.savedPath.isEmpty()) return tr("Not saved yet");
-        return savedExists ? tr("Saved as %1").arg(QFileInfo(project.savedPath).fileName())
-                           : tr("Saved file was moved or deleted");
+        return data(index, ExportStatusRole);
     case BusyRole: return busy;
-    case SavedFileExistsRole: return savedExists;
+    case SavedFileExistsRole: return savedExists();
     default: return {};
     }
 }
@@ -213,6 +279,17 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {ResultOnlyRole, "resultOnly"},
         {GridSummaryRole, "gridSummary"},
         {DurationTextRole, "durationText"},
+        {CaptureTimeRole, "captureTime"},
+        {SortTimeRole, "sortTime"},
+        {ProjectCreatedRole, "projectCreated"},
+        {ProjectModifiedRole, "projectModified"},
+        {RecoveredCopyRole, "recoveredCopy"},
+        {ExportStatusRole, "exportStatus"},
+        {CleanupStatusRole, "cleanupStatus"},
+        {CanOpenRole, "canOpen"},
+        {RecoverableRole, "recoverable"},
+        {SourceNameRole, "sourceName"},
+        {ResolutionRole, "resolution"},
     };
 }
 
@@ -234,10 +311,15 @@ int LibraryModel::sourceRowAt(int row) const
 QVariant LibraryModel::roleAt(int row, const QString& roleName) const
 {
     const QByteArray name = roleName.toUtf8();
-    const auto roles = roleNames();
-    for (auto it = roles.cbegin(); it != roles.cend(); ++it)
-        if (it.value() == name) return data(index(row), it.key());
-    return {};
+    static const auto ids = [this] {
+        QHash<QByteArray, int> result;
+        const auto roles = roleNames();
+        for (auto it = roles.cbegin(); it != roles.cend(); ++it)
+            result.insert(it.value(), it.key());
+        return result;
+    }();
+    const auto it = ids.constFind(name);
+    return it == ids.cend() ? QVariant{} : data(index(row), it.value());
 }
 
 int LibraryModel::indexOfKey(const QString& key) const

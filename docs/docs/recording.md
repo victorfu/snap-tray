@@ -33,14 +33,14 @@ When Qt reports the system preference for reduced motion, the countdown shows ea
 
 ## Recording lifecycle
 
-1. Choose the screen to record when prompted on multi-display setups.
-2. Recording starts immediately on the selected screen.
+1. On multi-display setups, use **Identify displays** to match the numbered cards to your desktop. Select a screen by clicking its card or using the arrow keys. Enter on a card selects it.
+2. Check the summary and press **Start Recording** or **Next: Select area**. Escape dismisses display numbers first. Cancelling the setup keeps your preferences. With one display and setup switched off, a key recording notice or a saved input device can still require confirmation.
 3. Use the floating control bar to monitor duration, pause or resume, and stop recording. While paused, the bar shows "Paused" and the time stops. On Linux, use the tray menu to pause, resume, or stop; floating controls are hidden while recording.
 4. Click Stop to open the preview in edit mode, or to save the file right away in quick mode.
 
 ## Reading a script while recording
 
-In recording setup, choose a **Teleprompter display**, then type or paste your script. Select a different screen for the recording. Both displays must have separate desktop areas. Mirrored displays and a single display cannot host the reader.
+In recording setup, expand **More options**, choose a **Teleprompter display**, then type or paste your script. Select a different screen for the recording. Both displays must have separate desktop areas. Mirrored displays and a single display cannot host the reader.
 
 The reader shows the script when recording starts. Scroll manually and use **A−** or **A+** to change the text size. Pausing keeps your place. Stopping or cancelling closes the reader. If the display layout changes, the reader closes. On X11 this can also interrupt recording to keep the script out of captured frames. The script stays in memory for this session. The reader works offline and needs no microphone.
 
@@ -77,9 +77,9 @@ While a recording is in progress, the tray or menu bar icon shows its state with
 
 ## Editing workspace
 
-The top bar shows the recording's file name and whether it is kept as an editable project, with **Undo**, **Redo**, the primary **Export…** button, and discard. Playback controls sit directly under the preview; the timeline is at the bottom.
+The top bar shows the recording's file name and whether it is kept as an editable project, with **Undo**, **Redo**, the primary **Export…** button, and discard. Playback controls sit directly under the preview. The timeline spans the full window below the inspector. On narrow screens, the source and export times appear on separate lines.
 
-The right inspector starts at **Project settings**: **Canvas**, **Pointer**, **Audio**, and **Keys** affect the whole recording, each with a summary of its current state. Unavailable categories stay listed, dimmed, with the reason. Select a clip or effect on the timeline, or click a text, image, or mask on the picture, to edit its own properties; the inspector shows its type and time range, and **Return to Project settings** at the bottom goes back. At narrow window widths the inspector is a sheet over the preview, opened with the settings button in the top bar and closed with ✕ or a click outside it. Escape deselects the current effect or closes the open category and returns to Project settings; at narrow widths it also hides the inspector.
+The right inspector starts at **Project settings**: **Canvas**, **Pointer**, **Audio**, and **Keys** affect the whole recording, each with a summary of its current state. Unavailable categories stay listed with the reason. On taller windows, switch between available categories using the tabs above the controls. Select a clip or effect on the timeline, or click a text, image, or mask on the picture, to edit its own properties; the inspector shows its type and time range, and **Return to Project settings** at the bottom goes back. At narrow window widths the inspector is a sheet over the preview, opened with the settings button in the top bar and closed with ✕ or a click outside it. Escape deselects the current effect or closes the open category and returns to Project settings; at narrow widths it also hides the inspector.
 
 **Add effect** groups Auto Zoom, Add Zoom, Add Mask, Add Text, and Add Image beside the timeline. Effects have named lanes, including separate rows for overlapping masks and overlays. Drag a segment to move it or drag an edge to change its range. Changes apply when you release, as one undo step; Escape during a drag (of an effect, a split, or a trim handle) cancels it and nothing changes. An effect that lies only in a cut part is crossed out: it is kept but not exported. Start/end fields in the inspector remain available for precise edits and very short segments. Invalid time input must be corrected or cancelled with Escape before selecting another object.
 
@@ -91,7 +91,7 @@ The timeline and effect ranges use **source recording time**, including cut part
 
 ## Crop a recording
 
-Recording always captures the full screen. To keep only part of it, open the preview after you stop:
+Edit mode captures the full screen, including when you pick an initial crop. To change the area to export, open the preview after you stop.
 
 1. Click **Crop** in the preview toolbar.
 2. Drag on the video to draw the area, then drag inside it to move or drag a handle to resize. Edges snap to the video edges and centre lines. Hover over a window and it lights up; click it to crop to that window as it was at the current moment of the video.
@@ -272,7 +272,9 @@ Normally the recording is deleted once its file is saved. Turn on **Keep editabl
 
 A project holds the **full screen recording**, including anything you blurred, masked or cropped out, plus its pointer, keys and separate audio tracks, so it uses disk space and contains what the saved file leaves out. It stays on this computer in SnapTray's app data folder and is never uploaded. **Delete Project...** in the Library asks first, then removes a project (the file you saved from it stays). The Recordings section repeats that projects keep the full recording, and how long unchanged ones are kept, and **Delete projects not changed for** removes old ones automatically after 7, 30 or 90 days. Projects are separate from recordings waiting for recovery; neither one ever removes the other's files.
 
-Projects retain one previous valid manifest as `manifest.prev.json`. If the current manifest is missing or corrupt, the Library opens the previous saved edits and labels the recovery. Read-permission or other I/O failures do not trigger a fallback. If both copies are unusable, the folder remains visible with its size and date; you can show or delete it, or open its available recording as a separate project without edits. Automatic cleanup skips every unreadable project and the currently open project. Unreadable projects can only be deleted manually. Manifests from newer versions are left untouched, without falling back to an older backup. Opening a raw recording again reuses its separate recovery project.
+Projects retain one previous valid manifest as `manifest.prev.json`. If the current manifest is missing or corrupt, the Library opens the previous saved edits and labels the recovery. Read-permission or other I/O failures do not trigger a fallback. If both copies are unusable, the folder remains visible. You can show the folder or delete it. When the recording can be read, choose **Recover** to review the source before making a separate copy. The original stays in place. SnapTray cannot verify the ownership of adjacent files from a damaged manifest, so this copies only the video and embedded audio. It excludes separate key, pointer and audio files. An existing recovery copy can be reopened with its edits when the source and copy match and neither has unverified attachments.
+
+Automatic cleanup skips unreadable projects, projects opened from a backup, projects without a trusted modification date, open projects and projects with pending drafts. Newer manifest versions are left untouched.
 
 The backup includes embedded overlay images, so that portion of a project's storage can double. The previous recipe's background image is also kept until it is no longer needed by either manifest.
 
@@ -352,13 +354,23 @@ Turn on **Show setup before recording** in Settings > Recording to see a short s
 
 Click **Test Microphone** to see a live input level. The microphone is only opened while the test runs and is released when you stop the test, start recording, or cancel. Nothing is played back. Silence shows as an empty meter and does not stop the recording.
 
-If a saved microphone is disconnected, it is listed as "Not connected" and recording falls back to the default microphone with a notice.
+If a saved microphone is disconnected, it is listed as "Not connected". Reconnect it and click **Retry**, choose another input or turn the microphone off. Select **System Default** explicitly to use the default microphone. Denying microphone permission cancels startup, including when system audio is also selected.
 
 ### Audio status while recording
+
+On macOS and Windows, drag the grip or the space beside the timer to move the control bar. The timer stays in the same place when you pause. The red square on the right stops recording. Hover over the audio indicator for separate microphone and system audio details. An amber warning identifies a partial loss. A clock means the audio status is still pending. The crossed-out speaker means audio was switched off.
+
+When space allows, the bar shows the recording area in logical screen units and the target frame rate. In edit mode this area includes the full screen even when a starting crop is selected. The audio indicator describes the recording. GIF and WebP exports have no sound.
 
 The tray or menu bar tooltip lists the microphone and system audio separately for the whole recording: Recording, Starting, Off, Permission denied, Device not found, Unavailable, or Not supported by GIF/WebP. If audio falls back during a recording (for example to system audio only), the tooltip keeps showing it after the notification is gone.
 
 On Windows, WASAPI starts asynchronously and uses event notifications with a timeout for silent sources. A restored source fades in over 5 ms. Invalid packet timestamps are appended contiguously for up to two seconds before a recorded realignment. **Copy Recording Diagnostics** includes per-source gaps, trimmed frames, timestamp errors and realignments, without audio content. Changing the system's default output device during a recording does not automatically move capture to the new device.
+
+## Export and project retention
+
+In **Export**, check the output size, duration and project retention. If retention changes while the panel is open, review the updated notice and press Export again. A retained project contains the original, including content hidden by masks or cropping. Choose a destination separate from the project and its source.
+
+If the file was saved but the project could not be created or updated, the editor stays open with your changes. The message shows the saved file location. A cleanup warning lists any remaining temporary files. Retrying cleanup does not export the video again.
 
 ## Quality tuning
 

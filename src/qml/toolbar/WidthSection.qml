@@ -58,15 +58,15 @@ Item {
             Accessible.onIncreaseAction: if (root.hasViewModel) root.viewModel.handleWidthWheelDelta(1)
             Accessible.onDecreaseAction: if (root.hasViewModel) root.viewModel.handleWidthWheelDelta(-1)
 
-            // Blue container
+            // Stroke width sample
             Rectangle {
                 id: widthPreviewContainer
                 objectName: "widthPreviewContainer"
                 anchors.centerIn: parent
                 width: 22
                 height: 22
-                radius: 5
-                color: DesignSystem.accentDefault
+                radius: ComponentTokens.annotationControlRadius
+                color: ComponentTokens.annotationSelected
 
                 // Width preview dot
                 Rectangle {
@@ -116,7 +116,7 @@ Item {
                     }
                     width: ComponentTokens.toolOptionTarget
                     height: width
-                    radius: 4
+                    radius: ComponentTokens.annotationControlRadius
                     readonly property bool selected: root.currentWidthValue === modelData.value
                     color: ComponentTokens.toolOptionFill(presetMouse, selected, "transparent")
 
@@ -128,7 +128,7 @@ Item {
                         radius: width / 2
                         color: parent.selected
                             ? ComponentTokens.toolbarIconActive
-                            : ComponentTokens.toolbarIcon
+                            : ComponentTokens.annotationInk
                     }
 
                     MouseArea {

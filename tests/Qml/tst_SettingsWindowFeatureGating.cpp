@@ -387,6 +387,7 @@ private slots:
     void populatedHotkeysFitPage();
     void filesPageShowsRememberLastFolderOnAllPlatforms();
     void recordingModeFollowsTheSetup();
+    void recordingSegmentsFollowBackendAndFocus();
     void recordingRateFollowsExternalChanges();
     void customUpdateInterval();
     void recordingAudioFollowsTheSetup();
@@ -645,6 +646,10 @@ void tst_SettingsWindowFeatureGating::deviceSyncToolbarIcon()
 
 void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
 {
+    const auto& controller = SnapTray::DeviceSyncController::instance();
+    QVERIFY(controller.isPairingAddressValid(" 192.168.1.20 "));
+    for (const auto* invalid : {"", "invalid", "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1"})
+        QVERIFY2(!controller.isPairingAddressValid(QString::fromLatin1(invalid)), invalid);
     // A running fake keeps this UI test off the network and out of the OS keychain.
     QQuickView view;
     QQmlComponent fake(view.engine());
@@ -686,6 +691,7 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
             function startJoining() { joiningCode = "123 456" }
             function cancelJoining() { joiningCode = "" }
             function cancelAdding() { adding = false; return true }
+            function isPairingAddressValid(address) { return address === "192.168.1.20" }
             function addDevice(code, address) {
                 canCancelAdding = true
                 attempts++
@@ -731,6 +737,11 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
     field->setProperty("text", "123 456");
     QVERIFY(QMetaObject::invokeMethod(popup, "submit"));
     QCOMPARE(backend->property("attempts").toInt(), 0);
+    address->setProperty("text", "invalid");
+    QVERIFY(QMetaObject::invokeMethod(popup, "submit"));
+    QCOMPARE(backend->property("attempts").toInt(), 0);
+    QCOMPARE(field->property("text").toString(), QStringLiteral("123 456"));
+    QVERIFY(!popup->property("validAddress").toBool());
     address->setProperty("text", "192.168.1.20");
     QVERIFY(QMetaObject::invokeMethod(popup, "submit"));
     QVERIFY(QMetaObject::invokeMethod(popup, "submit"));
@@ -1120,11 +1131,13 @@ void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch()
     mark.fill(Qt::red);
     QVERIFY(mark.save(path));
     SnapTray::SettingsBackend backend;
+    const auto oldTemplate = backend.filenameTemplate();
     const auto oldPath = backend.watermarkImagePath();
     const int oldScale = backend.watermarkScale();
     const int oldMargin = backend.watermarkMargin();
     const int oldPosition = backend.watermarkPosition();
     const auto restore = qScopeGuard([&] {
+        backend.setFilenameTemplate(oldTemplate);
         backend.setWatermarkImagePath(oldPath);
         backend.setWatermarkScale(oldScale);
         backend.setWatermarkMargin(oldMargin);
@@ -1142,6 +1155,14 @@ void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch()
     QVERIFY(reveal("filenameTemplate"));
     QTRY_VERIFY(root->findChild<QObject*>("savingLocations"));
     QTRY_VERIFY(root->findChild<QObject*>("savingLocations")->property("expanded").toBool());
+    auto* fallback = root->findChild<QQuickItem*>("filenameFallbackNotice");
+    QVERIFY(fallback);
+    backend.setFilenameTemplate("oops_{unknown}");
+    QTRY_VERIFY(fallback->isVisible());
+    QVERIFY(!backend.filenamePreview().contains("{unknown}"));
+    backend.setFilenameTemplate("Snap_{w}x{h}");
+    QTRY_VERIFY(!fallback->isVisible());
+    QCOMPARE(backend.filenamePreview(), QStringLiteral("Snap_1920x1080.png"));
     auto* disclosure = root->findChild<QQuickItem*>("watermarkDisclosure");
     QVERIFY(disclosure);
     disclosure->setProperty("expanded", false);
@@ -1161,7 +1182,7 @@ void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch()
     capture.fill(Qt::transparent);
     for (int position = 0; position < 4; ++position) {
         backend.setWatermarkPosition(position);
-        for (int inset : {0, 12, 100}) {
+        for (int inset : {0, 12, 100, 20}) {
             backend.setWatermarkMargin(inset);
             const qreal x = position % 2 ? canvas->width() - sample->width() - sample->x() : sample->x();
             const qreal y = position >= 2 ? canvas->height() - sample->height() - sample->y() : sample->y();
@@ -1178,8 +1199,16 @@ void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch()
             if (origin.y() > 0) QCOMPARE(output.pixelColor(origin - QPoint(0, 1)).alpha(), 0);
         }
     }
-    backend.resetSetting("watermarkMargin");
+    auto* reset = findItem(margin, "settingsResetButton");
+    QVERIFY(reset && reset->isVisible());
+    const auto oldOrigin = sample->position();
+    reset->forceActiveFocus();
+    QTest::keyClick(&view, Qt::Key_Return);
     QCOMPARE(backend.watermarkMargin(), 12);
+    QTRY_VERIFY(!reset->isVisible());
+    QTRY_COMPARE(view.activeFocusItem(), margin->findChild<QQuickItem*>("settingsSliderInput"));
+    QVERIFY(qAbs(sample->x() - oldOrigin.x() - 8 * ratio) < 0.01);
+    QVERIFY(qAbs(sample->y() - oldOrigin.y() - 8 * ratio) < 0.01);
 }
 
 void tst_SettingsWindowFeatureGating::pinSampleAndStepLimits()
@@ -1525,6 +1554,63 @@ void tst_SettingsWindowFeatureGating::recordingModeFollowsTheSetup()
     QVERIFY(!backend.recordingShowPreview());
     backend.refreshRecordingMode(); // unchanged: no signal
     QCOMPARE(changed.count(), 1);
+}
+
+void tst_SettingsWindowFeatureGating::recordingSegmentsFollowBackendAndFocus()
+{
+    SnapTray::SettingsBackend backend;
+    if (!backend.recordingSupported() || backend.recordingDirectMp4Only())
+        QSKIP("Recording mode cannot be changed on this platform");
+    const bool preview = backend.recordingShowPreview();
+    const int format = backend.recordingOutputFormat();
+    const auto restore = qScopeGuard([&] {
+        backend.setRecordingShowPreview(preview);
+        backend.setRecordingOutputFormat(format);
+    });
+    backend.setRecordingShowPreview(true);
+    backend.setRecordingOutputFormat(0);
+    QQuickView view;
+    QVERIFY(showPage(view, backend, QStringLiteral("SettingsWindow"), QSize(860, 560)));
+    auto* root = view.rootObject();
+    QVERIFY(QMetaObject::invokeMethod(root, "revealSetting", Q_ARG(QVariant, "recording"),
+                                      Q_ARG(QVariant, "recordingShowPreview")));
+    QQuickItem* edit = nullptr;
+    QTRY_VERIFY((edit = findItem(root, "settingsRecordingModeOption0")));
+    auto* quick = findItem(root, "settingsRecordingModeOption1");
+    auto* mode = findItem(root, "settingsRecordingMode");
+    auto* webp = findItem(root, "settingsRecordingFormatOption2");
+    QVERIFY(quick && mode && webp);
+    QTRY_VERIFY(edit->hasActiveFocus());
+    auto* accessible = QAccessible::queryAccessibleInterface(edit);
+    QVERIFY(accessible);
+    QCOMPARE(accessible->role(), QAccessible::RadioButton);
+    QVERIFY(accessible->state().checked);
+    QSignalSpy changed(&backend, &SnapTray::SettingsBackend::recordingShowPreviewChanged);
+    QTest::keyClick(&view, Qt::Key_Right);
+    QTRY_VERIFY(quick->hasActiveFocus());
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(!backend.recordingShowPreview());
+    QVERIFY(!accessible->state().checked);
+    QTest::keyClick(&view, Qt::Key_Return);
+    QCOMPARE(changed.count(), 1);
+    auto* reset = findItem(mode, "settingsResetButton");
+    QVERIFY(reset && reset->isVisible());
+    reset->forceActiveFocus();
+    QTest::keyClick(&view, Qt::Key_Space);
+    QTRY_VERIFY(edit->hasActiveFocus());
+    QVERIFY(!reset->isVisible());
+    QCOMPARE(changed.count(), 2);
+    QVERIFY(backend.recordingShowPreview());
+    RecordingSettingsManager::instance().setShowPreview(false);
+    backend.refreshRecordingMode();
+    QTRY_VERIFY(quick->property("selected").toBool());
+    QTRY_VERIFY(quick->hasActiveFocus());
+    QVERIFY(!edit->activeFocusOnTab());
+    QCOMPARE(changed.count(), 3);
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier,
+                      webp->mapToScene(webp->boundingRect().center()).toPoint());
+    QTRY_COMPARE(backend.recordingOutputFormat(), 2);
+    QVERIFY(!backend.recordingShowPreview());
 }
 
 void tst_SettingsWindowFeatureGating::sidebarArrowKeysCrossTheDivider()

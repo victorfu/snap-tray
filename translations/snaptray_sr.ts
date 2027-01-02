@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Слика из историје. Изаберите датотеку да сачувате стил.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Стилови су промењени. Изаберите поново.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>Заменити „%1“?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Користи слику</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Ажурирај</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Океан</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Трајање</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Снимке екрана са уклоњеном позадином није могуће уређивати.</translation>
     </message>
@@ -934,6 +958,38 @@ File size: %3</source>
         <source>Export...</source>
         <translation>Извези...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Детаљи</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Снимљено</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Направљен пројекат</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Направљена копија</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Последња измена</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Чување</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Обрисати овај пројекат? Цео снимак и измене биће обрисани.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Праг чишћења: %1 дана</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Неке привремене датотеке нису уклоњене.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Прво завршите или затворите тренутни снимак.</translation>
@@ -2708,6 +2768,30 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Област снимања (логичка) · %1 · Циљ %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Делимичан губитак</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Провера звука…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Грешка звука</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Покретање звука…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Звук искључен</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>Паузирано %1</translation>
     </message>
@@ -3076,6 +3160,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>Оригинални видео у пројекту нема маске.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Примените опсецање за поређење са оригиналом.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Непознат извор показивача</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Показивач је део видеа</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Изаберите место након извоза</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Чување пројекта је промењено. Проверите пре извоза.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Прати курсор</translation>
@@ -4765,6 +4873,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Изаберите друго место ради заштите оригинала.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Маске на овом систему још не могу да се примене на MP4. Извезите као GIF или WebP, или уклоните маске да бисте извезли MP4. Ништа није извезено.</translation>
     </message>
@@ -5433,6 +5545,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Неисправан шаблон. Користиће се подразумевани назив датотеке.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Чување</translation>
     </message>
@@ -5590,6 +5706,46 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Понови</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Промени</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Даље: изабери област</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Подешавања се аутоматски чувају</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Потребна дозвола на почетку</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Без снимања тастера</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Препознај екране</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Још опција</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Подешавање снимања</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Преглед није доступан</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Преглед текста</translation>
@@ -6144,6 +6300,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>Враћено из претходног чувања</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Аутоматско чишћење је искључено</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Аутоматско чишћење је паузирано</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>У року чувања</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Спремно за чишћење</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Пројекат захтева новију верзију SnapTray.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Није могуће прочитати пројекат. Проверите дозволе и покушајте поново.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Датотека снимка није доступна</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6189,9 +6373,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>Враћено из претходног чувања</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Отворити одговарајућу копију са сачуваним изменама?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>Претходна копија остаје.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Копирај само изворни видео и уграђени звук. Изворни пројекат остаје.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Изостављене су непроверене датотеке тастера, показивача и засебног звука: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Провера снимка није успела. Проверите изворне датотеке и покушајте поново.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Провера снимка…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Отворено у другом SnapTray прозору. Затворите га тамо и покушајте поново.</translation>
@@ -6235,6 +6443,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Пресликан</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Главни</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Преглед није доступан</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>По средини</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Доле</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Горе</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Десно</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Лево</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Није повезано: %1</translation>

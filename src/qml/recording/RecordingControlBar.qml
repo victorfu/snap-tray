@@ -1,60 +1,49 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Layouts
 import SnapTrayQml
 
-/**
- * RecordingControlBar: Floating control bar shown during screen recording.
- *
- * Features:
- *   - Glass-effect background (gradient + border + highlight)
- *   - Animated recording indicator (conical gradient / paused / preparing)
- *   - Duration label ("Paused" while paused; the time stays frozen)
- *   - Pause/Resume and Stop buttons with hover state and accessible names
- *   - Draggable window repositioning
- *
- * Properties set from C++ (QmlRecordingControlBar):
- *   duration, regionSize, fpsText, isPaused, isPreparing,
- *   preparingStatus, audioEnabled
- *
- * Theme colors set from C++ via context properties:
- *   themeGlassBg, themeGlassBgTop, themeHighlight, themeBorder,
- *   themeText, themeSeparator, themeHoverBg,
- *   themeIconNormal, themeIconActive, themeIconRecord, themeIconCancel,
- *   themeCornerRadius
- */
+// Fixed slots. Only the screen budget, locale and font metrics affect geometry.
 Item {
     id: root
 
-    // ── Properties from C++ backend ──
     property string duration: "00:00:00"
     property bool reducedMotion: SemanticTokens.reducedMotion
-    property string regionSize: "--"
-    property string fpsText: qsTr("-- fps")
+    property string regionSize: ""
+    property string fpsText: ""
     property bool isPaused: false
     property bool isPreparing: false
     property string preparingStatus: ""
-    readonly property int preparingLabelId: 2 // QmlRecordingControlBar::kPreparingLabel
-    property bool audioEnabled: false
-    // Accessible names; the same strings label the tray actions and tooltips.
-    property string pauseButtonName: qsTr("Pause Recording")
-    property string resumeButtonName: qsTr("Resume Recording")
-    property string stopButtonName: qsTr("Stop Recording")
+    property bool stopOpensPreview: false
+    property int maximumWidth: 560
+    property int preferredWidth: 560
+    property var audio: null
+    readonly property string kind: audio ? audio.kind : "unknown"
+    readonly property string audioLabel: audio ? audio.label : qsTr("Checking audio…")
+    readonly property string audioDescription: (isPaused ? pausedText + " · " : "")
+        + (audio ? audio.details : audioLabel)
+    readonly property string captureDescription: qsTr("Recording area (logical) · %1 · Target %2").arg(regionSize).arg(fpsText)
+    readonly property string recordingText: qsTranslate("RecordingAudioStatus", "Recording")
+    readonly property string pausedText: qsTranslate("PinHoverBar", "Paused")
+    readonly property string statusText: isPaused ? pausedText : recordingText
+    readonly property string pauseButtonName: qsTr("Pause Recording")
+    readonly property string resumeButtonName: qsTr("Resume Recording")
+    readonly property string stopButtonName: stopOpensPreview ? qsTr("Stop and Review") : qsTr("Stop Recording")
+    readonly property int preparingLabelId: 2
+    readonly property int audioLabelId: 3
+    readonly property int captureLabelId: 4
+    readonly property color accent: ComponentTokens.recordingControlBarIconNormal
+    readonly property color red: ComponentTokens.recordingControlBarIconRecord
+    readonly property color amber: ComponentTokens.recordingPauseInk
+    readonly property color ink: ComponentTokens.recordingControlBarText
+    readonly property int barHeight: ComponentTokens.recordingControlBarHeight
+    readonly property int buttonSize: ComponentTokens.recordingControlBarButtonSize
+    readonly property int buttonSpacing: ComponentTokens.recordingControlBarButtonSpacing
+    readonly property int contentMarginH: ComponentTokens.recordingControlBarMarginH
+    readonly property bool narrow: width < 460
+    readonly property int itemSpacing: narrow ? 6 : ComponentTokens.recordingControlBarItemSpacing
+    readonly property int labelSize: narrow ? 12 : ComponentTokens.recordingControlBarFontSize
 
-    // ── Theme colors from ComponentTokens (Overlay — always dark) ──
-    readonly property color themeGlassBg: ComponentTokens.recordingControlBarBg
-    readonly property color themeGlassBgTop: ComponentTokens.recordingControlBarBgTop
-    readonly property color themeHighlight: ComponentTokens.recordingControlBarHighlight
-    readonly property color themeBorder: ComponentTokens.recordingControlBarBorder
-    readonly property color themeText: ComponentTokens.recordingControlBarText
-    readonly property color themeSeparator: ComponentTokens.recordingControlBarSeparator
-    readonly property color themeHoverBg: ComponentTokens.recordingControlBarHoverBg
-    readonly property color themeIconNormal: ComponentTokens.recordingControlBarIconNormal
-    readonly property color themeIconActive: ComponentTokens.recordingControlBarIconActive
-    readonly property color themeIconRecord: ComponentTokens.recordingControlBarIconRecord
-    readonly property color themeIconCancel: ComponentTokens.recordingControlBarIconCancel
-    readonly property int themeCornerRadius: ComponentTokens.recordingControlBarRadius
-
-    // ── Signals to C++ backend ──
     signal stopRequested()
     signal cancelRequested()
     signal pauseRequested()
@@ -80,263 +69,251 @@ Item {
         buttonUnhovered()
     }
 
-    // ── Layout constants from ComponentTokens ──
-    readonly property int barHeight: ComponentTokens.recordingControlBarHeight
-    readonly property int buttonSize: ComponentTokens.recordingControlBarButtonSize
-    readonly property int buttonSpacing: ComponentTokens.recordingControlBarButtonSpacing
-    readonly property int contentMarginH: ComponentTokens.recordingControlBarMarginH
-    readonly property int contentMarginV: ComponentTokens.recordingControlBarMarginV
-    readonly property int itemSpacing: ComponentTokens.recordingControlBarItemSpacing
-
-    // ── Monospace font ──
-    readonly property string monoFont: Qt.platform.os === "osx"
-        ? "SF Mono,Menlo,Monaco,monospace" : "Consolas,Courier New,monospace"
-
-    width: contentRow.implicitWidth + contentMarginH * 2
-           + buttonArea.width + itemSpacing
+    width: Math.min(maximumWidth, preferredWidth)
     height: barHeight
-
     onWidthChanged: contentWidthChanged()
 
-    // ========================================================================
-    // Glass background layer 1: Gradient background
-    // ========================================================================
-    Rectangle {
-        id: glassBg
+    GlassSurface {
         anchors.fill: parent
-        radius: root.themeCornerRadius
-
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: root.themeGlassBgTop }
-            GradientStop { position: 1.0; color: root.themeGlassBg }
-        }
+        glassBg: ComponentTokens.recordingControlBarBg
+        glassBgTop: ComponentTokens.recordingControlBarBgTop
+        glassBorder: ComponentTokens.recordingControlBarBorder
+        glassHighlight: ComponentTokens.recordingControlBarHighlight
+        glassRadius: ComponentTokens.recordingControlBarRadius
     }
 
-    // ========================================================================
-    // Glass background layer 2: Top highlight
-    // ========================================================================
-    Item {
-        anchors.fill: parent
-        clip: true
-
-        Rectangle {
-            width: parent.width
-            height: parent.height / 2
-            radius: root.themeCornerRadius
-
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: root.themeHighlight }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-    }
-
-    // ========================================================================
-    // Glass background layer 3: Hairline border
-    // ========================================================================
-    Rectangle {
-        anchors.fill: parent
-        radius: root.themeCornerRadius
-        color: "transparent"
-        border.width: 1
-        border.color: root.themeBorder
-    }
-
-    // ========================================================================
-    // Drag area (background, below buttons)
-    // ========================================================================
     MouseArea {
         id: dragArea
-        anchors.fill: parent
-        z: 0
+        objectName: "recordingDragArea"
+        width: buttonArea.x
+        height: root.height
         cursorShape: pressed ? CursorTokens.panelDragActive : CursorTokens.panelDragIdle
-
         property point pressStart
-
-        onPressed: function(mouse) {
+        onPressed: mouse => {
             pressStart = Qt.point(mouse.x, mouse.y)
             root.dragStarted()
         }
-
-        onPositionChanged: function(mouse) {
-            if (pressed) {
-                var dx = mouse.x - pressStart.x
-                var dy = mouse.y - pressStart.y
-                root.dragMoved(dx, dy)
-            }
+        onPositionChanged: mouse => {
+            if (pressed) root.dragMoved(mouse.x - pressStart.x, mouse.y - pressStart.y)
         }
-
         onReleased: root.dragFinished()
+        onCanceled: root.dragFinished()
     }
 
-    // ========================================================================
-    // Content row (left side: indicator + labels)
-    // ========================================================================
-    RowLayout {
-        id: contentRow
-        anchors {
-            left: parent.left
-            leftMargin: root.contentMarginH
-            verticalCenter: parent.verticalCenter
+    component Hint: HoverHandler {
+        id: hint
+        required property int code
+        required property string description
+        function refresh() {
+            if (hovered && enabled && !dragArea.pressed) {
+                const point = parent.mapToItem(root, 0, 0)
+                root.enterButton(code, point.x, point.y, parent.width, parent.height)
+            } else root.leaveButton(code)
         }
-        spacing: root.itemSpacing
-        z: 1
+        onHoveredChanged: refresh()
+        onDescriptionChanged: if (hovered) refresh()
+        onEnabledChanged: if (!enabled) root.leaveButton(code)
+    }
+    component Divider: Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: 1
+        height: 18
+        color: ComponentTokens.recordingControlBarSeparator
+    }
+    component Label: Text {
+        anchors.verticalCenter: parent.verticalCenter
+        font.family: SemanticTokens.fontFamily
+        font.pixelSize: root.labelSize
+        font.weight: Font.DemiBold
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: root.ink
+    }
 
-        // ── Recording indicator (animated circle) ──
+    Grid {
+        id: grip
+        x: root.contentMarginH
+        anchors.verticalCenter: parent.verticalCenter
+        columns: 2
+        spacing: 2
+        Repeater {
+            model: 6
+            Rectangle { width: 2; height: 2; radius: 1; color: SemanticTokens.textSecondary }
+        }
+    }
+    Rectangle {
+        id: indicator
+        objectName: "recordingIndicator"
+        x: grip.x + grip.width + root.itemSpacing
+        anchors.verticalCenter: parent.verticalCenter
+        width: ComponentTokens.recordingControlBarIndicatorSize
+        height: width
+        radius: width / 2
+        color: root.isPreparing ? SemanticTokens.textSecondary : root.isPaused ? root.amber : root.red
+        property real gradientAngle: 0
+        readonly property real recordingStep: 0.125
+        opacity: root.reducedMotion || root.isPaused ? 1
+            : root.isPreparing ? 0.75 + 0.25 * Math.sin(gradientAngle * 2 * Math.PI)
+            : 0.95 + 0.05 * Math.cos(gradientAngle * 2 * Math.PI)
+        // Continuous updates during capture defeat sparse-frame encoding.
+        NumberAnimation on gradientAngle {
+            from: 0
+            to: 1
+            duration: ComponentTokens.recordingIndicatorDuration
+            loops: Animation.Infinite
+            running: root.isPreparing && !root.reducedMotion
+        }
+        Connections {
+            target: root
+            function onDurationChanged() {
+                if (!root.isPreparing && !root.isPaused && !root.reducedMotion)
+                    indicator.gradientAngle = (indicator.gradientAngle + indicator.recordingStep) % 1
+            }
+        }
+    }
+    FontMetrics { id: stateMetrics; font: stateLabel.font }
+    FontMetrics {
+        id: timeMetrics
+        font.family: Qt.platform.os === "osx" ? "Menlo" : Qt.platform.os === "windows" ? "Consolas" : "monospace"
+        font.pixelSize: root.labelSize
+        font.weight: Font.DemiBold
+    }
+    readonly property int stateStart: indicator.x + indicator.width + itemSpacing
+    readonly property int timerSlot: Math.ceil(timeMetrics.advanceWidth("888:88:88")) + 2
+    readonly property int statusBudget: Math.max(0, buttonArea.x - stateStart - timerSlot - 5 * itemSpacing - 48)
+    readonly property string recordingLabel: stateMetrics.advanceWidth(recordingText) + 2 <= statusBudget
+        ? recordingText : "REC"
+    readonly property string pausedLabel: stateMetrics.advanceWidth(pausedText) + 2 <= statusBudget
+        ? pausedText : "Ⅱ"
+    readonly property int statusSlot: Math.min(statusBudget, Math.ceil(Math.max(
+        stateMetrics.advanceWidth(recordingLabel), stateMetrics.advanceWidth(pausedLabel))) + 2)
+    Label {
+        id: stateLabel
+        objectName: "recordingState"
+        x: root.stateStart
+        width: root.statusSlot
+        visible: !root.isPreparing && width > 0
+        text: root.isPaused ? root.pausedLabel : root.recordingLabel
+        color: root.isPaused ? root.amber : root.red
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root.statusText
+    }
+    Label {
+        id: durationLabel
+        objectName: "durationLabel"
+        x: root.stateStart + (root.isPreparing ? 0 : root.statusSlot + root.itemSpacing)
+        width: firstLine.x - x - root.itemSpacing
+        font.family: root.isPreparing ? SemanticTokens.fontFamily : timeMetrics.font.family
+        text: root.isPreparing ? (root.preparingStatus || qsTr("Preparing...")) : root.duration
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root.isPreparing ? text : root.statusText + " " + text
+        Hint {
+            code: root.preparingLabelId
+            enabled: root.isPreparing && durationLabel.truncated
+            description: durationLabel.text
+        }
+    }
+    Divider {
+        id: firstLine
+        objectName: "recordingFirstDivider"
+        x: root.stateStart + root.statusSlot + root.timerSlot + 2 * root.itemSpacing
+    }
+    Divider {
+        id: lastLine
+        objectName: "recordingLastDivider"
+        x: buttonArea.x - root.itemSpacing - width
+    }
+    Item {
+        id: summary
+        objectName: "recordingSummary"
+        anchors.verticalCenter: parent.verticalCenter
+        x: firstLine.x + root.itemSpacing + 1
+        width: Math.max(0, lastLine.x - x - root.itemSpacing)
+        height: root.height
+        clip: true
+        readonly property bool showCapture: !root.narrow && root.regionSize !== "" && root.fpsText !== ""
+            && details.implicitWidth + 2 * root.itemSpacing + 22 + audioMetrics.advanceWidth(root.audioLabel) <= width
+
         Item {
-            id: indicator
-            objectName: "recordingIndicator"
-            Layout.preferredWidth: ComponentTokens.recordingControlBarIndicatorSize
-            Layout.preferredHeight: ComponentTokens.recordingControlBarIndicatorSize
-
-            property real gradientAngle: 0.0
-            // One turn every eight seconds while recording.
-            readonly property real recordingStep: 0.125
-
-            // Smooth only while preparing. The bar sits on the recorded screen:
-            // an animation there makes the compositor present every refresh,
-            // so a still screen never looks still to the capture and every
-            // frame is encoded (#417). While recording, the gradient advances
-            // with the duration, once a second.
-            NumberAnimation on gradientAngle {
-                from: 0
-                to: 1
-                duration: ComponentTokens.recordingIndicatorDuration
-                loops: Animation.Infinite
-                running: root.isPreparing && !root.reducedMotion
-            }
-
-            Connections {
-                target: root
-                function onDurationChanged() {
-                    if (root.isPreparing || root.isPaused || root.reducedMotion) return
-                    indicator.gradientAngle =
-                        (indicator.gradientAngle + indicator.recordingStep) % 1
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                visible: root.isPreparing || root.isPaused
-                color: root.isPreparing ? Qt.rgba(180/255, 180/255, 180/255, 1)
-                                        : ComponentTokens.recordingBoundaryPaused
-                opacity: root.isPreparing && !root.reducedMotion ? (128 + 64 * Math.sin(indicator.gradientAngle * 2 * Math.PI)) / 255 : 1
-            }
-
-            Canvas {
-                anchors.fill: parent
-                visible: !root.isPreparing && !root.isPaused
-                rotation: indicator.gradientAngle * 360
-                renderStrategy: Canvas.Immediate
-
-                readonly property color gradColor0: ComponentTokens.recordingBoundaryGradientStart
-                readonly property color gradColor1: ComponentTokens.recordingBoundaryGradientMid1
-                readonly property color gradColor2: ComponentTokens.recordingBoundaryGradientMid2
-                onGradColor0Changed: requestPaint()
-                onGradColor1Changed: requestPaint()
-                onGradColor2Changed: requestPaint()
-
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.reset()
-                    ctx.clearRect(0, 0, width, height)
-                    var cx = width / 2
-                    var cy = height / 2
-                    var rad = Math.min(cx, cy)
-                    var c0r = gradColor0.r, c0g = gradColor0.g, c0b = gradColor0.b
-                    var c1r = gradColor1.r, c1g = gradColor1.g, c1b = gradColor1.b
-                    var c2r = gradColor2.r, c2g = gradColor2.g, c2b = gradColor2.b
-                    var segments = 48
-                    for (var i = 0; i < segments; i++) {
-                        var t = i / segments
-                        var r, g, b
-                        if (t < 0.33) {
-                            var p = t / 0.33
-                            r = c0r + (c1r - c0r) * p
-                            g = c0g + (c1g - c0g) * p
-                            b = c0b + (c1b - c0b) * p
-                        } else if (t < 0.66) {
-                            var p2 = (t - 0.33) / 0.33
-                            r = c1r + (c2r - c1r) * p2
-                            g = c1g + (c2g - c1g) * p2
-                            b = c1b + (c2b - c1b) * p2
-                        } else {
-                            var p3 = (t - 0.66) / 0.34
-                            r = c2r + (c0r - c2r) * p3
-                            g = c2g + (c0g - c2g) * p3
-                            b = c2b + (c0b - c2b) * p3
-                        }
-
-                        var startAngle = (i / segments) * 2 * Math.PI
-                        var endAngle = ((i + 1) / segments) * 2 * Math.PI
-
-                        ctx.fillStyle = Qt.rgba(r, g, b, 1.0)
-                        ctx.beginPath()
-                        ctx.moveTo(cx, cy)
-                        ctx.arc(cx, cy, rad, startAngle, endAngle)
-                        ctx.closePath()
-                        ctx.fill()
-                    }
-                }
-            }
-        }
-
-        // ── Duration label ──
-        Text {
-            id: durationLabel
-            objectName: "durationLabel"
-            text: root.isPreparing
-                ? (root.preparingStatus || qsTr("Preparing..."))
-                : (root.isPaused ? qsTr("Paused %1").arg(root.duration) : root.duration)
+            id: audioItem
+            objectName: "recordingAudio"
+            x: summary.showCapture ? details.width + 2 * root.itemSpacing : 0
+            width: parent.width - x
+            height: parent.height
+            readonly property color tone: root.kind === "active" ? root.accent
+                : root.kind === "partial" ? root.amber : root.kind === "failed" ? root.red : SemanticTokens.textSecondary
             Accessible.role: Accessible.StaticText
-            Accessible.name: text
-            font.family: root.monoFont
-            font.pixelSize: ComponentTokens.recordingControlBarFontSize
-            font.weight: Font.DemiBold
-            color: root.isPreparing
-                ? Qt.rgba(root.themeText.r, root.themeText.g,
-                          root.themeText.b, 180/255)
-                : root.themeText
-            // Reserve the longest state up front. Device-specific progress
-            // strings may be longer, but must never push Stop sideways.
-            FontMetrics { id: durationMetrics; font: durationLabel.font }
-            readonly property int reservedWidth: Math.ceil(Math.max(
-                durationMetrics.advanceWidth(qsTr("Preparing...")),
-                durationMetrics.advanceWidth(qsTr("Paused %1").arg("888:88:88")),
-                durationMetrics.advanceWidth("888:88:88"))) + 2
-            Layout.minimumWidth: reservedWidth
-            Layout.maximumWidth: reservedWidth
-            Layout.preferredWidth: reservedWidth
-            elide: root.isPreparing ? Text.ElideRight : Text.ElideLeft
-            verticalAlignment: Text.AlignVCenter
-            onTextChanged: if (statusHover.hovered) statusHover.updateTooltip()
-            HoverHandler {
-                id: statusHover
-                enabled: root.isPreparing && durationLabel.truncated
-                onHoveredChanged: updateTooltip()
-                function updateTooltip() {
-                    if (hovered) {
-                        const p = durationLabel.mapToItem(root, 0, 0)
-                        root.enterButton(root.preparingLabelId, p.x, p.y, durationLabel.width, durationLabel.height)
-                    } else {
-                        root.leaveButton(root.preparingLabelId)
+            Accessible.name: root.audioDescription
+            Hint { code: root.audioLabelId; description: root.audioDescription }
+            SvgIcon {
+                id: audioIcon
+                objectName: "recordingAudioIcon"
+                anchors.verticalCenter: parent.verticalCenter
+                iconSize: ComponentTokens.recordingControlBarIconSize
+                visible: root.kind !== "partial"
+                color: audioItem.tone
+                source: {
+                    switch (root.kind) {
+                    case "off": return "qrc:/icons/icons/volume-x.svg"
+                    case "active": return root.audio.systemOnly ? "qrc:/icons/icons/volume-2.svg" : "qrc:/icons/icons/mic.svg"
+                    case "format": return "qrc:/icons/icons/film.svg"
+                    case "failed": return "qrc:/icons/icons/close.svg"
+                    default: return "qrc:/icons/icons/timer.svg"
                     }
                 }
             }
+            Label {
+                visible: root.kind === "partial"
+                text: "⚠"
+                color: root.amber
+                font.pixelSize: 16
+            }
+            FontMetrics { id: audioMetrics; font: audioText.font }
+            SvgIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                x: 22
+                visible: !audioText.visible && audioItem.width >= x + iconSize
+                    && (root.kind === "partial" || (root.kind === "active" && root.audio.both))
+                iconSize: ComponentTokens.recordingControlBarIconSize
+                source: root.audio && root.audio.pending ? "qrc:/icons/icons/timer.svg"
+                    : root.audio && root.audio.micOnly ? "qrc:/icons/icons/mic.svg" : "qrc:/icons/icons/volume-2.svg"
+                color: audioItem.tone
+            }
+            Label {
+                id: audioText
+                objectName: "recordingAudioText"
+                x: 22
+                width: Math.max(0, parent.width - x)
+                color: audioItem.tone
+                text: {
+                    if (audioMetrics.advanceWidth(root.audioLabel) <= width) return root.audioLabel
+                    if (root.kind === "partial") return qsTr("Partial loss")
+                    if (root.kind === "active" && root.audio.both) return qsTranslate("RecordingSettings", "Audio")
+                    if (root.kind === "starting") return qsTranslate("RecordingAudioStatus", "Starting")
+                    return root.audioLabel
+                }
+                visible: audioMetrics.advanceWidth(text) <= width
+            }
         }
-
+        Label {
+            id: details
+            objectName: "recordingCaptureDetails"
+            visible: summary.showCapture
+            text: root.regionSize + " · " + root.fpsText
+            color: SemanticTokens.textSecondary
+            font.pixelSize: DesignSystem.fontSizeSmallBody
+            font.weight: Font.Medium
+            Accessible.name: root.captureDescription
+            Hint { code: root.captureLabelId; description: root.captureDescription }
+        }
     }
 
-    // ========================================================================
-    // Button area (right side: pause/resume, stop)
-    // ========================================================================
     component ControlButton: Item {
         id: control
         property int buttonId: 0
         property url iconSource
-        property color iconColor: root.themeIconNormal
-        property color hoverIconColor: iconColor
+        property color iconColor: root.accent
+        readonly property bool stop: buttonId === 0
         property string accessibleName
         signal activated()
 
@@ -344,7 +321,7 @@ Item {
         height: root.buttonSize
         enabled: !root.isPreparing
         opacity: enabled ? 1 : 0.5
-        activeFocusOnTab: enabled
+        activeFocusOnTab: true
         Keys.onPressed: event => {
             if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
                 event.accepted = true
@@ -359,18 +336,28 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            anchors.margins: 2
             radius: ComponentTokens.recordingControlBarButtonRadius
-            color: root.themeHoverBg
-            visible: controlMouseArea.containsMouse && !root.isPreparing
-        }
-
-        SvgIcon {
-            anchors.centerIn: parent
-            source: control.iconSource
-            iconSize: ComponentTokens.recordingControlBarIconSize
-            color: controlMouseArea.containsMouse && !root.isPreparing
-                ? control.hoverIconColor : control.iconColor
+            color: control.stop
+                ? (controlMouseArea.containsMouse ? ComponentTokens.recordingStopHover : ComponentTokens.recordingStopFill)
+                : root.isPaused ? ComponentTokens.buttonPrimaryBackground
+                : controlMouseArea.containsMouse ? ComponentTokens.recordingControlBarHoverBg
+                : ComponentTokens.settingsSidebarActiveItem
+            scale: controlMouseArea.pressed && !root.reducedMotion ? 0.92 : 1
+            Rectangle {
+                visible: control.stop
+                anchors.centerIn: parent
+                width: 13
+                height: 13
+                radius: 3
+                color: root.red
+            }
+            SvgIcon {
+                visible: !control.stop
+                anchors.centerIn: parent
+                source: control.iconSource
+                iconSize: ComponentTokens.recordingControlBarIconSize
+                color: root.isPaused ? ComponentTokens.recordingControlBarIconActive : control.iconColor
+            }
         }
 
         MouseArea {
@@ -414,8 +401,6 @@ Item {
             objectName: "pauseResumeButton"
             buttonId: 1
             iconSource: root.isPaused ? "qrc:/icons/icons/play.svg" : "qrc:/icons/icons/pause.svg"
-            iconColor: root.themeIconNormal
-            hoverIconColor: root.themeIconActive
             accessibleName: root.isPaused ? root.resumeButtonName : root.pauseButtonName
             onActivated: root.isPaused ? root.resumeRequested() : root.pauseRequested()
         }
@@ -424,8 +409,6 @@ Item {
         ControlButton {
             objectName: "stopButton"
             buttonId: 0
-            iconSource: "qrc:/icons/icons/stop.svg"
-            iconColor: root.themeIconRecord
             accessibleName: root.stopButtonName
             onActivated: root.stopRequested()
         }

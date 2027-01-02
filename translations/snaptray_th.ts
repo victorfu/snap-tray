@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>ภาพจากประวัติ เลือกไฟล์เพื่อบันทึกรูปแบบ</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>รูปแบบเปลี่ยนแล้ว โปรดเลือกอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>แทนที่ “%1” หรือไม่</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>ใช้รูปภาพ</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>อัปเดต</translation>
+    </message>
+    <message>
         <source>Beautify</source>
         <translation>ปรับแต่ง</translation>
     </message>
@@ -643,6 +663,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>ระยะเวลา</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>ไม่สามารถแก้ไขภาพหน้าจอที่ลบพื้นหลังแล้ว</translation>
     </message>
@@ -882,6 +906,38 @@ File size: %3</source>
         <source>Export...</source>
         <translation>ส่งออก...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>รายละเอียด</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>เวลาจับภาพ</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>สร้างโครงการ</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>สร้างสำเนา</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>แก้ไขล่าสุด</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>การเก็บรักษา</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>ลบโครงการนี้หรือไม่ การบันทึกทั้งหมดและการแก้ไขจะถูกลบ</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>เกณฑ์การล้าง: %1 วัน</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1014,6 +1070,10 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>ไม่สามารถลบไฟล์ชั่วคราวบางไฟล์ได้</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>จบหรือปิดการบันทึกปัจจุบันก่อน</translation>
@@ -2519,6 +2579,30 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>พื้นที่บันทึก (เชิงตรรกะ) · %1 · เป้าหมาย %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>ขาดหายบางส่วน</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>กำลังตรวจสอบเสียง…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>เสียงผิดพลาด</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>กำลังเริ่มเสียง…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>ปิดเสียง</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>หยุดชั่วคราว %1</translation>
     </message>
@@ -2887,6 +2971,30 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>วิดีโอต้นฉบับในโปรเจกต์ไม่ได้ปิดบัง</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>ครอบตัดเพื่อเทียบกับต้นฉบับ</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>ไม่ทราบแหล่งตัวชี้</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>ตัวชี้ฝังในวิดีโอ</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>เลือกตำแหน่งหลังส่งออก</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>การเก็บโปรเจกต์เปลี่ยนไป ตรวจสอบก่อนส่งออก</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>ติดตามเคอร์เซอร์</translation>
@@ -4570,6 +4678,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>เลือกตำแหน่งอื่นเพื่อปกป้องต้นฉบับ</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>ระบบนี้ยังใช้มาสก์กับ MP4 ไม่ได้ ให้ส่งออกเป็น GIF หรือ WebP หรือลบมาสก์ออกเพื่อส่งออก MP4 ยังไม่มีการส่งออกใดๆ</translation>
     </message>
@@ -5223,6 +5335,10 @@ English is always included and cannot be removed.</source>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>แม่แบบไม่ถูกต้อง ระบบจะใช้ชื่อไฟล์เริ่มต้น</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>การบันทึกไฟล์</translation>
     </message>
@@ -5373,6 +5489,46 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>เปลี่ยน</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>ถัดไป: เลือกพื้นที่</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>บันทึกการตั้งค่าอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>ต้องขออนุญาตเมื่อเริ่ม</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>ไม่บันทึกการกดแป้น</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>ระบุจอภาพ</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>ตัวเลือกเพิ่มเติม</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>เตรียมบันทึก</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>ไม่สามารถแสดงตัวอย่างได้</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>ดูตัวอย่างสคริปต์</translation>
@@ -5884,6 +6040,34 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>ปิดการล้างอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>พักการล้างอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>อยู่ในระยะเก็บรักษา</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>ล้างได้</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>โครงการนี้ต้องใช้ SnapTray รุ่นใหม่กว่า</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>อ่านโครงการไม่ได้ โปรดตรวจสอบสิทธิ์และลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>ไฟล์บันทึกไม่พร้อมใช้งาน</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -5925,9 +6109,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Recovered from the previous save</source>
         <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>เปิดสำเนากู้คืนที่ตรงกันพร้อมการแก้ไขที่บันทึกไว้หรือไม่</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>จะเก็บสำเนาเดิมไว้</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>คัดลอกเฉพาะวิดีโอต้นฉบับและเสียงในตัว โดยเก็บโครงการเดิมไว้</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>ไม่รวมไฟล์ที่ยังไม่ได้ยืนยัน รวมถึงปุ่ม ตัวชี้ และเสียงแยก: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>ยืนยันการบันทึกไม่ได้ โปรดตรวจสอบไฟล์ต้นฉบับแล้วลองอีกครั้ง</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>กำลังตรวจสอบการบันทึก…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>เปิดอยู่ในหน้าต่าง SnapTray อื่น ปิดที่นั่นแล้วลองอีกครั้ง</translation>
@@ -5971,6 +6179,38 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>จอซ้ำ</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>จอหลัก</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>ไม่สามารถแสดงตัวอย่างได้</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>กึ่งกลาง</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>ด้านล่าง</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>ด้านบน</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>ขวา</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>ซ้าย</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>ไม่ได้เชื่อมต่อ: %1</translation>

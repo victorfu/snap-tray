@@ -29,6 +29,7 @@ public:
 
     void show();
     void showNormal();
+    void refreshProjects();
     void raise();
     void activateWindow();
     bool isVisible() const;

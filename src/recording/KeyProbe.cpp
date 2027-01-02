@@ -14,6 +14,10 @@ std::unique_ptr<KeyProbe> createWindowsKeyProbe();
 std::unique_ptr<KeyProbe> createX11KeyProbe(); // X11KeyProbe_linux.cpp
 #endif
 
+#ifndef Q_OS_MACOS
+bool keyRecordingNeedsPermission() { return false; }
+#endif
+
 bool keyRecordingSupported()
 {
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)

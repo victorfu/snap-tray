@@ -65,6 +65,26 @@
 <context>
     <name>BeautifyPanel</name>
     <message>
+        <source>History snapshot. Choose a file to save this style.</source>
+        <translation>Afbeelding uit geschiedenis. Kies een bestand om de stijl op te slaan.</translation>
+    </message>
+    <message>
+        <source>Styles changed. Select again.</source>
+        <translation>Stijlen gewijzigd. Kies opnieuw.</translation>
+    </message>
+    <message>
+        <source>Replace “%1”?</source>
+        <translation>‘%1’ vervangen?</translation>
+    </message>
+    <message>
+        <source>Use image</source>
+        <translation>Afbeelding gebruiken</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Bijwerken</translation>
+    </message>
+    <message>
         <source>Ocean</source>
         <translation>Oceaan</translation>
     </message>
@@ -695,6 +715,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Duration</source>
+        <translation>Duur</translation>
+    </message>
+    <message>
         <source>Screenshots with the background removed cannot be edited.</source>
         <translation>Schermafbeeldingen waarvan de achtergrond is verwijderd, kunnen niet worden bewerkt.</translation>
     </message>
@@ -934,6 +958,38 @@ Bestandsgrootte: %3</translation>
         <source>Export...</source>
         <translation>Exporteren...</translation>
     </message>
+    <message>
+        <source>Details</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <source>Captured</source>
+        <translation>Vastgelegd</translation>
+    </message>
+    <message>
+        <source>Project created</source>
+        <translation>Project gemaakt</translation>
+    </message>
+    <message>
+        <source>Copy created</source>
+        <translation>Kopie gemaakt</translation>
+    </message>
+    <message>
+        <source>Last modified</source>
+        <translation>Laatst gewijzigd</translation>
+    </message>
+    <message>
+        <source>Retention</source>
+        <translation>Bewaren</translation>
+    </message>
+    <message>
+        <source>Delete this editable project? Its full recording and edits are removed.</source>
+        <translation>Dit bewerkbare project verwijderen? De volledige opname en bewerkingen worden verwijderd.</translation>
+    </message>
+    <message>
+        <source>Cleanup threshold: %1 days</source>
+        <translation>Opschoongrens: %1 dagen</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1066,6 +1122,10 @@ Bestandsgrootte: %3</translation>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Some temporary files could not be removed.</source>
+        <translation>Enkele tijdelijke bestanden konden niet worden verwijderd.</translation>
+    </message>
     <message>
         <source>Finish or close the current recording first.</source>
         <translation>Rond eerst de huidige opname af of sluit deze.</translation>
@@ -2707,6 +2767,30 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 <context>
     <name>RecordingControlBar</name>
     <message>
+        <source>Recording area (logical) · %1 · Target %2</source>
+        <translation>Opnamegebied (logisch) · %1 · Doel %2</translation>
+    </message>
+    <message>
+        <source>Partial loss</source>
+        <translation>Deels uitgevallen</translation>
+    </message>
+    <message>
+        <source>Checking audio…</source>
+        <translation>Audio controleren…</translation>
+    </message>
+    <message>
+        <source>Audio failed</source>
+        <translation>Audiofout</translation>
+    </message>
+    <message>
+        <source>Starting audio…</source>
+        <translation>Audio starten…</translation>
+    </message>
+    <message>
+        <source>Audio off</source>
+        <translation>Audio uit</translation>
+    </message>
+    <message>
         <source>Paused %1</source>
         <translation>Gepauzeerd %1</translation>
     </message>
@@ -3075,6 +3159,30 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 </context>
 <context>
     <name>RecordingPreview</name>
+    <message>
+        <source>The original video in the project is not masked.</source>
+        <translation>De originele video in het project is niet gemaskeerd.</translation>
+    </message>
+    <message>
+        <source>Apply a crop to compare with the original.</source>
+        <translation>Pas de uitsnede toe om met het origineel te vergelijken.</translation>
+    </message>
+    <message>
+        <source>Pointer source unknown</source>
+        <translation>Bron van aanwijzer onbekend</translation>
+    </message>
+    <message>
+        <source>Pointer embedded in video</source>
+        <translation>Aanwijzer in video opgenomen</translation>
+    </message>
+    <message>
+        <source>Choose a location after export</source>
+        <translation>Kies locatie na export</translation>
+    </message>
+    <message>
+        <source>Project retention changed. Review before exporting.</source>
+        <translation>Projectbewaring gewijzigd. Controleer vóór export.</translation>
+    </message>
     <message>
         <source>Follow cursor</source>
         <translation>Cursor volgen</translation>
@@ -4761,6 +4869,10 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 <context>
     <name>RecordingPreviewBackend</name>
     <message>
+        <source>Choose a different location to protect the original recording.</source>
+        <translation>Kies een andere locatie om het origineel te beschermen.</translation>
+    </message>
+    <message>
         <source>Masks cannot be applied to MP4 on this system yet. Export as GIF or WebP, or remove the masks to export MP4. Nothing was exported.</source>
         <translation>Maskers kunnen op dit systeem nog niet op MP4 worden toegepast. Exporteer als GIF of WebP, of verwijder de maskers om MP4 te exporteren. Er is niets geëxporteerd.</translation>
     </message>
@@ -5429,6 +5541,10 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 <context>
     <name>SavingSettings</name>
     <message>
+        <source>Invalid template. The default filename will be used.</source>
+        <translation>Ongeldige sjabloon. De standaardbestandsnaam wordt gebruikt.</translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation>Opslaan</translation>
     </message>
@@ -5586,6 +5702,46 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Retry</source>
+        <translation>Opnieuw</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Wijzigen</translation>
+    </message>
+    <message>
+        <source>Next: Select area</source>
+        <translation>Volgende: gebied kiezen</translation>
+    </message>
+    <message>
+        <source>Settings are saved automatically</source>
+        <translation>Instellingen worden automatisch opgeslagen</translation>
+    </message>
+    <message>
+        <source>Permission required at start</source>
+        <translation>Toestemming nodig bij start</translation>
+    </message>
+    <message>
+        <source>Keys off for this recording</source>
+        <translation>Geen toetsaanslagen</translation>
+    </message>
+    <message>
+        <source>Identify displays</source>
+        <translation>Schermen herkennen</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Meer opties</translation>
+    </message>
+    <message>
+        <source>Recording setup</source>
+        <translation>Opname instellen</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Voorvertoning niet beschikbaar</translation>
+    </message>
     <message>
         <source>Preview script</source>
         <translation>Scriptvoorbeeld</translation>
@@ -6140,6 +6296,34 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <source>Recovered from the previous save</source>
         <translation>Hersteld vanuit de vorige opslag</translation>
     </message>
+    <message>
+        <source>Automatic cleanup is off</source>
+        <translation>Automatisch opschonen uit</translation>
+    </message>
+    <message>
+        <source>Automatic cleanup paused</source>
+        <translation>Automatisch opschonen gepauzeerd</translation>
+    </message>
+    <message>
+        <source>Within retention period</source>
+        <translation>Binnen bewaartermijn</translation>
+    </message>
+    <message>
+        <source>Eligible for cleanup</source>
+        <translation>Kan worden opgeschoond</translation>
+    </message>
+    <message>
+        <source>This project needs a newer version of SnapTray.</source>
+        <translation>Dit project vereist een nieuwere versie van SnapTray.</translation>
+    </message>
+    <message>
+        <source>Cannot read the project. Check permissions and try again.</source>
+        <translation>Kan project niet lezen. Controleer de rechten en probeer opnieuw.</translation>
+    </message>
+    <message>
+        <source>Recording file unavailable</source>
+        <translation>Opnamebestand niet beschikbaar</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -6185,9 +6369,33 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <source>Recovered from the previous save</source>
         <translation>Hersteld vanuit de vorige opslag</translation>
     </message>
+    <message>
+        <source>Open the matching recovery copy with its saved edits?</source>
+        <translation>Bijbehorende herstelkopie met opgeslagen bewerkingen openen?</translation>
+    </message>
+    <message>
+        <source>The previous copy will not be replaced.</source>
+        <translation>De vorige kopie blijft behouden.</translation>
+    </message>
+    <message>
+        <source>Copy only the original video and its embedded audio. The original project stays.</source>
+        <translation>Kopieer alleen de oorspronkelijke video en ingesloten audio. Het oorspronkelijke project blijft behouden.</translation>
+    </message>
+    <message>
+        <source>Unverified files excluded (including any keys, pointer data and separate audio): %1</source>
+        <translation>Niet-geverifieerde bestanden uitgesloten, inclusief toetsaanslagen, aanwijzer en losse audio: %1</translation>
+    </message>
+    <message>
+        <source>Could not verify the recording. Check the original files and try again.</source>
+        <translation>Kan de opname niet verifiëren. Controleer de oorspronkelijke bestanden en probeer opnieuw.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
+    <message>
+        <source>Checking recording…</source>
+        <translation>Opname controleren…</translation>
+    </message>
     <message>
         <source>Open in another SnapTray window. Close it there, then try again.</source>
         <translation>Geopend in een ander SnapTray-venster. Sluit het daar en probeer het opnieuw.</translation>
@@ -6231,6 +6439,38 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
 </context>
 <context>
     <name>SnapTray::ScreenPickerViewModel</name>
+    <message>
+        <source>Mirrored</source>
+        <translation>Gespiegeld</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Hoofdscherm</translation>
+    </message>
+    <message>
+        <source>Preview unavailable</source>
+        <translation>Voorvertoning niet beschikbaar</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Midden</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Onder</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Boven</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Rechts</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Links</translation>
+    </message>
     <message>
         <source>Not connected: %1</source>
         <translation>Niet verbonden: %1</translation>

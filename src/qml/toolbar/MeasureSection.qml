@@ -35,7 +35,7 @@ Item {
 
         width: Math.max(ComponentTokens.toolOptionTarget, choiceLabel.implicitWidth + root.buttonTextPadding)
         height: root.buttonHeight
-        radius: 4
+        radius: ComponentTokens.annotationControlRadius
         color: ComponentTokens.toolOptionFill(choiceMouse, checked, "transparent")
         activeFocusOnTab: enabled
         Accessible.role: Accessible.RadioButton
@@ -49,7 +49,7 @@ Item {
             anchors.centerIn: parent
             text: choice.label
             font.pixelSize: root.labelPixelSize
-            color: choice.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
+            color: choice.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.annotationInk
         }
 
         MouseArea {
@@ -96,7 +96,7 @@ Item {
                 anchors.centerIn: parent
                 text: qsTr("Hover to measure. Values are image estimates.")
                 font.pixelSize: root.labelPixelSize
-                color: ComponentTokens.toolbarIcon
+                color: ComponentTokens.annotationInk
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
                 Accessible.description: boxShortcutTip

@@ -134,9 +134,50 @@ class StubPreviewBackend : public QObject
     Q_PROPERTY(bool canRedo READ canRedo CONSTANT)
     Q_PROPERTY(bool hasEdits READ hasEdits NOTIFY cropRectChanged)
     Q_PROPERTY(qint64 trimmedDuration READ trimmedDuration CONSTANT)
+    Q_PROPERTY(qint64 outputDuration READ trimmedDuration CONSTANT)
+    Q_PROPERTY(bool keepsProject MEMBER keepsProject CONSTANT)
+    Q_PROPERTY(bool canRetryCleanup MEMBER canRetryCleanup CONSTANT)
+    Q_PROPERTY(QString exportDirectory MEMBER exportDirectory CONSTANT)
+    Q_PROPERTY(QString pointerState MEMBER pointerState CONSTANT)
+    // The crop fixture has a single source with no effects or extra tracks.
+    Q_PROPERTY(QVariantList audioClips READ emptyList CONSTANT)
+    Q_PROPERTY(QVariantList timelineParts READ emptyList CONSTANT)
+    Q_PROPERTY(QVariantList shapes READ emptyList CONSTANT)
+    Q_PROPERTY(QVariantList zoomSegments READ emptyList CONSTANT)
+    Q_PROPERTY(QVariantList masks READ emptyList CONSTANT)
+    Q_PROPERTY(QVariantList overlays READ emptyList CONSTANT)
+    Q_PROPERTY(QVariantList pointerHiddenRanges READ emptyList CONSTANT)
+    Q_PROPERTY(QVariantList frameStyleModel READ emptyList CONSTANT)
+    Q_PROPERTY(QString appearanceImagePath READ emptyString CONSTANT)
+    Q_PROPERTY(QString mp4EstimateText READ emptyString CONSTANT)
+    Q_PROPERTY(QSize mp4OutputSize READ videoSize NOTIFY videoSizeChanged)
+    Q_PROPERTY(QSize exportSize READ videoSize NOTIFY videoSizeChanged)
+    Q_PROPERTY(QVariantMap animatedOptions READ animatedOptions CONSTANT)
+    Q_PROPERTY(int selectedShape MEMBER selectedShape NOTIFY selectedShapeChanged)
+    Q_PROPERTY(int selectedAudioClip MEMBER selectedAudioClip NOTIFY selectedAudioClipChanged)
     Q_PROPERTY(bool hasWindowTimeline READ hasWindowTimeline NOTIFY windowTimelineChanged)
 
 public:
+    bool keepsProject = false;
+    bool canRetryCleanup = false;
+    QString exportDirectory;
+    QString pointerState = QStringLiteral("unknown");
+    int selectedShape = -1;
+    int selectedAudioClip = -1;
+    QString emptyString() const { return {}; }
+    QVariantList emptyList() const { return {}; }
+    QVariantMap animatedOptions() const {
+        return {{"resolution", 0}, {"width", 0}, {"fps", 0}, {"quality", 0}, {"loop", false}, {"minimizeSize", false}};
+    }
+    Q_INVOKABLE int timelinePartAt(qint64) const { return 0; }
+    Q_INVOKABLE qint64 outputTimeAt(qint64 ms) const { return ms; }
+    Q_INVOKABLE qreal playbackSpeedAt(qint64) const { return 1; }
+    Q_INVOKABLE QRectF appearanceCanvasInView(const QRectF& rect) const { return rect; }
+    Q_INVOKABLE QRectF zoomViewportInView(qint64, const QRectF& rect) const { return rect; }
+    Q_INVOKABLE QVariantMap shapePointsInView(int, const QRectF&) const { return {}; }
+    Q_INVOKABLE QRectF overlayRectInView(int, const QRectF&) const { return {}; }
+    Q_INVOKABLE QRectF maskRectInView(int, const QRectF&) const { return {}; }
+    Q_INVOKABLE void refreshExportPolicy() {}
     int selectedZoom = -1;
     int selectedMask = -1;
     int selectedOverlay = -1;
@@ -342,6 +383,10 @@ public:
     QRect cropAtSave;
 
 signals:
+    void selectedShapeChanged();
+    void selectedAudioClipChanged();
+    void frameStylesChanged();
+    void timelineChanged();
     void selectedZoomChanged();
     void selectedMaskChanged();
     void selectedOverlayChanged();
@@ -2220,6 +2265,17 @@ void tst_RecordingCropOverlay::previewApplyUsesTypedCropFields()
     click(previewItem("previewCropButton")); // Apply Crop
     QVERIFY(!editing());
     QCOMPARE(m_backend->cropRect().width(), 640);
+    // Out-of-range digits leave the last valid preview untouched.
+    click(previewItem("previewCropButton"));
+    const auto validDraft = overlay->property("draftRect").toRectF();
+    typeText(width, QStringLiteral("2200"));
+    click(previewItem("previewCropButton"));
+    QVERIFY(editing());
+    QVERIFY(width->property("invalid").toBool());
+    QCOMPARE(overlay->property("draftRect").toRectF(), validDraft);
+    QVERIFY(QMetaObject::invokeMethod(width, "discardEdit"));
+    click(previewItem("previewCropButton"));
+    QVERIFY(!editing());
     // Invalid typed input keeps the editor open instead of applying.
     click(previewItem("previewCropButton"));
     QVERIFY(editing());

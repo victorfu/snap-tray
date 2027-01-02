@@ -4,6 +4,9 @@ import SnapTrayQml
 Item {
     id: root
 
+    property bool compactHeader: false
+    property Component headerActions: null
+    readonly property real footerHeight: buttonBarLoader.height
     property string title: ""
     property string subtitle: ""
     property string iconText: ""
@@ -20,7 +23,15 @@ Item {
     Keys.onEscapePressed: root.closeRequested()
 
     // Glass background
+    Rectangle {
+        anchors.fill: parent
+        visible: root.compactHeader
+        radius: DesignSystem.dialogRadius
+        color: ComponentTokens.settingsWorkspace
+        border.color: ComponentTokens.settingsDivider
+    }
     GlassSurface {
+        visible: !root.compactHeader
         anchors.fill: parent
         glassBg: ComponentTokens.toolbarPopupBackground
         glassBgTop: ComponentTokens.toolbarPopupBackgroundTop
@@ -36,7 +47,7 @@ Item {
         Item {
             id: titleBar
             width: parent.width
-            height: 72
+            height: root.compactHeader ? 48 : 72
 
             MouseArea {
                 id: dragArea
@@ -64,10 +75,12 @@ Item {
             Row {
                 anchors.fill: parent
                 anchors.margins: 12
+                anchors.leftMargin: root.compactHeader ? 20 : 12
                 spacing: 12
 
                 // Icon
                 Rectangle {
+                    visible: !root.compactHeader
                     width: 56; height: 56
                     radius: DesignSystem.radiusMedium
                     color: DesignSystem.inputBackground
@@ -94,7 +107,7 @@ Item {
                         // Titles can carry names chosen by other devices: never markup.
                         textFormat: Text.PlainText
                         color: SemanticTokens.textPrimary
-                        font.pixelSize: DesignSystem.fontSizeH3
+                        font.pixelSize: root.compactHeader ? DesignSystem.fontSizeH2 : DesignSystem.fontSizeH3
                         font.family: SemanticTokens.fontFamily
                         font.weight: Font.DemiBold
                     }
@@ -108,6 +121,12 @@ Item {
                         visible: text.length > 0
                     }
                 }
+            }
+            Loader {
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: root.headerActions
             }
         }
 

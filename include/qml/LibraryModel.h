@@ -5,6 +5,7 @@
 #include <QPointer>
 #include <QString>
 #include <QVector>
+#include <QVariantList>
 
 namespace SnapTray {
 
@@ -45,6 +46,17 @@ public:
         ResultOnlyRole,
         GridSummaryRole,
         DurationTextRole,
+        CaptureTimeRole,
+        SortTimeRole,
+        ProjectCreatedRole,
+        ProjectModifiedRole,
+        RecoveredCopyRole,
+        ExportStatusRole,
+        CleanupStatusRole,
+        CanOpenRole,
+        RecoverableRole,
+        SourceNameRole,
+        ResolutionRole,
     };
 
     LibraryModel(HistoryModel* history, RecordingLibraryViewModel* recordings, QObject* parent = nullptr);
@@ -67,6 +79,8 @@ public:
     Q_INVOKABLE int indexOfKey(const QString& key) const;
     // A role by its QML name ("busy", "savedFileExists", ...).
     Q_INVOKABLE QVariant roleAt(int row, const QString& roleName) const;
+    // Visual rows contain source indices, never extra selectable model items.
+    Q_INVOKABLE QVariantList layoutRows(int columns) const;
 
 signals:
     void sourceChanged();

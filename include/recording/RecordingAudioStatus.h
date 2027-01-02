@@ -35,6 +35,10 @@ struct RecordingAudioStatus {
     }
 };
 
+// Presentation is independent of user preferences and the encoder's audio flag.
+enum class AudioSummary { Off, Starting, Active, Partial, Failed, SilentFormat };
+AudioSummary summarizeRecordingAudio(const RecordingAudioStatus& status);
+
 // Audio-source setting values (RecordingSettingsManager::audioSource).
 inline constexpr int kAudioSourceMicrophone = 0;
 inline constexpr int kAudioSourceSystem = 1;

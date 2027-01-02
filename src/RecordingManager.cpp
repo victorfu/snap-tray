@@ -11,6 +11,7 @@
 #include "qml/QmlRecordingBoundary.h"
 #include "qml/RecordingPrompter.h"
 #include "recording/RecordingArea.h"
+#include "utils/VideoCropGeometry.h"
 #include "hotkey/HotkeyManager.h"
 #include "RecordingInitTask.h"
 #include "RecordingRegionNormalizer.h"
@@ -30,6 +31,8 @@
 #include "settings/FileSettingsManager.h"
 #include "settings/RecordingSettingsManager.h"
 
+#include <algorithm>
+#include <limits>
 #include <QGuiApplication>
 #include <QWindow>
 #include "platform/WindowInput.h"
@@ -185,23 +188,12 @@ QString forceFileExtension(QString filePath, const QString& extension)
     return filePath + QLatin1Char('.') + normalizedExtension;
 }
 
-QString configuredAudioInputDeviceOrDefault(IAudioCaptureEngine& engine,
-                                            int audioSourceSetting,
-                                            const QString& configuredDeviceId)
+bool inputStillAvailable(IAudioCaptureEngine& engine, const QString& id)
 {
-    if (!audioSourceUsesInputDevice(audioSourceSetting) || configuredDeviceId.isEmpty()) {
-        return QString();
-    }
-
+    if (id.isEmpty()) return false;
     const auto devices = engine.availableInputDevices();
-    for (const auto& device : devices) {
-        if (device.id == configuredDeviceId) {
-            return configuredDeviceId;
-        }
-    }
-
-    qWarning() << "RecordingManager: Configured audio input device not found, using default input instead";
-    return QString();
+    return std::any_of(devices.cbegin(), devices.cend(),
+                       [&id](const auto& device) { return device.id == id; });
 }
 }
 
@@ -256,6 +248,10 @@ struct RecordingManager::AudioStartup {
     using Source = IAudioCaptureEngine::AudioSource;
     std::atomic<Source> current{Source::None};
     std::atomic<Source> started{Source::None};
+    // Stamp the worker callback, not the time its queued UI notification runs.
+    enum class Reply { Pending, Ready, Failed, Late };
+    std::atomic<Reply> reply{Reply::Pending};
+    std::atomic<qint64> deadlineNs{std::numeric_limits<qint64>::max()};
 };
 
 RecordingManager::RecordingManager(QObject *parent)
@@ -292,16 +288,15 @@ RecordingManager::RecordingManager(QObject *parent)
         return SnapTray::currentPlatformCapabilities().recordingDirectMp4Only;
     };
 
-    m_audioStartTimer.setSingleShot(true);
-    m_audioStartTimer.setInterval(kAudioStartTimeoutMs);
-    connect(&m_audioStartTimer, &QTimer::timeout, this, [this] {
-        if (!m_audioStartPending) return;
-        // A busy GUI can receive the deadline before a queued completion.
-        if (m_audioStartup && m_audioStartup->started.load() != IAudioCaptureEngine::AudioSource::None)
-            return;
-        qWarning() << "RecordingManager: audio startup timed out";
-        finishAudioStart(m_audioEngine && m_audioEngine->continueAfterStartTimeout());
+    // Read the current session on delivery. Never forward an old queued snapshot.
+    connect(this, &RecordingManager::audioStatusChanged, this, [this] {
+        if (m_controlBar) m_controlBar->setAudioStatus(audioStatus());
     });
+    m_audioNowNs = [] { return SnapTray::captureClockNowNs(); };
+    m_audioStartTimer.setSingleShot(true);
+    m_audioStartTimer.setTimerType(Qt::PreciseTimer);
+    m_audioStartTimer.setInterval(kAudioStartTimeoutMs);
+    connect(&m_audioStartTimer, &QTimer::timeout, this, &RecordingManager::audioStartTimedOut);
     cleanupStaleTempFiles();
 }
 
@@ -466,6 +461,15 @@ QString RecordingManager::activeScreenSummary() const
         .arg(SnapTray::ScreenSourceService::resolutionText(screen));
 }
 
+bool RecordingManager::validateSetupTarget() const
+{
+    if (!isScreenAvailable(m_targetScreen)) return false;
+    if (m_setupScreenGeometry.isValid() && (m_setupScreenGeometry != m_targetScreen->geometry()
+        || m_setupScreenDpr != m_targetScreen->devicePixelRatio())) return false;
+    return (!m_prompter && m_promptScript.isEmpty())
+        || SnapTray::RecordingPrompter::separate(m_targetScreen, m_promptDisplay);
+}
+
 void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area,
                                             QScreen* promptDisplay, const QString& script, int fontSize)
 {
@@ -475,7 +479,7 @@ void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area,
     }
 
     QScreen* targetScreen = resolveTargetScreen(screen);
-    if (!targetScreen) {
+    if (!isScreenAvailable(targetScreen)) {
         emit recordingError(tr("No screen available for recording."));
         setState(State::Idle);
         return;
@@ -491,6 +495,15 @@ void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area,
         emit recordingError(tr("The teleprompter requires a separate display."));
         return;
     }
+    const auto dpr = targetScreen->devicePixelRatio();
+    if (area != QRectF() && (!QRectF(targetScreen->geometry()).contains(area)
+        || area.width() * dpr < SnapTray::VideoCropGeometry::kMinCropSide
+        || area.height() * dpr < SnapTray::VideoCropGeometry::kMinCropSide)) {
+        emit recordingError(tr("Failed to normalize recording region."));
+        return;
+    }
+    m_setupScreenGeometry = targetScreen->geometry();
+    m_setupScreenDpr = dpr;
     m_promptDisplay = promptDisplay;
     m_promptScript = script;
     m_promptFontSize = qBound(14, fontSize, 64);
@@ -636,7 +649,12 @@ void RecordingManager::startFrameCapture()
     // to crop it in. Edit mode keeps the full screen and crops afterwards.
     if (!m_preselectedArea.isEmpty() && !m_startSettings.showPreview) {
         const QRect region = normalizeRecordingRegionForScreen(m_preselectedArea, m_targetScreen.data());
-        if (!region.isEmpty()) m_recordingRegion = region;
+        if (region.isEmpty()) {
+            cancelRecording();
+            emit recordingError(tr("Failed to normalize recording region."));
+            return;
+        }
+        m_recordingRegion = region;
     }
     showAreaBoundary();
     // Show control bar in preparing state
@@ -685,6 +703,7 @@ void RecordingManager::prepareRecordingControls()
     connect(m_controlBar, &SnapTray::QmlRecordingControlBar::resumeRequested,
             this, &RecordingManager::resumeRecording);
 
+    m_controlBar->setAudioStatus(audioStatus());
     m_controlBar->setStopOpensPreview(m_startSettings.showPreview);
     m_controlBar->setShortcutHints(registeredHotkeyText(SnapTray::HotkeyAction::PauseResumeRecording),
                                    registeredHotkeyText(SnapTray::HotkeyAction::RecordFullScreen));
@@ -794,7 +813,6 @@ void RecordingManager::applyEncoderAudioResult(bool audioEnabled, const QString&
     m_audioEnabled = false;
     transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
     cleanupAudio();
-    if (m_controlBar) m_controlBar->setAudioEnabled(false);
     addStartupAudioWarning(warning.isEmpty()
         ? tr("Audio encoding is unavailable. This recording will be silent.") : warning);
 }
@@ -831,24 +849,15 @@ void RecordingManager::finishAudioPermission(quint64 generation, bool granted)
     if (generation != m_startGeneration || m_state != State::Preparing || !m_permissionPending)
         return;
     m_permissionPending = false;
-    if (!isScreenAvailable(m_targetScreen.data())) {
+    if (!validateSetupTarget()) {
         cancelRecording();
         emit recordingError(tr("Recording screen is no longer available."));
         return;
     }
     if (!granted && m_audioEnabled) {
-        auto status = m_audioStatus;
-        status.microphone = SnapTray::AudioSourceState::PermissionDenied;
-        setAudioStatus(status);
-        if (m_audioSource == kBothAudioSources) {
-            m_audioSource = kSystemAudioSource;
-            m_audioDevice.clear();
-            // Wait for the system stream before promising it is being recorded.
-        } else {
-            m_audioEnabled = false;
-            addStartupAudioWarning(tr("Microphone permission is unavailable. This recording will be silent."));
-        }
-        if (m_controlBar) m_controlBar->setAudioEnabled(m_audioEnabled);
+        cancelRecording();
+        emit recordingError(QCoreApplication::translate("SnapTray::ScreenPickerViewModel", "Microphone permission denied"));
+        return;
     }
     if (m_controlBar) m_controlBar->setPreparingStatus(tr("Preparing recording..."));
     m_initializeRecording();
@@ -899,6 +908,7 @@ void RecordingManager::initializeWithFreeSpace(const QString& outputPath, qint64
     }
 
     m_recordingRegion = normalizeRecordingRegion(m_recordingRegion, screenInfo);
+    if (m_controlBar) m_controlBar->updateRegionSize(m_recordingRegion.width(), m_recordingRegion.height());
     if (m_areaBoundary && !m_startSettings.showPreview) m_areaBoundary->setRegion(m_recordingRegion);
     if (m_recordingRegion.isEmpty()) {
         qWarning() << "RecordingManager: Normalized region is empty";
@@ -1318,10 +1328,8 @@ void RecordingManager::onInitializationComplete(const QSharedPointer<RecordingIn
         }, Qt::DirectConnection);
     }
 
-    configureAudioCapture();
-
-    // Clean up init task
     m_initTask.clear();
+    configureAudioCapture();
 
     flushStartupAudioWarnings();
     if (m_state != State::Preparing || startGeneration != m_startGeneration) return;
@@ -1350,8 +1358,12 @@ void RecordingManager::configureAudioCapture()
                 }, Qt::DirectConnection);
             connect(m_audioEngine.get(), &IAudioCaptureEngine::microphoneStarted, this,
                 [this, configuredEngine] {
-                    if (configuredEngine && m_audioEngine.get() == configuredEngine.data())
-                        notifyMicrophoneStarted();
+                    if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()
+                        || !m_audioStartPending || m_audioStatus.microphone != SnapTray::AudioSourceState::Starting)
+                        return;
+                    auto status = m_audioStatus;
+                    status.microphone = SnapTray::AudioSourceState::Active;
+                    setAudioStatus(status);
                 });
             // Observe the startup result synchronously, before the worker
             // can deliver PCM and before any queued GUI notifications.
@@ -1363,13 +1375,20 @@ void RecordingManager::configureAudioCapture()
                     startup->current = source;
                 }, Qt::DirectConnection);
             connect(m_audioEngine.get(), &IAudioCaptureEngine::startCompleted,
-                m_audioEngine.get(), [startup](bool success) {
-                    if (success) startup->started = startup->current.load();
+                m_audioEngine.get(), [startup, now = m_audioNowNs](bool success) {
+                    using Reply = AudioStartup::Reply;
+                    const auto result = now() >= startup->deadlineNs.load() ? Reply::Late
+                        : success ? Reply::Ready : Reply::Failed;
+                    auto expected = Reply::Pending;
+                    if (startup->reply.compare_exchange_strong(expected, result) && result == Reply::Ready)
+                        startup->started = startup->current.load();
                 }, Qt::DirectConnection);
             connect(m_audioEngine.get(), &IAudioCaptureEngine::startCompleted, this,
-                [this, configuredEngine](bool success) {
-                    if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()) return;
-                    finishAudioStart(success);
+                [this, configuredEngine, startup](bool) {
+                    if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()
+                        || m_audioStartup != startup || !m_audioStartPending) return;
+                    if (startup->reply.load() == AudioStartup::Reply::Late) audioStartTimedOut();
+                    else finishAudioStart(startup->reply.load() == AudioStartup::Reply::Ready);
                 });
             // Connect status signals before configuration because some engines
             // can report a source fallback synchronously from setAudioSource().
@@ -1440,9 +1459,6 @@ void RecordingManager::configureAudioCapture()
                         updateSession(m_session.state);
                     }
                     m_audioEnabled = false;
-                    if (m_controlBar) {
-                        m_controlBar->setAudioEnabled(false);
-                    }
                     reportAudioWarning(m_audioStarted
                         ? tr("Audio disconnected. Recording continues without sound from this point.")
                         : tr("Audio is unavailable. This recording will be silent. "
@@ -1489,15 +1505,6 @@ void RecordingManager::configureAudioCapture()
                 cleanupAudio();
             }
 
-            if (m_audioEngine) {
-                m_audioDevice = configuredAudioInputDeviceOrDefault(
-                    *m_audioEngine, m_audioSource, m_audioDevice);
-
-                if (audioSourceUsesInputDevice(m_audioSource)
-                    && !m_audioDevice.isEmpty() && !m_audioEngine->setDevice(m_audioDevice)) {
-                    qWarning() << "RecordingManager: Failed to apply configured audio device";
-                }
-            }
         } else {
             qWarning() << "RecordingManager: Failed to create audio engine";
             m_audioEnabled = false;
@@ -1531,11 +1538,8 @@ void RecordingManager::configureAudioCapture()
         }
     }
 
-    // Update control bar to show ready state
-    if (m_controlBar) {
-        m_controlBar->setPreparing(false);
-        m_controlBar->setAudioEnabled(m_audioEngine != nullptr && m_audioEnabled);
-    }
+    // Countdown still belongs to preparation. Pause/Stop are not live until Recording.
+    if (m_controlBar) m_controlBar->setAudioStatus(audioStatus());
 
 }
 
@@ -1549,6 +1553,7 @@ void RecordingManager::startCountdown()
         return;
     }
 
+    if (m_controlBar) m_controlBar->setPreparingStatus({});
     setState(State::Countdown);
 
     m_countdownOverlay = new QmlCountdownOverlay(this);
@@ -1597,12 +1602,26 @@ void RecordingManager::startRecordingAfterCountdown()
     // called from the QML countdown finished signal handler)
     closeCountdown();
 
-    if (!isScreenAvailable(m_targetScreen.data())) {
+    if (!validateSetupTarget()) {
         qWarning() << "RecordingManager: Target screen unavailable after countdown";
         m_targetScreen = nullptr;
         emit recordingError(tr("Recording screen is no longer available."));
         cancelRecording();
         return;
+    }
+
+    // Resolve the system default only when explicitly selected. Recheck
+    // a named input after permission and countdown, immediately before start.
+    if (m_audioEnabled && audioSourceUsesInputDevice(m_audioSource)) {
+        if (m_audioEngine && m_audioDevice.isEmpty())
+            m_audioDevice = m_audioEngine->defaultInputDevice();
+        if (!m_audioEngine || !inputStillAvailable(*m_audioEngine, m_audioDevice)
+            || !m_audioEngine->setDevice(m_audioDevice)) {
+            cancelRecording();
+            emit recordingError(QCoreApplication::translate("SnapTray::ScreenPickerViewModel",
+                                                         "Selected microphone not found"));
+            return;
+        }
     }
 
     if (SnapTray::currentPlatformCapabilities().recordingControlsInTray && m_controlBar) {
@@ -1623,6 +1642,10 @@ void RecordingManager::startRecordingAfterCountdown()
     watchTargetScreen();
     setState(State::Recording);
     if (m_state != State::Recording || generation != m_startGeneration) return;
+    if (m_controlBar) {
+        m_controlBar->setAudioStatus(audioStatus());
+        m_controlBar->setPreparing(false);
+    }
     m_frameCount = 0;
 
     // Start audio capture here to synchronize with video timer
@@ -1630,7 +1653,12 @@ void RecordingManager::startRecordingAfterCountdown()
         startAudioTracks();
         const bool asynchronous = m_audioEngine->startsAsynchronously();
         m_audioStartPending = true;
-        if (asynchronous) m_audioStartTimer.start();
+        if (asynchronous) {
+            constexpr qint64 kNsPerMs = 1'000'000;
+            if (m_audioStartup)
+                m_audioStartup->deadlineNs = m_audioNowNs() + kAudioStartTimeoutMs * kNsPerMs;
+            m_audioStartTimer.start();
+        }
         const bool started = m_audioEngine->start();
         if (!started || !asynchronous) finishAudioStart(started);
     }
@@ -1639,6 +1667,8 @@ void RecordingManager::startRecordingAfterCountdown()
     // Samples are stamped by the elapsed clock, so the timeline is unaffected by the later start.
     startWindowTimeline();
     startCursorTimeline();
+    if (m_startSettings.showPreview && m_startSettings.keyRecordingMode != 0 && m_cursorSidecarVideo.isEmpty())
+        emit recordingWarning(tr("Keyboard recording is unavailable. Check input monitoring permissions. The recording will continue without key hints."));
 
     if (m_state != State::Recording || generation != m_startGeneration) return;
     m_collectStartupAudioWarnings = false;
@@ -1965,9 +1995,27 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
     return true;
 }
 
+static QStringList temporaryRecordingFilters()
+{
+    QStringList filters;
+    filters << "SnapTray_Recording_*.mp4" << "SnapTray_Recording_*.gif" << "SnapTray_Recording_*.webp"
+            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::WindowTimelineSidecar::kSuffix)
+            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::CursorTimelineSidecar::kSuffix)
+            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::KeyTimelineSidecar::kSuffix)
+            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::AudioTracks::kMicrophoneSuffix)
+            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::AudioTracks::kSystemAudioSuffix);
+
+    return filters;
+}
+
 bool RecordingManager::isAllowedSaveDestination(const QString& path)
 {
     if (path.isEmpty() || SnapTray::RecordingProjects::contains(path)) return false;
+    const QFileInfo output(path);
+    if (output.isSymLink()) return false;
+    if (QDir::match(temporaryRecordingFilters(), output.fileName())
+        && QFileInfo(output.absolutePath()) == QFileInfo(SnapTray::RecordingSession::tempDirectory()))
+        return false;
     // Resolve directory aliases even when the proposed output does not exist yet.
     const QFileInfo root(SnapTray::RecordingProjects::root());
     if (!root.exists()) return true;
@@ -2298,6 +2346,7 @@ void RecordingManager::resumeRecording()
     setState(State::Recording);
 
     if (m_controlBar) {
+        m_controlBar->setAudioStatus(audioStatus());
         m_controlBar->setPaused(false);
     }
 
@@ -2335,6 +2384,7 @@ bool RecordingManager::showRecordingControls()
         return false;
     }
 
+    m_controlBar->setAudioStatus(audioStatus());
     m_controlBar->show();
     m_controlBar->raiseAboveMenuBar();
     // Position after show(), as at start, to undo a drag off the recorded screen.
@@ -2507,21 +2557,11 @@ void RecordingManager::applyStartedAudioSources()
     // later must preserve both tracks recorded up to that point.
     if (m_audioStatus.microphone != AudioState::Active || m_audioStatus.systemAudio != AudioState::Active)
         discardStartupAudioTracks();
-    if (m_audioStatus.microphone == AudioState::Active) notifyMicrophoneStarted();
+
     if (m_audioStatus.microphone == AudioState::PermissionDenied
         && m_audioStatus.systemAudio == AudioState::Active) {
         reportAudioWarning(tr("Microphone permission is unavailable. Recording system audio only."));
     }
-}
-
-void RecordingManager::notifyMicrophoneStarted()
-{
-    if (m_startSettings.audioDevice.isEmpty() || !m_audioDevice.isEmpty()) return;
-    // A microphone may start before the other source. The startup queue
-    // deduplicates its early notice and the eventual combined completion.
-    addStartupAudioWarning(tr(
-        "The selected microphone was not found. Recording from the default microphone."));
-    if (!m_collectStartupAudioWarnings) flushStartupAudioWarnings();
 }
 
 void RecordingManager::discardStartupAudioTracks()
@@ -2530,6 +2570,29 @@ void RecordingManager::discardStartupAudioTracks()
     closeAudioTracks();
     SnapTray::AudioTracks::remove(m_audioTracksVideo);
     m_audioTracksVideo.clear();
+}
+
+void RecordingManager::audioStartTimedOut()
+{
+    if (!m_audioStartPending) return;
+    if (m_audioStartup) {
+        using Reply = AudioStartup::Reply;
+        auto expected = Reply::Pending;
+        if (!m_audioStartup->reply.compare_exchange_strong(expected, Reply::Late)
+            && expected != Reply::Late) {
+            // A timely reply is already queued. Let the source updates ahead of it run first.
+            return;
+        }
+    }
+    qWarning() << "RecordingManager: audio startup timed out";
+    // Retiring an engine may synchronously emit a last startCompleted.
+    const auto startup = m_audioStartup;
+    const auto generation = m_startGeneration;
+    m_audioStartPending = false;
+    const bool retained = m_audioEngine && m_audioEngine->continueAfterStartTimeout();
+    if (generation != m_startGeneration || startup != m_audioStartup) return;
+    m_audioStartPending = true;
+    finishAudioStart(retained);
 }
 
 void RecordingManager::finishAudioStart(bool success)
@@ -2558,11 +2621,11 @@ void RecordingManager::finishAudioStart(bool success)
         m_session.audioCaptureFailed = !delivered;
         updateSession(m_session.state);
     }
+    transitionAudioSources(SnapTray::AudioSourceState::Active, SnapTray::AudioSourceState::Unavailable);
     transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
     reportAudioWarning(delivered
         ? tr("Audio disconnected. Recording continues without sound from this point.")
         : tr("Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device."));
-    if (m_controlBar) m_controlBar->setAudioEnabled(false);
 }
 
 void RecordingManager::cleanupAudio()
@@ -2577,7 +2640,6 @@ void RecordingManager::cleanupAudio()
         using Source = IAudioCaptureEngine::AudioSource;
         const auto started = startup ? startup->started.load() : Source::None;
         if (started != Source::Both) discardStartupAudioTracks();
-        if (started == Source::Microphone || started == Source::Both) notifyMicrophoneStarted();
     }
 }
 
@@ -2734,20 +2796,26 @@ void RecordingManager::onPreviewClosed(bool saved)
 
 RecordingManager::SaveOutcome RecordingManager::triggerSaveDialog(const QString &videoPath,
                                                                   const QSize &outputSize,
-                                                                  QString *savedPath)
+                                                                  QString *savedPath, const QString& previewSource, bool retainSource)
 {
-    return showSaveDialog(videoPath, outputSize, true, savedPath);
+    return showSaveDialog(videoPath, outputSize, true, savedPath, previewSource, retainSource);
 }
 
 RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &tempOutputPath,
                                                                const QSize &outputSize,
                                                                bool canRetry,
-                                                               QString *savedPath)
+                                                               QString *savedPath, const QString& previewSource, bool retainSource)
 {
     // Once saved or deleted, the temp recording stops being a preview input
     // and its window-timeline sidecar goes with it. A file the preview keeps
     // (cancelled or failed save) keeps its sidecar too.
-    bool keepSidecar = false;
+    const bool preview = !previewSource.isEmpty();
+    const auto allowed = [&](const QString& path) {
+        return isAllowedSaveDestination(path)
+            && (!retainSource || SnapTray::RecordingFileUtils::separateDestination(previewSource, path));
+    };
+    // The preview owns its sidecars until the project commit has resolved.
+    bool keepSidecar = preview;
     const auto dropSidecar = qScopeGuard([&tempOutputPath, &keepSidecar]() {
         if (!keepSidecar) {
             SnapTray::WindowTimelineSidecar::remove(tempOutputPath);
@@ -2798,12 +2866,11 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
         const int maxAttempts = 100;
         int attempt = 0;
         // Never into a kept project's folder (PR #203 review): ask instead.
-        if (!isAllowedSaveDestination(savePath)) attempt = maxAttempts;
-        while (attempt < maxAttempts) {
+        while (attempt < maxAttempts && allowed(savePath)) {
             if (QFile::rename(tempOutputPath, savePath)) {
                 syncFile(savePath);
                 if (savedPath) *savedPath = savePath;
-                emit recordingStopped(savePath);
+                if (!preview) emit recordingStopped(savePath);
                 return SaveOutcome::Saved;
             }
 
@@ -2823,11 +2890,11 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
             savePath = FilenameTemplateEngine::buildUniqueFilePath(
                 outputDir, templateValue, context, 100, &renderError);
         }
-        if (isAllowedSaveDestination(savePath) && QFile::copy(tempOutputPath, savePath)) {
+        if (allowed(savePath) && QFile::copy(tempOutputPath, savePath)) {
             QFile::remove(tempOutputPath);
             syncFile(savePath);
             if (savedPath) *savedPath = savePath;
-            emit recordingStopped(savePath);
+            if (!preview) emit recordingStopped(savePath);
             return SaveOutcome::Saved;
         }
 
@@ -2859,10 +2926,12 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
     }
     // A kept project's folder holds its source recording: a save there could
     // replace it with an edited export, losing the original (PR #203 review).
-    if (!isAllowedSaveDestination(savePath)) {
-        qWarning() << "RecordingManager: refusing to save inside the projects folder:" << savePath;
+    if (!allowed(savePath)) {
+        if (preview) return SaveOutcome::Protected;
+        qWarning() << "RecordingManager: refusing a protected recording destination";
         keepSidecar = canRetry;
-        emit recordingError(tr("Recordings cannot be saved in the Recording Library's project folder.")
+        emit recordingError(QCoreApplication::translate("RecordingPreviewBackend",
+                                "Choose a different location to protect the original recording.")
                             + QLatin1Char(' ')
                             + (canRetry ? tr("Your recording is kept; choose another location.")
                                             : tr("The recording is kept at %1.")
@@ -2904,11 +2973,15 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
             return SaveOutcome::Failed;
         }
         QString saveError;
+        if (!allowed(savePath)) {
+            keepSidecar = true;
+            return SaveOutcome::Protected;
+        }
         if (SnapTray::RecordingFileUtils::replaceRecordingFile(
                 tempOutputPath, savePath, &saveError)) {
             syncFile(savePath);
             if (savedPath) *savedPath = savePath;
-            emit recordingStopped(savePath);
+            if (!preview) emit recordingStopped(savePath);
             return SaveOutcome::Saved;
         }
         qWarning() << "RecordingManager: Failed to save recording to:" << savePath
@@ -2922,7 +2995,7 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
     }
     syncFile(tempOutputPath);
     if (savedPath) *savedPath = tempOutputPath;
-    emit recordingStopped(tempOutputPath);
+    if (!preview) emit recordingStopped(tempOutputPath);
     return SaveOutcome::Saved;
 }
 
@@ -3199,14 +3272,7 @@ void RecordingManager::cleanupStaleTempFiles()
     QDir dir(tempDir);
 
     // Clean up SnapTray recording temp files older than 24 hours
-    QStringList filters;
-    filters << "SnapTray_Recording_*.mp4" << "SnapTray_Recording_*.gif" << "SnapTray_Recording_*.webp"
-            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::WindowTimelineSidecar::kSuffix)
-            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::CursorTimelineSidecar::kSuffix)
-            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::KeyTimelineSidecar::kSuffix)
-            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::AudioTracks::kMicrophoneSuffix)
-            << QStringLiteral("SnapTray_Recording_*") + QLatin1String(SnapTray::AudioTracks::kSystemAudioSuffix);
-
+    const auto filters = temporaryRecordingFilters();
     QFileInfoList files = dir.entryInfoList(filters, QDir::Files);
     QDateTime threshold = QDateTime::currentDateTime().addDays(-1);
 

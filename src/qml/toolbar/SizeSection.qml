@@ -34,7 +34,7 @@ Item {
                 required property var modelData
                 width: ComponentTokens.toolOptionTarget
                 height: width
-                radius: 4
+                radius: ComponentTokens.annotationControlRadius
                 // Screen readers (#248): the full size name, not the S/M/L dot.
                 activeFocusOnTab: enabled
                 Accessible.role: Accessible.RadioButton
@@ -60,7 +60,7 @@ Item {
                     radius: width / 2
                     color: root.stepBadgeSizeValue === badge.modelData.value
                         ? ComponentTokens.toolbarIconActive
-                        : ComponentTokens.toolbarIcon
+                        : ComponentTokens.annotationInk
                 }
 
                 MouseArea {

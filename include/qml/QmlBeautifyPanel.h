@@ -27,6 +27,7 @@ public:
     explicit QmlBeautifyPanel(QObject* parent = nullptr);
     ~QmlBeautifyPanel() override;
 
+    void setOutputBusy(bool busy);
     void setSourcePixmap(const QPixmap& pixmap);
     void setSettings(const BeautifySettings& settings);
     BeautifySettings settings() const;
@@ -52,12 +53,13 @@ private:
     void ensureView();
     void positionNear(const QRect& anchorRect);
     void keepOnScreen();
-    void updateMaxHeight(QScreen* screen);
+    void updateScreenLimits(QScreen* screen);
     void syncCursorSurface();
     bool eventFilter(QObject* watched, QEvent* event) override;
 
-    static constexpr int kScreenEdgeMargin = 10;
+    static constexpr int kScreenEdgeMargin = 16;
 
+    QMetaObject::Connection m_screenConnection;
     QQuickView* m_view = nullptr;
     QQuickItem* m_rootItem = nullptr;
     BeautifyPanelBackend* m_backend = nullptr;

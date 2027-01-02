@@ -129,7 +129,7 @@ public slots:
     bool showRecordingControls();
     void onPreviewClosed(bool saved);  // Handle preview window close
 public:
-    enum class SaveOutcome { Saved, Cancelled, Failed };
+    enum class SaveOutcome { Saved, Cancelled, Failed, Protected };
     // Saves a file exported by the preview (auto-save or the save dialog).
     // `outputSize` (pixels) replaces the recording region in the filename's
     // {w}x{h} for a cropped export; empty = region. Unlike the no-preview
@@ -137,7 +137,8 @@ public:
     // the preview still owns it and the recording it came from.
     // `savedPath` (optional) receives where the recording was saved.
     SaveOutcome triggerSaveDialog(const QString &videoPath, const QSize &outputSize = QSize(),
-                                  QString *savedPath = nullptr);
+                                  QString *savedPath = nullptr, const QString& previewSource = {},
+                                  bool retainSource = false);
 public slots:
 
     QString captureStatus() const { return m_captureStatus; }
@@ -198,7 +199,7 @@ private:
     void configureAudioCapture();
     void finishAudioStart(bool success);
     void applyStartedAudioSources();
-    void notifyMicrophoneStarted();
+    bool validateSetupTarget() const;
     void discardStartupAudioTracks();
     void beginAsyncInitialization();
     void initializeWithFreeSpace(const QString& outputPath, qint64 freeBytes);   // Start async initialization
@@ -213,7 +214,8 @@ private:
     void setState(State newState);
     // Cancellation preserves the recording. A preview can retry in place.
     SaveOutcome showSaveDialog(const QString &tempOutputPath, const QSize &outputSize = QSize(),
-                               bool canRetry = false, QString *savedPath = nullptr);
+                               bool canRetry = false, QString *savedPath = nullptr,
+                               const QString& previewSource = {}, bool retainSource = false);
     void loadAndValidateFrameRate();
     void resetPauseTracking();
     bool shouldUseDedicatedEncodingThread(bool hasNativeEncoder) const;
@@ -289,6 +291,8 @@ private:
     std::unique_ptr<QTimer> m_durationTimer;
     QElapsedTimer m_elapsedTimer;
     QRect m_recordingRegion;
+    QRect m_setupScreenGeometry;
+    qreal m_setupScreenDpr = 1.0;
     QPointer<QScreen> m_targetScreen;
     State m_state;
     int m_frameRate;
@@ -366,6 +370,8 @@ private:
     AudioEnginePtr m_audioEngine;       // Audio engine with callback-draining deferred disposal
     bool m_audioEnabled;
     QTimer m_audioStartTimer;
+    std::function<qint64()> m_audioNowNs;
+    void audioStartTimedOut();
     bool m_audioStartPending = false;
     bool m_audioStarted = false;
     struct AudioStartup;
