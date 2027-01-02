@@ -2688,6 +2688,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>画面全体の録画に切り替えますか？</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>初期切り抜き範囲</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>録画範囲</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>ドラッグして初期切り抜き範囲を指定</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>自由</translation>
     </message>

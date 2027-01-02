@@ -2688,6 +2688,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Tüm ekranı kaydetmeye geçilsin mi?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>İlk kırpma</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Kayıt alanı</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>İlk kırpmayı ayarlamak için sürükleyin</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Serbest</translation>
     </message>

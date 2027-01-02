@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QList>
 #include <QPointer>
 #include <QRect>
 
@@ -21,7 +22,7 @@ public:
     explicit QmlRecordingAreaSelector(QObject* parent = nullptr);
     ~QmlRecordingAreaSelector() override;
 
-    void start(QScreen* screen);
+    void start(QScreen* screen, QScreen* prompter = nullptr);
     void close();
     QScreen* screen() const { return m_screen; }
     // For tests: the QML root.
@@ -46,6 +47,10 @@ private:
     quint64 m_generation = 0;
     QRect m_geometry;
     qreal m_dpr = 1;
+    QList<QScreen*> m_displays;
+    bool m_editMode = false;
+    int m_keyMode = 0;
+    bool m_keepProject = false;
     QMetaObject::Connection m_removed;
     QMetaObject::Connection m_resized;
 };

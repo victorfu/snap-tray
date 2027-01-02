@@ -2689,6 +2689,22 @@ Engelska ingår alltid och kan inte tas bort.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Byt till inspelning av hela skärmen?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Inledande beskärning</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Inspelningsområde</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Dra för att ange inledande beskärning</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Fritt</translation>
     </message>

@@ -2501,6 +2501,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>เปลี่ยนเป็นบันทึกทั้งหน้าจอหรือไม่</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>การครอบตัดเริ่มต้น</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>พื้นที่บันทึก</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>ลากเพื่อกำหนดการครอบตัดเริ่มต้น</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>อิสระ</translation>
     </message>

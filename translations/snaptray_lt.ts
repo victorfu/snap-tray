@@ -2690,6 +2690,22 @@ Anglų kalba visada įtraukta ir negali būti pašalinta.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Įrašyti visą ekraną?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Pradinis apkirpimas</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Įrašymo sritis</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Vilkite, kad nustatytumėte pradinį apkirpimą</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Laisvai</translation>
     </message>

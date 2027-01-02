@@ -52,6 +52,12 @@ Use a common browsing language for screenshots and recordings: navigation, searc
 
 Distinguish editable projects from exported media with understandable labels. Clarify what opening, saving, or deleting an item affects. Avoid placing a full row of action buttons on every thumbnail. Search, favorites, renaming, and batch operations are candidate work, not assumed existing capabilities.
 
+## Recording area selection
+
+Keep the scope, key recording and retention notice visible before accepting a selection. Edit records the screen and sets an initial crop. Quick records the area and requires confirmation before widening a drawn selection to full screen. Cancel if the display set or disclosed mode changes. Run `RecordingManager_RecordingSetup areaDisclosure areaSelectorChoosesAnAreaOfOneScreen`. Set `SNAPTRAY_AREA_EVIDENCE` to an existing directory for light and dark Qt captures. The transparent overlay captures exclude desktop content.
+
+`Qml_VisualBaseline render` samples Settings toggles and sliders after animation. `Qml_RecordingEditor exportProgressSitsOnPanel` samples the filled and remaining track during export. Keep at least 3:1 contrast in both themes.
+
 ## Recording editor
 
 Use a top bar for project identity and the primary Export action, a large central preview, a stable right inspector, playback controls below the preview, and a bottom timeline. Increase preview space before adding decorative whitespace.

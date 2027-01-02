@@ -1,3 +1,4 @@
+#include "PlatformFeatures.h"
 #include <QAccessible>
 #include <QTranslator>
 #include "ToolbarStyle.h"
@@ -10,6 +11,7 @@
 #include <QScreen>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QQuickItemGrabResult>
 #include <QQuickWindow>
 #include <QtMath>
 #include <QThread>
@@ -137,6 +139,8 @@ private slots:
     void setupFitsAShortScreen();
     void quickSaveActionsDoWhatTheySay();
     void areaSelectorChoosesAnAreaOfOneScreen();
+    void areaDisclosure_data();
+    void areaDisclosure();
 
 private:
     std::shared_ptr<FakeEngineState> m_engineState;
@@ -933,6 +937,116 @@ void TestRecordingSetup::quickSaveActionsDoWhatTheySay()
     } else {
         // Some offscreen/X11 test clipboards keep only the text.
         QCOMPARE(copied->text(), QFileInfo(path).absoluteFilePath());
+    }
+}
+
+void TestRecordingSetup::areaDisclosure_data()
+{
+    QTest::addColumn<bool>("edit");
+    QTest::addColumn<bool>("dark");
+    QTest::newRow("quick-light") << false << false;
+    QTest::newRow("quick-dark") << false << true;
+    QTest::newRow("edit-light") << true << false;
+    QTest::newRow("edit-dark") << true << true;
+}
+
+void TestRecordingSetup::areaDisclosure()
+{
+    QFETCH(bool, edit);
+    QFETCH(bool, dark);
+    auto* screen = QGuiApplication::primaryScreen();
+    if (!screen) QSKIP("No screen available");
+    auto& settings = RecordingSettingsManager::instance();
+    const auto previous = ToolbarStyleConfig::loadStyle();
+    const bool preview = settings.showPreview();
+    const int keys = settings.keyRecordingMode();
+    QTranslator translator;
+    const auto qm = qEnvironmentVariable("SNAPTRAY_SETUP_QM");
+    if (!qm.isEmpty()) {
+        QVERIFY(translator.load(qm));
+        QCoreApplication::installTranslator(&translator);
+    }
+    const auto restore = qScopeGuard([&] {
+        QCoreApplication::removeTranslator(&translator);
+        ToolbarStyleConfig::saveStyle(previous);
+        DesignSystem::instance().refreshTheme();
+        settings.setShowPreview(preview);
+        settings.setKeyRecordingMode(keys);
+    });
+    ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
+    DesignSystem::instance().refreshTheme();
+    settings.setShowPreview(edit);
+    settings.setKeyRecordingMode(2);
+    SnapTray::QmlRecordingAreaSelector selector;
+    QSignalSpy chosen(&selector, &SnapTray::QmlRecordingAreaSelector::areaChosen);
+    QSignalSpy cancelled(&selector, &SnapTray::QmlRecordingAreaSelector::cancelled);
+    selector.start(screen);
+    auto* root = selector.rootItem();
+    QVERIFY(root);
+    QTRY_COMPARE(root->window()->geometry(), screen->geometry());
+    QVERIFY(QTest::qWaitForWindowExposed(root->window()));
+    if (edit && PlatformFeatures::instance().capabilities().recordingDirectMp4Only) {
+        QVERIFY(!root->property("editMode").toBool());
+        QCOMPARE(root->property("keyMode").toInt(), 0);
+        return;
+    }
+    QCOMPARE(root->property("editMode").toBool(), edit);
+    if (!edit) QCOMPARE(root->property("keyMode").toInt(), 0);
+    const auto out = qEnvironmentVariable("SNAPTRAY_AREA_EVIDENCE");
+    const auto capture = [&](const QString& state) {
+        if (out.isEmpty()) return;
+        root->setProperty("sourceName", QStringLiteral("Display 1"));
+        QSignalSpy frame(root->window(), &QQuickWindow::afterAnimating);
+        root->window()->requestUpdate();
+        QVERIFY(frame.wait());
+        const auto name = state + "-" + QTest::currentDataTag() + ".png";
+        QVERIFY(root->window()->grabWindow().save(QDir(out).filePath(name)));
+        auto* panel = root->findChild<QQuickItem*>("areaToolbar");
+        QVERIFY(panel);
+        const auto grab = panel->grabToImage();
+        QVERIFY(grab);
+        QTRY_VERIFY(!grab->image().isNull());
+        QVERIFY(grab->image().save(QDir(out).filePath("panel-" + name)));
+    };
+    auto* notice = root->findChild<QQuickItem*>("areaScopeNotice");
+    QVERIFY(notice && notice->isVisible());
+    const auto expected = QCoreApplication::translate("ScreenPickerDialog", edit
+        ? "The whole screen is still recorded; the preview opens cropped to the area."
+        : "Only the area is recorded.");
+    QCOMPARE(notice->property("text").toString(), expected);
+    auto* record = root->findChild<QQuickItem*>("areaRecordButton");
+    QVERIFY(record && !record->isEnabled());
+    capture("empty");
+    QVERIFY(QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, 60), Q_ARG(QVariant, 80),
+                                     Q_ARG(QVariant, 400), Q_ARG(QVariant, 260)));
+    QVERIFY(record->isEnabled());
+    capture("selected");
+    root->forceActiveFocus();
+    QTest::keyClick(root->window(), Qt::Key_Right);
+    QCOMPARE(root->property("selX").toReal(), 60.0 + 1.0 / screen->devicePixelRatio());
+    QTest::keyClick(root->window(), Qt::Key_Down, Qt::ShiftModifier);
+    QCOMPARE(root->property("selH").toReal(), 180.0 + 1.0 / screen->devicePixelRatio());
+    if (!edit) {
+        QVERIFY(QMetaObject::invokeMethod(root, "chooseFullScreen"));
+        QCOMPARE(chosen.count(), 0);
+        QVERIFY(root->property("confirmingFull").toBool());
+        capture("confirm");
+        QTest::keyClick(root->window(), Qt::Key_Escape);
+        QVERIFY(!root->property("confirmingFull").toBool());
+        QCOMPARE(root->property("selW").toInt(), 340);
+        QCOMPARE(cancelled.count(), 0);
+        QVERIFY(QMetaObject::invokeMethod(root, "chooseFullScreen"));
+        auto* confirm = root->findChild<QQuickItem*>("areaConfirmFullButton");
+        QVERIFY(confirm && confirm->isVisible());
+        confirm->forceActiveFocus();
+        QTest::keyClick(root->window(), Qt::Key_Return);
+        QCOMPARE(chosen.count(), 1);
+        QCOMPARE(chosen.first().first().toRect(), screen->geometry());
+    } else {
+        settings.setShowPreview(false);
+        QVERIFY(QMetaObject::invokeMethod(root, "confirm"));
+        QCOMPARE(chosen.count(), 0);
+        QCOMPARE(cancelled.count(), 1);
     }
 }
 

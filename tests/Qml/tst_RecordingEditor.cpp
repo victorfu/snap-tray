@@ -1,3 +1,4 @@
+#include "VisualContrast.h"
 #include <QtTest>
 #include <QGuiApplication>
 #include <QQuickItem>
@@ -75,6 +76,7 @@ private slots:
     void timelineSelectionRevealsFadedOverlay();
     void backgroundImageShowsThumbnail();
     void splitMarkerKeepsKeyboard();
+    void exportProgressSitsOnPanel_data() { stableLayoutAndExport_data(); }
     void exportProgressSitsOnPanel();
     void exportPanelIsNamed();
     void resetDropsUnsubmittedTrim();
@@ -2633,6 +2635,8 @@ void tst_RecordingEditor::operationVideo()
 // whatever frame the video shows behind the dimmed overlay.
 void tst_RecordingEditor::exportProgressSitsOnPanel()
 {
+    QFETCH(bool, dark);
+    auto restoreTheme = useEditorTheme(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
     QTemporaryDir dir;
     const QString video = dir.filePath("recording.mp4");
     QVERIFY(writeRecording(video, 30, 240, QSize(1280, 720)));
@@ -2652,6 +2656,31 @@ void tst_RecordingEditor::exportProgressSitsOnPanel()
     QVERIFY(status);
     QVERIFY(card->isAncestorOf(status));
     QVERIFY(card->isAncestorOf(item(view, "previewCancelExportButton")));
+    auto* segment = item(view, "previewIndeterminateProgress");
+    QVERIFY(segment && segment->parentItem());
+    auto* track = segment->parentItem();
+    // Capture during a real determinate export, away from rounded ends.
+    QTRY_VERIFY_WITH_TIMEOUT(backend.processProgress() >= 10 && !backend.processIndeterminate(), 20000);
+    QVERIFY(backend.isProcessing());
+    auto* fill = item(view, "previewDeterminateProgress");
+    QVERIFY(fill);
+    QTRY_VERIFY(fill->width() > 8 && fill->width() < track->width() - 8);
+    QVERIFY(renderFrame(view, 500));
+    const QImage image = view->grabWindow();
+    QVERIFY(!image.isNull());
+    const auto pixel = [&](qreal x) {
+        const QPoint point = (track->mapToScene({x, track->height() / 2})
+                              * image.devicePixelRatio()).toPoint();
+        const QColor color = image.pixelColor(point);
+        qInfo() << "Progress sample" << point << color.name();
+        return color;
+    };
+    const auto foreground = pixel(fill->width() / 2);
+    const auto background = pixel((fill->width() + track->width()) / 2);
+    QCOMPARE(foreground, segment->property("color").value<QColor>());
+    QCOMPARE(background, track->property("color").value<QColor>());
+    QVERIFY(visualContrast(foreground, background) >= 3.0);
+    QVERIFY(item(view, "previewCancelExportButton")->isEnabled());
     // Inside the window, with the close question's longer text too.
     view->close();
     QTRY_VERIFY(backend.exportCloseQuestionPending());

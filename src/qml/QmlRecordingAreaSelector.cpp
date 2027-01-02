@@ -1,5 +1,8 @@
 #include "qml/QmlRecordingAreaSelector.h"
 
+#include "PlatformFeatures.h"
+#include "recording/KeyProbe.h"
+#include "settings/RecordingSettingsManager.h"
 #include "platform/WindowLevel.h"
 #include "qml/QmlOverlayManager.h"
 #include "utils/VideoCropGeometry.h"
@@ -23,7 +26,7 @@ QmlRecordingAreaSelector::~QmlRecordingAreaSelector()
     close();
 }
 
-void QmlRecordingAreaSelector::start(QScreen* screen)
+void QmlRecordingAreaSelector::start(QScreen* screen, QScreen* prompter)
 {
     close();
     if (!screen) return;
@@ -43,6 +46,19 @@ void QmlRecordingAreaSelector::start(QScreen* screen)
         return;
     }
     const qreal dpr = screen->devicePixelRatio() > 0.0 ? screen->devicePixelRatio() : 1.0;
+    // Keep the disclosed scope stable until the handoff to RecordingManager.
+    const auto& settings = RecordingSettingsManager::instance();
+    m_editMode = settings.showPreview() && !PlatformFeatures::instance().capabilities().recordingDirectMp4Only;
+    m_keyMode = settings.keyRecordingMode();
+    m_keepProject = settings.keepProjects();
+    m_displays = QGuiApplication::screens();
+    const int effectiveKeys = m_editMode && keyRecordingSupported() ? m_keyMode : 0;
+    m_rootItem->setProperty("editMode", m_editMode);
+    m_rootItem->setProperty("keyMode", effectiveKeys);
+    m_rootItem->setProperty("needsPermission", effectiveKeys && keyRecordingNeedsPermission());
+    m_rootItem->setProperty("keepProject", m_keepProject);
+    m_rootItem->setProperty("sourceName", screen->name());
+    if (prompter) m_rootItem->setProperty("prompterName", prompter->name());
     m_rootItem->setProperty("devicePixelRatio", dpr);
     m_rootItem->setProperty("minSide", qCeil(VideoCropGeometry::kMinCropSide / dpr));
     connect(m_rootItem, SIGNAL(accepted(qreal,qreal,qreal,qreal)), this, SLOT(onAccepted(qreal,qreal,qreal,qreal)));
@@ -51,8 +67,8 @@ void QmlRecordingAreaSelector::start(QScreen* screen)
     // Closed by the window manager (Alt+F4): the same as Cancel, so the
     // recording setup ends instead of holding other captures (PR #205
     // review). Queued: the cancel handler closes this window again.
-    m_removed = connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this, screen](QScreen* removed) {
-        if (removed == screen) cancelOnce();
+    m_removed = connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this](QScreen*) {
+        cancelOnce();
     });
     m_resized = connect(screen, &QScreen::geometryChanged, this, [this] { cancelOnce(); });
     connect(m_view, &QQuickWindow::closing, this, [this]() {
@@ -99,7 +115,11 @@ void QmlRecordingAreaSelector::close()
 void QmlRecordingAreaSelector::onAccepted(qreal x, qreal y, qreal width, qreal height)
 {
     if (m_terminal || !m_view) return;
-    if (!m_screen || m_screen->geometry() != m_geometry || m_screen->devicePixelRatio() != m_dpr
+    const auto& settings = RecordingSettingsManager::instance();
+    const bool edit = settings.showPreview() && !PlatformFeatures::instance().capabilities().recordingDirectMp4Only;
+    if (edit != m_editMode || (edit && (settings.keyRecordingMode() != m_keyMode
+        || settings.keepProjects() != m_keepProject)) || QGuiApplication::screens() != m_displays
+        || !m_screen || m_screen->geometry() != m_geometry || m_screen->devicePixelRatio() != m_dpr
         || m_view->geometry() != m_geometry) {
         cancelOnce();
         return;

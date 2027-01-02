@@ -2693,6 +2693,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>هل تريد تسجيل الشاشة بأكملها؟</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>الاقتصاص الأولي</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>منطقة التسجيل</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>اسحب لتحديد الاقتصاص الأولي</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>حر</translation>
     </message>

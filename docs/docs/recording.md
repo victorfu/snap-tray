@@ -48,7 +48,9 @@ The reader shows the script when recording starts. Scroll manually and use **Aâˆ
 
 Turn on **Choose an area before recording** in Settings > Recording (or **Choose an area first** in the recording setup) to pick what to record before it starts. It is off by default: recording starts on the whole screen, as before.
 
-After you choose the screen, it dims: drag to draw the area, drag inside it to move it, and pick a ratio (Free, 16:9, 4:3, 1:1, 9:16) if you need one. The label shows the size in video pixels; an area is at least 64 pixels on each side and stays on one screen. **Record** (or **Enter**, or a double-click) starts, **Full Screen** records the whole screen, and **Cancel** (or **Esc**) does not record.
+Drag to draw an area, drag inside it to move it, or choose a ratio (Free, 16:9, 4:3, 1:1, 9:16). The label shows the size in video pixels. Each side must be at least 64 pixels and the area stays on one screen. With the selection focused, use the arrow keys to move it and Shift with an arrow key to resize it. Press F6 to move the controls out of the way.
+
+Check the recording scope and key recording notice before starting. Press Enter with the selection focused or double-click to start. In Quick mode, choosing **Full Screen** after drawing an area asks for confirmation. Escape returns to the original area. Escape from the selector cancels recording setup.
 
 - **Edit mode** still records the whole screen. The preview opens cropped to the area, so you can move or resize the crop, undo back to it, or reset it to see everything. A recording recovered after a crash opens with the same crop, and the recovery list says that the file holds the whole screen.
 - **Quick mode** records only the area, because there is no preview to crop in afterwards.

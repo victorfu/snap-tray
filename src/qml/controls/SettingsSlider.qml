@@ -46,9 +46,10 @@ SettingsRow {
             width: slider.availableWidth
             height: ComponentTokens.sliderHeight
             radius: ComponentTokens.sliderHeight / 2
-            color: ComponentTokens.sliderTrack
+            color: ComponentTokens.settingsSliderTrack
 
             Rectangle {
+                objectName: "settingsSliderFill"
                 width: slider.visualPosition * parent.width
                 height: parent.height
                 radius: parent.radius

@@ -203,6 +203,7 @@ QtObject {
         : (SemanticTokens.isDarkMode ? "#918DA7" : "#807D96")
     readonly property color settingsSelectionInk: SemanticTokens.highContrast ? SemanticTokens.textPrimary
         : (SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentHover)
+    readonly property color settingsSliderTrack: SemanticTokens.isDarkMode ? "#555361" : sliderTrack
     readonly property color settingsControlFill: SemanticTokens.isDarkMode ? "#B4A8FF" : DesignSystem.accentDefault
     readonly property int settingsCardRadius: 12
     readonly property int settingsMaxContentWidth: 840

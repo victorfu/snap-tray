@@ -2690,6 +2690,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Прећи на снимање целог екрана?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Почетно исецање</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Област снимања</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Превуците да подесите почетно исецање</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Слободно</translation>
     </message>

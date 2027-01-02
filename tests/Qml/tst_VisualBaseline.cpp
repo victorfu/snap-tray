@@ -1,3 +1,4 @@
+#include "VisualContrast.h"
 #include "../ClipboardTestIsolation.h"
 #include <QtTest>
 #include <QApplication>
@@ -8,6 +9,7 @@
 #include <QQuickView>
 #include <QQuickItem>
 #include <QQmlEngine>
+#include <QQmlComponent>
 #include <QTextLayout>
 #include <QtQml/qqmlextensionplugin.h>
 #include "qml/QmlOverlayManager.h"
@@ -192,36 +194,83 @@ private slots:
             int(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light));
         DesignSystem::instance().refreshTheme();
         QCOMPARE(DesignSystem::instance().isDarkMode(), dark);
-        const auto luminance = [](QColor color) {
-            auto linear = [](double c) {
-                return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
-            };
-            return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
-                   + 0.0722 * linear(color.blueF());
-        };
-        const auto contrast = [&](QColor foreground, QColor background) {
-            const double a = luminance(foreground);
-            const double b = luminance(background);
-            return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
-        };
         const auto& theme = DesignSystem::instance();
         constexpr double minimumTextContrast = 4.5;
         for (const auto& background : {theme.backgroundPrimary(), theme.backgroundElevated()}) {
             for (const auto& text : {theme.textSecondary(), theme.textTertiary(), theme.textSuccess(),
                                      theme.textWarning(), theme.textError()}) {
-                QVERIFY2(contrast(text, background) >= minimumTextContrast,
+                QVERIFY2(visualContrast(text, background) >= minimumTextContrast,
                          qPrintable(text.name() + " on " + background.name()));
             }
         }
-        QVERIFY(contrast(theme.infoPanelText(), theme.infoPanelBg()) >= 4.5);
-        QVERIFY(contrast(theme.toggleTrackOff(), theme.backgroundPrimary()) >= 3);
-        QVERIFY(contrast(theme.toggleKnob(), theme.toggleTrackOff()) >= 3);
+        QVERIFY(visualContrast(theme.infoPanelText(), theme.infoPanelBg()) >= 4.5);
+        QVERIFY(visualContrast(theme.toggleTrackOff(), theme.backgroundPrimary()) >= 3);
+        QVERIFY(visualContrast(theme.toggleKnob(), theme.toggleTrackOff()) >= 3);
 
         auto engine = SnapTray::QmlOverlayManager::instance().engine();
         engine->retranslate();
         const QString output = qEnvironmentVariable("SNAPTRAY_BASELINE_DIR");
         if (!output.isEmpty())
             QVERIFY(QDir().mkpath(output));
+
+        // Use the actual controls on the same opaque card used by Settings.
+        {
+            QQuickView view(engine, nullptr);
+            QQmlComponent component(engine);
+            component.setData(R"(
+                import QtQuick
+                import SnapTrayQml
+                Rectangle {
+                    width: 540
+                    height: 156
+                    color: ComponentTokens.settingsCard
+                    Column {
+                        anchors.fill: parent
+                        padding: 12
+                        SettingsToggle { label: "Notifications"; checked: true; objectName: "onRow" }
+                        SettingsToggle { label: "Auto save"; checked: false; objectName: "offRow" }
+                        SettingsSlider { label: "Volume"; value: 50 }
+                    }
+                }
+            )", QUrl("qrc:/SnapTrayQml/SettingsContrast.qml"));
+            QVERIFY2(component.isReady(), qPrintable(component.errorString()));
+            view.setContent(component.url(), &component, component.create());
+            QCOMPARE(view.status(), QQuickView::Ready);
+            view.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&view));
+            auto* sliderFill = view.rootObject()->findChild<QQuickItem*>("settingsSliderFill");
+            QVERIFY(sliderFill && sliderFill->parentItem());
+            auto* groove = sliderFill->parentItem();
+            QTRY_VERIFY(groove->width() > 0 && qAbs(sliderFill->width() - groove->width() / 2) < 1);
+            const QImage image = view.grabWindow();
+            QVERIFY(!image.isNull());
+            if (!output.isEmpty())
+                QVERIFY(image.save(QDir(output).filePath(QStringLiteral("%1-controls.png").arg(QTest::currentDataTag()))));
+
+            const auto sampleAt = [&](QQuickItem* item, qreal fraction) {
+                const auto pos = item->mapToScene({item->width() * fraction, item->height() / 2});
+                const auto point = (pos * image.devicePixelRatio()).toPoint();
+                const auto color = image.pixelColor(point);
+                qInfo() << "Settings sample" << point << color.name();
+                return color;
+            };
+            constexpr double minimumControlContrast = 3.0;
+            const QColor surface = image.pixelColor(2, 2);
+            for (const auto* name : {"onRow", "offRow"}) {
+                auto* row = view.rootObject()->findChild<QQuickItem*>(name);
+                QVERIFY(row);
+                auto* track = row->findChild<QQuickItem*>("settingsToggleTrack");
+                auto* knob = row->findChild<QQuickItem*>("settingsToggleKnob");
+                QVERIFY(track && knob);
+                const QColor fill = sampleAt(track, row->property("checked").toBool() ? 0.25 : 0.75);
+                QVERIFY(visualContrast(fill, surface) >= minimumControlContrast);
+                QVERIFY(visualContrast(sampleAt(knob, 0.5), fill) >= minimumControlContrast);
+            }
+            const auto fill = sampleAt(groove, 0.25);
+            const auto remaining = sampleAt(groove, 0.75);
+            QVERIFY(visualContrast(fill, remaining) >= minimumControlContrast);
+            QVERIFY(visualContrast(fill, surface) >= minimumControlContrast);
+        }
 
         // Check the rendered copy action, including both sides of its feedback state.
         {
@@ -238,7 +287,7 @@ private slots:
             auto* label = copy->findChild<QQuickItem*>("dialogButtonLabel");
             QVERIFY(label);
             const auto labelContrast = [&] {
-                return contrast(label->property("color").value<QColor>(), copy->property("color").value<QColor>());
+                return visualContrast(label->property("color").value<QColor>(), copy->property("color").value<QColor>());
             };
             QVERIFY(labelContrast() >= minimumTextContrast);
             QVERIFY(QMetaObject::invokeMethod(copy, "showFeedback"));

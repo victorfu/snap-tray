@@ -2315,7 +2315,7 @@ void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> prompt
         if (m_areaSelector == selector) closeAreaSelector();
     });
     m_recordingManager->rememberPreviousApp();
-    selector->start(screen);
+    selector->start(screen, promptDisplay.data());
     updateRecordingActionText();
 }
 

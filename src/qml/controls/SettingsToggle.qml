@@ -45,6 +45,7 @@ Column {
             // Toggle track
             Rectangle {
                 id: track
+                objectName: "settingsToggleTrack"
                 opacity: root.enabled ? 1 : 0.45
                 anchors.verticalCenter: parent.verticalCenter
                 width: ComponentTokens.toggleWidth
@@ -59,6 +60,7 @@ Column {
                 // Toggle knob
                 Rectangle {
                     id: knob
+                    objectName: "settingsToggleKnob"
                     width: ComponentTokens.toggleKnobSize
                     height: ComponentTokens.toggleKnobSize
                     radius: ComponentTokens.toggleKnobRadius

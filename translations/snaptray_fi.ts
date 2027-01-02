@@ -2689,6 +2689,22 @@ Englanti sisältyy aina eikä sitä voi poistaa.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Siirrytäänkö tallentamaan koko näyttöä?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Alkurajaus</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Tallennusalue</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Aseta alkurajaus vetämällä</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Vapaa</translation>
     </message>

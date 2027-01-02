@@ -2690,6 +2690,22 @@ Angličtina je vždy zahrnuta a nelze ji odebrat.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Přepnout na nahrávání celé obrazovky?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Počáteční ořez</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Oblast nahrávání</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Přetažením nastavte počáteční ořez</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Volně</translation>
     </message>

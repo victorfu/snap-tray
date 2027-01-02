@@ -4825,11 +4825,12 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     Rectangle {
+                        objectName: "previewDeterminateProgress"
                         visible: !backend.processIndeterminate
                         width: parent.width * (backend.processProgress / 100.0)
                         height: parent.height
                         radius: 3
-                        color: root.accent
+                        color: ComponentTokens.settingsControlFill
 
                         Behavior on width {
                             NumberAnimation { duration: SemanticTokens.durationInteractionHover }
@@ -4847,7 +4848,7 @@ Item {
                         x: SemanticTokens.reducedMotion ? (parent.width - width) / 2 : offset
                         height: parent.height
                         radius: 3
-                        color: root.accent
+                        color: ComponentTokens.settingsControlFill
                         SequentialAnimation on offset {
                             running: indeterminateSegment.visible && !SemanticTokens.reducedMotion
                             loops: Animation.Infinite

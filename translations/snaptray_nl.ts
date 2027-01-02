@@ -2689,6 +2689,22 @@ Engels is altijd inbegrepen en kan niet worden verwijderd.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Overstappen op opname van het hele scherm?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Eerste uitsnede</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Opnamegebied</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Sleep om de eerste uitsnede in te stellen</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Vrij</translation>
     </message>

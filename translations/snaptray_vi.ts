@@ -2688,6 +2688,22 @@ Tiếng Anh luôn được bao gồm và không thể xóa.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Chuyển sang ghi toàn màn hình?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Vùng cắt ban đầu</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Vùng ghi</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Kéo để đặt vùng cắt ban đầu</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Tự do</translation>
     </message>

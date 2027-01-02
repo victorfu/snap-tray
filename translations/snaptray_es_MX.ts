@@ -2689,6 +2689,22 @@ El inglés siempre está incluido y no se puede quitar.</translation>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>¿Cambiar a grabar toda la pantalla?</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Recorte inicial</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Área de grabación</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Arrastra para definir el recorte inicial</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Libre</translation>
     </message>

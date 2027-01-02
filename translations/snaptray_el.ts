@@ -2689,6 +2689,22 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RecordingAreaSelector</name>
     <message>
+        <source>Switch to recording the entire screen?</source>
+        <translation>Εγγραφή ολόκληρης της οθόνης;</translation>
+    </message>
+    <message>
+        <source>Initial crop</source>
+        <translation>Αρχική περικοπή</translation>
+    </message>
+    <message>
+        <source>Recording area</source>
+        <translation>Περιοχή εγγραφής</translation>
+    </message>
+    <message>
+        <source>Drag to set the initial crop</source>
+        <translation>Σύρετε για να ορίσετε την αρχική περικοπή</translation>
+    </message>
+    <message>
         <source>Free</source>
         <translation>Ελεύθερο</translation>
     </message>
