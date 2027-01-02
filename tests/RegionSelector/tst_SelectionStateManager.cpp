@@ -33,6 +33,7 @@ private slots:
     void testAllResizeHandlesClampOnlyMovedEdges();
     void testConfinedResizeAtScreenEdge_data();
     void testConfinedResizeAtScreenEdge();
+    void testConfinedDragsAfterResize();
     void testBoundedRatioCornersAndUnboundedRestore();
 
     // Compound state queries
@@ -239,6 +240,34 @@ void tst_SelectionStateManager::testConfinedResizeAtScreenEdge()
         m_manager->updateResize(pos);
     m_manager->finishResize();
     QCOMPARE(m_manager->selectionRect(), expected);
+}
+
+void tst_SelectionStateManager::testConfinedDragsAfterResize()
+{
+    using H = SelectionStateManager::ResizeHandle;
+    m_manager->setBounds(QRect(0,0,320,240));
+    m_manager->setSelectionRect(QRect(200,100,116,136)); // Bottom 235.
+
+    m_manager->startResize({200,168}, H::Left);
+    m_manager->setPointerConfined(true);
+    m_manager->updateResize({180,168});
+    m_manager->finishResize();
+    QCOMPARE(m_manager->selectionRect(), QRect(180,100,136,136));
+
+    // Move before clicking: a click starts a new resize and would hide state
+    // left over from the completed one.
+    m_manager->startMove({250,239});
+    m_manager->setPointerConfined(true);
+    m_manager->updateMove({240,239});
+    m_manager->finishMove();
+    const QRect moved(170,100,136,136);
+    QCOMPARE(m_manager->selectionRect(), moved);
+
+    m_manager->startResize({238,239}, H::Bottom);
+    m_manager->setPointerConfined(true);
+    m_manager->updateResize({238,239});
+    m_manager->finishResize();
+    QCOMPARE(m_manager->selectionRect(), moved);
 }
 
 void tst_SelectionStateManager::testBoundedRatioCornersAndUnboundedRestore()
