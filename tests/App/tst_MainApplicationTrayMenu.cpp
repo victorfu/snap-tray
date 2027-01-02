@@ -429,6 +429,8 @@ private slots:
     void scriptedGui_recordsLastRegion();
     void screenPickerClosed_deletesWrapperAndViewModel();
     void trayDisableClickThroughItem();
+    void fileImagePinsKeepSourceResolution();
+    void highDpiFilePinPreservesOddPixelDimensions();
     void libraryCaptureRechecksBusyState()
     {
         installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -7612,6 +7614,50 @@ void tst_MainApplicationTrayMenu::trayDisableClickThroughItem()
     QVERIFY(application.m_disableClickThroughAction->isVisible());
     application.m_disableClickThroughAction->trigger();
     QVERIFY(!pin->isClickThrough());
+    application.m_pinWindowManager->closeAllWindows();
+}
+
+void tst_MainApplicationTrayMenu::fileImagePinsKeepSourceResolution()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    // Larger than any test screen, so the pin opens below 100%.
+    QImage image(6000, 3000, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    application.onImageLoaded(QStringLiteral("photo.png"), image, std::nullopt, nullptr);
+    QCOMPARE(application.m_pinWindowManager->windowCount(), 1);
+    PinWindow* pin = application.m_pinWindowManager->windows().first();
+    QVERIFY(pin->zoomLevel() < 1.0);
+    QVERIFY(pin->keepsSourceResolution());
+    application.m_pinWindowManager->closeAllWindows();
+}
+
+void tst_MainApplicationTrayMenu::highDpiFilePinPreservesOddPixelDimensions()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("photo@2x.png"));
+    QImage image(401, 201, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    QVERIFY(image.save(path));
+
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    application.loadImageForPin(path);
+    QTRY_COMPARE(application.m_pinWindowManager->windowCount(), 1);
+    PinWindow* pin = application.m_pinWindowManager->windows().first();
+    QVERIFY(pin->keepsSourceResolution());
+    const QImage decoded = QImageReader(path).read();
+    QVERIFY(!decoded.isNull());
+    const auto placement = computeInitialPinWindowPlacement(
+        QPixmap::fromImage(convertImageForDisplay(decoded)), QGuiApplication::primaryScreen()->availableGeometry());
+    QCOMPARE(pin->size(), placement.displaySize);
+    pin->setZoomLevel(0.75);
+    const QPixmap exported = pin->exportPixmapForMerge();
+    QCOMPARE(exported.size(), image.size());
+    QCOMPARE(exported.devicePixelRatio(), 1.0);
     application.m_pinWindowManager->closeAllWindows();
 }
 

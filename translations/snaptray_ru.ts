@@ -8105,4 +8105,15 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Проверьте движущиеся элементы. Некоторые области зафиксированы.</translation>
     </message>
 </context>
+<context>
+    <name>RegionLayoutRenderer</name>
+    <message>
+        <source>Confirm</source>
+        <translation>Принять</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
 </TS>

@@ -110,7 +110,7 @@ private:
     bool m_mirrorX = false;
     bool m_mirrorY = false;
 
-    // Pixmap cache (DPR-aware)
+    // Pixmap cache, keyed by raster scale (see AnnotationRasterScale.h)
     mutable QPixmap m_cachedPixmap;
     mutable QPointF m_cachedOrigin;
     mutable qreal m_cachedDpr = 0.0;

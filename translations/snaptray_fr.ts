@@ -8097,4 +8097,15 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <translation>Vérifiez les éléments animés. Certaines zones ont été figées.</translation>
     </message>
 </context>
+<context>
+    <name>RegionLayoutRenderer</name>
+    <message>
+        <source>Confirm</source>
+        <translation>Confirmer</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+</context>
 </TS>

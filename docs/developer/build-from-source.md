@@ -331,8 +331,8 @@ cmake --build build --target RegionSelector_RegionInputHandler --parallel 8
 ./build/tests/RegionSelector_RegionInputHandler testIdleHoverRepaintsOnlyOnceWithoutCompanion
 ```
 
-When the entire executable is relevant or needs the environment set by CTest,
-select its exact registered name:
+When most of the executable covers the change, or a test needs the environment
+set by CTest, select its exact registered name:
 
 ```bash
 ctest --test-dir build -R '^RegionSelector_RegionInputHandler$' --output-on-failure
@@ -351,8 +351,8 @@ scripts\run-tests.bat PinWindow Qml
 ```
 
 An unknown or unavailable module fails the command. Run targeted tests by default.
-Omit all arguments to build everything and run the full suite only when the user
-explicitly requests it. Run the application build separately if the
+CI runs the full suite. Locally, omit all arguments to build everything and run
+it only when the user explicitly requests it. Run the application build separately if the
 selected tests do not compile your app changes. For standalone developer tools
 or other targets outside the app, use the Debug build script with `--all`.
 Open the app for manual UI checks

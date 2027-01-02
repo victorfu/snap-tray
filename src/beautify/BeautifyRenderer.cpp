@@ -171,6 +171,23 @@ QSize BeautifyRenderer::calculateOutputSize(const QSize& sourceSize, const Beaut
     return applyAspectRatio(baseSize, settings.aspectRatio);
 }
 
+QPixmap BeautifyRenderer::previewSource(const QPixmap& source)
+{
+    // Well above the panel's preview size on a high-DPI screen.
+    constexpr int kMaxPreviewEdge = 1600;
+    const int longEdge = qMax(source.width(), source.height());
+    if (longEdge <= kMaxPreviewEdge) return source;
+
+    const qreal scale = qreal(kMaxPreviewEdge) / longEdge;
+    const QSize size(qMax(1, qRound(source.width() * scale)), qMax(1, qRound(source.height() * scale)));
+    QPixmap reduced = source.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    if (reduced.isNull()) return source;
+    // A lower pixel ratio keeps the logical size, so padding and corners keep
+    // the proportions of the exported image.
+    reduced.setDevicePixelRatio(source.devicePixelRatio() * scale);
+    return reduced;
+}
+
 void BeautifyRenderer::render(QPainter& painter, const QRect& targetRect,
                                const QPixmap& source, const BeautifySettings& settings,
                                const QImage& backgroundPreview, QSize originalBackgroundSize)

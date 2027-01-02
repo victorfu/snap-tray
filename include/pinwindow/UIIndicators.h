@@ -27,6 +27,8 @@ public:
     QString zoomBadgeText() const { return m_zoomText; }
     QString opacityBadgeText() const { return m_opacityText; }
     void showClickThroughIndicator(bool enabled);
+    void prepareLiveCapture();
+    WId exitButtonWindowId();
 
 signals:
     void exitClickThroughRequested();

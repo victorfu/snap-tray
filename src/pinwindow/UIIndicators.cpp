@@ -56,6 +56,19 @@ void UIIndicators::showOpacityIndicator(const QString& text)
     m_opacityBadge->raise();
 }
 
+void UIIndicators::prepareLiveCapture()
+{
+    // Create the embedded Quick surface before ScreenCaptureKit snapshots window IDs.
+    ensureZoomBadgeCreated();
+    m_zoomBadge->ensureInitialized();
+}
+
+WId UIIndicators::exitButtonWindowId()
+{
+    ensureClickThroughExitButtonCreated();
+    return m_clickThroughExitButton->winId();
+}
+
 void UIIndicators::showClickThroughIndicator(bool enabled)
 {
     ensureClickThroughExitButtonCreated();

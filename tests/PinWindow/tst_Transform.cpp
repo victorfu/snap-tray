@@ -31,6 +31,7 @@
 #include "tools/ToolManager.h"
 #include "tools/handlers/MosaicToolHandler.h"
 #include <QScreen>
+#include <QTemporaryDir>
 #include <QColorSpace>
 #include <QQuickView>
 #include <QQuickItem>
@@ -696,6 +697,175 @@ private slots:
         QVERIFY(button->text().contains(QStringLiteral("Turn off")));
         QVERIFY(!button->accessibleName().isEmpty());
         window.setClickThrough(false);
+    }
+
+    void testSourceResolutionExport_data() {
+        QTest::addColumn<bool>("keepSource");
+        QTest::addColumn<qreal>("zoom");
+        for (const bool keep : {false, true}) {
+            for (const qreal zoom : {0.3, 1.0, 1.5}) {
+                QTest::addRow("%s-%d", keep ? "source" : "display", qRound(zoom * 100)) << keep << zoom;
+            }
+        }
+    }
+
+    void testSourceResolutionExport() {
+        QFETCH(bool, keepSource);
+        QFETCH(qreal, zoom);
+        PinWindow window(createTestPixmap(400, 200), QPoint(), nullptr, false, false);
+        window.setKeepsSourceResolution(keepSource);
+        window.setZoomLevel(zoom);
+
+        const QSize expected = keepSource ? QSize(400, 200) : window.size();
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), expected);
+        QCOMPARE(window.exportLogicalSize(), expected);
+
+        window.rotateRight();
+        const QSize rotated = keepSource ? QSize(200, 400) : window.size();
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), rotated);
+    }
+
+    void testSourceResolutionExportScalesAnnotations() {
+        PinWindow window(createTestPixmap(400, 200, Qt::white), QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.initializeAnnotationComponents();
+        window.setKeepsSourceResolution(true);
+        window.setZoomLevel(0.5);
+        window.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(50, 25, 50, 25), ShapeType::Rectangle, Qt::blue, 1, true));
+
+        const QImage exported = window.getExportPixmapWithAnnotations().toImage();
+        QCOMPARE(exported.size(), QSize(400, 200));
+        // Displayed (50,25 50x25) at 50% covers source (100,50 100x50).
+        QCOMPARE(exported.pixelColor(150, 75), QColor(Qt::blue));
+        QCOMPARE(exported.pixelColor(75, 37), QColor(Qt::white));
+        QCOMPARE(exported.pixelColor(230, 75), QColor(Qt::white));
+    }
+
+    void testSourceResolutionExportSurvivesCropAndUndo_data() {
+        QTest::addColumn<bool>("cutOut");
+        QTest::addColumn<QSize>("edited");
+        QTest::newRow("crop") << false << QSize(200, 120);
+        QTest::newRow("cut-out") << true << QSize(400, 140);
+    }
+
+    void testSourceResolutionExportSurvivesCropAndUndo() {
+        QFETCH(bool, cutOut);
+        QFETCH(QSize, edited);
+        PinWindow window(createTestPixmap(400, 200), QPoint(), nullptr, false, false);
+        window.setKeepsSourceResolution(true);
+        if (cutOut) {
+            // Cut Out works at 100% only.
+            ImageStrip::Request request;
+            request.axis = ImageStrip::Axis::Rows;
+            request.operation = ImageStrip::Operation::Remove;
+            request.start = 40;
+            request.length = 60;
+            QVERIFY(window.applyStrip(request));
+            window.setZoomLevel(0.5);
+        } else {
+            window.setZoomLevel(0.5);
+            window.applyCrop(QRect(20, 20, 100, 60));
+        }
+        QVERIFY(window.size() != edited);
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), edited);
+
+        window.undoCrop();
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), QSize(400, 200));
+        window.redoCrop();
+        window.setZoomLevel(0.5);
+        QCOMPARE(window.getExportPixmapWithAnnotations().size(), edited);
+    }
+
+    // A reduced file pin still has enough pixels for a high-DPI screen.
+    void testReducedFilePinPaintsAtScreenDensity() {
+        QImage stripes(400, 200, QImage::Format_RGB32);
+        for (int y = 0; y < stripes.height(); ++y)
+            for (int x = 0; x < stripes.width(); ++x)
+                stripes.setPixelColor(x, y, x % 2 ? Qt::white : Qt::black);
+        PinWindow window(QPixmap::fromImage(stripes), QPoint(), nullptr, false, false);
+        window.m_watermarkSettings.enabled = false;
+        window.setKeepsSourceResolution(true);
+        window.setZoomLevel(0.5);
+
+        QImage screen(stripes.size(), QImage::Format_ARGB32_Premultiplied);
+        screen.setDevicePixelRatio(2.0);
+        screen.fill(Qt::transparent);
+        window.render(&screen);
+        // Away from the border, every source column has its own screen column.
+        for (int x = 190; x < 210; ++x)
+            QCOMPARE(screen.pixelColor(x, 100), stripes.pixelColor(x, 100));
+    }
+
+    void testSourceResolutionExportScalesWatermark_data() {
+        QTest::addColumn<qreal>("zoom");
+        QTest::addColumn<bool>("stretch");
+        QTest::addColumn<QRect>("expected");
+        QTest::newRow("zoomed-out") << 0.25 << false << QRect(40, 40, 80, 80);
+        QTest::newRow("zoomed-in") << 2.0 << false << QRect(5, 5, 10, 10);
+        QTest::newRow("stretched") << 1.0 << true << QRect(5, 10, 10, 20);
+        // At minimum zoom the pin is 50 by 25. The lower five rows are clipped.
+        QTest::newRow("clipped") << 0.0625 << false << QRect(160, 160, 320, 240);
+    }
+
+    // The saved watermark covers the same part of the picture as on screen.
+    void testSourceResolutionExportScalesWatermark() {
+        QFETCH(qreal, zoom);
+        QFETCH(bool, stretch);
+        QFETCH(QRect, expected);
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("mark.png"));
+        QImage mark(20, 20, QImage::Format_RGB32);
+        mark.fill(Qt::blue);
+        QVERIFY(mark.save(path));
+        QPixmap source(800, 400);
+        source.fill(Qt::white);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setKeepsSourceResolution(true);
+        window.setZoomLevel(zoom);
+        if (stretch) window.setFixedSize(2 * window.width(), window.height());
+        window.m_watermarkSettings.enabled = true;
+        window.m_watermarkSettings.imagePath = path;
+        window.m_watermarkSettings.imageScale = 100;
+        window.m_watermarkSettings.opacity = 1.0;
+        window.m_watermarkSettings.margin = 10;
+        window.m_watermarkSettings.position = WatermarkRenderer::TopLeft;
+
+        const QImage exported = window.getExportPixmapWithAnnotations().toImage();
+        QCOMPARE(exported.size(), QSize(800, 400));
+        QCOMPARE(exported.pixelColor(expected.topLeft()), QColor(Qt::blue));
+        QCOMPARE(exported.pixelColor(expected.bottomRight()), QColor(Qt::blue));
+        QCOMPARE(exported.pixelColor(expected.left() - 1, expected.center().y()), QColor(Qt::white));
+        QCOMPARE(exported.pixelColor(expected.center().x(), expected.top() - 1), QColor(Qt::white));
+        QCOMPARE(exported.pixelColor(expected.right() + 1, expected.center().y()), QColor(Qt::white));
+        if (expected.bottom() + 1 < exported.height())
+            QCOMPARE(exported.pixelColor(expected.center().x(), expected.bottom() + 1), QColor(Qt::white));
+    }
+
+    // The logo's own pixels reach the file; they are not reduced to the pin first.
+    void testSourceResolutionExportKeepsWatermarkDetail() {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("mark.png"));
+        QImage mark(200, 200, QImage::Format_RGB32);
+        for (int y = 0; y < mark.height(); ++y)
+            for (int x = 0; x < mark.width(); ++x)
+                mark.setPixelColor(x, y, x % 4 < 2 ? Qt::blue : Qt::white);
+        QVERIFY(mark.save(path));
+        PinWindow window(createTestPixmap(1000, 500, Qt::red), QPoint(), nullptr, false, false);
+        window.setKeepsSourceResolution(true);
+        window.setZoomLevel(0.2);
+        window.m_watermarkSettings.enabled = true;
+        window.m_watermarkSettings.imagePath = path;
+        window.m_watermarkSettings.imageScale = 20;
+        window.m_watermarkSettings.opacity = 1.0;
+        window.m_watermarkSettings.margin = 10;
+        window.m_watermarkSettings.position = WatermarkRenderer::TopLeft;
+
+        // 40 by 40 on the pin is 200 by 200 in the file, the logo's own size.
+        const QImage exported = window.getExportPixmapWithAnnotations().toImage();
+        QCOMPARE(exported.size(), QSize(1000, 500));
+        for (int x = 100; x < 120; ++x)
+            QCOMPARE(exported.pixelColor(50 + x, 150), mark.pixelColor(x, 100));
     }
 
     // #238: a frameless pin has no title, so VoiceOver read an unnamed dialog.

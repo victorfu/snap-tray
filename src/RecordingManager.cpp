@@ -1928,6 +1928,8 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
         m_session = {};
         return false;
     }
+    m_recordingRegion = {};
+    m_targetScreen = nullptr;
     m_session = info.value_or(SnapTray::RecordingSessionInfo{});
     m_session.videoPath = videoPath;
     if (SnapTray::RecordingSession::isAnimatedFormat(videoPath)) {
@@ -1989,12 +1991,14 @@ bool RecordingManager::isAllowedSaveDestination(const QString& path)
 
 bool RecordingManager::openProjectRecording(const QString& videoPath)
 {
-    m_previewIsNewRecording = false;
     if (m_state != State::Idle || !QFileInfo::exists(videoPath)) {
         return false;
     }
     m_sessionLock = SnapTray::RecordingProjects::lockEditor(QFileInfo(videoPath).absolutePath());
     if (!m_sessionLock) return false;
+    m_previewIsNewRecording = false;
+    m_recordingRegion = {};
+    m_targetScreen = nullptr;
     m_session = {};
     m_tempVideoPath = videoPath;
     setState(State::Previewing);
@@ -2736,7 +2740,10 @@ RecordingManager::SaveOutcome RecordingManager::triggerSaveDialog(const QString 
                                                                   const QSize &outputSize,
                                                                   QString *savedPath)
 {
-    return showSaveDialog(videoPath, outputSize, true, savedPath);
+    // Older sessions may have no frame size. Prefer the preview's measured size.
+    const QSize size = outputSize.isEmpty() && m_recordingRegion.isEmpty()
+        ? m_session.frameSize : outputSize;
+    return showSaveDialog(videoPath, size, true, savedPath);
 }
 
 RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &tempOutputPath,

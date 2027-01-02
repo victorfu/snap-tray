@@ -307,6 +307,8 @@ private slots:
     void testMosaicGaussianCoversHiDpiRegion();
     void testAutomaticSavesPreserveEarlierImage_data();
     void testAutomaticSavesPreserveEarlierImage();
+    void testFilePinSaveNameMatchesImage_data();
+    void testFilePinSaveNameMatchesImage();
     void testSaveIsWrittenOffTheGuiThreadFromItsSnapshot_data();
     void testSaveIsWrittenOffTheGuiThreadFromItsSnapshot();
     void testClosingAPinMidSaveStillReportsIt_data();
@@ -1198,6 +1200,29 @@ void TestPinWindowStyleSync::lateTextEditSurvivesCloseDuringSave()
     QVERIFY(!window.close());
     QVERIFY(window.hasUnsavedEdits());
     QCOMPARE(window.m_annotationLayer->itemCount(), size_t(1));
+}
+
+void TestPinWindowStyleSync::testFilePinSaveNameMatchesImage_data()
+{
+    addSaveRouteRows();
+}
+
+void TestPinWindowStyleSync::testFilePinSaveNameMatchesImage()
+{
+    QFETCH(bool, beautify);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    enableAutoSave(dir.path(), "{w}x{h}.{ext}");
+    PinWindow window(createTestPixmap(400, 200), QPoint(0, 0));
+    window.setKeepsSourceResolution(true);
+    window.setZoomLevel(0.5);
+    QSignalSpy saved(&window, &PinWindow::saveCompleted);
+
+    savePin(window, beautify);
+    QTRY_COMPARE(saved.count(), 1);
+    const QString path = saved.first().at(1).toString();
+    QCOMPARE(QFileInfo(path).fileName(), QStringLiteral("400x200.png"));
+    QCOMPARE(QImage(path).size(), QSize(400, 200));
 }
 
 void TestPinWindowStyleSync::testSaveIsWrittenOffTheGuiThreadFromItsSnapshot_data()

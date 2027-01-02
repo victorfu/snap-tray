@@ -48,6 +48,8 @@ To remove a device, choose **Remove** next to it. Check the name and fingerprint
 - **Hotkey**: **Send to My Devices** sends the picture on your clipboard to all of your online devices. It has no default key; set one in **Settings → Hotkeys**.
 - **Tray menu**: **Device Sync → Send Clipboard Image to My Online Devices**.
 
+A picture over 64 MiB or about 67 megapixels is reduced to fit before it is sent.
+
 When you send to several devices, one notification shows how many received the picture. If a transfer fails, you can read the reasons at the bottom of **Settings → Device Sync** until the next transfer finishes or you turn off Device Sync.
 
 ## Receive from your own devices

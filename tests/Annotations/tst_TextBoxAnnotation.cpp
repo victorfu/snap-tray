@@ -88,6 +88,11 @@ private slots:
     void testDraw_CjkTextIsAntialiased();
     void testBoundingRect_WithRotationScale_ContainsDrawnPixels();
     void testDraw_MultilineText();
+    void testDraw_EnlargedTextMatchesNativeRaster_data();
+    void testDraw_EnlargedTextMatchesNativeRaster();
+    void testDraw_ReducedTextKeepsStrokes_data();
+    void testDraw_ReducedTextKeepsStrokes();
+    void testDraw_HugeScaleKeepsCacheBounded();
 
 };
 
@@ -701,6 +706,132 @@ void TestTextBoxAnnotation::testDraw_MultilineText()
         }
     }
     QVERIFY(hasColor);
+}
+
+void TestTextBoxAnnotation::testDraw_EnlargedTextMatchesNativeRaster_data()
+{
+    QTest::addColumn<bool>("scaleItem");
+    QTest::newRow("painter-scale") << false;
+    QTest::newRow("item-scale") << true;
+}
+
+void TestTextBoxAnnotation::testDraw_EnlargedTextMatchesNativeRaster()
+{
+    QFETCH(bool, scaleItem);
+    constexpr qreal kFactor = 4.0;
+    const QSize pixels(900, 400);
+    TextBoxAnnotation text(QPointF(10, 10), QStringLiteral("Sharp"), QFont(QStringLiteral("Arial"), 16), Qt::black);
+    const QPointF center = text.center();
+
+    // Reference: the same device pixels, rasterized at the final density.
+    QImage expected(pixels, QImage::Format_ARGB32_Premultiplied);
+    expected.setDevicePixelRatio(kFactor);
+    expected.fill(Qt::transparent);
+    {
+        QPainter painter(&expected);
+        if (scaleItem) painter.translate(center / kFactor - center + QPointF(50, 20));
+        text.draw(painter);
+    }
+
+    QImage actual(pixels, QImage::Format_ARGB32_Premultiplied);
+    actual.fill(Qt::transparent);
+    {
+        QPainter painter(&actual);
+        if (scaleItem) {
+            painter.translate(QPointF(50, 20) * kFactor);
+            text.setScale(kFactor);
+        } else {
+            painter.scale(kFactor, kFactor);
+        }
+        text.draw(painter);
+    }
+
+    int inked = 0;
+    int largestDifference = 0;
+    for (int y = 0; y < pixels.height(); ++y) {
+        for (int x = 0; x < pixels.width(); ++x) {
+            const int want = qAlpha(expected.pixel(x, y));
+            inked += want > 0;
+            largestDifference = qMax(largestDifference, qAbs(want - qAlpha(actual.pixel(x, y))));
+        }
+    }
+    QVERIFY(inked > 100);
+    QVERIFY2(largestDifference <= 8, qPrintable(QString::number(largestDifference)));
+}
+
+void TestTextBoxAnnotation::testDraw_ReducedTextKeepsStrokes_data()
+{
+    QTest::addColumn<int>("divisor");
+    QTest::addColumn<qreal>("sourceOffset");
+    QTest::newRow("half") << 2 << 0.0;
+    QTest::newRow("third") << 3 << 0.0;
+    // At 1/3, pixel centers can align even without filtering.
+    QTest::newRow("third-between-pixels") << 3 << 0.5;
+}
+
+// A pin annotated while zoomed in is exported smaller, with no smoothing hint.
+void TestTextBoxAnnotation::testDraw_ReducedTextKeepsStrokes()
+{
+    QFETCH(int, divisor);
+    QFETCH(qreal, sourceOffset);
+    const QSize pixels(160, 60);
+    TextBoxAnnotation text(QPointF(0, 0), QStringLiteral("Hill"), QFont(QStringLiteral("Arial"), 60), Qt::black);
+
+    // Render the glyphs once at the platform's native font resolution.
+    QPixmap full(text.box().size().toSize());
+    full.fill(Qt::transparent);
+    {
+        QPainter painter(&full);
+        text.draw(painter);
+    }
+    // QImage::scaled averages a wider area than QPainter at 1/3 scale.
+    // Use the painter's smooth transform on the full-size image as the reference.
+    QTransform reduction;
+    reduction.scale(1.0 / divisor, 1.0 / divisor);
+    reduction.translate(sourceOffset, sourceOffset);
+    QImage expected(pixels, QImage::Format_ARGB32_Premultiplied);
+    expected.fill(Qt::transparent);
+    {
+        QPainter painter(&expected);
+        painter.setTransform(reduction);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawPixmap(QPointF(), full);
+    }
+
+    QImage actual(pixels, QImage::Format_ARGB32_Premultiplied);
+    actual.fill(Qt::transparent);
+    {
+        QPainter painter(&actual);
+        painter.setTransform(reduction);
+        text.draw(painter);
+    }
+
+    qint64 ink = 0;
+    int largestDifference = 0;
+    for (int y = 0; y < pixels.height(); ++y) {
+        for (int x = 0; x < pixels.width(); ++x) {
+            const int want = qAlpha(expected.pixel(x, y));
+            ink += want;
+            largestDifference = qMax(largestDifference, qAbs(want - qAlpha(actual.pixel(x, y))));
+        }
+    }
+    QVERIFY(ink > 0);
+    // Allow rounding in the transform; a dropped row differs by far more.
+    QVERIFY2(largestDifference <= 8, qPrintable(QString::number(largestDifference)));
+}
+
+void TestTextBoxAnnotation::testDraw_HugeScaleKeepsCacheBounded()
+{
+    TextBoxAnnotation text(QPointF(0, 0), QStringLiteral("Bounded"), QFont(QStringLiteral("Arial"), 24), Qt::black);
+    QImage canvas(64, 64, QImage::Format_ARGB32_Premultiplied);
+    canvas.fill(Qt::transparent);
+    QPainter painter(&canvas);
+    painter.scale(500, 500);
+    text.draw(painter);
+    // 4M pixels at 4 bytes, plus the object and its strings.
+    QVERIFY(text.estimatedRetainedBytes() <= std::size_t(17) * 1024 * 1024);
+    // The limit was reached, so a bitmap exists and was not left at 1x.
+    QVERIFY(text.estimatedRetainedBytes() >= std::size_t(15) * 1024 * 1024);
 }
 
 QTEST_MAIN(TestTextBoxAnnotation)

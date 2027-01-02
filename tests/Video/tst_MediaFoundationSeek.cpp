@@ -11,10 +11,10 @@
 #include "MediaFoundationTestVideo.h"
 #include "video/IVideoPlayer.h"
 
-// The reader posts its frame to the player before this direct connection
+// The reader posts its signal to the player before this direct connection
 // runs. Wait without pumping the GUI queue so supersession really races a
 // pending callback. Declare the observer before the player to outlive it.
-class DecodedFrame : public QObject
+class ReaderNotification : public QObject
 {
     Q_OBJECT
 public:
@@ -25,13 +25,20 @@ public:
                                  this, SLOT(received()), Qt::DirectConnection);
     }
 
-    bool pending() { return m_frames.tryAcquire(1, 3000); }
+    bool watchEnd(IVideoPlayer *player)
+    {
+        auto *reader = player->findChild<QThread*>();
+        return reader && connect(reader, SIGNAL(endOfStream(quint64)),
+                                 this, SLOT(received()), Qt::DirectConnection);
+    }
+
+    bool pending() { return m_notifications.tryAcquire(1, 3000); }
 
 private slots:
-    void received() { m_frames.release(); }
+    void received() { m_notifications.release(); }
 
 private:
-    QSemaphore m_frames;
+    QSemaphore m_notifications;
 };
 
 class TestMediaFoundationSeek : public QObject
@@ -46,6 +53,7 @@ private slots:
     void queuedStepsSuperseded();
     void seekSupersedesStepForward();
     void terminalSeekSupersededFromFrameCallback();
+    void playingSeekSupersedesQueuedEnd();
     void seekSupersedesQueuedFramesAndResumes();
 };
 
@@ -63,7 +71,7 @@ void TestMediaFoundationSeek::queuedStepForward()
 {
     QFETCH(qint64, startPosition);
     QFETCH(bool, delayDelivery);
-    DecodedFrame decoded;
+    ReaderNotification decoded;
     const QString input = QFINDTESTDATA("fixtures/frame-gap.mp4");
     QVERIFY(!input.isEmpty());
     std::unique_ptr<IVideoPlayer> player(IVideoPlayer::create());
@@ -156,7 +164,7 @@ void TestMediaFoundationSeek::queuedStepsSuperseded()
 {
     QFETCH(QString, action);
     QFETCH(bool, fromFrameCallback);
-    DecodedFrame decoded;
+    ReaderNotification decoded;
     const QString input = QFINDTESTDATA("fixtures/frame-gap.mp4");
     QVERIFY(!input.isEmpty());
     std::unique_ptr<IVideoPlayer> player(IVideoPlayer::create());
@@ -206,7 +214,7 @@ void TestMediaFoundationSeek::queuedStepsSuperseded()
 void TestMediaFoundationSeek::seekSupersedesStepForward()
 {
     QTemporaryDir dir;
-    DecodedFrame decoded, resumed;
+    ReaderNotification decoded, resumed;
     const QString input = dir.filePath("superseded-step.mp4");
     QString createError;
     if (!createTestVideo(input, false, &createError)) QSKIP(qPrintable(createError));
@@ -278,6 +286,26 @@ void TestMediaFoundationSeek::terminalSeekSupersededFromFrameCallback()
     QCOMPARE(positions.at(2), qint64(600));
     QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 4000);
     QCOMPARE(player->state(), IVideoPlayer::State::Stopped);
+}
+
+void TestMediaFoundationSeek::playingSeekSupersedesQueuedEnd()
+{
+    ReaderNotification end;
+    QTemporaryDir dir;
+    QString error;
+    const QString input = dir.filePath("queued-end.mp4");
+    if (!createTestVideo(input, false, &error)) QSKIP(qPrintable(error));
+    std::unique_ptr<IVideoPlayer> player(IVideoPlayer::create());
+    QVERIFY(player->load(input));
+    QVERIFY(end.watchEnd(player.get()));
+    player->setLooping(false);
+    player->play();
+    player->seek(player->duration() - 100);
+    // Wait for EOF without dispatching its queued signal to the player.
+    QVERIFY(end.pending());
+    QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
+    player->seek(300);
+    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 2, 3000);
 }
 
 void TestMediaFoundationSeek::seekSupersedesQueuedFramesAndResumes()

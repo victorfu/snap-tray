@@ -11,6 +11,9 @@
 #include <QtQml/qqmlextensionplugin.h>
 
 #include "PinWindow.h"
+#include "pinwindow/UIIndicators.h"
+#include "pinwindow/ClickThroughExitButton.h"
+#include "../../src/platform/WindowLevel.h"
 #include "pinwindow/PinHoverBar.h"
 #include "PlatformFeatures.h"
 #include "qml/PinHoverBarViewModel.h"
@@ -57,6 +60,33 @@ private slots:
     void liveIndicatorTooltipIsExcluded_data();
     void liveIndicatorTooltipIsExcluded();
     void liveCaptureExcludesHoverWindows();
+    void firstBadgeKeepsNativeProperties_data()
+    {
+        QTest::addColumn<bool>("prepare");
+        QTest::newRow("lazy") << false;
+        QTest::newRow("prepared") << true;
+    }
+    void firstBadgeKeepsNativeProperties()
+    {
+        PinWindow window(pixmap(), QPoint(150, 150), nullptr, false, false);
+        window.showPreparedWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.m_isLiveMode = true;
+        QFETCH(bool, prepare);
+        if (prepare) window.m_uiIndicators->prepareLiveCapture();
+        const auto ids = window.liveCaptureExcludedWindowIds();
+        setWindowExcludedFromCapture(&window, true);
+        window.showZoomBadge();
+        QCoreApplication::processEvents();
+#ifdef Q_OS_WIN
+        HWND handle = reinterpret_cast<HWND>(window.winId());
+        QVERIFY(GetWindowLongPtr(handle, GWL_EXSTYLE) & WS_EX_TOOLWINDOW);
+        DWORD affinity = 0;
+        QVERIFY(GetWindowDisplayAffinity(handle, &affinity));
+        QCOMPARE(affinity, DWORD(SnapTray::windowsCaptureAffinity(true, QOperatingSystemVersion::current())));
+#endif
+        if (prepare) QVERIFY(ids.contains(window.winId()));
+    }
     void sliderDragKeepsPanelInPlace();
     void transientHideKeepsPanel();
 
@@ -395,7 +425,23 @@ void TestPinHoverIntegration::liveCaptureExcludesHoverWindows()
     PinWindow window(pixmap(), QPoint(150, 150), nullptr, false, false);
     showWithoutRealHover(window);
     const QList<WId> ids = window.liveCaptureExcludedWindowIds();
-    QCOMPARE(ids.size(), 5);
+    QCOMPARE(ids.size(), 6);
+    auto* exit = window.findChild<ClickThroughExitButton*>();
+    QVERIFY(exit);
+    QVERIFY(ids.contains(exit->winId()));
+    window.m_uiIndicators->showClickThroughIndicator(true);
+    QVERIFY(exit->isVisible());
+    QVERIFY(ids.contains(exit->winId()));
+    QVERIFY(!exit->accessibleName().isEmpty());
+    const QPoint center = exit->rect().center();
+    QHelpEvent help(QEvent::ToolTip, center, exit->mapToGlobal(center));
+    QCoreApplication::sendEvent(exit, &help);
+    QVERIFY2(!QToolTip::isVisible(), "The exit button must not open an unexcluded tooltip");
+#ifdef Q_OS_WIN
+    DWORD affinity = 0;
+    QVERIFY(GetWindowDisplayAffinity(reinterpret_cast<HWND>(exit->winId()), &affinity));
+    QCOMPARE(affinity, DWORD(SnapTray::windowsCaptureAffinity(true, QOperatingSystemVersion::current())));
+#endif
     QVERIFY(ids.contains(window.winId()));
     QVERIFY(window.m_hoverBar);
     QVERIFY(window.m_hoverBar->barWindow());

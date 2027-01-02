@@ -188,6 +188,67 @@ private slots:
     void groupSurvivesRestart();
     void pairingResponderClosedWhenJoiningRestarts();
     void receiverAnnouncementsAreBounded();
+    void receiverDiscoveryFallback_data()
+    {
+        QTest::addColumn<bool>("multicast");
+        QTest::newRow("known-unicast-receiver") << false;
+        QTest::newRow("recent-multicast-announcement") << true;
+    }
+    void receiverDiscoveryFallback()
+    {
+        QFETCH(bool, multicast);
+        QUdpSocket receiver;
+        QVERIFY(receiver.bind(kLoopback, 0));
+        m_a.reset();
+        const ReceiverBeacon first{QStringLiteral("First"), KeyPair::generate().publicKey, 4242};
+        const ReceiverBeacon second{QStringLiteral("Second"), KeyPair::generate().publicKey, 4243};
+        int scans = 0;
+        SyncServiceConfig config;
+        config.storeDirectory = m_dirA.path();
+        config.tcpPort = 0;
+        config.discoveryPort = m_portA;
+        config.announcePorts = {m_portA};
+        // Only the fallback can reach the second receiver. Keep it on loopback.
+        config.subnetScanOverride = [&](const QByteArray& probe) {
+            ++scans;
+            QCOMPARE(probe, Discovery::encodeProbe(kProbeGroup | kProbeReceivers));
+            receiver.writeDatagram(Discovery::encodeReceiverBeacon(second), kLoopback, m_portA);
+        };
+        SyncService service(config);
+        QVERIFY(service.start(QStringLiteral("Desk")));
+        const auto announcement = Discovery::encodeReceiverBeacon(first);
+        if (multicast) {
+            auto* discovery = service.findChild<SyncDiscovery*>();
+            QVERIFY(discovery);
+            discovery->datagramReceived(*Discovery::parse(announcement), kLoopback, receiver.localPort(), true);
+        }
+        receiver.writeDatagram(announcement, kLoopback, m_portA);
+        QTRY_COMPARE(service.nearbyReceivers().size(), 1);
+        service.refresh();
+        if (multicast) {
+            // Allow both startup and refresh to evaluate the delayed fallback.
+            QTest::qWait(2000);
+        } else {
+            QTRY_COMPARE(service.nearbyReceivers().size(), 2);
+        }
+        QCOMPARE(scans, multicast ? 0 : 1);
+        QCOMPARE(service.nearbyReceivers().size(), multicast ? 1 : 2);
+    }
+    void unicastReceiverGetsRefreshed()
+    {
+        QUdpSocket receiver;
+        QVERIFY(receiver.bind(QHostAddress::LocalHost, 0));
+        ReceiverBeacon beacon{QStringLiteral("Receiver"), KeyPair::generate().publicKey, 4242};
+        const auto announcement = Discovery::encodeReceiverBeacon(beacon);
+        receiver.writeDatagram(announcement, kLoopback, m_portA);
+        QTRY_COMPARE(m_a->nearbyReceivers().size(), 1);
+        QTRY_VERIFY_WITH_TIMEOUT(receiver.hasPendingDatagrams(), 8000);
+        const auto request = receiver.receiveDatagram();
+        QCOMPARE(request.data(), Discovery::encodeProbe(kProbeReceivers));
+        receiver.writeDatagram(announcement, kLoopback, m_portA);
+        QTest::qWait(6500);
+        QCOMPARE(m_a->nearbyReceivers().size(), 1);
+    }
     void pendingRequestClosedWhenReceiveModeEnds();
     void chunksBeforeAcceptCloseTheSession();
     void oversizedOfferIsRejected();
@@ -212,6 +273,71 @@ private slots:
     void requestEndsWhenReceiveModeRunsOut();
     void expiredCodeIsRefused();
     void dialToAWrongAddressDoesNotBlockReconnecting();
+    void parallelMemberDialRetiresPendingAttempt();
+    void closingMemberIsNotASendTarget();
+    void memberRedialReplacesHalfOpenConnection_data()
+    {
+        QTest::addColumn<bool>("smallerIdCalls");
+        QTest::addColumn<bool>("staleIsRecent");
+        QTest::addColumn<bool>("replaced");
+        QTest::newRow("smaller-id-redials") << true << true << true;
+        QTest::newRow("larger-id-redials") << false << false << true;
+        // Could still be both sides dialling at once, so the id decides.
+        QTest::newRow("larger-id-dials-at-once") << false << true << false;
+    }
+    void memberRedialReplacesHalfOpenConnection()
+    {
+        QFETCH(bool, smallerIdCalls);
+        QFETCH(bool, staleIsRecent);
+        QFETCH(bool, replaced);
+        pair();
+        QVERIFY(waitOnline(*m_a, 1));
+        QVERIFY(waitOnline(*m_b, 1));
+        const bool aHasSmallerId = m_a->deviceId() < m_b->deviceId();
+        auto* caller = aHasSmallerId == smallerIdCalls ? m_a.get() : m_b.get();
+        auto* peer = caller == m_a.get() ? m_b.get() : m_a.get();
+        // Simulate a lost disconnect notification on the answering side.
+        auto member = [](SyncService* service) -> SyncSession* {
+            for (auto* session : service->findChildren<SyncSession*>())
+                if (session->mode() == SessionMode::Member && session->isEstablished()
+                    && !session->isFinished()) return session;
+            return nullptr;
+        };
+        // The smaller id dialled the stale connection, whichever side paired.
+        const bool staleIsOutbound = !smallerIdCalls;
+        if (member(peer) && member(peer)->isInitiator() != staleIsOutbound) {
+            member(peer)->close();
+            QTRY_VERIFY(!member(caller) && !member(peer));
+            auto* dialler = staleIsOutbound ? peer : caller;
+            dialler->connectToAddress(kLoopback, (staleIsOutbound ? caller : peer)->tcpPort());
+        }
+        QTRY_VERIFY(member(caller) && member(peer) && member(peer)->isInitiator() == staleIsOutbound);
+        QPointer<SyncSession> stale = member(peer);
+        auto* socket = stale->findChild<QTcpSocket*>();
+        QVERIFY(socket);
+        QVERIFY(QObject::disconnect(socket, nullptr, stale.data(), nullptr));
+        member(caller)->close();
+        QTRY_VERIFY(!member(caller));
+        if (!staleIsRecent) {
+            constexpr int kShortHandshakeMs = 1000;
+            SyncSession::setTimeoutsForTesting(kShortHandshakeMs, SyncSession::kKeepAliveIntervalMs,
+                                               SyncSession::kIdleTimeoutMs);
+            QTest::qWait(kShortHandshakeMs + 200);
+        }
+        QSignalSpy callerChanged(caller, &SyncService::devicesChanged);
+        caller->connectToAddress(kLoopback, peer->tcpPort());
+        if (!replaced) {
+            QTRY_VERIFY(!callerChanged.isEmpty() && !member(caller));
+            QCOMPARE(member(peer), stale.data());
+            return;
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(member(peer) && member(peer) != stale, 4000);
+        QVERIFY(waitOnline(*caller, 1));
+        QSignalSpy sent(peer, &SyncService::sendFinished);
+        QCOMPARE(peer->sendToOwnDevices(testImage(Qt::green)), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
+        QVERIFY(sent.first().at(1).toBool());
+    }
     void onlyOwnDevicesMayReachTheClipboard();
 
 private:
@@ -1208,6 +1334,57 @@ void tst_SyncService::expiredCodeIsRefused()
     QVERIFY(!addFinished.first().at(0).toBool());
     QCOMPARE(m_a->devices().size(), 1);
     QCOMPARE(m_b->devices().size(), 1);
+}
+
+void tst_SyncService::parallelMemberDialRetiresPendingAttempt()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    auto* caller = m_a->deviceId() < m_b->deviceId() ? m_a.get() : m_b.get();
+    auto* peer = caller == m_a.get() ? m_b.get() : m_a.get();
+    QTcpServer slow;
+    QVERIFY(slow.listen(kLoopback));
+
+    // Start both dials before processing any responses. The slow endpoint
+    // holds its handshake until the working connection has won.
+    caller->stop();
+    QVERIFY(caller->start(QStringLiteral("Caller")));
+    caller->connectToAddress(kLoopback, slow.serverPort());
+    caller->connectToAddress(kLoopback, peer->tcpPort());
+    QPointer<SyncSession> pending;
+    for (auto* session : caller->findChildren<SyncSession*>()) {
+        if (session->isInitiator() && session->peerPort() == slow.serverPort())
+            pending = session;
+    }
+    QVERIFY(pending);
+    QVERIFY(waitOnline(*caller, 1));
+    QSignalSpy sent(caller, &SyncService::sendFinished);
+    QCOMPARE(caller->sendToOwnDevices(testImage(Qt::blue)), 1);
+    // Retire the parallel dial before it can replace the active transfer.
+    QVERIFY(!pending || pending->isClosingOrFinished());
+    QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
+    QVERIFY(sent.first().at(1).toBool());
+}
+
+void tst_SyncService::closingMemberIsNotASendTarget()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    for (auto* session : m_a->findChildren<SyncSession*>()) {
+        if (session->mode() != SessionMode::Member || !session->isEstablished() || session->isFinished())
+            continue;
+        // Queue a write and close without giving the socket a turn to drain.
+        QVERIFY(session->send(MessageType::Ping));
+        QVERIFY(session->pendingBytes() > 0);
+        session->close();
+        QVERIFY(!session->isFinished());
+        QCOMPARE(m_a->sendToOwnDevices(testImage(Qt::blue)), 0);
+        QCOMPARE(m_a->onlineDeviceCount(), 0);
+        return;
+    }
+    QFAIL("Missing online member session");
 }
 
 void tst_SyncService::dialToAWrongAddressDoesNotBlockReconnecting()

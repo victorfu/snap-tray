@@ -137,10 +137,8 @@ QRect CoordinateHelper::physicalToQtLogical(const QRect& physicalBounds, HWND hw
         hMonitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
     }
 
-    // 2. Get the monitor's physical bounds AND device name for reliable QScreen matching
-    MONITORINFOEXW miex = { sizeof(MONITORINFOEXW) };
-    if (!GetMonitorInfoW(hMonitor, reinterpret_cast<LPMONITORINFO>(&miex))) {
-        // Fallback: assume DPR 1.0
+    MONITORINFO miex{sizeof(MONITORINFO)};
+    if (!GetMonitorInfoW(hMonitor, &miex)) {
         return physicalBounds;
     }
 
@@ -151,15 +149,12 @@ QRect CoordinateHelper::physicalToQtLogical(const QRect& physicalBounds, HWND hw
     }
     qreal dpr = dpiX / 96.0;
 
-    // 4. Find the corresponding QScreen by matching device name
-    //    MONITORINFOEXW::szDevice (e.g. "\\\\.\\DISPLAY1") matches QScreen::name() on Windows.
-    //    This is reliable for all monitor arrangements (vertical, primary-on-right, etc.)
-    //    unlike the previous cumulative-position approach which assumed left-to-right from x=0.
+    // QScreen::name() may be the monitor model instead of the GDI device name.
     QScreen* matchedScreen = nullptr;
     const auto screens = QGuiApplication::screens();
-    QString deviceName = QString::fromWCharArray(miex.szDevice);
     for (QScreen* screen : screens) {
-        if (screen->name() == deviceName) {
+        const auto* native = screen->nativeInterface<QNativeInterface::QWindowsScreen>();
+        if (native && native->handle() == hMonitor) {
             matchedScreen = screen;
             break;
         }

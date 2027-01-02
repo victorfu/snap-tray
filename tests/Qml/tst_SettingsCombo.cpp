@@ -37,6 +37,56 @@ private slots:
     void everyOptionFitsWhateverIsSelected();
     void screenReadersHearValuesAndPermissions();
     void slidersReadTheirUnit();
+    void replacingOptionsKeepsSelection()
+    {
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import SnapTrayQml
+            SettingsCombo {
+                currentIndex: 1
+                model: [{text: "Default"}, {text: "Mic"}]
+                function refresh() { model = [{text: "Default"}, {text: "Mic"}, {text: "USB"}] }
+            }
+        )", QUrl("qrc:/SnapTrayQml/controls/SettingsComboTestHost.qml"));
+        QScopedPointer<QObject> row(component.create());
+        QVERIFY2(row, qPrintable(component.errorString()));
+        auto* combo = findByType(qobject_cast<QQuickItem*>(row.data()), "QQuickComboBox");
+        QVERIFY(combo);
+        QVERIFY(QMetaObject::invokeMethod(row.data(), "refresh"));
+        QTRY_COMPARE(combo->property("displayText").toString(), QStringLiteral("Mic"));
+        row->setProperty("currentIndex", 2);
+        QCOMPARE(combo->property("displayText").toString(), QStringLiteral("USB"));
+    }
+
+    void radioKeepsExternalBinding()
+    {
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import SnapTrayQml
+            SettingsRadioGroup {
+                property int preference: 0
+                currentValue: preference
+                model: [{text: "A", value: 0}, {text: "B", value: 1}]
+                onActivated: value => preference = value
+                function chooseSecond() {
+                    preference = 1
+                    const second = selectedControl()
+                    preference = 0
+                    second.activate()
+                }
+            }
+        )", QUrl("qrc:/SnapTrayQml/controls/SettingsRadioGroupTestHost.qml"));
+        QScopedPointer<QObject> row(component.create());
+        QVERIFY2(row, qPrintable(component.errorString()));
+        QVERIFY(QMetaObject::invokeMethod(row.data(), "chooseSecond"));
+        QCOMPARE(row->property("preference").toInt(), 1);
+        row->setProperty("preference", 0);
+        QCOMPARE(row->property("currentValue").toInt(), 0);
+    }
 };
 
 void TestSettingsCombo::initTestCase()

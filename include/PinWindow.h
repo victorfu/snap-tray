@@ -167,6 +167,11 @@ public:
     bool isLivePaused() const { return m_livePaused; }
     void setLiveFrameRate(int fps);
 
+    // A pin opened from an image file saves and copies that file's pixels,
+    // whatever its zoom. Crop, Cut Out and their undo do not change this.
+    void setKeepsSourceResolution(bool keep) { m_keepsSourceResolution = keep; }
+    bool keepsSourceResolution() const { return m_keepsSourceResolution; }
+
     // OCR language settings
     void updateOcrLanguages(const QStringList& languages);
 
@@ -337,7 +342,9 @@ private:
     static QRectF displaySourceRectForTarget(const QRectF& sampleRect,
                                              const QSize& sourcePixelSize,
                                              const QSize& targetPixelSize);
-    QPixmap buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode) const;
+    // Uses the source's device pixel ratio unless a positive dpr is given.
+    QPixmap buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode, qreal dpr = 0.0) const;
+    const QPixmap& pixmapForPainting(qreal paintDpr) const;
 
     // Cache folder methods
     static QString cacheFolderPath();
@@ -366,6 +373,8 @@ private:
     void updateUndoRedoState();
     bool isAnnotationTool(ToolId toolId) const;
     QPixmap getExportPixmapWithAnnotations() const;
+    bool exportsNativeResolution() const { return m_nativeResolutionExport || m_keepsSourceResolution; }
+    QSize exportLogicalSize() const;
     QPixmap renderAnnotatedPixmap(QString* error) const;
     QPixmap renderNativeSnapshot(QString* error = nullptr) const;
     QPixmap beautifySourcePixmap() const;
@@ -582,6 +591,8 @@ private:
     bool m_mosaicSourceDirty = false;
     bool m_hasVisibleMosaicAnnotations = false;
     QPixmap m_displayPixmap;
+    mutable QPixmap m_screenPixmap;  // m_displayPixmap at the screen's density
+    mutable qint64 m_screenPixmapKey = 0;
     QSize m_contentLogicalSize;
     QRectF m_sourceSampleRect;
     qreal m_zoomLevel;
@@ -795,6 +806,9 @@ private:
     // window size. Set for a merged pin and kept when Remove Background
     // drops its regions; a crop or strip clears it with the regions.
     bool m_nativeResolutionExport = false;
+
+    // See setKeepsSourceResolution(). Unlike the flag above, it survives a crop or strip.
+    bool m_keepsSourceResolution = false;
     QPoint m_layoutModeMousePos;  // Widget/view coordinates for layout chrome hover
     QPoint m_regionLayoutOriginalWindowPos;
     bool m_hasRegionLayoutOriginalWindowPos = false;

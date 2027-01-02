@@ -166,8 +166,8 @@ public:
         if (!m_seekRequested) m_clock.setPlaying(true, wallTimeUs());
         m_wakeCondition.wakeAll();
     }
-    void requestSeek(qint64 positionMs) {
-        requestFrame(positionMs * kTimeUnitsPerMillisecond, false);
+    void requestSeek(qint64 positionMs, bool playing = false) {
+        requestFrame(positionMs * kTimeUnitsPerMillisecond, false, playing);
     }
     void requestNextFrame(qint64 timestamp) {
         requestFrame(timestamp, true);
@@ -175,10 +175,12 @@ public:
     quint64 seekSerial() const { return m_seekSerial.load(); }
 
 private:
-    void requestFrame(qint64 timestamp, bool nextFrame) {
+    void requestFrame(qint64 timestamp, bool nextFrame, bool playing = false) {
         QMutexLocker locker(&m_waitMutex);
         m_clock.setPlaying(false, wallTimeUs());
         m_clock.seek(timestamp / 10, wallTimeUs());
+        // EOF can park the reader before the UI receives the completion signal.
+        m_paused = !playing;
         m_seekTimestamp = timestamp;
         m_seekNextFrame = nextFrame;
         ++m_seekSerial;
@@ -1048,7 +1050,7 @@ void MediaFoundationPlayer::seek(qint64 positionMs)
     m_atEndOfStream = false;
 
     if (m_readerThread) {
-        m_readerThread->requestSeek(positionMs);
+        m_readerThread->requestSeek(positionMs, m_state == State::Playing);
     }
 
     m_audioSeeking = true;

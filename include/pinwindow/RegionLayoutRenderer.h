@@ -76,6 +76,8 @@ public:
                                          const QRect& canvasBounds,
                                          const QPoint& hoverPos);
 
+    static int buttonWidth();
+
     /**
      * @brief Get the confirm button rectangle.
      * @param canvasBounds The canvas bounding rect
