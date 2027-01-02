@@ -17,7 +17,7 @@ private slots:
     void linuxSessionBackendMatrix();
     void windowsCaptureExclusionVersionGate_data();
     void windowsCaptureExclusionVersionGate();
-    void scrollCaptureStaysOffUntilValidated();
+    void scrollCaptureOnlyOnMac();
     void foregroundCutoutOnlyOnMac();
 };
 
@@ -219,7 +219,7 @@ void tst_PlatformCapabilities::windowsCaptureExclusionVersionGate()
     QVERIFY(!SnapTray::requiresVisibleRecordingControls(QOperatingSystemVersion(QOperatingSystemVersion::MacOS, 14, 0, 0)));
 }
 
-void tst_PlatformCapabilities::scrollCaptureStaysOffUntilValidated()
+void tst_PlatformCapabilities::scrollCaptureOnlyOnMac()
 {
     struct Target {
         SnapTray::PlatformKind platform;
@@ -233,7 +233,8 @@ void tst_PlatformCapabilities::scrollCaptureStaysOffUntilValidated()
         {SnapTray::PlatformKind::Other, SnapTray::DisplayServerKind::Unknown},
     };
     for (const Target& target : targets) {
-        QVERIFY(!SnapTray::capabilitiesForPlatform(target.platform, target.displayServer).supportsScrollCapture);
+        QCOMPARE(SnapTray::capabilitiesForPlatform(target.platform, target.displayServer).supportsScrollCapture,
+                 target.platform == SnapTray::PlatformKind::MacOS);
     }
 }
 

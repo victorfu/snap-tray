@@ -1401,8 +1401,16 @@ Velikost souboru: %3</translation>
         <translation>Zrušit snímání s posouváním</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Snímání s posouváním (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Snímání s posouváním</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Up)</source>
+        <translation>Posouvání nahoru</translation>
+    </message>
+    <message>
+        <source>Manual Scrolling Capture</source>
+        <translation>Ruční posouvání</translation>
     </message>
 </context>
 <context>
@@ -5993,8 +6001,8 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Zachytit stránku nebo chat ručním či automatickým posouváním</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Snímání s posouváním (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Snímání s posouváním</translation>
     </message>
 </context>
 <context>
@@ -7694,180 +7702,21 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>Snímání zastaveno</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>Hledání posuvné oblasti</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>Příprava…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>Kontrola posledního snímku</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>Kontrola snímku</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>Nahoru</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>Dolů</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>Neposouvejte obsah ručně ani nepřepínejte okna.</translation>
+        <source>Confirm</source>
+        <translation>Potvrdit</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
-    <message>
-        <source>Review segment</source>
-        <translation>Zobrazit část</translation>
-    </message>
-    <message>
-        <source>Reselect</source>
-        <translation>Vybrat znovu</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>Dokončit</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>Skrýt náhled</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>Zobrazit náhled</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
-    <message>
-        <source>Scroll down slowly. Stop when ready to finish.</source>
-        <translation>Posouvejte pomalu dolů. Před dokončením zastavte.</translation>
-    </message>
-    <message>
-        <source>Manual scroll</source>
-        <translation>Ruční posouvání</translation>
-    </message>
-    <message>
-        <source>Finish</source>
-        <translation>Dokončit</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>RegionPick</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>Snímání s posouváním</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Připnout</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Uložit</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Kopírovat</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>Zahodit neuložený snímek?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Zahodit</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>Pokračovat v kontrole</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Uložit jako…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>Část snímku s posouváním</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Oddálit</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Přiblížit</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>Přizpůsobit šířce</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>Nahoře</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>Dole</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Zavřít</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>Zpracování…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>Připnout část</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>Uložit část</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>Kopírovat část</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Click once in the page text to scroll down automatically.</source>
-        <translation>Kliknutím do textu spustíte automatický posun dolů.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text to scroll up automatically.</source>
-        <translation>Kliknutím do textu spustíte automatický posun nahoru.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text, then scroll down yourself.</source>
-        <translation>Klikněte do textu a posouvejte stránku dolů ručně.</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>Ručně</translation>
+        <source>Drag to select</source>
+        <translation>Vyberte tažením</translation>
     </message>
     <message>
         <source>Auto down</source>
@@ -7876,6 +7725,10 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Auto up</source>
         <translation>Automaticky nahoru</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Ručně</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7887,245 +7740,73 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     </message>
 </context>
 <context>
-    <name>SnapTray::WindowScrollCapture</name>
+    <name>RegionProgress</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>Vyberte text stránky mimo tlačítka a místní okna.</translation>
+        <source>Getting ready…</source>
+        <translation>Příprava…</translation>
     </message>
     <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>Snímání s posouváním · SnapTray</translation>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
     </message>
     <message>
-        <source>Capture copied</source>
-        <translation>Snímek zkopírován</translation>
+        <source>Finish</source>
+        <translation>Dokončit</translation>
     </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>Předčasně zastaveno</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>Ověřen celý rozsah posunu</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>Dosažen začátek · částečný snímek</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>Dosažen konec · částečný snímek</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>Další pohyb nebyl zjištěn. Krajní poloha není ověřena.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>Povolte přístup k funkcím zpřístupnění pro rozpoznání oken a automatické posouvání.</translation>
-    </message>
+</context>
+<context>
+    <name>SnapTray::RegionScrollCapture</name>
     <message>
         <source>Allow Screen Recording to capture the screen.</source>
         <translation>Povolte záznam obrazovky pro pořizování snímků.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>Oprávnění nelze ověřit nebo má okno zvýšená oprávnění. Vyberte běžné okno.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation není dostupné. Zkontrolujte nastavení přístupnosti.</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>Přesuňte ukazatel nad nezakryté okno.</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>Okno se změnilo. Klikněte znovu.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>Zdrojové okno nelze aktivovat.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>Posuvná oblast nenalezena. Klikněte na hlavní text nebo chat.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>Oblast je příliš malá, zakrytá nebo zasahuje na více obrazovek.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>Na panel nástrojů není místo. Zmenšete okno a zkuste to znovu.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>Přesuňte ukazatel mimo seznam, aby se řádky nezvýraznily.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>Zdrojové okno nebo jeho obsah se změnil.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>Oblast nelze posouvat. Zkontrolujte systémová oprávnění.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>Posun nezjištěn. Je výše další obsah?</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>Posun nezjištěn. Jste už dole? Shift+kliknutím snímejte nahoru.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>Ukazatel je nad seznamem. Vyberte oblast znovu a přesuňte ho na panel nástrojů.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>Okno je zakryté, přesunuté nebo nečitelné.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>Obsah se stále mění. Překrytí nelze ověřit.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>Poloha posunu neodpovídá snímku.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>Velikost snímku se změnila.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>Pevné záhlaví nebo zápatí se změnilo.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>Posouvání zastaveno. Délku posunu nelze ověřit.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>Překrytí nesouhlasí. Zkontrolujte pevná záhlaví nebo pohyblivý obsah.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>Opakující se obsah brání ověření délky posunu.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>Snímky nelze spolehlivě spojit (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>Obsahuje %n neověřenou animovanou oblast.</numerusform>
-            <numerusform>Obsahuje %n neověřené animované oblasti.</numerusform>
-            <numerusform>Obsahuje %n neověřených animovaných oblastí.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>Dosažen limit snímání.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>Nová kontrola kroku…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>Posouvání zastaveno kvůli změně zdroje.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>Poslední krok nebyl zahrnut. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>Předčasně zastaveno. Poslední ověřený snímek je nahoře. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>Předčasně zastaveno. Poslední ověřený snímek je dole. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>Zobrazení se po posledním ověřeném snímku změnilo. Zkontrolujte horní okraj.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>Zobrazení se po posledním ověřeném snímku změnilo. Zkontrolujte dolní okraj.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>Kontrola posledního snímku nebo překrytí selhala. Obrázek nebyl vytvořen.</translation>
-    </message>
-    <message>
-        <source>Top edge clipped.</source>
-        <translation>Horní okraj je oříznutý.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>Dolní okraj oříznut.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>Část snímku s posouváním · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>Část zkopírována</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Uloženo do %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>Část se nepodařilo připnout</translation>
-    </message>
-    <message>
-        <source>Scroll back to the last captured section.</source>
-        <translation>Vraťte se k poslední zachycené části.</translation>
-    </message>
-    <message>
-        <source>Pause scrolling to start.</source>
-        <translation>Začněte zastavením posouvání.</translation>
-    </message>
-    <message>
-        <source>Stop scrolling, then finish again.</source>
-        <translation>Zastavte posouvání a zkuste dokončit znovu.</translation>
-    </message>
-    <message>
-        <source>Above the start. Scroll down slowly.</source>
-        <translation>Nad začátkem. Pomalu dolů.</translation>
     </message>
     <message>
         <source>Image size limit reached.</source>
         <translation>Dosažen limit velikosti obrázku.</translation>
     </message>
     <message>
-        <source>Manual scroll · captured segment</source>
-        <translation>Ruční posouvání · zachycený úsek</translation>
+        <source>Scrolling Capture</source>
+        <translation>Snímání s posouváním</translation>
     </message>
     <message>
-        <source>Check moving content. Some areas were frozen.</source>
-        <translation>Zkontrolujte pohyblivý obsah. Některé oblasti byly zmrazeny.</translation>
-    </message>
-</context>
-<context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>Potvrdit</translation>
+        <source>Allow Accessibility for automatic scrolling.</source>
+        <translation>Pro automatické posouvání povolte přístup ke Zpřístupnění.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Zrušit</translation>
+        <source>Drag a larger area inside one window (at least 100 × 100).</source>
+        <translation>V jednom okně vyberte alespoň 100 × 100.</translation>
+    </message>
+    <message>
+        <source>Select the scrolling content inside one window.</source>
+        <translation>Vyberte posuvný obsah v jednom okně.</translation>
+    </message>
+    <message>
+        <source>The selected window is unavailable.</source>
+        <translation>Vybrané okno není dostupné.</translation>
+    </message>
+    <message>
+        <source>The selected window changed.</source>
+        <translation>Vybrané okno se změnilo.</translation>
+    </message>
+    <message>
+        <source>Could not capture this window.</source>
+        <translation>Okno nelze zachytit.</translation>
+    </message>
+    <message>
+        <source>Could not align the next frame. Try a smaller area or scroll more slowly.</source>
+        <translation>Snímky nelze zarovnat. Zmenšete oblast nebo posouvejte pomaleji.</translation>
+    </message>
+    <message>
+        <source>Scrolling interrupted.</source>
+        <translation>Posouvání přerušeno.</translation>
+    </message>
+    <message>
+        <source>Could not open the screenshot.</source>
+        <translation>Snímek nelze otevřít.</translation>
+    </message>
+    <message>
+        <source>No movement detected. Only the first frame was captured.</source>
+        <translation>Žádný pohyb. Zachycen pouze první snímek.</translation>
     </message>
 </context>
 </TS>

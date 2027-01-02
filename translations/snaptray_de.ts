@@ -1400,8 +1400,16 @@ Dateigröße: %3</translation>
         <translation>Scrollaufnahme abbrechen</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Scrollaufnahme (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Scrollaufnahme</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Up)</source>
+        <translation>Scrollaufnahme nach oben</translation>
+    </message>
+    <message>
+        <source>Manual Scrolling Capture</source>
+        <translation>Manuelle Scrollaufnahme</translation>
     </message>
 </context>
 <context>
@@ -5989,8 +5997,8 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
         <translation>Seite oder Chat durch manuelles oder automatisches Scrollen aufnehmen</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Scrollaufnahme (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Scrollaufnahme</translation>
     </message>
 </context>
 <context>
@@ -7687,180 +7695,21 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>Aufnahme gestoppt</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>Suche Scrollbereich</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>Vorbereitung…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>Letztes Bild wird geprüft</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>Aufnahme wird geprüft</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>Nach oben</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>Nach unten</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>Nicht selbst scrollen oder das Fenster wechseln.</translation>
+        <source>Confirm</source>
+        <translation>Bestätigen</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
-    <message>
-        <source>Review segment</source>
-        <translation>Abschnitt prüfen</translation>
-    </message>
-    <message>
-        <source>Reselect</source>
-        <translation>Neu auswählen</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>Beenden</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>Vorschau ausblenden</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>Vorschau einblenden</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
-    <message>
-        <source>Scroll down slowly. Stop when ready to finish.</source>
-        <translation>Langsam nach unten scrollen. Vor dem Beenden anhalten.</translation>
-    </message>
-    <message>
-        <source>Manual scroll</source>
-        <translation>Manuell scrollen</translation>
-    </message>
-    <message>
-        <source>Finish</source>
-        <translation>Fertig</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>RegionPick</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>Scrollaufnahme</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Anheften</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Speichern</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Kopieren</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>Ungespeicherte Aufnahme verwerfen?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Verwerfen</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>Weiter prüfen</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Speichern unter…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>Ausschnitt der Scrollaufnahme</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Verkleinern</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Vergrößern</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>An Breite anpassen</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>Oben</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>Unten</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>Wird verarbeitet…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>Ausschnitt anheften</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>Ausschnitt speichern</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>Ausschnitt kopieren</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Click once in the page text to scroll down automatically.</source>
-        <translation>Zum automatischen Scrollen nach unten in den Text klicken.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text to scroll up automatically.</source>
-        <translation>Zum automatischen Scrollen nach oben in den Text klicken.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text, then scroll down yourself.</source>
-        <translation>In den Text klicken und selbst nach unten scrollen.</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>Manuell</translation>
+        <source>Drag to select</source>
+        <translation>Zum Auswählen ziehen</translation>
     </message>
     <message>
         <source>Auto down</source>
@@ -7869,6 +7718,10 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     <message>
         <source>Auto up</source>
         <translation>Automatisch aufwärts</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manuell</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7880,244 +7733,73 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     </message>
 </context>
 <context>
-    <name>SnapTray::WindowScrollCapture</name>
+    <name>RegionProgress</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>Wähle Seitentext abseits von Schaltflächen und Pop-ups.</translation>
+        <source>Getting ready…</source>
+        <translation>Vorbereitung…</translation>
     </message>
     <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>Scrollaufnahme · SnapTray</translation>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
     <message>
-        <source>Capture copied</source>
-        <translation>Aufnahme kopiert</translation>
+        <source>Finish</source>
+        <translation>Fertig</translation>
     </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>Vorzeitig beendet</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>Gesamter Scrollbereich geprüft</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>Anfang erreicht · Teilaufnahme</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>Ende erreicht · Teilaufnahme</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>Keine weitere Bewegung erkannt. Endpunkt nicht bestätigt.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>Erlaube den Zugriff auf die Bedienungshilfen, um Fenster zu erkennen und automatisch zu scrollen.</translation>
-    </message>
+</context>
+<context>
+    <name>SnapTray::RegionScrollCapture</name>
     <message>
         <source>Allow Screen Recording to capture the screen.</source>
         <translation>Erlaube die Bildschirmaufnahme, um den Bildschirm zu erfassen.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>Berechtigungen nicht prüfbar oder Fenster mit erhöhten Rechten. Wähle ein normales Fenster.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation ist nicht verfügbar. Prüfe die Einstellungen für Barrierefreiheit.</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>Bewege den Zeiger über ein unverdecktes Fenster.</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>Fenster geändert. Klicke erneut.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>Quellfenster kann nicht aktiviert werden.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>Kein Scrollbereich gefunden. Klicke auf den Haupttext oder Chat.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>Der Bereich ist zu klein, verdeckt oder über mehrere Bildschirme verteilt.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>Kein Platz für die Symbolleiste. Verkleinere das Fenster und versuche es erneut.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>Bewege den Zeiger aus der Liste, damit keine Zeilen hervorgehoben werden.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>Das Quellfenster oder sein Inhalt hat sich geändert.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>Scrollen hier nicht möglich. Prüfe die Systemberechtigungen.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>Keine Bewegung erkannt. Gibt es oben weiteren Inhalt?</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>Keine Bewegung erkannt. Schon unten? Mit Umschalt+Klick nach oben aufnehmen.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>Zeiger über der Liste. Wähle erneut aus und bewege ihn zur Symbolleiste.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>Das Fenster ist verdeckt, verschoben oder nicht lesbar.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>Inhalt ändert sich ständig. Überlappung nicht prüfbar.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>Scrollposition passt nicht zur Aufnahme.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>Aufnahmegröße geändert.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>Eine feste Kopf- oder Fußzeile hat sich geändert.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>Scrollen gestoppt. Scrollstrecke nicht prüfbar.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>Überlappung stimmt nicht überein. Prüfe feste Kopfzeilen oder bewegte Inhalte.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>Wiederholte Inhalte verhindern die Prüfung der Scrollstrecke.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>Bilder lassen sich nicht zuverlässig zusammenfügen (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>Enthält %n ungeprüften animierten Bereich.</numerusform>
-            <numerusform>Enthält %n ungeprüfte animierte Bereiche.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>Aufnahmelimit erreicht.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>Schritt wird erneut geprüft…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>Scrollen gestoppt, da sich die Quelle geändert hat.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>Der letzte Schritt wurde nicht übernommen. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>Vorzeitig beendet. Am oberen Rand liegt das letzte geprüfte Bild. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>Vorzeitig beendet. Am unteren Rand liegt das letzte geprüfte Bild. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>Ansicht nach dem letzten geprüften Bild geändert. Prüfe den oberen Rand.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>Ansicht nach dem letzten geprüften Bild geändert. Prüfe den unteren Rand.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>Prüfung des letzten Bildes oder der Überlappung fehlgeschlagen. Kein Bild erstellt.</translation>
-    </message>
-    <message>
-        <source>Top edge clipped.</source>
-        <translation>Oberer Rand abgeschnitten.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>Unterer Rand abgeschnitten.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>Ausschnitt der Scrollaufnahme · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>Ausschnitt kopiert</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Gespeichert in %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>Ausschnitt konnte nicht angeheftet werden</translation>
-    </message>
-    <message>
-        <source>Scroll back to the last captured section.</source>
-        <translation>Zum letzten erfassten Abschnitt zurückscrollen.</translation>
-    </message>
-    <message>
-        <source>Pause scrolling to start.</source>
-        <translation>Zum Starten kurz anhalten.</translation>
-    </message>
-    <message>
-        <source>Stop scrolling, then finish again.</source>
-        <translation>Anhalten und erneut abschließen.</translation>
-    </message>
-    <message>
-        <source>Above the start. Scroll down slowly.</source>
-        <translation>Oberhalb des Starts. Langsam nach unten scrollen.</translation>
     </message>
     <message>
         <source>Image size limit reached.</source>
         <translation>Maximale Bildgröße erreicht.</translation>
     </message>
     <message>
-        <source>Manual scroll · captured segment</source>
-        <translation>Manuell gescrollt · erfasster Abschnitt</translation>
+        <source>Scrolling Capture</source>
+        <translation>Scrollaufnahme</translation>
     </message>
     <message>
-        <source>Check moving content. Some areas were frozen.</source>
-        <translation>Bewegte Inhalte prüfen. Einige Bereiche wurden eingefroren.</translation>
-    </message>
-</context>
-<context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>Bestätigen</translation>
+        <source>Allow Accessibility for automatic scrolling.</source>
+        <translation>Erlaube für automatisches Scrollen den Zugriff auf Bedienungshilfen.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
+        <source>Drag a larger area inside one window (at least 100 × 100).</source>
+        <translation>Wähle in einem Fenster mindestens 100 × 100 aus.</translation>
+    </message>
+    <message>
+        <source>Select the scrolling content inside one window.</source>
+        <translation>Wähle den scrollbaren Inhalt in einem Fenster aus.</translation>
+    </message>
+    <message>
+        <source>The selected window is unavailable.</source>
+        <translation>Das gewählte Fenster ist nicht verfügbar.</translation>
+    </message>
+    <message>
+        <source>The selected window changed.</source>
+        <translation>Das gewählte Fenster hat sich geändert.</translation>
+    </message>
+    <message>
+        <source>Could not capture this window.</source>
+        <translation>Das Fenster konnte nicht erfasst werden.</translation>
+    </message>
+    <message>
+        <source>Could not align the next frame. Try a smaller area or scroll more slowly.</source>
+        <translation>Bilder passen nicht zusammen. Wähle einen kleineren Bereich oder scrolle langsamer.</translation>
+    </message>
+    <message>
+        <source>Scrolling interrupted.</source>
+        <translation>Scrollen unterbrochen.</translation>
+    </message>
+    <message>
+        <source>Could not open the screenshot.</source>
+        <translation>Bildschirmfoto konnte nicht geöffnet werden.</translation>
+    </message>
+    <message>
+        <source>No movement detected. Only the first frame was captured.</source>
+        <translation>Keine Bewegung erkannt. Nur das erste Bild wurde aufgenommen.</translation>
     </message>
 </context>
 </TS>

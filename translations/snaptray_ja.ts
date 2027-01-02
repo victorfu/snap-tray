@@ -1399,8 +1399,16 @@ File size: %3</source>
         <translation>スクロール撮影をキャンセル</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>スクロール撮影 (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>スクロール撮影</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Up)</source>
+        <translation>上方向にスクロール撮影</translation>
+    </message>
+    <message>
+        <source>Manual Scrolling Capture</source>
+        <translation>手動スクロール撮影</translation>
     </message>
 </context>
 <context>
@@ -5985,8 +5993,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>手動または自動でスクロールしてページやチャットをキャプチャ</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>スクロール撮影 (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>スクロール撮影</translation>
     </message>
 </context>
 <context>
@@ -7680,180 +7688,21 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>撮影を停止しました</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>スクロール領域を検索中</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>準備中…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>最後のフレームを確認中</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>撮影結果を確認中</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>上へ移動中</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>下へ移動中</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>手動でのスクロールやウィンドウの切り替えはしないでください。</translation>
+        <source>Confirm</source>
+        <translation>確定</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
-    <message>
-        <source>Review segment</source>
-        <translation>撮影済みの部分を確認</translation>
-    </message>
-    <message>
-        <source>Reselect</source>
-        <translation>選び直す</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>今すぐ終了</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>プレビューを非表示</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>プレビューを表示</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
-    <message>
-        <source>Scroll down slowly. Stop when ready to finish.</source>
-        <translation>ゆっくり下にスクロールし、停止してから完了してください。</translation>
-    </message>
-    <message>
-        <source>Manual scroll</source>
-        <translation>手動スクロール</translation>
-    </message>
-    <message>
-        <source>Finish</source>
-        <translation>完了</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>RegionPick</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>スクロール撮影</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>ピン留め</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>保存</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>コピー</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>未保存の画像を破棄しますか？</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>破棄</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>確認を続ける</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>名前を付けて保存…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>スクロール撮影の一部</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>縮小</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>拡大</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>幅に合わせる</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>先頭</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>末尾</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>処理中…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>範囲をピン留め</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>範囲を保存</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>範囲をコピー</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Click once in the page text to scroll down automatically.</source>
-        <translation>本文をクリックすると自動で下にスクロールします。</translation>
-    </message>
-    <message>
-        <source>Click once in the page text to scroll up automatically.</source>
-        <translation>本文をクリックすると自動で上にスクロールします。</translation>
-    </message>
-    <message>
-        <source>Click once in the page text, then scroll down yourself.</source>
-        <translation>本文をクリックしてから手動で下にスクロールしてください。</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>手動</translation>
+        <source>Drag to select</source>
+        <translation>ドラッグして選択</translation>
     </message>
     <message>
         <source>Auto down</source>
@@ -7862,6 +7711,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Auto up</source>
         <translation>自動で上へ</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手動</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7873,243 +7726,73 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>SnapTray::WindowScrollCapture</name>
+    <name>RegionProgress</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>ボタンやポップアップから離れた本文を選択してください。</translation>
+        <source>Getting ready…</source>
+        <translation>準備中…</translation>
     </message>
     <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>スクロール撮影 · SnapTray</translation>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
     </message>
     <message>
-        <source>Capture copied</source>
-        <translation>画像をコピーしました</translation>
+        <source>Finish</source>
+        <translation>完了</translation>
     </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>途中で停止</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>スクロール範囲全体を確認済み</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>先頭に到達 · 一部のみ撮影</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>末尾に到達 · 一部のみ撮影</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>これ以上の移動は検出されませんでした。終点は未確認です。</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>ウィンドウの識別と自動スクロールのため、アクセシビリティへのアクセスを許可してください。</translation>
-    </message>
+</context>
+<context>
+    <name>SnapTray::RegionScrollCapture</name>
     <message>
         <source>Allow Screen Recording to capture the screen.</source>
         <translation>画面を撮影するには、画面収録を許可してください。</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>権限を確認できないか、管理者権限のウィンドウです。通常のウィンドウを選択してください。</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation を利用できません。アクセシビリティ設定を確認してください。</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>隠れていないウィンドウにポインターを合わせてください</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>ウィンドウが変わりました。もう一度クリックしてください。</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>撮影元のウィンドウをアクティブにできません。</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>スクロール領域が見つかりません。本文またはチャットをクリックしてください。</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>領域が小さすぎるか、複数の画面にまたがっているか、隠れています。</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>ツールバーが収まりません。ウィンドウを小さくして再試行してください。</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>行が強調表示されないようにポインターをリストの外に移動してください。</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>撮影元のウィンドウまたは内容が変わりました。</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>ここはスクロールできません。システムの権限を確認してください。</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>スクロールを検出できません。上に続きがあるか確認してください。</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>スクロールを検出できません。末尾の場合は Shift+クリックで上方向に撮影できます。</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>ポインターがリスト上にあります。選び直してからツールバーに移動してください。</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>ウィンドウが隠れたか、移動したか、読み取れません。</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>内容が変化し続けているため、重なりを確認できません。</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>スクロール位置が撮影結果と一致しません。</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>撮影サイズが変わりました。</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>固定ヘッダーまたはフッターが変わりました。</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>スクロールを停止しました。移動距離を確認できません。</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>重なる部分が一致しません。固定ヘッダーや動く要素を確認してください。</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>同じ内容が繰り返されるため、スクロール距離を確認できません。</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>画像を正確に結合できません（%1）</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>未確認のアニメーション領域が %n か所あります。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>撮影の上限に達しました。</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>このステップを再確認中…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>撮影元が変わったためスクロールを停止しました。</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>最後のスクロール操作は画像に含まれていません。%1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>途中で停止しました。上端が最後に確認できたフレームです。%1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>途中で停止しました。下端が最後に確認できたフレームです。%1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>最後のフレームを確認した後に表示が変わりました。上端を確認してください。</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>最後のフレームを確認した後に表示が変わりました。下端を確認してください。</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>最後のフレームまたは重なりの確認に失敗しました。画像は作成されませんでした。</translation>
-    </message>
-    <message>
-        <source>Top edge clipped.</source>
-        <translation>上端が切れています。</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>下端が切れています。</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>スクロール撮影の一部 · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>範囲をコピーしました</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>%1 に保存しました</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>範囲のピン留めに失敗しました</translation>
-    </message>
-    <message>
-        <source>Scroll back to the last captured section.</source>
-        <translation>最後に撮影した部分まで戻ってください。</translation>
-    </message>
-    <message>
-        <source>Pause scrolling to start.</source>
-        <translation>スクロールを止めると開始します。</translation>
-    </message>
-    <message>
-        <source>Stop scrolling, then finish again.</source>
-        <translation>スクロールを止めてもう一度完了してください。</translation>
-    </message>
-    <message>
-        <source>Above the start. Scroll down slowly.</source>
-        <translation>開始位置より上です。ゆっくり下へ。</translation>
     </message>
     <message>
         <source>Image size limit reached.</source>
         <translation>画像サイズの上限に達しました。</translation>
     </message>
     <message>
-        <source>Manual scroll · captured segment</source>
-        <translation>手動スクロール · 撮影した範囲</translation>
+        <source>Scrolling Capture</source>
+        <translation>スクロール撮影</translation>
     </message>
     <message>
-        <source>Check moving content. Some areas were frozen.</source>
-        <translation>動くコンテンツを確認してください。一部の領域は静止状態です。</translation>
-    </message>
-</context>
-<context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>確定</translation>
+        <source>Allow Accessibility for automatic scrolling.</source>
+        <translation>自動スクロールには「アクセシビリティ」を許可してください。</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
+        <source>Drag a larger area inside one window (at least 100 × 100).</source>
+        <translation>1つのウインドウ内で 100 × 100 以上の範囲を選択してください。</translation>
+    </message>
+    <message>
+        <source>Select the scrolling content inside one window.</source>
+        <translation>1つのウインドウ内でスクロールする部分を選択してください。</translation>
+    </message>
+    <message>
+        <source>The selected window is unavailable.</source>
+        <translation>選択したウインドウを利用できません。</translation>
+    </message>
+    <message>
+        <source>The selected window changed.</source>
+        <translation>選択したウインドウが変わりました。</translation>
+    </message>
+    <message>
+        <source>Could not capture this window.</source>
+        <translation>ウインドウを撮影できませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not align the next frame. Try a smaller area or scroll more slowly.</source>
+        <translation>画像をつなげません。範囲を狭くするか、ゆっくりスクロールしてください。</translation>
+    </message>
+    <message>
+        <source>Scrolling interrupted.</source>
+        <translation>スクロールが中断されました。</translation>
+    </message>
+    <message>
+        <source>Could not open the screenshot.</source>
+        <translation>スクリーンショットを開けませんでした。</translation>
+    </message>
+    <message>
+        <source>No movement detected. Only the first frame was captured.</source>
+        <translation>動きがないため、最初の画像のみ撮影しました。</translation>
     </message>
 </context>
 </TS>

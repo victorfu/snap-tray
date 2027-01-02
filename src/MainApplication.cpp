@@ -6,8 +6,8 @@
 
 #include "CaptureManager.h"
 #include "region/CapturePerfRecorder.h"
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
-#include "WindowScrollCapture.h"
+#ifdef Q_OS_MACOS
+#include "scrollcapture/RegionScrollCapture.h"
 #endif
 #include "PinWindow.h"
 #include "PinWindowManager.h"
@@ -197,7 +197,7 @@ MainApplication::~MainApplication()
     SnapTray::DeviceSyncController::instance().shutdown();
     SnapTray::SettingsBackend::registerDeviceSync(nullptr);
 
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     delete m_scrollCapture;
 #endif
     closeScreenPicker();
@@ -634,11 +634,19 @@ void MainApplication::initialize()
     connect(m_fullScreenCaptureAction, &QAction::triggered,
             this, &MainApplication::onFullScreenCapture);
 
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
-    m_scrollCapture = new SnapTray::WindowScrollCapture(m_pinWindowManager, this);
+#ifdef Q_OS_MACOS
+    m_scrollCapture = new SnapTray::RegionScrollCapture(m_pinWindowManager, this);
     m_scrollCaptureAction = m_trayMenu->addAction(QString());
     connect(m_scrollCaptureAction, &QAction::triggered, this, &MainApplication::onScrollCapture);
-    connect(m_scrollCapture, &SnapTray::WindowScrollCapture::activeChanged,
+    m_scrollUpAction = m_trayMenu->addAction(tr("Scrolling Capture (Up)"));
+    m_scrollManualAction = m_trayMenu->addAction(tr("Manual Scrolling Capture"));
+    connect(m_scrollUpAction, &QAction::triggered, this, [this] {
+        startScrollCapture(SnapTray::ScrollMode::Up);
+    });
+    connect(m_scrollManualAction, &QAction::triggered, this, [this] {
+        startScrollCapture(SnapTray::ScrollMode::Manual);
+    });
+    connect(m_scrollCapture, &SnapTray::RegionScrollCapture::activeChanged,
             this, &MainApplication::updateTrayMenuHotkeyText);
 #endif
 
@@ -830,7 +838,7 @@ void MainApplication::initialize()
 
 bool MainApplication::canShutdownForUpdate() const
 {
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     if (m_scrollCapture && m_scrollCapture->active()) return false;
 #endif
     return !recordingSetupActive() &&
@@ -874,7 +882,7 @@ void MainApplication::prepareForUpdateShutdown()
 
 bool MainApplication::canStartRegionCapture() const
 {
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     if (m_scrollCapture && m_scrollCapture->active()) return false;
 #endif
     return m_captureManager && !recordingSetupActive()
@@ -901,7 +909,7 @@ void MainApplication::onRegionCapture()
     startRegionCapture(true);
 }
 
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
 void MainApplication::onScrollCapture()
 {
     if (!m_scrollCapture) return;
@@ -909,9 +917,15 @@ void MainApplication::onScrollCapture()
         m_scrollCapture->requestClose();
         return;
     }
+    startScrollCapture(SnapTray::ScrollMode::Down);
+}
+
+void MainApplication::startScrollCapture(SnapTray::ScrollMode mode)
+{
     if (!canStartRegionCapture() || m_captureManager->isActive() || QApplication::activeModalWidget()) return;
     m_captureManager->dismissPostCaptureCard();
-    m_scrollCapture->start(QGuiApplication::screenAt(QCursor::pos()));
+    auto* screen = QGuiApplication::screenAt(QCursor::pos());
+    m_scrollCapture->start(screen, mode);
 }
 #endif
 
@@ -975,7 +989,7 @@ void MainApplication::updateDelayedCaptureMenu()
 
 void MainApplication::startQuickCapture(SnapTray::HotkeyAction action)
 {
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     if (m_scrollCapture && m_scrollCapture->active()) return;
 #endif
     // Don't trigger if screen canvas is active
@@ -1002,7 +1016,7 @@ void MainApplication::startQuickCapture(SnapTray::HotkeyAction action)
 
 void MainApplication::onScreenCanvas()
 {
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     if (m_scrollCapture && m_scrollCapture->active()) return;
 #endif
     // Don't trigger if capture is active
@@ -1032,7 +1046,7 @@ void MainApplication::onScreenCanvas()
 
 void MainApplication::onFullScreenRecording()
 {
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     if (m_scrollCapture && m_scrollCapture->active()) return;
 #endif
     if (!PlatformFeatures::instance().capabilities().supportsRecording) {
@@ -1418,7 +1432,7 @@ void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
     case HotkeyAction::CaptureFullScreen:
         onFullScreenCapture();
         break;
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     case HotkeyAction::ScrollCapture:
         if (acceptSinglePress(action)) onScrollCapture();
         break;
@@ -1758,10 +1772,12 @@ void MainApplication::updateTrayMenuHotkeyText()
     updateActionHotkeyText(m_fullScreenCaptureAction,
                            SnapTray::HotkeyAction::CaptureFullScreen,
                            tr("Full Screen Capture"));
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef Q_OS_MACOS
     if (m_scrollCaptureAction) {
+        m_scrollUpAction->setVisible(!m_scrollCapture->active());
+        m_scrollManualAction->setVisible(!m_scrollCapture->active());
         updateActionHotkeyText(m_scrollCaptureAction, SnapTray::HotkeyAction::ScrollCapture,
-                               m_scrollCapture->active() ? tr("Cancel Scrolling Capture") : tr("Scrolling Capture (Debug)"));
+                               m_scrollCapture->active() ? tr("Cancel Scrolling Capture") : tr("Scrolling Capture"));
     }
 #endif
     updateActionHotkeyText(m_delayedCaptureMenu ? m_delayedCaptureMenu->menuAction() : nullptr,

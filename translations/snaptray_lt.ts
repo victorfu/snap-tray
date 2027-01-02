@@ -1401,8 +1401,16 @@ Failo dydis: %3</translation>
         <translation>Atšaukti fiksavimą slenkant</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Fiksavimas slenkant (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Fiksavimas slenkant</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Up)</source>
+        <translation>Fiksavimas slenkant aukštyn</translation>
+    </message>
+    <message>
+        <source>Manual Scrolling Capture</source>
+        <translation>Fiksavimas slenkant rankiniu būdu</translation>
     </message>
 </context>
 <context>
@@ -5993,8 +6001,8 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <translation>Užfiksuoti puslapį arba pokalbį slenkant rankiniu būdu arba automatiškai</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Fiksavimas slenkant (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Fiksavimas slenkant</translation>
     </message>
 </context>
 <context>
@@ -7694,180 +7702,21 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>Fiksavimas sustabdytas</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>Ieškoma slenkamos srities</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>Ruošiamasi…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>Paskutinio kadro patikra</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>Tikrinama ekrano kopija</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>Aukštyn</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>Žemyn</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>Neslinkite rankiniu būdu ir nekeiskite lango.</translation>
+        <source>Confirm</source>
+        <translation>Patvirtinti</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Atšaukti</translation>
     </message>
-    <message>
-        <source>Review segment</source>
-        <translation>Peržiūrėti dalį</translation>
-    </message>
-    <message>
-        <source>Reselect</source>
-        <translation>Rinktis iš naujo</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>Baigti dabar</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>Slėpti peržiūrą</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>Rodyti peržiūrą</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
-    <message>
-        <source>Scroll down slowly. Stop when ready to finish.</source>
-        <translation>Slinkite lėtai žemyn. Prieš baigdami sustokite.</translation>
-    </message>
-    <message>
-        <source>Manual scroll</source>
-        <translation>Rankinis slinkimas</translation>
-    </message>
-    <message>
-        <source>Finish</source>
-        <translation>Baigti</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>RegionPick</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>Fiksavimas slenkant</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Prisegti</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Išsaugoti</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Kopijuoti</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>Atmesti neįrašytą ekrano kopiją?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Atmesti</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>Tęsti peržiūrą</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Išsaugoti kaip…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>Slenkant užfiksuota dalis</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Mažinti</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Didinti</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>Talpinti pagal plotį</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>Viršuje</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>Apačioje</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Uždaryti</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>Apdorojama…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>Prisegti dalį</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>Išsaugoti dalį</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>Kopijuoti dalį</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Click once in the page text to scroll down automatically.</source>
-        <translation>Spustelėkite tekstą, kad puslapis automatiškai slinktų žemyn.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text to scroll up automatically.</source>
-        <translation>Spustelėkite tekstą, kad puslapis automatiškai slinktų aukštyn.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text, then scroll down yourself.</source>
-        <translation>Spustelėkite tekstą ir patys slinkite žemyn.</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>Rankiniu būdu</translation>
+        <source>Drag to select</source>
+        <translation>Vilkite norėdami pasirinkti</translation>
     </message>
     <message>
         <source>Auto down</source>
@@ -7876,6 +7725,10 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Auto up</source>
         <translation>Automatiškai aukštyn</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Rankiniu būdu</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7887,245 +7740,73 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     </message>
 </context>
 <context>
-    <name>SnapTray::WindowScrollCapture</name>
+    <name>RegionProgress</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>Pasirinkite tekstą atokiau nuo mygtukų ir iškylančiųjų langų.</translation>
+        <source>Getting ready…</source>
+        <translation>Ruošiamasi…</translation>
     </message>
     <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>Fiksavimas slenkant · SnapTray</translation>
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
     </message>
     <message>
-        <source>Capture copied</source>
-        <translation>Ekrano kopija nukopijuota</translation>
+        <source>Finish</source>
+        <translation>Baigti</translation>
     </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>Sustabdyta anksčiau</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>Patikrinta visa slinkties sritis</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>Pasiekta pradžia · dalinė kopija</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>Pasiekta pabaiga · dalinė kopija</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>Daugiau judėjimo neaptikta. Galinis taškas nepatvirtintas.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>Leiskite naudotis pritaikymo neįgaliesiems funkcijomis, kad būtų galima atpažinti langus ir slinkti automatiškai.</translation>
-    </message>
+</context>
+<context>
+    <name>SnapTray::RegionScrollCapture</name>
     <message>
         <source>Allow Screen Recording to capture the screen.</source>
         <translation>Leiskite įrašyti ekraną, kad galėtumėte jį fiksuoti.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>Nepavyko patikrinti teisių arba langui suteiktos didesnės teisės. Pasirinkite įprastą langą.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>„Windows UI Automation“ nepasiekiama. Patikrinkite pritaikymo neįgaliesiems nuostatas.</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>Užveskite žymeklį ant neuždengto lango.</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>Langas pasikeitė. Spustelėkite dar kartą.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>Nepavyko suaktyvinti pradinio lango.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>Slenkamos srities nerasta. Spustelėkite pagrindinį tekstą ar pokalbį.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>Sritis per maža, uždengta arba apima kelis ekranus.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>Įrankių juosta netelpa. Sumažinkite langą ir bandykite dar kartą.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>Patraukite žymeklį nuo sąrašo, kad eilutės nebūtų paryškintos.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>Pradinis langas arba jo turinys pasikeitė.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>Šios srities slinkti negalima. Patikrinkite sistemos leidimus.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>Slinkties neaptikta. Ar aukščiau yra turinio?</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>Slinkties neaptikta. Jau apačioje? Spustelėkite laikydami „Shift“, kad fiksuotumėte aukštyn.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>Žymeklis virš sąrašo. Rinkitės iš naujo ir perkelkite jį ant įrankių juostos.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>Langas uždengtas, perkeltas arba neįskaitomas.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>Turinys nuolat keičiasi. Nepavyko patikrinti persidengimo.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>Slinkties padėtis neatitinka ekrano kopijos.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>Pasikeitė kopijos dydis.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>Pasikeitė fiksuota antraštė ar poraštė.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>Slinktis sustabdyta. Nepavyko patikrinti nuotolio.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>Persidengimas nesutampa. Patikrinkite fiksuotas antraštes ir judantį turinį.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>Pasikartojantis turinys trukdo patikrinti slinkties nuotolį.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>Nepavyko patikimai sujungti vaizdų (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>Yra %n nepatikrinta animuota sritis.</numerusform>
-            <numerusform>Yra %n nepatikrintos animuotos sritys.</numerusform>
-            <numerusform>Yra %n nepatikrintų animuotų sričių.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>Pasiekta fiksavimo riba.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>Žingsnis tikrinamas dar kartą…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>Slinktis sustabdyta, nes pasikeitė šaltinis.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>Paskutinis veiksmas neįtrauktas. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>Sustabdyta anksčiau. Paskutinis patikrintas kadras yra viršuje. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>Sustabdyta anksčiau. Paskutinis patikrintas kadras yra apačioje. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>Po paskutinio patikrinto kadro vaizdas pasikeitė. Patikrinkite viršutinį kraštą.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>Po paskutinio patikrinto kadro vaizdas pasikeitė. Patikrinkite apatinį kraštą.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>Nepavyko patikrinti paskutinio kadro ar persidengimo. Vaizdas nesukurtas.</translation>
-    </message>
-    <message>
-        <source>Top edge clipped.</source>
-        <translation>Viršutinis kraštas nukirptas.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>Apatinis kraštas nukirptas.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>Slenkant užfiksuota dalis · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>Dalis nukopijuota</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Išsaugota į %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>Nepavyko prisegti dalies</translation>
-    </message>
-    <message>
-        <source>Scroll back to the last captured section.</source>
-        <translation>Grįžkite į paskutinę užfiksuotą dalį.</translation>
-    </message>
-    <message>
-        <source>Pause scrolling to start.</source>
-        <translation>Norėdami pradėti sustabdykite slinkimą.</translation>
-    </message>
-    <message>
-        <source>Stop scrolling, then finish again.</source>
-        <translation>Sustokite ir bandykite baigti dar kartą.</translation>
-    </message>
-    <message>
-        <source>Above the start. Scroll down slowly.</source>
-        <translation>Virš pradžios. Lėtai slinkite žemyn.</translation>
     </message>
     <message>
         <source>Image size limit reached.</source>
         <translation>Pasiekta vaizdo dydžio riba.</translation>
     </message>
     <message>
-        <source>Manual scroll · captured segment</source>
-        <translation>Rankinis slinkimas · užfiksuota dalis</translation>
+        <source>Scrolling Capture</source>
+        <translation>Fiksavimas slenkant</translation>
     </message>
     <message>
-        <source>Check moving content. Some areas were frozen.</source>
-        <translation>Patikrinkite judantį turinį. Kai kurios sritys užfiksuotos nejudančios.</translation>
-    </message>
-</context>
-<context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>Patvirtinti</translation>
+        <source>Allow Accessibility for automatic scrolling.</source>
+        <translation>Automatiniam slinkimui suteikite pritaikymo neįgaliesiems leidimą.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Atšaukti</translation>
+        <source>Drag a larger area inside one window (at least 100 × 100).</source>
+        <translation>Viename lange pasirinkite bent 100 × 100.</translation>
+    </message>
+    <message>
+        <source>Select the scrolling content inside one window.</source>
+        <translation>Viename lange pasirinkite slenkamą turinį.</translation>
+    </message>
+    <message>
+        <source>The selected window is unavailable.</source>
+        <translation>Pasirinktas langas nepasiekiamas.</translation>
+    </message>
+    <message>
+        <source>The selected window changed.</source>
+        <translation>Pasirinktas langas pasikeitė.</translation>
+    </message>
+    <message>
+        <source>Could not capture this window.</source>
+        <translation>Nepavyko užfiksuoti lango.</translation>
+    </message>
+    <message>
+        <source>Could not align the next frame. Try a smaller area or scroll more slowly.</source>
+        <translation>Nepavyko sulygiuoti. Sumažinkite sritį arba slinkite lėčiau.</translation>
+    </message>
+    <message>
+        <source>Scrolling interrupted.</source>
+        <translation>Slinkimas nutrauktas.</translation>
+    </message>
+    <message>
+        <source>Could not open the screenshot.</source>
+        <translation>Nepavyko atverti ekrano kopijos.</translation>
+    </message>
+    <message>
+        <source>No movement detected. Only the first frame was captured.</source>
+        <translation>Judesio neaptikta. Užfiksuotas tik pirmas kadras.</translation>
     </message>
 </context>
 </TS>

@@ -1401,8 +1401,16 @@ File size: %3</source>
         <translation>Отменить захват с прокруткой</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Захват с прокруткой (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Захват с прокруткой</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Up)</source>
+        <translation>Снимок с прокруткой вверх</translation>
+    </message>
+    <message>
+        <source>Manual Scrolling Capture</source>
+        <translation>Снимок с ручной прокруткой</translation>
     </message>
 </context>
 <context>
@@ -5993,8 +6001,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Снять страницу или чат с ручной или автоматической прокруткой</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Захват с прокруткой (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Захват с прокруткой</translation>
     </message>
 </context>
 <context>
@@ -7694,180 +7702,21 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>Захват остановлен</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>Поиск области прокрутки</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>Подготовка…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>Сверка последнего кадра</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>Проверка снимка</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>Вверх</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>Вниз</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>Не прокручивайте вручную и не переключайте окна.</translation>
+        <source>Confirm</source>
+        <translation>Принять</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
-    <message>
-        <source>Review segment</source>
-        <translation>Просмотр фрагмента</translation>
-    </message>
-    <message>
-        <source>Reselect</source>
-        <translation>Выбрать заново</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>Завершить</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>Скрыть предпросмотр</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>Показать предпросмотр</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 пкс</translation>
-    </message>
-    <message>
-        <source>Scroll down slowly. Stop when ready to finish.</source>
-        <translation>Медленно прокрутите вниз. Перед завершением остановитесь.</translation>
-    </message>
-    <message>
-        <source>Manual scroll</source>
-        <translation>Ручная прокрутка</translation>
-    </message>
-    <message>
-        <source>Finish</source>
-        <translation>Готово</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>RegionPick</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>Захват с прокруткой</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Закрепить</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Сохранить</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Копировать</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>Удалить несохранённый снимок?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>Продолжить просмотр</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Сохранить как…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>Фрагмент снимка с прокруткой</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 пкс</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Уменьшить</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Увеличить</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>По ширине</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>Сверху</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>Снизу</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Закрыть</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>Обработка…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>Закрепить фрагмент</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>Сохранить фрагмент</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>Копировать фрагмент</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Click once in the page text to scroll down automatically.</source>
-        <translation>Щёлкните по тексту для автопрокрутки вниз.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text to scroll up automatically.</source>
-        <translation>Щёлкните по тексту для автопрокрутки вверх.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text, then scroll down yourself.</source>
-        <translation>Щёлкните по тексту и прокручивайте вниз вручную.</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>Вручную</translation>
+        <source>Drag to select</source>
+        <translation>Выделите область мышью</translation>
     </message>
     <message>
         <source>Auto down</source>
@@ -7876,6 +7725,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Auto up</source>
         <translation>Авто вверх</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Вручную</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7887,245 +7740,73 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>SnapTray::WindowScrollCapture</name>
+    <name>RegionProgress</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>Выберите текст вдали от кнопок и всплывающих окон.</translation>
+        <source>Getting ready…</source>
+        <translation>Подготовка…</translation>
     </message>
     <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>Захват с прокруткой · SnapTray</translation>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
     </message>
     <message>
-        <source>Capture copied</source>
-        <translation>Снимок скопирован</translation>
+        <source>Finish</source>
+        <translation>Готово</translation>
     </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>Остановлено досрочно</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>Проверен весь диапазон прокрутки</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>Достигнуто начало · частичный снимок</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>Достигнут конец · частичный снимок</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>Движение прекратилось. Конечная точка не подтверждена.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>Разрешите доступ к функциям универсального доступа для распознавания окон и автоматической прокрутки.</translation>
-    </message>
+</context>
+<context>
+    <name>SnapTray::RegionScrollCapture</name>
     <message>
         <source>Allow Screen Recording to capture the screen.</source>
         <translation>Разрешите запись экрана для создания снимков.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>Не удалось проверить права или окно запущено с повышенными правами. Выберите обычное окно.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation недоступна. Проверьте настройки специальных возможностей.</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>Наведите указатель на полностью видимое окно</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>Окно изменилось. Щёлкните ещё раз.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>Не удалось активировать исходное окно.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>Область прокрутки не найдена. Щёлкните основной текст или чат.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>Область слишком мала, перекрыта или занимает несколько экранов.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>Нет места для панели инструментов. Уменьшите окно и повторите попытку.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>Уберите указатель со списка, чтобы строки не подсвечивались.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>Исходное окно или его содержимое изменилось.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>Прокрутка здесь невозможна. Проверьте системные разрешения.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>Прокрутка не обнаружена. Есть ли содержимое выше?</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>Прокрутка не обнаружена. Уже внизу? Shift+щелчок для захвата вверх.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>Указатель над списком. Повторите выбор и переместите указатель на панель инструментов.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>Окно перекрыто, перемещено или нечитаемо.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>Содержимое постоянно меняется. Нельзя проверить перекрытие кадров.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>Положение прокрутки не соответствует снимку.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>Размер снимка изменился.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>Изменился закреплённый верхний или нижний колонтитул.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>Прокрутка остановлена. Нельзя проверить расстояние прокрутки.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>Кадры не совпадают. Проверьте закреплённые заголовки и движущиеся элементы.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>Повторяющееся содержимое мешает проверить расстояние прокрутки.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>Невозможно надёжно соединить изображения (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>На снимке %n непроверенная область с анимацией.</numerusform>
-            <numerusform>На снимке %n непроверенные области с анимацией.</numerusform>
-            <numerusform>На снимке %n непроверенных областей с анимацией.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>Достигнут предел захвата.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>Повторная проверка шага…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>Прокрутка остановлена из-за изменения источника.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>Последний шаг не включён в снимок. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>Захват завершён досрочно. Последний проверенный кадр вверху. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>Захват завершён досрочно. Последний проверенный кадр внизу. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>После последнего проверенного кадра вид изменился. Проверьте верхний край.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>После последнего проверенного кадра вид изменился. Проверьте нижний край.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>Не удалось проверить последний кадр или перекрытие. Изображение не создано.</translation>
-    </message>
-    <message>
-        <source>Top edge clipped.</source>
-        <translation>Верхний край обрезан.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>Нижний край обрезан.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>Фрагмент снимка с прокруткой · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>Фрагмент скопирован</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Сохранено в %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>Не удалось закрепить фрагмент</translation>
-    </message>
-    <message>
-        <source>Scroll back to the last captured section.</source>
-        <translation>Вернитесь к последнему снятому фрагменту.</translation>
-    </message>
-    <message>
-        <source>Pause scrolling to start.</source>
-        <translation>Остановите прокрутку для начала.</translation>
-    </message>
-    <message>
-        <source>Stop scrolling, then finish again.</source>
-        <translation>Остановите прокрутку и снова нажмите «Готово».</translation>
-    </message>
-    <message>
-        <source>Above the start. Scroll down slowly.</source>
-        <translation>Выше начала. Медленно прокрутите вниз.</translation>
     </message>
     <message>
         <source>Image size limit reached.</source>
         <translation>Достигнут предел размера изображения.</translation>
     </message>
     <message>
-        <source>Manual scroll · captured segment</source>
-        <translation>Ручная прокрутка · снятый фрагмент</translation>
+        <source>Scrolling Capture</source>
+        <translation>Захват с прокруткой</translation>
     </message>
     <message>
-        <source>Check moving content. Some areas were frozen.</source>
-        <translation>Проверьте движущиеся элементы. Некоторые области зафиксированы.</translation>
-    </message>
-</context>
-<context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>Принять</translation>
+        <source>Allow Accessibility for automatic scrolling.</source>
+        <translation>Для автопрокрутки разрешите доступ в разделе «Универсальный доступ».</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
+        <source>Drag a larger area inside one window (at least 100 × 100).</source>
+        <translation>Выберите область не менее 100 × 100 в одном окне.</translation>
+    </message>
+    <message>
+        <source>Select the scrolling content inside one window.</source>
+        <translation>Выберите прокручиваемое содержимое в одном окне.</translation>
+    </message>
+    <message>
+        <source>The selected window is unavailable.</source>
+        <translation>Выбранное окно недоступно.</translation>
+    </message>
+    <message>
+        <source>The selected window changed.</source>
+        <translation>Выбранное окно изменилось.</translation>
+    </message>
+    <message>
+        <source>Could not capture this window.</source>
+        <translation>Не удалось захватить окно.</translation>
+    </message>
+    <message>
+        <source>Could not align the next frame. Try a smaller area or scroll more slowly.</source>
+        <translation>Не удалось совместить кадры. Уменьшите область или прокручивайте медленнее.</translation>
+    </message>
+    <message>
+        <source>Scrolling interrupted.</source>
+        <translation>Прокрутка прервана.</translation>
+    </message>
+    <message>
+        <source>Could not open the screenshot.</source>
+        <translation>Не удалось открыть снимок.</translation>
+    </message>
+    <message>
+        <source>No movement detected. Only the first frame was captured.</source>
+        <translation>Движение не обнаружено. Снят только первый кадр.</translation>
     </message>
 </context>
 </TS>

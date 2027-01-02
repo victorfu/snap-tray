@@ -1399,8 +1399,16 @@ Dosya boyutu: %3</translation>
         <translation>Kaydırarak yakalamayı iptal et</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Kaydırarak yakalama (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Kaydırarak yakalama</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Up)</source>
+        <translation>Yukarı kaydırarak yakalama</translation>
+    </message>
+    <message>
+        <source>Manual Scrolling Capture</source>
+        <translation>Elle kaydırarak yakalama</translation>
     </message>
 </context>
 <context>
@@ -5985,8 +5993,8 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>Elle veya otomatik kaydırarak bir sayfa ya da sohbet yakalayın</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>Kaydırarak yakalama (Debug)</translation>
+        <source>Scrolling Capture</source>
+        <translation>Kaydırarak yakalama</translation>
     </message>
 </context>
 <context>
@@ -7680,180 +7688,21 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>Yakalama durduruldu</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>Kaydırılabilir alan aranıyor</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>Hazırlanıyor…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>Son kare denetleniyor</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>Görüntü denetleniyor</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>Yukarı</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>Aşağı</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>Elle kaydırmayın veya başka pencereye geçmeyin.</translation>
+        <source>Confirm</source>
+        <translation>Onayla</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
-    <message>
-        <source>Review segment</source>
-        <translation>Bölümü incele</translation>
-    </message>
-    <message>
-        <source>Reselect</source>
-        <translation>Yeniden seç</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>Şimdi bitir</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>Önizlemeyi gizle</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>Önizlemeyi göster</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
-    <message>
-        <source>Scroll down slowly. Stop when ready to finish.</source>
-        <translation>Yavaşça aşağı kaydırın. Bitirmeden önce durun.</translation>
-    </message>
-    <message>
-        <source>Manual scroll</source>
-        <translation>Elle kaydırma</translation>
-    </message>
-    <message>
-        <source>Finish</source>
-        <translation>Bitir</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>RegionPick</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>Kaydırarak yakalama</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Sabitle</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Kaydet</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Kopyala</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>Kaydedilmemiş görüntü silinsin mi?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Sil</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>İncelemeyi sürdür</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Farklı kaydet…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>Kaydırarak yakalanan bölüm</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Uzaklaştır</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Yakınlaştır</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>Genişliğe sığdır</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>Üst</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>Alt</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Kapat</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>İşleniyor…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>Bölümü sabitle</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>Bölümü kaydet</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>Bölümü kopyala</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Click once in the page text to scroll down automatically.</source>
-        <translation>Otomatik olarak aşağı kaydırmak için metne tıklayın.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text to scroll up automatically.</source>
-        <translation>Otomatik olarak yukarı kaydırmak için metne tıklayın.</translation>
-    </message>
-    <message>
-        <source>Click once in the page text, then scroll down yourself.</source>
-        <translation>Metne tıklayıp elle aşağı kaydırın.</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>Elle</translation>
+        <source>Drag to select</source>
+        <translation>Seçmek için sürükleyin</translation>
     </message>
     <message>
         <source>Auto down</source>
@@ -7862,6 +7711,10 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Auto up</source>
         <translation>Otomatik yukarı</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Elle</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7873,243 +7726,73 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     </message>
 </context>
 <context>
-    <name>SnapTray::WindowScrollCapture</name>
+    <name>RegionProgress</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>Düğmelerden ve açılır pencerelerden uzak bir metin seçin.</translation>
+        <source>Getting ready…</source>
+        <translation>Hazırlanıyor…</translation>
     </message>
     <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>Kaydırarak yakalama · SnapTray</translation>
+        <source>Cancel</source>
+        <translation>İptal</translation>
     </message>
     <message>
-        <source>Capture copied</source>
-        <translation>Görüntü kopyalandı</translation>
+        <source>Finish</source>
+        <translation>Bitir</translation>
     </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>Erken durduruldu</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>Tüm kaydırma aralığı doğrulandı</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>Başa ulaşıldı · kısmi görüntü</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>Sona ulaşıldı · kısmi görüntü</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>Başka hareket algılanmadı. Bitiş noktası doğrulanmadı.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>Pencereleri tanımak ve otomatik kaydırmak için Erişilebilirlik izni verin.</translation>
-    </message>
+</context>
+<context>
+    <name>SnapTray::RegionScrollCapture</name>
     <message>
         <source>Allow Screen Recording to capture the screen.</source>
         <translation>Ekranı yakalamak için ekran kaydına izin verin.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>İzinler doğrulanamıyor veya pencere yükseltilmiş yetkilerle çalışıyor. Normal bir pencere seçin.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation kullanılamıyor. Erişilebilirlik ayarlarını denetleyin.</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>İşaretçiyi önü kapanmamış bir pencereye getirin.</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>Pencere değişti. Yeniden tıklayın.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>Kaynak pencere etkinleştirilemiyor.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>Kaydırılabilir alan bulunamadı. Ana metne veya sohbete tıklayın.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>Alan çok küçük, kapalı veya birden çok ekrana yayılıyor.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>Araç çubuğuna yer yok. Pencereyi küçültüp yeniden deneyin.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>Satırların vurgulanmaması için işaretçiyi listeden uzaklaştırın.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>Kaynak pencere veya içeriği değişti.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>Bu alan kaydırılamıyor. Sistem izinlerini denetleyin.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>Kaydırma algılanmadı. Yukarıda içerik var mı bakın.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>Kaydırma algılanmadı. En altta mısınız? Yukarı yakalamak için Shift tuşuyla tıklayın.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>İşaretçi liste üzerinde. Yeniden seçip işaretçiyi araç çubuğuna taşıyın.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>Pencerenin önü kapalı, konumu değişti veya içeriği okunamıyor.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>İçerik sürekli değişiyor. Örtüşme doğrulanamıyor.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>Kaydırma konumu görüntüyle eşleşmiyor.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>Görüntü boyutu değişti.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>Sabit üst veya alt bilgi değişti.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>Kaydırma durduruldu. Kaydırma mesafesi doğrulanamıyor.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>Örtüşen bölümler eşleşmiyor. Sabit başlıkları veya hareketli içeriği denetleyin.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>Yinelenen içerik kaydırma mesafesinin doğrulanmasını engelliyor.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>Görüntüler güvenilir biçimde birleştirilemiyor (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>Doğrulanmamış %n hareketli alan içeriyor.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>Yakalama sınırına ulaşıldı.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>Bu adım yeniden denetleniyor…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>Kaynak değiştiği için kaydırma durduruldu.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>Son adım dahil edilmedi. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>Erken durduruldu. Doğrulanan son kare üst kenarda. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>Erken durduruldu. Doğrulanan son kare alt kenarda. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>Doğrulanan son kareden sonra görünüm değişti. Üst kenarı denetleyin.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>Doğrulanan son kareden sonra görünüm değişti. Alt kenarı denetleyin.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>Son kare veya örtüşme doğrulanamadı. Görüntü oluşturulmadı.</translation>
-    </message>
-    <message>
-        <source>Top edge clipped.</source>
-        <translation>Üst kenar kırpıldı.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>Alt kenar kırpıldı.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>Kaydırarak yakalanan bölüm · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>Bölüm kopyalandı</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Kaydedildi: %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>Bölüm sabitlenemedi</translation>
-    </message>
-    <message>
-        <source>Scroll back to the last captured section.</source>
-        <translation>Son yakalanan bölüme geri dönün.</translation>
-    </message>
-    <message>
-        <source>Pause scrolling to start.</source>
-        <translation>Başlamak için kaydırmayı durdurun.</translation>
-    </message>
-    <message>
-        <source>Stop scrolling, then finish again.</source>
-        <translation>Kaydırmayı durdurup tekrar bitirin.</translation>
-    </message>
-    <message>
-        <source>Above the start. Scroll down slowly.</source>
-        <translation>Başlangıcın üstünde. Yavaşça aşağı kaydırın.</translation>
     </message>
     <message>
         <source>Image size limit reached.</source>
         <translation>Görüntü boyutu sınırına ulaşıldı.</translation>
     </message>
     <message>
-        <source>Manual scroll · captured segment</source>
-        <translation>Elle kaydırma · yakalanan bölüm</translation>
+        <source>Scrolling Capture</source>
+        <translation>Kaydırarak yakalama</translation>
     </message>
     <message>
-        <source>Check moving content. Some areas were frozen.</source>
-        <translation>Hareketli içeriği kontrol edin. Bazı alanlar donduruldu.</translation>
-    </message>
-</context>
-<context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>Onayla</translation>
+        <source>Allow Accessibility for automatic scrolling.</source>
+        <translation>Otomatik kaydırma için Erişilebilirlik izni verin.</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>İptal</translation>
+        <source>Drag a larger area inside one window (at least 100 × 100).</source>
+        <translation>Tek pencerede en az 100 × 100 seçin.</translation>
+    </message>
+    <message>
+        <source>Select the scrolling content inside one window.</source>
+        <translation>Tek pencerede kaydırılabilir içeriği seçin.</translation>
+    </message>
+    <message>
+        <source>The selected window is unavailable.</source>
+        <translation>Seçili pencere kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>The selected window changed.</source>
+        <translation>Seçili pencere değişti.</translation>
+    </message>
+    <message>
+        <source>Could not capture this window.</source>
+        <translation>Pencere yakalanamadı.</translation>
+    </message>
+    <message>
+        <source>Could not align the next frame. Try a smaller area or scroll more slowly.</source>
+        <translation>Görüntüler hizalanamadı. Alanı küçültün veya daha yavaş kaydırın.</translation>
+    </message>
+    <message>
+        <source>Scrolling interrupted.</source>
+        <translation>Kaydırma kesildi.</translation>
+    </message>
+    <message>
+        <source>Could not open the screenshot.</source>
+        <translation>Ekran görüntüsü açılamadı.</translation>
+    </message>
+    <message>
+        <source>No movement detected. Only the first frame was captured.</source>
+        <translation>Hareket algılanmadı. Yalnızca ilk kare yakalandı.</translation>
     </message>
 </context>
 </TS>

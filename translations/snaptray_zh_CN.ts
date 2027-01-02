@@ -1071,8 +1071,16 @@ File size: %3</source>
         <translation>取消长截图</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>长截图（Debug）</translation>
+        <source>Scrolling Capture</source>
+        <translation>长截图</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Up)</source>
+        <translation>向上长截图</translation>
+    </message>
+    <message>
+        <source>Manual Scrolling Capture</source>
+        <translation>手动长截图</translation>
     </message>
     <message>
         <source>Finish or close the current recording first.</source>
@@ -6001,8 +6009,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>手动或自动滚动截取页面或聊天记录</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Debug)</source>
-        <translation>长截图（Debug）</translation>
+        <source>Scrolling Capture</source>
+        <translation>长截图</translation>
     </message>
     <message>
         <source>Bring the recording control bar back into view</source>
@@ -7190,428 +7198,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>Controls</name>
-    <message>
-        <source>Capture stopped</source>
-        <translation>截图已停止</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>正在识别滚动区域</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>正在准备…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>正在检查最后一帧</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>正在检查画面</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>向上截图</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>向下截图</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>请勿手动滚动或切换窗口。</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>Review segment</source>
-        <translation>查看已截片段</translation>
-    </message>
-    <message>
-        <source>Reselect</source>
-        <translation>重新选择</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>提前完成</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>收起预览</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>展开预览</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
-    <message>
-        <source>Scroll down slowly. Stop when ready to finish.</source>
-        <translation>慢慢向下滚动，停下后点击完成。</translation>
-    </message>
-    <message>
-        <source>Manual scroll</source>
-        <translation>手动滚动</translation>
-    </message>
-    <message>
-        <source>Finish</source>
-        <translation>完成</translation>
-    </message>
-</context>
-<context>
-    <name>Preview</name>
-    <message>
-        <source>Scrolling capture</source>
-        <translation>长截图</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>钉选</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>保存</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>复制</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>放弃这张未保存的截图？</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>放弃</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>继续查看</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>另存为…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>长截图分段</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>缩小</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>放大</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>适应宽度</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>顶部</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>底部</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>关闭</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>处理中…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>贴图</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>保存片段</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>复制片段</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Click once in the page text to scroll down automatically.</source>
-        <translation>单击正文即可自动向下滚动。</translation>
-    </message>
-    <message>
-        <source>Click once in the page text to scroll up automatically.</source>
-        <translation>单击正文即可自动向上滚动。</translation>
-    </message>
-    <message>
-        <source>Click once in the page text, then scroll down yourself.</source>
-        <translation>单击正文后自行向下滚动。</translation>
-    </message>
-    <message>
-        <source>Manual</source>
-        <translation>手动</translation>
-    </message>
-    <message>
-        <source>Auto down</source>
-        <translation>自动向下</translation>
-    </message>
-    <message>
-        <source>Auto up</source>
-        <translation>自动向上</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>Open System Settings</source>
-        <translation>打开系统设置</translation>
-    </message>
-</context>
-<context>
-    <name>SnapTray::WindowScrollCapture</name>
-    <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>请避开按钮和弹窗，选择网页正文。</translation>
-    </message>
-    <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>长截图 · SnapTray</translation>
-    </message>
-    <message>
-        <source>Capture copied</source>
-        <translation>已复制长截图</translation>
-    </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>已提前停止</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>已核对完整滚动范围</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>已到顶部 · 仅截取部分内容</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>已到底部 · 仅截取部分内容</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>画面不再移动，无法确认是否已到端点。</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>请允许辅助功能访问，以识别窗口并自动滚动。</translation>
-    </message>
-    <message>
-        <source>Allow Screen Recording to capture the screen.</source>
-        <translation>请允许屏幕录制以读取画面。</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>无法确认窗口权限或该窗口已提权，请选择普通窗口。</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI 自动化不可用，请检查辅助功能设置。</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>请将鼠标移到未被遮挡的应用窗口上</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>窗口已变化，请重新点击。</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>无法激活源窗口。</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>无法识别滚动区域，请点击正文或聊天内容。</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>滚动区域太小、跨屏或被遮挡。</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>工具栏空间不足，请缩小源窗口后重新选择。</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>请将鼠标移出列表，以免高亮影响拼接。</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>源窗口或内容已变化。</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>无法滚动所选区域，请检查系统权限。</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>画面没有滚动，请确认上方仍有内容。</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>画面没有滚动。如已到底部，请按住 Shift 点击向上截图。</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>鼠标停在列表内。请重新选择后将鼠标移到工具栏。</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>窗口被遮挡、已移动或无法读取。</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>画面持续变化，无法确认拼接位置。</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>滚动位置与画面不符。</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>画面尺寸已变化。</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>固定页眉或页脚已改变。</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>无法确认滚动距离，已停止滚动。</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>拼接不匹配，请检查固定标题或动态内容。</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>内容重复，无法确认滚动距离。</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>无法可靠拼接 (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>包含 %n 处未验证的动画区。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>已达到截图次数上限。</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>正在重新检查这一步…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>来源已变化，已停止滚动。</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>未包含最后一次滚动的内容。%1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>已提前停止，片段顶部是最后通过检查的画面。%1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>已提前停止，片段底部是最后通过检查的画面。%1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>最后一帧检查后画面又有变化，请检查片段顶部。</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>最后一帧检查后画面又有变化，请检查片段底部。</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>最后一帧或拼接检查失败，未生成长截图。</translation>
-    </message>
-    <message>
-        <source>Top edge clipped.</source>
-        <translation>顶部已裁剪。</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>底部已裁切。</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>长截图分段 · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>已复制片段</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>已保存至 %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>贴图失败</translation>
-    </message>
-    <message>
-        <source>Scroll back to the last captured section.</source>
-        <translation>请滚回上次截取的位置继续。</translation>
-    </message>
-    <message>
-        <source>Pause scrolling to start.</source>
-        <translation>请暂停滚动以开始截图。</translation>
-    </message>
-    <message>
-        <source>Stop scrolling, then finish again.</source>
-        <translation>请停止滚动，再次点击完成。</translation>
-    </message>
-    <message>
-        <source>Above the start. Scroll down slowly.</source>
-        <translation>已超过起点，请慢慢向下滚动。</translation>
-    </message>
-    <message>
-        <source>Image size limit reached.</source>
-        <translation>已达到图片大小上限。</translation>
-    </message>
-    <message>
-        <source>Manual scroll · captured segment</source>
-        <translation>手动滚动 · 已截取片段</translation>
-    </message>
-    <message>
-        <source>Check moving content. Some areas were frozen.</source>
-        <translation>请检查动态内容，部分区域已保留之前的画面。</translation>
-    </message>
-</context>
-<context>
     <name>RecognitionSession</name>
     <message>
         <source>Recognition timed out</source>
@@ -8236,6 +7822,103 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+</context>
+<context>
+    <name>RegionPick</name>
+    <message>
+        <source>Drag to select</source>
+        <translation>拖动框选</translation>
+    </message>
+    <message>
+        <source>Auto down</source>
+        <translation>自动向下</translation>
+    </message>
+    <message>
+        <source>Auto up</source>
+        <translation>自动向上</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手动</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>打开系统设置</translation>
+    </message>
+</context>
+<context>
+    <name>RegionProgress</name>
+    <message>
+        <source>Getting ready…</source>
+        <translation>准备中…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>完成</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::RegionScrollCapture</name>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>请允许「屏幕录制」以截取画面。</translation>
+    </message>
+    <message>
+        <source>Drag a larger area inside one window (at least 100 × 100).</source>
+        <translation>请在单个窗口内框选至少 100 × 100 的区域。</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility for automatic scrolling.</source>
+        <translation>请允许「辅助功能」以自动滚动。</translation>
+    </message>
+    <message>
+        <source>Select the scrolling content inside one window.</source>
+        <translation>请在单个窗口内框选可滚动的内容。</translation>
+    </message>
+    <message>
+        <source>The selected window is unavailable.</source>
+        <translation>无法使用所选窗口。</translation>
+    </message>
+    <message>
+        <source>The selected window changed.</source>
+        <translation>所选窗口已变化。</translation>
+    </message>
+    <message>
+        <source>Could not capture this window.</source>
+        <translation>无法截取此窗口。</translation>
+    </message>
+    <message>
+        <source>Could not align the next frame. Try a smaller area or scroll more slowly.</source>
+        <translation>下一张无法对齐。请缩小选区或放慢滚动速度。</translation>
+    </message>
+    <message>
+        <source>Image size limit reached.</source>
+        <translation>已达到图片大小上限。</translation>
+    </message>
+    <message>
+        <source>Scrolling interrupted.</source>
+        <translation>滚动已中断。</translation>
+    </message>
+    <message>
+        <source>Could not open the screenshot.</source>
+        <translation>无法打开截图。</translation>
+    </message>
+    <message>
+        <source>No movement detected. Only the first frame was captured.</source>
+        <translation>未检测到滚动，仅截取了第一张。</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>长截图</translation>
     </message>
 </context>
 </TS>

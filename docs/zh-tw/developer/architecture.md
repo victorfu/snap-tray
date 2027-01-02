@@ -41,7 +41,7 @@ snap-tray/
 │   ├── qml/                    # QML bridges 與 view models
 │   ├── recording/              # 錄影計時、sidecar、編輯狀態與效果
 │   ├── region/                 # Region selector 元件
-│   ├── scrollcapture/          # 捲動區偵測、程式化捲動、畫面對齊（#265）
+│   ├── scrollcapture/          # 長截圖框選、捲動與拼接
 │   ├── settings/               # Settings managers
 │   ├── sync/                   # Device Sync 服務、連線、配對與加密
 │   ├── tools/                  # Tool registry 與 handlers
@@ -129,7 +129,7 @@ SnapTray 以模組化 static-library 風格組織：
 | 音訊擷取 | `WASAPIAudioCaptureEngine_win.cpp` | `CoreAudioCaptureEngine_mac.mm` | `PulseAudioCaptureEngine_linux.cpp` |
 | 影片播放 | `MediaFoundationPlayer_win.cpp` | `AVFoundationPlayer_mac.mm` | `FFmpegPlayer_linux.cpp` |
 | 視窗偵測 | `WindowDetector_win.cpp` | `WindowDetector.mm` | `WindowDetector_linux.cpp`（X11） |
-| 捲動區偵測（#265，僅開發探測工具） | `ScrollCapturePlatform_win.cpp`（UI Automation） | `ScrollCapturePlatform_mac.mm`（Accessibility） | `ScrollCapturePlatform_stub.cpp`（不支援） |
+| 長截圖 | 不支援 | `RegionScrollCapture_mac.mm` 與 `StripCapture.cpp` | 不支援 |
 | OCR | `OCRManager_win.cpp` | `OCRManager.mm` | 不支援（`OCRManager_linux.cpp` 為 stub） |
 | Window level | `WindowLevel_win.cpp` | `WindowLevel_mac.mm` | `WindowLevel_linux.cpp` |
 | Platform features | `PlatformFeatures_win.cpp` | `PlatformFeatures_mac.mm` | `PlatformFeatures_linux.cpp` |
