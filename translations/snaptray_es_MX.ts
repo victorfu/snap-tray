@@ -7725,6 +7725,10 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <translation>Cancelar</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Ver sección</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Volver a elegir</translation>
     </message>
@@ -7843,8 +7847,16 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Haz clic en una página o chat para empezar</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Haz clic en el texto para bajar automáticamente.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Haz clic en el texto para subir automáticamente.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Haz clic en el texto y desplázate hacia abajo.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8069,8 +8081,8 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <translation>No se pudo fijar el segmento</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Muy rápido o cambió la página. Sube despacio.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Vuelve a la última sección capturada.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

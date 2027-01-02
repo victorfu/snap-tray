@@ -7718,6 +7718,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>취소</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>캡처한 부분 보기</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>다시 선택</translation>
     </message>
@@ -7836,8 +7840,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>페이지 또는 채팅을 클릭하여 시작하세요</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>본문을 클릭하면 자동으로 아래로 스크롤합니다.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>본문을 클릭하면 자동으로 위로 스크롤합니다.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>본문을 클릭한 다음 직접 아래로 스크롤하세요.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8061,8 +8073,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>구간 고정 실패</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>너무 빠르거나 페이지가 바뀌었습니다. 천천히 위로 돌아가세요.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>마지막으로 캡처한 부분까지 돌아가세요.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

@@ -7718,6 +7718,10 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <translation>Hủy</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Xem phần đã chụp</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Chọn lại</translation>
     </message>
@@ -7836,8 +7840,16 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Nhấp vào trang hoặc cuộc trò chuyện để bắt đầu</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Nhấp vào văn bản để tự động cuộn xuống.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Nhấp vào văn bản để tự động cuộn lên.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Nhấp vào văn bản rồi tự cuộn xuống.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8061,8 +8073,8 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <translation>Không thể ghim đoạn ảnh</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Quá nhanh hoặc trang đã đổi. Cuộn chậm lên lại.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Cuộn lại phần vừa chụp.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

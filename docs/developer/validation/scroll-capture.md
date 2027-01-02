@@ -3330,7 +3330,7 @@ Windows/Linux support or native system clipboard verification is implied.
 
 ## Manual scroll replay
 
-Offline replay tests the matcher used by the default manual mode in Debug.
+Offline replay tests the matcher used by manual mode in Debug.
 Automatic capture keeps its separate acceptance checks. On working tree base `e350ffa2` (macOS 27.2.1 arm64, Qt 6.12.1
 Debug), the [Qt test](../../../tests/ScrollCapture/tst_ManualReplay.cpp)
 replayed 15 trajectories at 1× and 2×. The four [synthetic PNGs](../../../tests/ScrollCapture/fixtures/scrollsnap/)

@@ -66,6 +66,7 @@ private slots:
     void manualHome();
     void fixedBandBudget();
     void sidebarPaint();
+    void stickyRailTransition();
     void browserFrozenCardEdge();
     void browserColumnAgreement();
     void browserComposer();
@@ -421,6 +422,39 @@ void tst_ManualReplay::fixedBandBudget()
     QCOMPARE(sample(400), Result::NeedOverlap);
     QCOMPARE(sample(200), Result::Advanced);
     QCOMPARE(replay.height(), 600);
+}
+
+void tst_ManualReplay::stickyRailTransition()
+{
+    using Result = ManualScrollReplay::Result;
+    const auto page = numberedPage();
+    constexpr int cut = 460;
+    const auto view = [&](int top) {
+        auto image = viewport(page, top, kPageHeight, 0);
+        QPainter p(&image);
+        p.fillRect(cut, 0, 180, kPageHeight, Qt::white);
+        // The rail reaches its sticky threshold halfway through the second step.
+        for (int y = 130; y < 365; ++y)
+            p.fillRect(cut + 20, y - qMin(top, 90), 120, 1, QColor(20, y % 256, 60));
+        if (top >= 180) p.fillRect(0, 0, image.width(), 24, Qt::darkBlue);
+        p.end();
+        return image;
+    };
+    ManualScrollReplay replay;
+    QCOMPARE(replay.observeBrowser(view(0), measured(0)), Result::Started);
+    QCOMPARE(replay.observeBrowser(view(60), measured(60)), Result::Advanced);
+    auto broken = view(120);
+    broken.setPixelColor(100, 330, Qt::red);
+    QCOMPARE(replay.observeBrowser(broken, measured(120)), Result::NeedOverlap);
+    QCOMPARE(replay.observeBrowser(view(120), measured(120)), Result::Advanced);
+    QCOMPARE(replay.observeBrowser(view(180), measured(180)), Result::Advanced);
+    QCOMPARE(replay.observeBrowser(view(240), measured(240)), Result::Advanced);
+    const auto saved = replay.prefix();
+    QCOMPARE(saved.copy(0, 0, cut, saved.height()), page.copy(0, 0, cut, 640));
+    QCOMPARE(saved.copy(cut, 0, 180, kPageHeight), view(0).copy(cut, 0, 180, kPageHeight));
+    QCOMPARE(replay.observeBrowser(view(180), measured(180)), Result::Revisited);
+    QCOMPARE(replay.observeBrowser(view(120), measured(120)), Result::Revisited);
+    QCOMPARE(replay.prefix(), saved);
 }
 
 void tst_ManualReplay::sidebarPaint()

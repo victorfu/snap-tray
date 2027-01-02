@@ -7,6 +7,7 @@ GlassSurface {
     id: hud
     required property var controller
     readonly property string phase: controller.status
+    readonly property bool recovering: phase === "capturing" && controller.recovering
     readonly property bool failed: phase === "failed"
     readonly property bool expanded: height > controller.toolbarHeight && !failed
     readonly property string hint: {
@@ -166,14 +167,21 @@ GlassSurface {
         DialogButton {
             Layout.preferredHeight: toolbar.height
             objectName: "retry"
-            visible: hud.failed
+            visible: hud.failed || (hud.recovering && !hud.controller.hasSegment)
             text: qsTr("Reselect")
             onClicked: hud.controller.retry()
         }
         DialogButton {
             Layout.preferredHeight: toolbar.height
+            objectName: "reviewSegment"
+            visible: hud.recovering && hud.controller.hasSegment
+            text: qsTr("Review segment")
+            onClicked: hud.controller.reviewSegment()
+        }
+        DialogButton {
+            Layout.preferredHeight: toolbar.height
             objectName: "finish"
-            visible: !hud.failed
+            visible: !hud.failed && !hud.recovering
             enabled: hud.controller.canFinish
             text: hud.controller.manual ? qsTr("Finish") : qsTr("Finish now")
             style: "primary"

@@ -787,6 +787,7 @@ void WindowScrollCapture::resetFrames()
     m_timer.setInterval(kIntervalMs);
     m_attempt.cancel();
     m_manual.reset();
+    m_reviewPending = false;
     m_recovering = false;
     m_stream.reset();
     m_backend.reset();
@@ -855,7 +856,7 @@ void WindowScrollCapture::cancel()
 
 void WindowScrollCapture::retry()
 {
-    if (m_phase != Failed) return;
+    if (m_phase != Failed && !(m_phase == Capturing && manual() && m_recovering && !hasSegment())) return;
     const auto screen = m_screen;
     cancel();
     start(screen);
@@ -962,7 +963,18 @@ void WindowScrollCapture::dispatch(const QImage& frame)
         // Establish a short, independently verified checkpoint before a
         // collapsing toolbar or a responsive layout changes the page.
         constexpr int kInitialDivisor = 8;
-        available = (std::min)(available, bodyHeight / kInitialDivisor);
+        constexpr int kDocumentDivisor = 4;
+        const bool measuredDocument = !m_upward && m_backend->hasFullViewport()
+            && m_before.offset && m_before.atTop.value_or(false);
+        available = (std::min)(available, bodyHeight / (measuredDocument ? kDocumentDivisor : kInitialDivisor));
+    }
+    // Leave enough clear rows below a newly pinned panel to prove the
+    // next seam. This only limits the request, never its verification.
+    if (!m_upward && m_backend->isBrowserDocument() && m_backend->hasFullViewport()
+        && m_before.offset && m_rows > frame.height() && !m_witness.step && !reveal
+        && !m_sequence.withheld() && (m_sequence.active() || m_rows < 2 * frame.height())) {
+        constexpr int kRailStepDivisor = 8;
+        available = (std::min)(available, bodyHeight / kRailStepDivisor);
     }
     if (!m_session.remaining() || available < quantum) {
         fail(tr("Capture limit reached."));
@@ -1153,7 +1165,7 @@ void WindowScrollCapture::manualWarning()
 {
     m_finishRequested = false;
     m_recovering = true;
-    setPhase(Capturing, tr("Too fast or page changed. Scroll back up slowly."));
+    setPhase(Capturing, tr("Scroll back to the last captured section."));
 }
 
 void WindowScrollCapture::pollManual()
@@ -1171,6 +1183,7 @@ void WindowScrollCapture::pollManual()
                 watcher->deleteLater();
                 if (capture != m_manual) return;
                 m_busy = false;
+                if (m_reviewPending) return reviewSegment();
                 auto isolated = watcher->result();
                 if (!m_screen || m_screen->geometry() != m_screenRect || isolated.devicePixelRatio() != m_scale
                     || m_screen->devicePixelRatio() != m_scale || isolated.size() != m_region.size() * m_scale
@@ -1266,6 +1279,10 @@ void WindowScrollCapture::processManualFrame(const std::optional<Position>& befo
         if (capture != m_manual) return;
         m_busy = false;
         const auto update = watcher->result();
+        if (m_reviewPending) {
+            m_rows = capture->height();
+            return reviewSegment();
+        }
         using Result = Manual::Result;
         if (update.result == Result::Limit || update.result == Result::InvalidFrame) {
             qDebug() << "Scroll capture: rejected manual frame" << int(update.result)
@@ -1713,6 +1730,7 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
     const auto hit = QPoint(qRound((m_hit.x() - m_region.left()) * m_scale),
                             (m_upward ? frame.height() - 1 - hitY : hitY) - m_corners.top);
     watcher->setFuture(QtConcurrent::run([previous=m_previous, frame, first, step, travel, mayCrop, hit,
+                                         measuredDown=!m_upward && m_start.offset.has_value(),
                                          middle=m_witness.frame, mid=m_witness.step, attempt=m_attempt,
                                          sequence=m_sequence, stream=m_stream,
                                          scale=m_scale, seen=m_rejected]() mutable -> Decision {
@@ -1726,6 +1744,16 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
         auto b = scaled(frame);
         if (a.isNull() || b.isNull()) return {};
         if (first) {
+            if (measuredDown && !sequence.withheld() && sequence.overlays().isEmpty()
+                && (seen.isNull() || seen == frame) && verifiedStickyRail(a, b, step)) {
+                if (!sequence.active() && travel) {
+                    const auto prior = stream->finish([&] { return attempt.cancelled(); });
+                    if (!prior.ok() || prior.contentRect != a.rect() || prior.image.height() != a.height() + travel
+                        || !sequence.seed(prior.image)) return {};
+                }
+                if (!sequence.appendStickyRail(a, b, step)) return {};
+                return {std::move(sequence), {}, false, {}, {}};
+            }
             // Once a column is bound, a single exact step can reach the
             // endpoint. Do not hold it for a witness that cannot arrive.
             if (sequence.active() && !sequence.covered()) {
@@ -2343,6 +2371,16 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         return Outcome{error, shift, fixed, std::move(stream), std::move(kept), std::move(uncovered), pinnedRows,
                        changed ? frame : QImage(), std::move(spots), added, {}, {}};
     }));
+}
+
+void WindowScrollCapture::reviewSegment()
+{
+    if (m_phase != Capturing || !manual() || !m_recovering || !hasSegment()) return;
+    // Wait for a pending read or join before freezing the verified prefix.
+    // The rejected frame is never used as the final frame.
+    m_timer.stop();
+    m_reviewPending = m_busy;
+    if (!m_busy) finalize(tr("The last step was not included. %1").arg(QString{}).trimmed());
 }
 
 void WindowScrollCapture::finish()

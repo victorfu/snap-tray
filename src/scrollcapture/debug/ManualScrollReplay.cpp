@@ -396,6 +396,65 @@ std::optional<int> browserFooterSeam(const QImage& frame, const char* saved,
 }
 }
 
+// A rail can scroll with the page before it sticks. Verify both movements
+// separately. No part of the rail is clipped, replaced or copied twice:
+// the new rows below its last item must already be clear in the capture.
+bool verifiedStickyRail(const QImage& first, const QImage& next, int step)
+{
+    const int w = first.width(), h = first.height();
+    if (step <= 0 || step > h / kMaxBandDivisor || first.size() != next.size()
+        || first.format() != next.format() || first.depth() != 32 || first.colorSpace() != next.colorSpace())
+        return false;
+
+    // A full-width divider can appear above the moving text after the
+    // title scrolls away. It never contributes any newly appended pixels.
+    int header = 0;
+    if (std::memcmp(first.constScanLine(step), next.constBits(), w * sizeof(QRgb))) {
+        for (int y = 1; y <= h / kTailDivisor; ++y)
+            if (horizontalDivider(next, y, 0, w)) header = y;
+    }
+    int split = w;
+    for (int y = header; y < h - step; ++y) {
+        const auto* a = reinterpret_cast<const QRgb*>(first.constScanLine(y + step));
+        const auto* b = reinterpret_cast<const QRgb*>(next.constScanLine(y));
+        if (!std::memcmp(a, b, split * sizeof(QRgb))) continue;
+        int x = 0;
+        while (x < split && a[x] == b[x]) ++x;
+        if (x < w / 2) return false;
+        split = x;
+    }
+    if (split > w - w / kMinSidebarDivisor || split < kMinSidebarPixels) return false;
+    // A continuous gutter isolates the independently moving region.
+    const QRgb ground = next.pixel(split - 1, h - 1);
+    for (const auto* image : {&first, &next}) {
+        for (int y = header; y < h; ++y) {
+            const auto* row = reinterpret_cast<const QRgb*>(image->constScanLine(y));
+            for (int x = split - kMinSidebarPixels; x < split; ++x)
+                if (row[x] != ground) return false;
+        }
+    }
+    const auto hashes = [&](const QImage& image, int x, int width) {
+        return computeRowHashes(QImage(image.constScanLine(header) + x * sizeof(QRgb),
+                                      width, h - header, image.bytesPerLine(), image.format()));
+    };
+    const auto body = estimateVerticalShift(hashes(first, 0, split), hashes(next, 0, split));
+    if (body.status != ShiftEstimate::Status::Found || body.shift != step) return false;
+    const auto before = hashes(first, split, w - split);
+    const auto after = hashes(next, split, w - split);
+    const auto rail = estimateVerticalShift(before, after);
+    if (rail.status != ShiftEstimate::Status::Found || rail.shift < 0 || rail.shift >= step
+        || QSet<quint64>(before.cbegin(), before.cend()).size() < kBrowserSeamRows) return false;
+    for (int y = header; y < h; ++y) {
+        const auto* row = reinterpret_cast<const QRgb*>(next.constScanLine(y));
+        if (y < h - rail.shift && std::memcmp(first.constScanLine(y + rail.shift) + split * sizeof(QRgb),
+                                               row + split, (w - split) * sizeof(QRgb))) return false;
+        if (y >= h - step - kMinStableTailRows
+            && !std::all_of(row + split, row + w, [ground](QRgb pixel) { return pixel == ground; }))
+            return false;
+    }
+    return true;
+}
+
 ManualScrollReplay::ManualScrollReplay(qint64 maxPixels)
     : m_limit(qBound<qint64>(0, maxPixels, kDefaultMaxScrollContentPixels))
 {
@@ -701,6 +760,25 @@ ManualScrollReplay::Result ManualScrollReplay::sample(const QImage& input, const
     auto result = observePacked(frame, top);
     if (result == Result::NeedOverlap && top && !hasGap())
         result = tryRepaint(frame, *top);
+    if (browser && result == Result::NeedOverlap && top && *top != m_position
+        && !m_header && !m_footer && m_sidebars.isEmpty() && !hasGap()) {
+        const int step = *top - m_position;
+        const bool forward = step > 0;
+        const int growth = *top + rows - height();
+        if (growth <= 0 || growth == step) {
+            if (verifiedStickyRail(forward ? m_anchor : frame, forward ? frame : m_anchor, qAbs(step))) {
+                if (growth > 0)
+                    m_output.append(reinterpret_cast<const char*>(frame.constScanLine(rows - growth)),
+                                    growth * frame.bytesPerLine());
+                m_lastGrowth = 0;
+                m_browserRepaint = true;
+                m_position = *top;
+                m_anchor = frame;
+                m_rows = computeRowHashes(frame);
+                result = growth > 0 ? Result::Advanced : Result::Revisited;
+            }
+        }
+    }
     if (browser && result == Result::NeedOverlap) {
         result = tryBrowserOverlap(frame, top, pendingTail);
         if (result == Result::NeedOverlap && (!top || *top == m_position))

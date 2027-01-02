@@ -26,6 +26,7 @@ public:
 
     // Attach the exact stream already accepted before the first fallback.
     bool seed(QImage image);
+    bool appendStickyRail(const QImage& previous, const QImage& frame, int step);
     bool append(Seam next, int step, int viewportHeight);
     enum class Recovery { Rejected, Pending, Verified };
     Recovery advanceCovered(const QImage& previous, int step, const QImage& middle,

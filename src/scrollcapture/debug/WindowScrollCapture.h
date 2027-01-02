@@ -54,6 +54,7 @@ class WindowScrollCapture final : public QObject
     Q_PROPERTY(QSize dimensions READ dimensions NOTIFY changed)
     Q_PROPERTY(bool manual READ manual NOTIFY changed)
     Q_PROPERTY(bool recovering READ recovering NOTIFY changed)
+    Q_PROPERTY(bool hasSegment READ hasSegment NOTIFY changed)
     Q_PROPERTY(bool upward READ upward NOTIFY changed)
     Q_PROPERTY(int pixels READ pixels NOTIFY changed)
     Q_PROPERTY(QImage image READ image NOTIFY changed)
@@ -80,6 +81,7 @@ public:
     QSize dimensions() const { return m_result.size(); }
     bool manual() const { return bool(m_manual); }
     bool recovering() const { return m_recovering; }
+    bool hasSegment() const { return m_rows > m_previous.height(); }
     bool upward() const { return m_upward; }
     int pixels() const { return m_sequence.active() ? m_sequence.height() : m_rows; }
     QImage image() const { return m_result; }
@@ -93,6 +95,7 @@ public:
     Q_INVOKABLE void select(QPoint local, bool upward, bool manualMode);
     Q_INVOKABLE void openPermissions();
     Q_INVOKABLE void finish();
+    Q_INVOKABLE void reviewSegment();
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void requestClose();
     Q_INVOKABLE void retry();
@@ -206,6 +209,7 @@ private:
     void assessRegional(QImage frame, const Position& position, const QString& reason);
     using Manual = snaptray::scrollcapture::ManualScrollReplay;
     std::shared_ptr<Manual> m_manual;
+    bool m_reviewPending = false;
     bool m_recovering = false;
     bool m_upward = false;
     bool m_finishRequested = false;

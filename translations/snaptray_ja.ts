@@ -7718,6 +7718,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>キャンセル</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>撮影済みの部分を確認</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>選び直す</translation>
     </message>
@@ -7836,8 +7840,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>ページまたはチャットをクリックして開始</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>本文をクリックすると自動で下にスクロールします。</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>本文をクリックすると自動で上にスクロールします。</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>本文をクリックしてから手動で下にスクロールしてください。</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8061,8 +8073,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>範囲のピン留めに失敗しました</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>速すぎるかページが変わりました。ゆっくり上に戻ってください。</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>最後に撮影した部分まで戻ってください。</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

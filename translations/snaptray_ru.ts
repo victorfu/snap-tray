@@ -7732,6 +7732,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Отмена</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Просмотр фрагмента</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Выбрать заново</translation>
     </message>
@@ -7850,8 +7854,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Нажмите на страницу или чат, чтобы начать</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Щёлкните по тексту для автопрокрутки вниз.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Щёлкните по тексту для автопрокрутки вверх.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Щёлкните по тексту и прокручивайте вниз вручную.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8077,8 +8089,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Не удалось закрепить фрагмент</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Слишком быстро или страница изменилась. Медленно вернитесь вверх.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Вернитесь к последнему снятому фрагменту.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

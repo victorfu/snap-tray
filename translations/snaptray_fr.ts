@@ -7725,6 +7725,10 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <translation>Annuler</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Voir la section</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Resélectionner</translation>
     </message>
@@ -7843,8 +7847,16 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Cliquez sur une page ou une discussion pour commencer</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Cliquez dans le texte pour défiler automatiquement vers le bas.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Cliquez dans le texte pour défiler automatiquement vers le haut.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Cliquez dans le texte puis faites défiler vers le bas.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8069,8 +8081,8 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <translation>Impossible d’épingler le segment</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Trop rapide ou page modifiée. Remontez lentement.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Revenez à la dernière section capturée.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

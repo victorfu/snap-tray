@@ -8,6 +8,8 @@
 
 namespace snaptray::scrollcapture {
 
+bool verifiedStickyRail(const QImage& first, const QImage& next, int step);
+
 // Downward capture with backtracking. If available, supply the
 // synchronized absolute offset of this viewport in logical pixels, including
 // on the seed. Never substitute wheel deltas or an estimated end position.

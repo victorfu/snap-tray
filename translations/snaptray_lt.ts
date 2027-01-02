@@ -7732,6 +7732,10 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <translation>Atšaukti</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Peržiūrėti dalį</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Rinktis iš naujo</translation>
     </message>
@@ -7850,8 +7854,16 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Norėdami pradėti, spustelėkite puslapį arba pokalbį</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Spustelėkite tekstą, kad puslapis automatiškai slinktų žemyn.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Spustelėkite tekstą, kad puslapis automatiškai slinktų aukštyn.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Spustelėkite tekstą ir patys slinkite žemyn.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8077,8 +8089,8 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <translation>Nepavyko prisegti dalies</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Per greitai arba puslapis pakito. Lėtai slinkite aukštyn.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Grįžkite į paskutinę užfiksuotą dalį.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

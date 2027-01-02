@@ -7732,6 +7732,10 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <translation>Anuluj</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Pokaż fragment</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Wybierz znów</translation>
     </message>
@@ -7850,8 +7854,16 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Kliknij stronę lub czat, aby rozpocząć</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Kliknij tekst, aby automatycznie przewinąć w dół.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Kliknij tekst, aby automatycznie przewinąć w górę.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Kliknij tekst i przewiń w dół ręcznie.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8077,8 +8089,8 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <translation>Nie udało się przypiąć fragmentu</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Za szybko lub strona się zmieniła. Powoli wróć w górę.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Wróć do ostatniego przechwyconego fragmentu.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

@@ -7732,6 +7732,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Откажи</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Прикажи део</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Изабери поново</translation>
     </message>
@@ -7850,8 +7854,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Кликните на страницу или ћаскање да бисте почели</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Кликните на текст за аутоматско померање надоле.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Кликните на текст за аутоматско померање нагоре.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Кликните на текст па ручно померајте надоле.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8077,8 +8089,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Качење дела није успело</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Пребрзо или је страница промењена. Полако назад нагоре.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Вратите се на последњи снимљени део.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

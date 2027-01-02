@@ -7725,6 +7725,10 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
         <translation>Abbrechen</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Abschnitt prüfen</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Neu auswählen</translation>
     </message>
@@ -7843,8 +7847,16 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Zum Starten auf eine Seite oder einen Chat klicken</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Zum automatischen Scrollen nach unten in den Text klicken.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Zum automatischen Scrollen nach oben in den Text klicken.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>In den Text klicken und selbst nach unten scrollen.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8069,8 +8081,8 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
         <translation>Ausschnitt konnte nicht angeheftet werden</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Zu schnell oder Seite geändert. Langsam zurück nach oben scrollen.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Zum letzten erfassten Abschnitt zurückscrollen.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

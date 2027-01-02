@@ -283,6 +283,7 @@ private slots:
     void scrollBackendLifecycle();
     void regionalDoubleOcclusion_data();
     void regionalDoubleOcclusion();
+    void regionalStickyRail();
     void regionalExactOvershoot();
     void regionalDisabledRail();
     void regionalLastFrame_data();
@@ -947,8 +948,14 @@ void tst_MainApplicationTrayMenu::scrollCaptureToolbar()
     c.setPhase(WindowScrollCapture::Capturing);
     readable(QCoreApplication::translate("Controls", "Scroll down slowly. Stop when ready to finish."));
     c.manualWarning();
-    readable(WindowScrollCapture::tr("Too fast or page changed. Scroll back up slowly."));
-    QVERIFY(!finish->isEnabled());
+    readable(WindowScrollCapture::tr("Scroll back to the last captured section."));
+    QVERIFY(!finish->isEnabled() && !finish->isVisible());
+    auto* review = root->findChild<QQuickItem*>("reviewSegment");
+    QVERIFY(review && review->isVisible());
+    c.m_rows = 0;
+    c.manualWarning();
+    QVERIFY(!review->isVisible());
+    QVERIFY(root->findChild<QQuickItem*>("retry")->isVisible());
     c.discard(recovery);
     auto* retry = root->findChild<QQuickItem*>("retry");
     QVERIFY(retry && retry->isVisible() && !finish->isVisible());
@@ -1375,7 +1382,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureManualSelection()
         bool up;
     };
     const Selection cases[] = {
-        {nullptr, Qt::NoModifier, true, false},
+        {nullptr, Qt::NoModifier, false, false},
         {"autoDown", Qt::NoModifier, false, false},
         {"autoUp", Qt::NoModifier, false, true},
         {"manualMode", Qt::NoModifier, true, false},
@@ -1401,7 +1408,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureManualSelection()
         auto* manual = root->findChild<QQuickItem*>("manualMode");
         auto* panel = root->findChild<QQuickItem*>("modePanel");
         QVERIFY(manual && panel);
-        QVERIFY(manual->property("selected").toBool());
+        auto* hint = root->findChild<QQuickItem*>("selectionHint");
+        auto* down = root->findChild<QQuickItem*>("autoDown");
+        QVERIFY(hint && down && down->property("selected").toBool());
+        QVERIFY(!manual->property("selected").toBool());
+        const auto initialHint = hint->property("text").toString();
+        QVERIFY(!initialHint.isEmpty());
         const auto clickMode = [picker](QQuickItem* item) {
             QTest::mouseClick(picker, Qt::LeftButton, {}, item->mapToScene(item->boundingRect().center()).toPoint());
         };
@@ -1411,8 +1423,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureManualSelection()
             auto* button = root->findChild<QQuickItem*>(choice.button);
             QVERIFY(button && button->isVisible());
             if (button == manual) {
-                auto* down = root->findChild<QQuickItem*>("autoDown");
-                QVERIFY(down);
+                clickMode(manual);
+                QVERIFY(manual->property("selected").toBool());
                 down->forceActiveFocus();
                 QTest::keyClick(picker, Qt::Key_Space);
                 QVERIFY(!manual->property("selected").toBool());
@@ -1420,8 +1432,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureManualSelection()
             clickMode(button);
             QCOMPARE(c.m_phase, Capture::Selecting);
             QVERIFY(button->property("selected").toBool());
+            QCOMPARE(hint->property("text").toString() == initialHint, button == down);
         }
-        QTest::mouseClick(picker, Qt::LeftButton, choice.modifier, QPoint(80, 130));
+        QTest::mouseClick(picker, Qt::LeftButton, choice.modifier, QPoint(80, 220));
         c.m_timer.stop();
         QCOMPARE(c.m_phase, Capture::Attaching);
         QCOMPARE(c.manual(), choice.manual);
@@ -1663,6 +1676,30 @@ void tst_MainApplicationTrayMenu::scrollCaptureManual()
         .convertToFormat(QImage::Format_RGB32);
     expected.setDevicePixelRatio(scale);
     QCOMPARE(c.image(), expected);
+    c.cancel();
+
+    // The explicit recovery action keeps only the last accepted segment,
+    // including when another rejected frame is still being processed.
+    primeSpotCapture(c, {}, std::nullopt, scale);
+    c.m_manual = std::make_shared<Capture::Manual>();
+    c.m_sampleFrame = grab;
+    c.setPhase(Capture::Arming);
+    offset = 0;
+    c.pollManual();
+    QTRY_VERIFY(!c.m_busy);
+    offset = 100;
+    c.pollManual();
+    QTRY_VERIFY(!c.m_busy);
+    QVERIFY(c.canFinish());
+    offset = 900;
+    c.pollManual();
+    QTRY_VERIFY(!c.m_busy);
+    QVERIFY(c.recovering());
+    c.pollManual();
+    c.reviewSegment();
+    QTRY_COMPARE(c.m_phase, Capture::Preview);
+    QVERIFY(!c.complete() && !c.notice().isEmpty());
+    QCOMPARE(c.image().height(), SpotPage::kHeight + 100);
     c.cancel();
 
     primeSpotCapture(c, {}, std::nullopt, scale);
@@ -2175,6 +2212,34 @@ void tst_MainApplicationTrayMenu::regionalDoubleOcclusion()
     QCOMPARE(c.image(), up ? expected.flipped(Qt::Vertical) : expected);
     QCOMPARE(c.image().height(), change ? SpotPage::kHeight + 200 - kTrim : kFirstVerifiedHeight);
     c.cancel();
+}
+
+void tst_MainApplicationTrayMenu::regionalStickyRail()
+{
+    constexpr int width = 640, height = 400, step = 60;
+    const auto view = [](int top) {
+        QImage image(width, height, QImage::Format_ARGB32);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        for (int y = 0; y < height; ++y)
+            painter.fillRect(0, y, 460, 1, QColor((y + top) % 256, (y + top) / 256, 70));
+        for (int y = 130; y < 365; ++y)
+            painter.fillRect(480, y - qMin(top, 90), 120, 1, QColor(20, y % 256, 60));
+        painter.end();
+        return image;
+    };
+    SnapTray::RegionalSequence sequence;
+    const auto first = view(step);
+    const auto next = view(2 * step);
+    auto conflict = next;
+    conflict.setPixelColor(100, 330, Qt::red);
+    QVERIFY(!sequence.appendStickyRail(first, conflict, step));
+    QVERIFY(!sequence.active());
+    QVERIFY(sequence.appendStickyRail(first, next, step));
+    const auto result = sequence.finish(false, [] { return false; });
+    QCOMPARE(result.size(), QSize(width, height + step));
+    QCOMPARE(result.copy(first.rect()), first);
+    QCOMPARE(result.copy(0, height, width, step), next.copy(0, height - step, width, step));
 }
 
 void tst_MainApplicationTrayMenu::regionalExactOvershoot()
@@ -5706,10 +5771,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     if (stop == "button")
         QTest::ignoreMessage(QtDebugMsg, "Scroll capture rejected a document button");
     const int manualTravel = qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_MANUAL_TRAVEL");
-    if (manualTravel <= 0 && !upward) {
-        auto* down = picker->rootObject()->findChild<QQuickItem*>("autoDown");
-        QVERIFY(down);
-        QTest::mouseClick(picker, Qt::LeftButton, {}, down->mapToScene(down->boundingRect().center()).toPoint());
+    if (manualTravel > 0) {
+        auto* manual = picker->rootObject()->findChild<QQuickItem*>("manualMode");
+        QVERIFY(manual);
+        QTest::mouseClick(picker, Qt::LeftButton, {}, manual->mapToScene(manual->boundingRect().center()).toPoint());
     }
     QTest::mouseClick(picker, Qt::LeftButton, upward ? Qt::ShiftModifier : Qt::NoModifier, point);
     QCOMPARE(scroll->manual(), manualTravel > 0);

@@ -7753,6 +7753,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>إلغاء</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>مراجعة الجزء</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>إعادة التحديد</translation>
     </message>
@@ -7871,8 +7875,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>انقر على صفحة أو محادثة للبدء</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>انقر على النص للتمرير تلقائيًا إلى الأسفل.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>انقر على النص للتمرير تلقائيًا إلى الأعلى.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>انقر على النص ثم مرّر إلى الأسفل يدويًا.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8101,8 +8113,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>تعذر تثبيت الجزء</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>التمرير سريع أو تغيرت الصفحة. مرّر لأعلى ببطء.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>عُد إلى آخر جزء تم التقاطه.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

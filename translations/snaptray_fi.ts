@@ -7725,6 +7725,10 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <translation>Peruuta</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Näytä osa</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Valitse uudelleen</translation>
     </message>
@@ -7843,8 +7847,16 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Aloita napsauttamalla sivua tai keskustelua</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Vieritä automaattisesti alas napsauttamalla tekstiä.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Vieritä automaattisesti ylös napsauttamalla tekstiä.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Napsauta tekstiä ja vieritä itse alas.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8069,8 +8081,8 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <translation>Osan kiinnitys epäonnistui</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Liian nopea tai sivu muuttui. Vieritä hitaasti ylös.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Vieritä takaisin viimeksi kaapattuun kohtaan.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

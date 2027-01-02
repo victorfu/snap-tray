@@ -101,8 +101,8 @@ defines the live product workflow.
 
 - Start through the tray or an optional unassigned shortcut registered by
   `HotkeyManager`. Respect mutually exclusive capture, canvas and recording work.
-- Every selection starts in Manual. Click the content, then scroll down.
-  For automatic capture select Auto down or Auto up first. Shift-click
+- Every selection starts in Auto down. Click the page text once.
+  To change direction or scroll manually, select Auto up or Manual first. Shift-click
   forces Auto up. Option-click on macOS or Alt-click on Windows forces
   Manual. Keep the final image in reading order.
   No rectangle drawing, extension, browser debugger,

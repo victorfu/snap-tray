@@ -7481,6 +7481,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ยกเลิก</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>ดูส่วนที่จับภาพ</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>เลือกใหม่</translation>
     </message>
@@ -7599,8 +7603,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>คลิกหน้าหรือแชทเพื่อเริ่ม</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>คลิกที่ข้อความเพื่อเลื่อนลงอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>คลิกที่ข้อความเพื่อเลื่อนขึ้นอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>คลิกที่ข้อความแล้วเลื่อนลงเอง</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -7824,8 +7836,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ปักหมุดส่วนนี้ไม่สำเร็จ</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>เร็วเกินไปหรือหน้าเปลี่ยน เลื่อนกลับขึ้นช้า ๆ</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>เลื่อนกลับไปยังส่วนล่าสุดที่จับภาพไว้</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

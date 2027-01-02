@@ -7292,6 +7292,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>取消</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>檢視已擷取片段</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>重新選取</translation>
     </message>
@@ -7410,8 +7414,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>點選網頁或對話區開始擷取</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>點一下正文，即可自動向下捲動。</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>點一下正文，即可自動向上捲動。</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>點一下正文，再自己往下捲動。</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -7635,8 +7647,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>釘選失敗</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>捲動過快或頁面有變動，請慢慢往上捲回。</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>請捲回上次擷取的位置以繼續。</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

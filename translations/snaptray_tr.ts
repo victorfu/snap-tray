@@ -7718,6 +7718,10 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>İptal</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Bölümü incele</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Yeniden seç</translation>
     </message>
@@ -7836,8 +7840,16 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Başlamak için bir sayfaya veya sohbete tıklayın</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Otomatik olarak aşağı kaydırmak için metne tıklayın.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Otomatik olarak yukarı kaydırmak için metne tıklayın.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Metne tıklayıp elle aşağı kaydırın.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8061,8 +8073,8 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>Bölüm sabitlenemedi</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Çok hızlı veya sayfa değişti. Yavaşça yukarı dönün.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Son yakalanan bölüme geri dönün.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

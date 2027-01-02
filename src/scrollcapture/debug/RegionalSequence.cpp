@@ -1,4 +1,5 @@
 #include "RegionalSequence.h"
+#include "ManualScrollReplay.h"
 
 #include <cstring>
 
@@ -110,6 +111,32 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
     if (!candidate.append(std::move(next), step, h)) return Recovery::Rejected;
     *this = std::move(candidate);
     return Recovery::Verified;
+}
+
+bool RegionalSequence::appendStickyRail(const QImage& previous, const QImage& frame, int step)
+{
+    const int h = frame.height();
+    if (covered() || withheld() || frame.format() != QImage::Format_ARGB32
+        || (active() && (width() != frame.width() || last().height() < h))
+        || !verifiedStickyRail(previous, frame, step)) return false;
+
+    // Keep every accepted row, including the original title and rail.
+    // Only copy newly exposed rows from the bottom of the raw viewport.
+    Seam next;
+    next.image = QImage(frame.width(), h + step, frame.format());
+    if (next.image.isNull()) return false;
+    next.image.setColorSpace(frame.colorSpace());
+    next.image.setDevicePixelRatio(frame.devicePixelRatio());
+    const auto& prefix = active() ? last() : previous;
+    const auto bytes = next.image.bytesPerLine();
+    for (int y = 0; y < h + step; ++y) {
+        const auto* source = y < h ? prefix.constScanLine(prefix.height() - h + y)
+                                   : frame.constScanLine(y - step);
+        const auto* row = reinterpret_cast<const QRgb*>(source);
+        if (std::any_of(row, row + frame.width(), [](QRgb p) { return qAlpha(p) != 255; })) return false;
+        std::memcpy(next.image.scanLine(y), source, bytes);
+    }
+    return append(std::move(next), step, h);
 }
 
 bool RegionalSequence::append(Seam next, int step, int h)

@@ -7725,6 +7725,10 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <translation>Annuleren</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Deel bekijken</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Opnieuw kiezen</translation>
     </message>
@@ -7843,8 +7847,16 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Klik op een pagina of chat om te beginnen</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Klik in de tekst om automatisch omlaag te scrollen.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Klik in de tekst om automatisch omhoog te scrollen.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Klik in de tekst en scrol zelf omlaag.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8069,8 +8081,8 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <translation>Deel vastmaken mislukt</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Te snel of pagina gewijzigd. Scrol langzaam terug omhoog.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Scrol terug naar het laatst vastgelegde deel.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

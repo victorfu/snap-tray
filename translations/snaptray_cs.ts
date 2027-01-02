@@ -7732,6 +7732,10 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Zrušit</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Zobrazit část</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Vybrat znovu</translation>
     </message>
@@ -7850,8 +7854,16 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Začněte kliknutím na stránku nebo chat</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Kliknutím do textu spustíte automatický posun dolů.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Kliknutím do textu spustíte automatický posun nahoru.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Klikněte do textu a posouvejte stránku dolů ručně.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8077,8 +8089,8 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Část se nepodařilo připnout</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Příliš rychlé nebo změna stránky. Pomalu zpět nahoru.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Vraťte se k poslední zachycené části.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

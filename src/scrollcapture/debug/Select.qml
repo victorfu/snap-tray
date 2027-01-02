@@ -8,7 +8,7 @@ Item {
     readonly property bool permission: controller.status === "permission"
     readonly property rect box: controller.highlight
     enum Mode { Manual, Down, Up }
-    property int mode: Select.Manual
+    property int mode: Select.Down
     focus: true
     Keys.onEscapePressed: controller.cancel()
 
@@ -86,7 +86,7 @@ Item {
         y: picker.permission ? (parent.height - height) / 2 : 20
         color: SemanticTokens.backgroundPrimary
         radius: SemanticTokens.radiusMedium
-        width: Math.min(parent.width - 24, Math.max(440, modes.naturalWidth + 32,
+        width: Math.min(parent.width - 24, Math.max(490, modes.naturalWidth + 32,
                                                      permissions.implicitWidth + 32))
         height: instructions.implicitHeight + 24
         // Padding and gaps between actions must never select the window beneath.
@@ -113,7 +113,12 @@ Item {
                     textFormat: Text.PlainText
                     font.pixelSize: 15
                     color: SemanticTokens.textPrimary
-                    text: picker.controller.message || qsTr("Click a page or chat to start")
+                    font.weight: Font.DemiBold
+                    text: picker.controller.message || (picker.mode === Select.Down
+                          ? qsTr("Click once in the page text to scroll down automatically.")
+                          : picker.mode === Select.Up
+                            ? qsTr("Click once in the page text to scroll up automatically.")
+                            : qsTr("Click once in the page text, then scroll down yourself."))
                 }
                 DialogButton {
                     visible: !picker.permission
@@ -133,12 +138,6 @@ Item {
                 columnSpacing: 8
                 rowSpacing: 6
                 ModeButton {
-                    id: manual
-                    objectName: "manualMode"
-                    choice: Select.Manual
-                    text: qsTr("Manual")
-                }
-                ModeButton {
                     id: down
                     objectName: "autoDown"
                     choice: Select.Down
@@ -149,6 +148,12 @@ Item {
                     objectName: "autoUp"
                     choice: Select.Up
                     text: qsTr("Auto up")
+                }
+                ModeButton {
+                    id: manual
+                    objectName: "manualMode"
+                    choice: Select.Manual
+                    text: qsTr("Manual")
                 }
             }
             RowLayout {

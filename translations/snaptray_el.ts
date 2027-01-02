@@ -7725,6 +7725,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Ακύρωση</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Προβολή τμήματος</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Νέα επιλογή</translation>
     </message>
@@ -7843,8 +7847,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Κάντε κλικ σε σελίδα ή συνομιλία για έναρξη</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Κάντε κλικ στο κείμενο για αυτόματη κύλιση προς τα κάτω.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Κάντε κλικ στο κείμενο για αυτόματη κύλιση προς τα πάνω.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Κάντε κλικ στο κείμενο και κυλήστε προς τα κάτω.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8069,8 +8081,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Αποτυχία καρφιτσώματος τμήματος</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>Γρήγορη κύλιση ή αλλαγή σελίδας. Αργά προς τα πάνω.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Επιστρέψτε στο τελευταίο τμήμα που καταγράφηκε.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

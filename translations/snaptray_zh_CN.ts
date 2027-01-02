@@ -7228,6 +7228,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>取消</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>查看已截片段</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>重新选择</translation>
     </message>
@@ -7346,8 +7350,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>点击页面或聊天区域开始截图</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>单击正文即可自动向下滚动。</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>单击正文即可自动向上滚动。</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>单击正文后自行向下滚动。</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -7571,8 +7583,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>贴图失败</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>滚动过快或页面有变化，请慢慢向上滚回。</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>请滚回上次截取的位置继续。</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>

@@ -7725,6 +7725,10 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <translation>Avbryt</translation>
     </message>
     <message>
+        <source>Review segment</source>
+        <translation>Visa avsnitt</translation>
+    </message>
+    <message>
         <source>Reselect</source>
         <translation>Välj igen</translation>
     </message>
@@ -7843,8 +7847,16 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
 <context>
     <name>Select</name>
     <message>
-        <source>Click a page or chat to start</source>
-        <translation>Klicka på en sida eller chatt för att börja</translation>
+        <source>Click once in the page text to scroll down automatically.</source>
+        <translation>Klicka i texten för att rulla nedåt automatiskt.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text to scroll up automatically.</source>
+        <translation>Klicka i texten för att rulla uppåt automatiskt.</translation>
+    </message>
+    <message>
+        <source>Click once in the page text, then scroll down yourself.</source>
+        <translation>Klicka i texten och rulla nedåt själv.</translation>
     </message>
     <message>
         <source>Manual</source>
@@ -8069,8 +8081,8 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <translation>Det gick inte att fästa delen</translation>
     </message>
     <message>
-        <source>Too fast or page changed. Scroll back up slowly.</source>
-        <translation>För snabbt eller ändrad sida. Rulla långsamt uppåt.</translation>
+        <source>Scroll back to the last captured section.</source>
+        <translation>Rulla tillbaka till det senast fångade avsnittet.</translation>
     </message>
     <message>
         <source>Pause scrolling to start.</source>
