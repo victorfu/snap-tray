@@ -1299,12 +1299,16 @@ void PinWindow::updateSize(bool liveFrame)
     update();
 }
 
+QSize PinWindow::exportLogicalSize() const
+{
+    if (exportsNativeResolution()) return transformedContentLogicalSize();
+    return logicalSizeFromPixmap(!m_displayPixmap.isNull() ? m_displayPixmap : m_originalPixmap);
+}
+
 QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeResolution) const
 {
-    const QPixmap scaledPixmapSource =
-        buildDisplayPixmap(nativeResolution || m_nativeResolutionExport
-            ? transformedContentLogicalSize() : size(), Qt::SmoothTransformation);
-    QPixmap scaledPixmap = scaledPixmapSource;
+    QPixmap scaledPixmap = buildDisplayPixmap(nativeResolution || exportsNativeResolution()
+        ? transformedContentLogicalSize() : size(), Qt::SmoothTransformation);
 
     if (includeDisplayEffects) {
         // 3. If opacity is adjusted, paint with opacity
@@ -1322,6 +1326,18 @@ QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeRe
         }
 
         // 4. Apply watermark
+        if (m_keepsSourceResolution && !size().isEmpty()) {
+            if (m_watermarkSettings.enabled && !scaledPixmap.isNull()) {
+                // Lay out the mark in the displayed pin, including one-edge stretches.
+                // The painter clips to the export without allocating a zoom-sized logo.
+                const QSizeF exported = scaledPixmap.deviceIndependentSize();
+                QPainter painter(&scaledPixmap);
+                painter.setRenderHint(QPainter::SmoothPixmapTransform);
+                painter.scale(exported.width() / width(), exported.height() / height());
+                WatermarkRenderer::render(painter, rect(), m_watermarkSettings);
+            }
+            return scaledPixmap;
+        }
         return WatermarkRenderer::applyToPixmap(scaledPixmap, m_watermarkSettings);
     }
 
@@ -1341,7 +1357,7 @@ void PinWindow::drawAnnotationsForExport(QPainter& painter, const QSize& logical
     }
 
     painter.save();
-    const bool native = nativeResolution || m_nativeResolutionExport;
+    const bool native = nativeResolution || exportsNativeResolution();
     // Map the displayed rectangle into the export before applying orientation.
     // A one-edge resize can stretch only one axis.
     const QSize displaySize = native && !size().isEmpty() ? size() : logicalSize;
@@ -2076,7 +2092,7 @@ void PinWindow::saveToFile()
         emit saveFailed(QString(), tr("No image available to save"));
         return;
     }
-    const QSize logicalSize = logicalSizeFromPixmap(sizeReferencePixmap);
+    const QSize logicalSize = exportLogicalSize();
 
     QScreen* exportScreen = pinExportScreen();
 
@@ -2825,13 +2841,33 @@ QRectF PinWindow::displaySourceRectForTarget(const QRectF& sampleRect,
     return QRectF(resolvedX, resolvedY, resolvedWidth, resolvedHeight);
 }
 
-QPixmap PinWindow::buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode) const
+const QPixmap& PinWindow::pixmapForPainting(qreal paintDpr) const
+{
+    // An image file's pixels are pin units, so a reduced pin has spare detail
+    // that its 1x display pixmap drops on a high-DPI screen.
+    if (!m_keepsSourceResolution || m_pendingHighQualityUpdate || m_displayPixmap.isNull()
+        || paintDpr <= m_displayPixmap.devicePixelRatio()) {
+        return m_displayPixmap;
+    }
+    const QSizeF available = transformedSourceSampleRect().size();
+    if (available.width() <= m_displayPixmap.width() && available.height() <= m_displayPixmap.height())
+        return m_displayPixmap;
+
+    if (m_screenPixmap.isNull() || m_screenPixmapKey != m_displayPixmap.cacheKey()
+        || !qFuzzyCompare(m_screenPixmap.devicePixelRatio(), paintDpr)) {
+        m_screenPixmap = buildDisplayPixmap(
+            size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation, paintDpr);
+        m_screenPixmapKey = m_displayPixmap.cacheKey();
+    }
+    return m_screenPixmap.isNull() ? m_displayPixmap : m_screenPixmap;
+}
+
+QPixmap PinWindow::buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode, qreal dpr) const
 {
     ensureTransformCacheValid();
 
-    const qreal dpr = m_transformedCache.devicePixelRatio() > 0.0
-        ? m_transformedCache.devicePixelRatio()
-        : 1.0;
+    if (dpr <= 0.0) dpr = m_transformedCache.devicePixelRatio();
+    if (dpr <= 0.0) dpr = 1.0;
     const QSize deviceSize = CoordinateHelper::toPhysical(logicalSize, dpr);
     if (deviceSize.isEmpty()) {
         return QPixmap();
@@ -3001,7 +3037,8 @@ void PinWindow::paintEvent(QPaintEvent* event)
         const qreal paintDpr = painter.deviceTransform().m11();
         const QSize nativeSize = CoordinateHelper::toPhysical(pixmapRect.size(), paintDpr);
         const QRectF imageRect(QPointF(pixmapRect.topLeft()), QSizeF(nativeSize) / paintDpr);
-        painter.drawPixmap(imageRect, m_displayPixmap, QRectF(m_displayPixmap.rect()));
+        const QPixmap& content = pixmapForPainting(paintDpr);
+        painter.drawPixmap(imageRect, content, QRectF(content.rect()));
     } else {
         // Draw solid background for layout mode
         painter.fillRect(pixmapRect, QColor(40, 40, 40));
@@ -8554,7 +8591,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
     const int monitor = QGuiApplication::screens().indexOf(exportScreen);
     if (monitor >= 0) context.monitor = QString::number(monitor);
     if (!m_storedRegions.isEmpty()) context.regionIndex = m_storedRegions.first().index;
-    const QSize logicalSourceSize = logicalSizeFromPixmap(sizeReferencePixmap);
+    const QSize logicalSourceSize = exportLogicalSize();
     const QSize logicalOutputSize = BeautifyRenderer::calculateOutputSize(logicalSourceSize, settings);
     context.width = logicalOutputSize.width();
     context.height = logicalOutputSize.height();

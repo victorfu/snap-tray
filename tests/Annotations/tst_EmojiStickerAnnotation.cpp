@@ -54,6 +54,7 @@ private slots:
     void testDrawWithTransformProducesPixels();
     void testScaleKeepsCenterAtAnchor();
     void testGeometryMatchesRenderedPixels();
+    void testEnlargedStickerMatchesNativeRaster();
 };
 
 void TestEmojiStickerAnnotation::testDefaultTransformState()
@@ -215,6 +216,40 @@ void TestEmojiStickerAnnotation::testGeometryMatchesRenderedPixels()
                         .arg(maxHeightDelta, 0, 'f', 2)
                         .arg(rectToString(renderedBounds))
                         .arg(rectToString(geometryBounds))));
+}
+
+void TestEmojiStickerAnnotation::testEnlargedStickerMatchesNativeRaster()
+{
+    constexpr qreal kFactor = 4.0;
+    const QSize pixels(400, 400);
+    // A plain glyph keeps the test independent of color emoji font strikes.
+    EmojiStickerAnnotation sticker(QPoint(50, 50), QStringLiteral("A"));
+
+    QImage expected(pixels, QImage::Format_ARGB32_Premultiplied);
+    expected.setDevicePixelRatio(kFactor);
+    expected.fill(Qt::transparent);
+    {
+        QPainter painter(&expected);
+        sticker.draw(painter);
+    }
+
+    QImage actual(pixels, QImage::Format_ARGB32_Premultiplied);
+    actual.fill(Qt::transparent);
+    {
+        QPainter painter(&actual);
+        painter.scale(kFactor, kFactor);
+        sticker.draw(painter);
+    }
+
+    QVERIFY(!nonTransparentBounds(expected).isEmpty());
+    int largestDifference = 0;
+    for (int y = 0; y < pixels.height(); ++y) {
+        for (int x = 0; x < pixels.width(); ++x) {
+            largestDifference = qMax(largestDifference,
+                qAbs(qAlpha(expected.pixel(x, y)) - qAlpha(actual.pixel(x, y))));
+        }
+    }
+    QVERIFY2(largestDifference <= 8, qPrintable(QString::number(largestDifference)));
 }
 
 QTEST_MAIN(TestEmojiStickerAnnotation)

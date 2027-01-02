@@ -1,3 +1,4 @@
+#include <QBitmap>
 #include <QtTest/QtTest>
 #include <QPainter>
 #include <QBuffer>
@@ -41,6 +42,7 @@ private slots:
 
     void transparentCanvas();
     void previewMatchesOutputAtEveryAnchor();
+    void largePreviewIsReducedWithTheSameLayout();
     void orientedBackgroundPreviewAndFullDecode();
     void thumbnailCacheBudget();
     void pngThumbnailAndDecodeLimit();
@@ -99,6 +101,38 @@ void tst_BeautifyRenderer::previewMatchesOutputAtEveryAnchor()
             }
         }
     }
+}
+
+void tst_BeautifyRenderer::largePreviewIsReducedWithTheSameLayout()
+{
+    const QPixmap small = createTestPixmap(400, 200);
+    QCOMPARE(BeautifyRenderer::previewSource(small).cacheKey(), small.cacheKey());
+
+    QPixmap source = createTestPixmap(6001, 3001);
+    source.setDevicePixelRatio(2.0);
+    const QPixmap reduced = BeautifyRenderer::previewSource(source);
+    QCOMPARE(reduced.width(), 1600);
+    const QSizeF logical = reduced.deviceIndependentSize();
+    QVERIFY(qAbs(logical.width() - 3000.5) <= 1 && qAbs(logical.height() - 1500.5) <= 1);
+
+    BeautifySettings s;
+    s.padding = 200;
+    s.cornerRadius = 40;
+    s.shadowEnabled = false;
+    s.backgroundType = BeautifyBackgroundType::Transparent;
+    const auto shownBounds = [&s](const QPixmap& pixmap) {
+        QImage canvas(360, 204, QImage::Format_ARGB32_Premultiplied);
+        canvas.fill(Qt::transparent);
+        QPainter painter(&canvas);
+        BeautifyRenderer::render(painter, canvas.rect(), pixmap, s);
+        painter.end();
+        return QRegion(QBitmap::fromImage(canvas.createAlphaMask())).boundingRect();
+    };
+    const QRect full = shownBounds(source);
+    const QRect preview = shownBounds(reduced);
+    QVERIFY(!full.isEmpty());
+    QVERIFY((full.topLeft() - preview.topLeft()).manhattanLength() <= 2);
+    QVERIFY((full.bottomRight() - preview.bottomRight()).manhattanLength() <= 2);
 }
 
 void tst_BeautifyRenderer::orientedBackgroundPreviewAndFullDecode()

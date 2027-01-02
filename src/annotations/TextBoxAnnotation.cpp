@@ -1,4 +1,5 @@
 #include "annotations/TextBoxAnnotation.h"
+#include "annotations/AnnotationRasterScale.h"
 #include "utils/CoordinateHelper.h"
 #include "utils/TextLayoutUtils.h"
 #include <QTextDocument>
@@ -125,7 +126,7 @@ void TextBoxAnnotation::draw(QPainter &painter) const
 {
     if (m_text.isEmpty()) return;
 
-    qreal dpr = painter.device()->devicePixelRatio();
+    const qreal dpr = SnapTray::annotationRasterScale(painter, m_scale, m_box.size());
 
     // Check if cache is valid, regenerate if needed
     if (!isCacheValid(dpr)) {
@@ -133,6 +134,7 @@ void TextBoxAnnotation::draw(QPainter &painter) const
     }
 
     painter.save();
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 
     // Apply rotation, mirror and scale around center
     QPointF c = center();

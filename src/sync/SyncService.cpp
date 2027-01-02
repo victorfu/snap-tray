@@ -1642,20 +1642,15 @@ SyncService::Prepared SyncService::prepareOutgoing(const QImage& image)
     if (image.isNull()) {
         return {std::nullopt, SendError::EncodingFailed};
     }
-    if (!ImageCodec::isAcceptableDimensions(image.size(), image.depth() > 32)) {
-        return {std::nullopt, SendError::TooLarge};
+    ImageCodec::FittedPng fitted = ImageCodec::encodePngToFit(image);
+    if (fitted.png.isEmpty()) {
+        return {std::nullopt, fitted.tooLarge ? SendError::TooLarge : SendError::EncodingFailed};
     }
     Outgoing outgoing;
-    outgoing.png = ImageCodec::encodePng(image);
-    if (outgoing.png.isEmpty()) {
-        return {std::nullopt, SendError::EncodingFailed};
-    }
-    if (outgoing.png.size() > kMaxImageBytes) {
-        return {std::nullopt, SendError::TooLarge};
-    }
+    outgoing.png = std::move(fitted.png);
     outgoing.id = Crypto::randomBytes(kTransferIdSize);
     outgoing.thumbnail = ImageCodec::makeThumbnail(image);
-    outgoing.size = image.size();
+    outgoing.size = fitted.size;
     return {std::move(outgoing), SendError::None};
 }
 
