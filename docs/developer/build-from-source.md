@@ -115,7 +115,7 @@ The media tests use their own PulseAudio server with generated audio.
 ```bash
 export QT_ROOT_DIR="$HOME/Qt/6.12.0/gcc_64"
 ./scripts/run-tests-docker.sh
-./scripts/run-tests-docker.sh -R '^Encoding_LinuxMedia$'  # Run one CTest suite
+./scripts/run-tests-docker.sh -R '^Encoding_LinuxMedia'  # Run the Linux media suites
 ```
 
 The first run downloads the Ubuntu 22.04 image dependencies and builds the

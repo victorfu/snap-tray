@@ -99,12 +99,16 @@ endif()
 set(CMAKE_AUTOMOC ON)
 
 if(SNAPTRAY_ENABLE_LINUX_RECORDING)
-    add_executable(Encoding_LinuxMedia Encoding/tst_LinuxMedia.cpp)
-    target_include_directories(Encoding_LinuxMedia PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(Encoding_LinuxMedia PRIVATE snaptray_platform Qt6::Test)
-    add_test(NAME Encoding_LinuxMedia COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/Encoding/run_linux_media_test.py $<TARGET_FILE:Encoding_LinuxMedia>)
-    set_tests_properties(Encoding_LinuxMedia PROPERTIES TIMEOUT 60 LABELS "integration;encoding")
+    # Independent processes and PulseAudio servers keep the deadlock guard
+    # local to each workload. Qt Test discovers all slots and data rows.
+    foreach(suite IN ITEMS LinuxMedia LinuxMediaPlayback LinuxMediaCapture)
+        add_executable(Encoding_${suite} Encoding/tst_${suite}.cpp)
+        target_include_directories(Encoding_${suite} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(Encoding_${suite} PRIVATE snaptray_platform Qt6::Test)
+        add_test(NAME Encoding_${suite} COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/Encoding/run_linux_media_test.py $<TARGET_FILE:Encoding_${suite}>)
+        set_tests_properties(Encoding_${suite} PROPERTIES TIMEOUT 60 LABELS "integration;encoding")
+    endforeach()
     # Recording sync matrix (#163): synthetic content through the real timing
     # pipeline and encoder, then decoded and checked.
     add_executable(Encoding_SyncMatrix Encoding/tst_SyncMatrix.cpp Encoding/SyncMatrix.cpp)
@@ -1450,10 +1454,12 @@ set_tests_properties(Video_MediaFoundationFrameCopy PROPERTIES TIMEOUT 30 LABELS
 
 if(WIN32)
 
-    add_executable(Video_MediaFoundationPipeline Video/tst_MediaFoundationPipeline.cpp)
-    target_link_libraries(Video_MediaFoundationPipeline PRIVATE snaptray_platform Qt6::Test)
-    add_test(NAME Video_MediaFoundationPipeline COMMAND Video_MediaFoundationPipeline)
-    set_tests_properties(Video_MediaFoundationPipeline PROPERTIES TIMEOUT 60 LABELS "integration;slow")
+    foreach(suite IN ITEMS MediaFoundationPipeline MediaFoundationStepping MediaFoundationSeek MediaFoundationRestart)
+        add_executable(Video_${suite} Video/tst_${suite}.cpp)
+        target_link_libraries(Video_${suite} PRIVATE snaptray_platform Qt6::Test)
+        add_test(NAME Video_${suite} COMMAND Video_${suite})
+        set_tests_properties(Video_${suite} PROPERTIES TIMEOUT 60 LABELS "integration;slow")
+    endforeach()
 
     add_executable(Encoding_MediaFoundationEncoderIntermediate Encoding/tst_MediaFoundationEncoderIntermediate_win.cpp)
     target_link_libraries(Encoding_MediaFoundationEncoderIntermediate PRIVATE snaptray_platform Qt6::Gui Qt6::Test mfreadwrite mfplat mfuuid ole32)

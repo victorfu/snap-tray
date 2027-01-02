@@ -10,6 +10,7 @@
 #include <QSemaphore>
 #include <QThread>
 
+#include <atomic>
 #include <memory>
 #include <algorithm>
 #include <QScopeGuard>
@@ -65,21 +66,23 @@ private slots:
 
 void TestWASAPIAudioCaptureEngineThreadSafetyWin::startDoesNotWaitForDriverInitialization()
 {
-    WASAPIAudioCaptureEngine engine;
     QSemaphore entered, release;
+    std::atomic_bool returnedBeforeInitialization{false};
+    WASAPIAudioCaptureEngine engine;
     engine.m_source = IAudioCaptureEngine::AudioSource::Microphone;
-    engine.m_initializeOverride = [&] { entered.release(); release.acquire(); return false; };
+    engine.m_initializeOverride = [&] {
+        entered.release();
+        returnedBeforeInitialization = release.tryAcquire(1, 5000);
+        return false;
+    };
     QSignalSpy completed(&engine, &IAudioCaptureEngine::startCompleted);
-    QElapsedTimer elapsed;
-    elapsed.start();
     const bool accepted = engine.start();
-    const qint64 startMs = elapsed.elapsed();
     const bool initialized = entered.tryAcquire(1, 1000);
     release.release(); // always release before an assertion can destroy the engine
     QVERIFY(accepted);
     QVERIFY(initialized);
-    QVERIFY2(startMs < 50, qPrintable(QStringLiteral("start blocked for %1 ms").arg(startMs)));
     QTRY_COMPARE_WITH_TIMEOUT(completed.size(), 1, 2000);
+    QVERIFY2(returnedBeforeInitialization.load(), "start() waited for driver initialization");
     QVERIFY(!completed.first().first().toBool());
     engine.stop();
     QVERIFY(!engine.isRunning());
