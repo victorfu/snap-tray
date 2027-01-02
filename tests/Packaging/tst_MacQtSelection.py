@@ -189,6 +189,25 @@ fi
                 self.assertEqual(bool(cmake), bool(change))
                 self.assertEqual("Resetting build directory" in result.stdout, reset)
 
+    def test_release_requires_application_identity(self):
+        import textwrap
+
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        step = workflow.split("id: get-identity", 1)[1].split("run: |", 1)[1].split("\n      - name:", 1)[0]
+        script = 'security() { printf "%s\\n" "$IDENTITIES"; }\n' + textwrap.dedent(step)
+        for identity, valid in (("", False), ("Apple Development: Example", False),
+                                ("Developer ID Application: Example (TEAM)", True)):
+            with self.subTest(identity=identity), tempfile.TemporaryDirectory() as tmp:
+                env = dict(os.environ, RUNNER_TEMP=".", GITHUB_OUTPUT="output",
+                           IDENTITIES=f'1) ABC "{identity}"')
+                result = subprocess.run([BASH, "-c", script], cwd=tmp, env=env, capture_output=True)
+                self.assertEqual(result.returncode == 0, valid, result.stderr)
+                output = Path(tmp) / "output"
+                if valid:
+                    self.assertEqual(output.read_text().strip(), "identity=" + identity)
+                else:
+                    self.assertFalse(output.exists())
+
     def test_ci_and_release_pin_the_same_sdk(self):
         for workflow in ("ci.yml", "release.yml"):
             job = (ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8").split("  build-macos:", 1)[1]
