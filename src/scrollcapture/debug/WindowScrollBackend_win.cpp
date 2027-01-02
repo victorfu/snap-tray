@@ -90,6 +90,7 @@ public:
     Attachment attach(QWindow* overlay) override;
     std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
+    bool pastArticleEnd() const override { return m_pastArticle; }
     bool manualHitObstructed() const override { return m_settling; }
     int minimumScrollRows() const override { return qCeil(scrollQuantum(m_scale)); }
     InputResult scroll(bool upward, int maxRows, int revealRows, bool) override;
@@ -136,6 +137,7 @@ private:
     bool m_blocked = false;
     bool m_hasFilter = false;
     bool m_manualWebPane = false;
+    mutable bool m_pastArticle = false;
     mutable bool m_settling = false;
     ScrollCorners m_corners;
     Qt::Edges m_clippedEdges;
@@ -187,14 +189,16 @@ ScrollTarget WinWindowScrollBackend::targetAt(const QRect& area, QWindow* overla
         // screen. Only the physical monitor edge can close that fraction.
         MONITORINFO info{};
         info.cbSize = sizeof(info);
-        if (!bounds.contains(area)
-            && (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL), &info)
-                || !EqualRect(&r, &info.rcMonitor)
-                || bounds.topLeft() != origin || bounds.toAlignedRect() != screen->geometry())) return {};
+        QSize fullscreenPixels;
+        if (bounds.topLeft() == origin
+            && GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL), &info)
+            && EqualRect(&r, &info.rcMonitor))
+            fullscreenPixels = QSize(r.right - r.left, r.bottom - r.top);
+        if (!bounds.contains(area) && fullscreenPixels.isEmpty()) return {};
         if (!GetWindowThreadProcessId(hwnd, &pid)
             || !pid || pid == GetCurrentProcessId() || hwnd == GetShellWindow()
             || !IsWindowEnabled(hwnd)) return {};
-        return {pid, reinterpret_cast<quintptr>(hwnd), bounds};
+        return {pid, reinterpret_cast<quintptr>(hwnd), bounds, fullscreenPixels};
     }
     return {};
 }
@@ -274,7 +278,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     HWND renderer = nullptr;
     const bool document = browser && snapshot.role == "Document";
     const QRect column = document ? bindArticleColumn(*hit.area) : QRect{};
-    const bool fullscreen = m_target.bounds.toAlignedRect() == m_screenRect;
+    const bool fullscreen = !m_target.fullscreenPixels.isEmpty();
     const bool maximized = IsZoomed(hwnd) || fullscreen;
     const bool restoredChrome = document && !edge && !maximized && column.isEmpty()
         && m_scale == kRestoredChromeScale;
@@ -309,7 +313,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         if (!confirmed.isEmpty()) {
             m_document = physical;
             physical = confirmed;
-            viewport = logicalScrollBounds(physical, origin, m_scale);
+            viewport = logicalScrollBounds(physical, origin, m_scale, m_screenRect, m_target.fullscreenPixels);
         } else {
             if (restoredChrome || fullscreen || insetPane) return {Attachment::Invalid};
             renderer = nullptr;
@@ -405,7 +409,8 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         m_pixels = alignReadingArticle125(*hit.area, m_pixels.translated(origin), travel).translated(-origin);
     }
     if (m_pixels.isEmpty()) return {Attachment::Invalid};
-    const auto crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
+    const auto crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale,
+                                          m_screenRect, m_target.fullscreenPixels);
     if (!viewport.contains(crop) || !crop.contains(m_hit) || crop.width() < kMinSide || crop.height() < kMinSide)
         return {Attachment::Invalid};
     // Compare vertical boundaries in screen-local physical pixels. Edge
@@ -442,6 +447,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
 
 std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forInput) const
 {
+    m_pastArticle = false;
     m_settling = false;
     if (!m_area || !active()) {
         qDebug() << "Scroll capture lost foreground or window geometry";
@@ -453,6 +459,14 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
         // manual retry revalidate the same retained UIA element. Never
         // switch panes or dispatch input on an ambiguous hit.
         m_settling = !forInput && m_manualWebPane && active();
+        // Keep the crop frozen when the verified article has moved above
+        // its lower boundary. Revalidate the original hit before resuming.
+        if (m_settling && m_initialArticle && readingRoom(*m_area, false).value_or(0) < 0) {
+            const auto snapshot = m_area->snapshot();
+            m_pastArticle = snapshot.processId == m_target.pid && snapshot.bounds == m_uiaViewport
+                && articleMatchesPosition(snapshot.position) && active()
+                && m_target.matches(targetAt(m_viewport));
+        }
         qDebug() << "Scroll capture lost innermost UIA hit";
         return std::nullopt;
     }

@@ -621,7 +621,7 @@ bool WindowScrollCapture::showView(QQuickView* view, const QString& file, const 
     // deactivation. Keep the selector mouse-only and use the HUD Escape
     // shortcut so the selected HWND never changes size under the picker.
     if (activatePicker && m_backend
-        && m_backend->targetAt(QRect(bounds.center(), QSize(1, 1))).bounds.toAlignedRect() == bounds) {
+        && !m_backend->targetAt(QRect(bounds.center(), QSize(1, 1))).fullscreenPixels.isEmpty()) {
         activatePicker = false;
         view->setFlag(Qt::WindowDoesNotAcceptFocus);
     }
@@ -750,7 +750,7 @@ void WindowScrollCapture::attach()
 #ifdef Q_OS_WIN
     // A fullscreen browser has no title bar. Keep the capture on its
     // original screen and move only the controls to a clear display.
-    if (dock.isEmpty() && m_target.bounds.toAlignedRect() == m_screenRect && m_backend->isBrowserDocument()) {
+    if (dock.isEmpty() && !m_target.fullscreenPixels.isEmpty() && m_backend->isBrowserDocument()) {
         for (auto* other : QGuiApplication::screens()) {
             if (other == m_screen) continue;
             const auto available = other->availableGeometry();
@@ -1079,8 +1079,18 @@ QImage WindowScrollCapture::grab() const
         image = snaptray::capture::captureScreenRegionSnapshot(m_screen, m_region);
     } else {
         const auto local = m_region.translated(-m_screenRect.topLeft());
-        if (!QRectF(local).contains(QRectF(pixels.x() / m_scale, pixels.y() / m_scale,
-                                          pixels.width() / m_scale, pixels.height() / m_scale))) return {};
+        QRectF covered(local);
+        // Qt rounds the logical screen size, so a fullscreen edge may
+        // represent a fraction more than its integer DIP coordinate.
+        if (!m_target.fullscreenPixels.isEmpty()) {
+            if (m_region.right() == m_screenRect.right())
+                covered.setRight(m_target.fullscreenPixels.width() / m_scale);
+            if (m_region.bottom() == m_screenRect.bottom())
+                covered.setBottom(m_target.fullscreenPixels.height() / m_scale);
+        }
+        const QRectF source(QPointF(pixels.topLeft()) / m_scale,
+                            QPointF(pixels.x() + pixels.width(), pixels.y() + pixels.height()) / m_scale);
+        if (!covered.contains(source)) return {};
         const auto full = snaptray::capture::captureScreenSnapshot(m_screen);
         if (!full.rect().contains(pixels) || full.devicePixelRatio() != m_scale) return {};
         image = full.copy(pixels).toImage();
@@ -1186,6 +1196,11 @@ void WindowScrollCapture::processManualFrame(const std::optional<Position>& befo
     // Browser link previews can briefly cover the crop. Never publish
     // those pixels. Retry only while the original pane is still valid.
     const bool popup = after && frame.isNull() && m_backend->isBrowserDocument();
+    if (!after && m_phase == Capturing && m_backend->pastArticleEnd()) {
+        m_stable.invalidate();
+        if (!m_recovering || m_finishRequested) manualWarning();
+        return;
+    }
     const bool obstructed = !after && m_backend->manualHitObstructed();
     if (popup || obstructed || (!after && m_backend->viewportSettling())) {
         if (!m_stable.isValid()) m_stable.start();

@@ -63,6 +63,9 @@ private slots:
     void browserPlayingMedia();
     void browserCrossingCards();
     void browserCompositorTiles();
+    void manualHome();
+    void fixedBandBudget();
+    void sidebarPaint();
     void browserFrozenCardEdge();
     void browserColumnAgreement();
     void browserComposer();
@@ -387,6 +390,56 @@ void tst_ManualReplay::browserCrossingCards()
     QCOMPARE(crossing.prefix(), expected);
 }
 
+void tst_ManualReplay::manualHome()
+{
+    using Result = ManualScrollReplay::Result;
+    const auto page = numberedPage();
+    ManualScrollReplay replay;
+    for (int top : {0, 200, 400, 600})
+        QCOMPARE(replay.observeLive(viewport(page, top, kPageHeight, kHeaderHeight), measured(top)),
+                 top ? Result::Advanced : Result::Started);
+    const auto saved = replay.prefix();
+    auto home = viewport(page, 0, kPageHeight, kHeaderHeight);
+    auto changed = home;
+    changed.setPixelColor(10, 220, Qt::red);
+    QCOMPARE(replay.observeLive(changed, measured(0)), Result::NeedOverlap);
+    QCOMPARE(replay.observeLive(home, measured(0)), Result::Revisited);
+    QCOMPARE(replay.position(), 0);
+    QCOMPARE(replay.prefix(), saved);
+}
+
+void tst_ManualReplay::fixedBandBudget()
+{
+    using Result = ManualScrollReplay::Result;
+    const auto page = numberedPage();
+    ManualScrollReplay replay(page.width() * 600);
+    const auto sample = [&](int y) {
+        return replay.observeLive(viewport(page, y, kPageHeight, kHeaderHeight), measured(y));
+    };
+    QCOMPARE(sample(0), Result::Started);
+    QCOMPARE(sample(100), Result::Advanced);
+    QCOMPARE(sample(400), Result::NeedOverlap);
+    QCOMPARE(sample(200), Result::Advanced);
+    QCOMPARE(replay.height(), 600);
+}
+
+void tst_ManualReplay::sidebarPaint()
+{
+    using Result = ManualScrollReplay::Result;
+    const auto page = numberedPage();
+    auto seed = viewport(page, 0, kPageHeight, 0);
+    QPainter(&seed).fillRect(550, 0, 90, kPageHeight, Qt::blue);
+    for (int y = 5; y < kPageHeight; y += 10)
+        QPainter(&seed).fillRect(570, y, 30, 4, Qt::yellow);
+    auto paint = seed;
+    QPainter(&paint).fillRect(40, 100, 100, 80, Qt::red);
+    ManualScrollReplay replay;
+    QCOMPARE(replay.observeBrowser(seed), Result::Started);
+    QCOMPARE(replay.observeBrowser(paint), Result::Refreshed);
+    QCOMPARE(replay.prefix(), paint);
+    QVERIFY(replay.fixedSidebar().isEmpty());
+}
+
 void tst_ManualReplay::browserCompositorTiles()
 {
     using Result = ManualScrollReplay::Result;
@@ -395,6 +448,28 @@ void tst_ManualReplay::browserCompositorTiles()
     const auto view = [&](int y) { return page.copy(0, y, page.width(), kPageHeight); };
     ManualScrollReplay replay;
     QCOMPARE(replay.observeBrowser(view(0), measured(0)), Result::Started);
+    auto mixed = view(step);
+    QPainter(&mixed).drawImage(0, 300, view(0), 0, 300, page.width(), 100);
+    auto first = replay;
+    for (int i = 0; i < 2; ++i) {
+        QCOMPARE(first.observeBrowser(mixed, measured(step)), Result::NeedOverlap);
+        QCOMPARE(first.prefix(), view(0));
+    }
+    QCOMPARE(first.observeBrowser(view(step), measured(step)), Result::Advanced);
+    QCOMPARE(first.prefix(), page.copy(0, 0, page.width(), kPageHeight + step));
+
+    auto fixed = replay;
+    QCOMPARE(fixed.observeBrowser(mixed), Result::NeedOverlap);
+    QVERIFY(fixed.awaitingBrowserRepaint());
+    auto confirmed = view(2 * step);
+    QPainter(&confirmed).drawImage(0, 300, view(0), 0, 300, page.width(), 100);
+    QCOMPARE(fixed.observeBrowser(confirmed), Result::Advanced);
+    QCOMPARE(fixed.fixedFooterHeight(), 100);
+    auto expected = page.copy(0, 0, page.width(), kPageHeight + 2 * step);
+    QPainter(&expected).drawImage(0, 300 + 2 * step, view(0), 0, 300, page.width(), 100);
+    QCOMPARE(fixed.prefix(), expected);
+    QVERIFY(!fixed.awaitingBrowserRepaint());
+
     auto hovered = view(step);
     QPainter(&hovered).fillRect(20, 20, 100, 30, Qt::blue);
     QCOMPARE(replay.observeBrowser(hovered), Result::Advanced);
@@ -597,6 +672,24 @@ void tst_ManualReplay::browserLateThumbnail()
     QPainter(&loading).fillRect(40, kPageHeight - 36, 300, 36, Qt::darkGray);
     QCOMPARE(replay.observeBrowser(view(0)), Result::Started);
     QCOMPARE(replay.observeBrowser(loading), Result::Advanced);
+    const auto withPanel = [&](QImage image) {
+        const int x = image.width() - 90;
+        QPainter p(&image);
+        p.fillRect(x, 0, 90, image.height(), Qt::blue);
+        for (int y = 5; y < kPageHeight; y += 10)
+            p.fillRect(x + 20, y, 30, 4, Qt::yellow);
+        p.end();
+        return image;
+    };
+    ManualScrollReplay panel;
+    QCOMPARE(panel.observeBrowser(withPanel(view(0))), Result::Started);
+    QCOMPARE(panel.observeBrowser(withPanel(loading)), Result::Advanced);
+    QVERIFY(!panel.fixedSidebar().isEmpty());
+    QCOMPARE(panel.observeBrowser(withPanel(view(100))), Result::NeedOverlap);
+    QCOMPARE(panel.observeBrowser(withPanel(view(100))), Result::Refreshed);
+    QCOMPARE(panel.prefix().copy(0, 0, page.width() - 90, kPageHeight + 100),
+             page.copy(0, 0, page.width() - 90, kPageHeight + 100));
+
     // A fast jump may interrupt the second paint. The old anchor is
     // replaced during rewind. Only a confirmed return can repair the tail.
     auto past = replay;

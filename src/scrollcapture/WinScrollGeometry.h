@@ -84,12 +84,11 @@ inline std::optional<double> paneContentPixels(int boundsHeight, double viewRati
         if (!std::isfinite(total) || total > (std::numeric_limits<int>::max)()
             || std::abs(total - std::round(total)) > kNumericErrorPx)
             continue;
+        const double offset = fraction * (std::round(total) - visible);
+        if (std::abs(offset - std::round(offset)) > kNumericErrorPx) continue;
         if (match) return {};
         match = std::round(total);
     }
-    if (!match) return {};
-    const double offset = fraction * (*match - std::round(*match * viewRatio));
-    if (std::abs(offset - std::round(offset)) > kNumericErrorPx) return {};
     return match;
 }
 
@@ -537,12 +536,19 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
 }
 
 inline QRect logicalScrollBounds(const QRectF& physicalBounds, const QPoint& screenOrigin,
-                                 qreal devicePixelRatio)
+                                 qreal devicePixelRatio, QRect screen = {}, QSize fullscreenPixels = {})
 {
     const QPointF origin(screenOrigin);
     const QPointF topLeft = origin + (physicalBounds.topLeft() - origin) / devicePixelRatio;
     const QPointF bottomRight = origin + (physicalBounds.bottomRight() - origin) / devicePixelRatio;
-    return QRectF(topLeft, bottomRight).toAlignedRect();
+    const auto aligned = QRectF(topLeft, bottomRight).toAlignedRect();
+    // Only an exact HWND/monitor match can account for Qt rounding the
+    // logical screen inward. Never hide a physical overhang.
+    if (!fullscreenPixels.isEmpty() && screen.topLeft() == screenOrigin
+        && screen.size() == fullscreenPixels / devicePixelRatio
+        && QRectF(origin, fullscreenPixels).contains(physicalBounds))
+        return aligned.intersected(screen);
+    return aligned;
 }
 
 } // namespace snaptray::scrollcapture

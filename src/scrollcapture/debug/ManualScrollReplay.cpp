@@ -532,9 +532,29 @@ ManualScrollReplay::Result ManualScrollReplay::observeBrowser(const QImage& fram
     if (!m_anchor.isNull() && frame.size() == m_anchor.size()
         && frame.colorSpace().isValid() && m_anchor.colorSpace().isValid()
         && frame.colorSpace() != m_anchor.colorSpace()) {
-        return sample(frame.convertedToColorSpace(m_anchor.colorSpace()), viewport, Source::Browser);
+        return sampleBrowser(frame.convertedToColorSpace(m_anchor.colorSpace()), viewport);
     }
-    return sample(frame, viewport, Source::Browser);
+    return sampleBrowser(frame, viewport);
+}
+
+ManualScrollReplay::Result ManualScrollReplay::sampleBrowser(const QImage& frame, const ScrollPosition& viewport)
+{
+    if (m_anchor.isNull() || height() != m_anchor.height())
+        return sample(frame, viewport, Source::Browser);
+
+    // A stale bottom tile is indistinguishable from a fixed footer on
+    // the first move. Never publish the trial or confirm it on Finish
+    // by observing the same displacement twice.
+    auto trial = *this;
+    const auto result = trial.sample(frame, viewport, Source::Browser);
+    trial.m_footerCandidate = {};
+    if (result == Result::Advanced && trial.m_footer
+        && (m_footerCandidate.rows != trial.m_footer || m_footerCandidate.position == trial.m_position)) {
+        m_footerCandidate = {trial.m_position, trial.m_footer};
+        return Result::NeedOverlap;
+    }
+    *this = std::move(trial);
+    return result;
 }
 
 ManualScrollReplay::Result ManualScrollReplay::observeRoundedBrowser(
@@ -627,7 +647,7 @@ ManualScrollReplay::Result ManualScrollReplay::sample(const QImage& input, const
         // No rows can be appended without overlap. Keep the live session
         // recoverable until an actual join would exceed the pixel limit.
         if (live && !m_anchor.isNull()) {
-            const int lastReachable = m_position + qMax(0, rows - minimumOverlap(rows));
+            const int lastReachable = m_position + qMax(0, rows - m_header - m_footer - minimumOverlap(rows));
             if (travel >= lastReachable + kRoundingTolerancePx) return Result::NeedOverlap;
         }
         if (travel > m_limit / width) return Result::Limit;
@@ -640,6 +660,7 @@ ManualScrollReplay::Result ManualScrollReplay::sample(const QImage& input, const
         ? input.copy() : input.convertToFormat(QImage::Format_RGB32);
     if (frame.isNull()) return Result::Limit;
     if (m_anchor.isNull()) m_origin = viewport.offset;
+    const int previousHeight = height();
     if (!m_sidebars.isEmpty()) {
         for (const auto& side : std::as_const(m_sidebars)) {
             if (!matchesSidebar(frame, side.image, side.x)) {
@@ -656,9 +677,27 @@ ManualScrollReplay::Result ManualScrollReplay::sample(const QImage& input, const
         // A periodic sidebar may also match at the body's shift. Detect it
         // before accepting a full-width step that would repeat the panel.
         const auto trial = trySidebar(frame, top, browser);
+        if (trial == Result::Advanced && browser)
+            m_browserAppendRows = qMin(height() - previousHeight, rows / kTailDivisor);
         if (trial != Result::NeedOverlap) return trial;
     }
-    const int previousHeight = height();
+    // A measured jump back into the prefix does not require overlap
+    // with the last viewport. Verify the entire saved body and both bars.
+    if (live && top && *top < m_position
+        && m_position - *top > rows - m_header - m_footer - minimumOverlap(rows)) {
+        const auto stride = frame.bytesPerLine();
+        const int end = rows - m_footer;
+        if (std::memcmp(frame.constBits(), m_output.constData(), m_header * stride)
+            || std::memcmp(frame.constScanLine(m_header), m_output.constData() + (*top + m_header) * stride,
+                           (end - m_header) * stride)
+            || (m_footer && std::memcmp(frame.constScanLine(end), m_anchor.constScanLine(end), m_footer * stride)))
+            return Result::NeedOverlap;
+        m_position = *top;
+        m_lastGrowth = 0;
+        m_anchor = frame;
+        m_rows = computeRowHashes(frame);
+        return Result::Revisited;
+    }
     auto result = observePacked(frame, top);
     if (result == Result::NeedOverlap && top && !hasGap())
         result = tryRepaint(frame, *top);
@@ -1149,6 +1188,7 @@ ManualScrollReplay::Result ManualScrollReplay::trySidebar(const QImage& frame, s
             maskSidebar(missed.image, side);
         }
     }
+    trial.m_footerCandidate = m_footerCandidate;
     trial.m_origin = m_origin;
     trial.m_dynamic = m_dynamic;
     trial.m_browserRepaint = m_browserRepaint;
@@ -1159,6 +1199,9 @@ ManualScrollReplay::Result ManualScrollReplay::trySidebar(const QImage& frame, s
     // before committing either mask.
     if (browser && trial.m_sidebars.size() == 1 && result == Result::NeedOverlap)
         result = trial.tryBrowserOverlap(current, measuredTop);
+    // A stationary edit cannot establish a fixed sidebar. Commit the
+    // repaint against the unmasked seed and leave the split undecided.
+    if (result == Result::Refreshed) return tryRepaint(frame, m_position);
     if (result == Result::Advanced) *this = std::move(trial);
     return result;
 }
@@ -1209,6 +1252,15 @@ ManualScrollReplay::Result ManualScrollReplay::observePacked(const QImage& frame
         }
         header = fixedBand(m_anchor, frame, m_rows, next, shift, false, bodyX, bodyWidth);
         footer = fixedBand(m_anchor, frame, m_rows, next, shift, true, bodyX, bodyWidth);
+    }
+    // A longer second step can put the whole footer beyond the overlap.
+    // Check the candidate bytes against the original seed even in that case.
+    if (!footer && visual && previousHeight == rows && m_footerCandidate.rows
+        && shift >= m_footerCandidate.rows) {
+        const int start = rows - m_footerCandidate.rows;
+        if (!std::memcmp(m_anchor.constScanLine(start), frame.constScanLine(start),
+                         m_footerCandidate.rows * stride))
+            footer = m_footerCandidate.rows;
     }
     const int bottom = rows - footer;
     if (bottom - header - qAbs(shift) < options.minOverlapRows

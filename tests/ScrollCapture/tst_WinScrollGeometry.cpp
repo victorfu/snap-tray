@@ -14,6 +14,17 @@ private slots:
     void logicalBounds();
     void roundedDocument_data();
     void roundedDocument();
+    void fractionalFullscreen()
+    {
+        const QRect monitor(-1366, 0, 1366, 768);
+        const QRect screen(-1366, 0, 1093, 614);
+        const auto logical = [&](QRect area, QSize verified) {
+            return logicalScrollBounds(area, screen.topLeft(), 1.25, screen, verified);
+        };
+        QCOMPARE(logical(monitor, monitor.size()), screen);
+        QCOMPARE(logical(monitor, {}).height(), 615);
+        QVERIFY(!screen.contains(logical(monitor.adjusted(0, 0, 0, 1), monitor.size())));
+    }
     void fullscreenDocument()
     {
         for (const auto monitor : {QRect(0, 0, 2560, 1440), QRect(-1920, 250, 1920, 1080)}) {
@@ -70,6 +81,7 @@ private slots:
         QCOMPARE(paneContentPixels(1154, 1154.0 / 11514, 150.0 / 10360).value_or(0), 11514.0);
         QCOMPARE(paneContentPixels(865, 864.0 / 9605, 125.0 / 8741).value_or(0), 9605.0);
         QCOMPARE(paneContentPixels(1113, 1111.0 / 11525, 150.0 / 10414).value_or(0), 11525.0);
+        QCOMPARE(paneContentPixels(843, 0.1, 500.0 / 7578).value_or(0), 8420.0);
         QVERIFY(!paneContentPixels(843, 0.1, 0)); // Ambiguous even at the top.
         QVERIFY(!paneContentPixels(843, 842.0 / 9594, 500.5 / 8752));
         QVERIFY(!paneContentPixels(845, 842.0 / 9594, 0));

@@ -29,10 +29,12 @@ struct ScrollTarget {
     qint64 pid = 0;
     quintptr window = 0;
     QRectF bounds;
+    QSize fullscreenPixels{};
 
     bool matches(const ScrollTarget& other) const
     {
-        return window && pid && pid == other.pid && window == other.window && bounds == other.bounds;
+        return window && pid && pid == other.pid && window == other.window && bounds == other.bounds
+            && fullscreenPixels == other.fullscreenPixels;
     }
 };
 
@@ -74,6 +76,7 @@ public:
     // A nested scroller crossing the retained manual hit can clear when
     // the user scrolls back. No frame is valid until the hit matches again.
     virtual bool manualHitObstructed() const { return false; }
+    virtual bool pastArticleEnd() const { return false; }
     // Polling can skip the descendant search. Revalidate the retained
     // element before input, on acceptance and on both final checks.
     virtual bool canSample() const { return position().has_value(); }

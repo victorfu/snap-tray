@@ -1199,11 +1199,13 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     std::function<QImage()> linkPreviewSample(const QRect&) const override { return isolated; }
     bool settling = false;
     bool viewportSettling() const override { return settling; }
+    bool pastEnd = false;
+    bool pastArticleEnd() const override { return pastEnd; }
     bool obstructed = false;
     bool manualHitObstructed() const override { return obstructed; }
     std::optional<snaptray::scrollcapture::ScrollPosition> position() const override
     {
-        if (settling || obstructed) return std::nullopt;
+        if (settling || obstructed || pastEnd) return std::nullopt;
         return current;
     }
     bool atSegmentLimit(bool upward) const override { return limitedDirection == upward; }
@@ -1576,7 +1578,15 @@ void tst_MainApplicationTrayMenu::scrollCaptureManual()
     QCOMPARE(c.thumbnail(), initialThumb);
     QCOMPARE(backend->sentCount, 0);
     backend->settling = false;
-    if (!measured) {
+    if (measured) {
+        backend->pastEnd = true;
+        c.pollManual();
+        QCOMPARE(c.m_phase, Capture::Capturing);
+        QVERIFY(c.recovering() && !c.canFinish());
+        QCOMPARE(c.thumbnail(), initialThumb);
+        QCOMPARE(backend->sentCount, 0);
+        backend->pastEnd = false;
+    } else {
         // A player can cover the original hit longer than the 900 ms
         // repaint retry. Keep the prefix frozen and allow a rewind.
         backend->obstructed = true;

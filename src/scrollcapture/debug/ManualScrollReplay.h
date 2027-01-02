@@ -31,7 +31,10 @@ public:
     {
         return m_left.size() == qsizetype(height()) * m_leftWidth * qsizetype(sizeof(QRgb)) ? m_leftWidth : 0;
     }
-    bool awaitingBrowserRepaint() const { return m_pendingHoverPosition || !m_pendingBrowserTail.isNull(); }
+    bool awaitingBrowserRepaint() const
+    {
+        return m_footerCandidate.rows || m_pendingHoverPosition || !m_pendingBrowserTail.isNull();
+    }
     QImage thumbnail(QSize bounds) const;
     int position() const { return m_position; }
     int height() const;
@@ -55,6 +58,7 @@ private:
     };
 
     enum class Source { Archive, Live, Browser };
+    Result sampleBrowser(const QImage& frame, const ScrollPosition& viewport);
     Result sample(const QImage& input, const ScrollPosition& viewport, Source source);
     Result refreshBrowserTail(const QImage& frame, QVector<quint64> hashes, int tail);
     Result tryHoverColumns(const QImage& frame, std::optional<int> top, std::optional<int> pendingPosition,
@@ -90,6 +94,10 @@ private:
     int m_position = 0;
     int m_header = 0;
     int m_footer = 0;
+    struct FooterCandidate {
+        int position = 0;
+        int rows = 0;
+    } m_footerCandidate;
     int m_lastGrowth = 0;
     QVector<MissingFrame> m_missing;
     bool m_browserRepaint = false;
