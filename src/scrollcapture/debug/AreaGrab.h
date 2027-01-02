@@ -62,6 +62,7 @@ signals:
     void ready(QImage image, QString warning);
 private:
     bool show(QQuickView* view, const QString& name, QRect bounds);
+    void showPicker(bool allowed);
     void sample();
     void updateHint(const QString& message);
     void deliver();

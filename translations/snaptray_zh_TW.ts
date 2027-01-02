@@ -8411,6 +8411,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::AreaGrab</name>
     <message>
+        <source>Large capture. Choose Done to review the image.</source>
+        <translation>圖片較長，按「完成」即可檢查結果。</translation>
+    </message>
+    <message>
+        <source>Scroll more slowly to keep the images aligned.</source>
+        <translation>請稍微放慢捲動速度，讓畫面能夠接合。</translation>
+    </message>
+    <message>
         <source>Allow Screen Recording to capture a window.</source>
         <translation>請允許螢幕錄製以擷取視窗。</translation>
     </message>

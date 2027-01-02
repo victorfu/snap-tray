@@ -16,6 +16,7 @@ constexpr int kAutomaticMs = 150;
 constexpr int kSettleMs = 240;
 constexpr int kNoMovementChecks = 4;
 constexpr int kMissNotice = 3;
+constexpr int kLargeCapture = 25000;
 constexpr int kToolbarWidth = 460;
 constexpr int kToolbarHeight = 92;
 constexpr int kGap = 10;
@@ -84,8 +85,20 @@ bool AreaGrab::show(QQuickView* view, const QString& name, QRect bounds)
 void AreaGrab::open()
 {
 #ifdef Q_OS_MACOS
-    m_permission = !PlatformFeatures::hasScreenRecordingPermission();
+    auto* watcher = new QFutureWatcher<bool>(this);
+    connect(watcher, &QFutureWatcher<bool>::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        if (!m_closed) showPicker(watcher->result());
+    });
+    watcher->setFuture(QtConcurrent::run(&PlatformFeatures::hasScreenRecordingPermission));
+#else
+    showPicker(true);
 #endif
+}
+
+void AreaGrab::showPicker(bool allowed)
+{
+    m_permission = !allowed;
     if (m_permission) m_hint = tr("Allow Screen Recording to capture a window.");
     m_overlay = QmlOverlayManager::instance().createScreenOverlay();
     if (show(m_overlay, "AreaSelect", m_bounds)) m_overlay->requestActivate();
@@ -211,6 +224,7 @@ void AreaGrab::sample()
         }
 
         const bool advanced = update.result != AreaMosaic::Still;
+        const int previousLength = length();
         m_mosaic = update.mosaic;
         const bool recovered = m_partial;
         m_partial = false;
@@ -229,7 +243,11 @@ void AreaGrab::sample()
             return sample();
         }
         if (m_mode == AreaMosaic::Detect) {
-            if (!m_permission && (advanced || recovered || m_hint.isEmpty()))
+            if (previousLength <= kLargeCapture && length() > kLargeCapture)
+                m_hint = tr("Large capture. Choose Done to review the image.");
+            else if (update.result == AreaMosaic::Advanced && m_mosaic.largeStep())
+                m_hint = tr("Scroll more slowly to keep the images aligned.");
+            else if (!m_permission && (advanced || recovered || m_hint.isEmpty()))
                 m_hint = tr("Scroll down or right in the selection.");
             emit changed();
             m_timer.start(kManualMs);

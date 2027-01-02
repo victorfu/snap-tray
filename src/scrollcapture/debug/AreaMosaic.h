@@ -25,6 +25,7 @@ public:
     QImage reference() const;
     int length() const;
     int step(int extent) const;
+    bool largeStep() const;
 
 private:
     struct Track {

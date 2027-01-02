@@ -44,6 +44,8 @@ int match(const QImage& a, const QImage& b, int hint)
     int best = 0, shift = -1;
     const auto votes = [&](int d) {
         std::array<int, kLanes> good{}, detail{};
+        constexpr int maxMisses = kRows * kPoints * (100 - kAgreementPercent) / 100;
+        int possible = kLanes;
         const int inset = qMin(height / 7, (height - d) / 4);
         const int span = height - d - 2 * inset;
         for (int i = 0; i < kRows; ++i) {
@@ -54,8 +56,15 @@ int match(const QImage& a, const QImage& b, int hint)
             for (int j = 0; j < kLanes * kPoints; ++j) {
                 const int x = (j * width + (i * kOffsetStride % width)) / (kLanes * kPoints);
                 if (similar(old[x], current[x])) continue;
-                ++detail[j / kPoints];
-                if (similar(moved[x], current[x])) ++good[j / kPoints];
+                const int lane = j / kPoints;
+                ++detail[lane];
+                if (similar(moved[x], current[x])) {
+                    ++good[lane];
+                } else if (detail[lane] - good[lane] == maxMisses + 1) {
+                    // Even a perfect match for every remaining point cannot
+                    // get this lane back over the agreement threshold.
+                    if (--possible < kMinLanes) return 0;
+                }
             }
         }
         int count = 0;
@@ -148,6 +157,12 @@ const AreaMosaic::Track& AreaMosaic::visible() const
 }
 
 int AreaMosaic::length() const { return visible().length; }
+
+bool AreaMosaic::largeStep() const
+{
+    const auto& track = visible();
+    return !track.history.isEmpty() && track.history.last() > track.anchor.height() / 2;
+}
 
 int AreaMosaic::step(int extent) const
 {

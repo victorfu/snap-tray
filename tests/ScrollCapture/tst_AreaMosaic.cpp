@@ -48,6 +48,10 @@ void tst_AreaMosaic::areaMosaic()
     QCOMPARE(capture.push(part(61)), AreaMosaic::Advanced);
     QCOMPARE(capture.finish(), part(0, 301));
     QVERIFY(!capture.thumbnail().isNull());
+    QVERIFY(!capture.largeStep());
+    QCOMPARE(capture.push(part(186)), AreaMosaic::Advanced);
+    QVERIFY(capture.largeStep());
+    QCOMPARE(capture.finish(), part(0, 426));
 
     AreaMosaic periodic;
     auto repeated = part(0);

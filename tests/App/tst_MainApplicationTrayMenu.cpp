@@ -976,11 +976,32 @@ void tst_MainApplicationTrayMenu::areaGrabWorkflow()
     QCOMPARE(picker.status(), QQuickView::Ready);
     grab.begin(QRectF(10, 10, 60, 60));
     QVERIFY(!grab.hint().isEmpty());
-    grab.begin(QRectF(10, 10, 240, 240));
+    picker.setResizeMode(QQuickView::SizeRootObjectToView);
+    picker.resize(700, 530);
+    picker.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&picker));
+    QTest::mousePress(&picker, Qt::LeftButton, {}, QPoint(10, 10));
+    QTest::mouseMove(&picker, QPoint(250, 250));
+    QTest::mouseRelease(&picker, Qt::LeftButton, {}, QPoint(250, 250));
+    auto* start = picker.rootObject()->findChild<QQuickItem*>("startCapture");
+    QVERIFY(start);
+    QTRY_VERIFY(start->isEnabled() && start->isVisible());
+    QTest::mouseClick(&picker, Qt::LeftButton, {}, start->mapToScene(start->boundingRect().center()).toPoint());
     QTRY_COMPARE(grab.length(), 240);
+    QCOMPARE(grab.box(), QRect(10, 10, 240, 240));
     QCOMPARE(grab.preview().size(), QSize(400, 400));
     QSignalSpy result(&grab, &SnapTray::AreaGrab::ready);
-    grab.finish();
+    QQuickView* panel = nullptr;
+    for (auto* window : QGuiApplication::topLevelWindows()) {
+        auto* candidate = qobject_cast<QQuickView*>(window);
+        if (candidate && candidate->isVisible() && candidate->source().fileName() == "AreaControls.qml")
+            panel = candidate;
+    }
+    QVERIFY(panel);
+    auto* done = panel->rootObject()->findChild<QQuickItem*>("doneArea");
+    QVERIFY(done && done->isEnabled());
+    QVERIFY(panel->rootObject()->boundingRect().contains(done->mapRectToScene(done->boundingRect())));
+    QTest::mouseClick(panel, Qt::LeftButton, {}, done->mapToScene(done->boundingRect().center()).toPoint());
     QTRY_COMPARE(result.size(), 1);
     QCOMPARE(qvariant_cast<QImage>(result.first().first()), image);
     QCOMPARE(events, 0);
