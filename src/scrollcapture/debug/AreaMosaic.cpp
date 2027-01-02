@@ -220,6 +220,25 @@ AreaMosaic::Result AreaMosaic::Track::compare(const QImage& image, Axis axis,
     return d ? Advanced : Still;
 }
 
+AreaMosaic::Result AreaMosaic::seed(const QImage& full, const QImage& reference)
+{
+    if (!finish().isNull() || full.isNull() || full.size() != reference.size()
+        || full.devicePixelRatio() != reference.devicePixelRatio()
+        || full.colorSpace() != reference.colorSpace()) return Lost;
+    if (qint64(full.width()) * full.height() > kMaxPixels) return Limit;
+    const auto image = full.convertToFormat(QImage::Format_ARGB32);
+    if (image.isNull()) return Limit;
+    AreaMosaic fresh;
+    if (m_axis != Detect) fresh.choose(m_axis);
+    const auto result = fresh.push(reference);
+    if (result != Seed) return result;
+    // Capture the working baseline separately. Only the first exposure is exported.
+    if (m_axis != Right) fresh.m_down.merged = image;
+    if (m_axis != Down) fresh.m_right.merged = image;
+    *this = std::move(fresh);
+    return Seed;
+}
+
 AreaMosaic::Result AreaMosaic::push(const QImage& image, const Estimate& estimate, bool automatic)
 {
     if (image.isNull() || qMin(image.width(), image.height()) < minimumSide) return Lost;
@@ -267,7 +286,10 @@ bool AreaMosaic::largeStep() const
     return track.last.value_or(0) > track.accepted.height() / 2;
 }
 
-QImage AreaMosaic::finish() const { return visible().merged; }
+// Before lock the preview can follow the horizontal challenger. Only a
+// three-vote win promotes it to the primary composition used by Done.
+QImage AreaMosaic::finish() const { return m_axis == Right ? m_right.merged : m_down.merged; }
+QImage AreaMosaic::previewSource() const { return visible().merged; }
 
 QImage AreaMosaic::thumbnail() const
 {

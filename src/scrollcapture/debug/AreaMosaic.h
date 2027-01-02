@@ -27,11 +27,13 @@ public:
     static std::optional<int> classic(const QImage& a, const QImage& b, Axis axis);
     static int workingLength(int extent, Axis axis);
 
+    Result seed(const QImage& full, const QImage& reference);
     Result push(const QImage& image, const Estimate& estimate = {}, bool automatic = false);
     bool choose(Axis axis);
     Axis axis() const { return m_axis; }
     Axis visibleAxis() const;
     QImage finish() const;
+    QImage previewSource() const;
     QImage thumbnail() const;
     int length() const;
     bool largeStep() const;

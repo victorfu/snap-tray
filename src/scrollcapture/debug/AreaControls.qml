@@ -18,6 +18,18 @@ GlassSurface {
         Text {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            transform: Translate { id: shake }
+            SequentialAnimation {
+                id: warning
+                loops: 5
+                NumberAnimation { target: shake; property: "x"; to: -4; duration: 25 }
+                NumberAnimation { target: shake; property: "x"; to: 4; duration: 50 }
+                NumberAnimation { target: shake; property: "x"; to: 0; duration: 25 }
+            }
+            Connections {
+                target: bar.controller
+                function onMismatch() { warning.restart() }
+            }
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap

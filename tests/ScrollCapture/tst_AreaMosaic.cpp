@@ -28,6 +28,7 @@ class tst_AreaMosaic : public QObject
 private slots:
     void capture_data();
     void capture();
+    void distinctReference();
     void recovery();
     void votes();
     void automatic();
@@ -72,14 +73,34 @@ void tst_AreaMosaic::capture()
         };
         QCOMPARE(capture.push(frame, estimate), AreaMosaic::Advanced);
         QCOMPARE(horizontal ? registered.width() : registered.height(), int(working * 0.85));
-        QCOMPARE(capture.finish(), part(0, size + offset));
+        QCOMPARE(capture.previewSource(), part(0, size + offset));
         QCOMPARE(capture.finish().devicePixelRatio(), qreal(scale));
         QCOMPARE(classic.push(frame), AreaMosaic::Advanced);
-        QCOMPARE(classic.finish(), capture.finish());
+        QCOMPARE(classic.finish(), capture.previewSource());
+        if (horizontal && capture.axis() == AreaMosaic::Detect)
+            QCOMPARE(capture.finish().width(), size);
+        else
+            QCOMPARE(capture.finish(), capture.previewSource());
         QCOMPARE(capture.push(frame, estimate), AreaMosaic::Still);
     }
     QCOMPARE(capture.axis(), axis);
     QVERIFY(!capture.thumbnail().isNull());
+}
+
+void tst_AreaMosaic::distinctReference()
+{
+    AreaMosaic capture;
+    QVERIFY(capture.choose(AreaMosaic::Down));
+    auto page = document(360);
+    const auto reference = page.copy(0, 0, 240, 240);
+    auto full = reference;
+    full.fill(Qt::white);
+    QCOMPARE(capture.seed(full, reference), AreaMosaic::Seed);
+    QCOMPARE(capture.finish(), full);
+    QCOMPARE(capture.push(reference), AreaMosaic::Still);
+    QCOMPARE(capture.push(page.copy(0, 30, 240, 240)), AreaMosaic::Advanced);
+    QCOMPARE(capture.finish().copy(0, 0, 240, 90), full.copy(0, 0, 240, 90));
+    QCOMPARE(capture.finish().copy(0, 90, 240, 180), page.copy(0, 90, 240, 180));
 }
 
 void tst_AreaMosaic::recovery()

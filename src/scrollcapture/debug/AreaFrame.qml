@@ -7,6 +7,10 @@ Item {
     required property var controller
     readonly property rect box: controller.box
     readonly property bool dockLeft: box.x >= width - box.x - box.width
+    readonly property rect toolbar: controller.toolbar
+    readonly property real above: Math.min(box.y, toolbar.y)
+    readonly property real below: height - Math.max(box.y + box.height, toolbar.y + toolbar.height)
+    readonly property bool side: space >= 118 || Math.max(above, below) < 110
     readonly property real space: dockLeft ? box.x : width - box.x - box.width
     Rectangle {
         x: root.box.x - 2
@@ -21,10 +25,16 @@ Item {
     GlassSurface {
         id: card
         visible: root.controller.length > 0
-        width: Math.max(90, Math.min(164, root.space - 24))
-        height: Math.min(root.height - 24, Math.max(100, Math.min(400, root.box.height)))
-        x: root.space < width + 18 ? 10 : root.dockLeft ? root.box.x - width - 10 : root.box.x + root.box.width + 10
-        y: Math.min(root.height - height - 10, Math.max(10, root.box.y + (root.box.height - height) / 2))
+        readonly property real gap: 10
+        width: root.side ? Math.max(96, Math.min(300, root.box.width, root.space - 2 * gap))
+                         : Math.min(root.width - 2 * gap, Math.max(160, root.box.width))
+        height: root.side ? Math.min(root.height - 2 * gap, Math.max(100, root.box.height))
+                          : Math.min(150, root.box.height, Math.max(root.above, root.below) - 2 * gap)
+        x: !root.side ? Math.max(gap, Math.min(root.width - width - gap, root.box.x + (root.box.width - width) / 2))
+           : root.dockLeft ? Math.max(gap, root.box.x - width - gap)
+           : Math.min(root.width - width - gap, root.box.x + root.box.width + gap)
+        y: !root.side ? (root.above > root.below ? root.above - height - gap : root.height - root.below + gap)
+           : Math.min(root.height - height - gap, Math.max(gap, root.box.y + (root.box.height - height) / 2))
         glassBg: ComponentTokens.panelGlassBackground
         glassBgTop: ComponentTokens.panelGlassBackgroundTop
         glassHighlight: ComponentTokens.panelGlassHighlight

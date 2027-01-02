@@ -4,6 +4,7 @@
 #include "SnapTrayApplication.h"
 #ifdef SNAPTRAY_TEST_AREA_GRAB
 #include "AreaGrab.h"
+#include <atomic>
 #include <QRandomGenerator>
 #include <QSemaphore>
 #include <QFutureWatcher>
@@ -259,6 +260,7 @@ private slots:
     void areaGrabWorkflow();
     void areaGrabCancelInFlight();
     void areaGrabAutomatic();
+    void areaGrabDownFromPicker();
 #endif
     void delayedCapture_trayPresetStartsCountdownAndRemembersDelay();
     void delayedCapture_hotkeyTogglesCountdownWithRememberedDelay();
@@ -677,6 +679,46 @@ void tst_MainApplicationTrayMenu::areaGrabAutomatic()
     grab.close();
 }
 
+void tst_MainApplicationTrayMenu::areaGrabDownFromPicker()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    QImage page(240, 480, QImage::Format_ARGB32);
+    for (int y = 0; y < page.height(); ++y)
+        for (int x = 0; x < page.width(); ++x)
+            page.setPixel(x, y, qRgb(x, y % 256, y / 2));
+    auto offset = std::make_shared<std::atomic<int>>(0);
+    const auto inside = screen->geometry().topLeft() + QPoint(120, 120);
+    QPoint cursor = inside;
+    QList<int> events;
+    SnapTray::AreaGrab grab(screen, [&](QRect, QWindow*) {
+        SnapTray::AreaSource source;
+        source.valid = [](QWindow*) { return true; };
+        source.canScroll = [] { return true; };
+        source.pointer = [&] { return cursor; };
+        source.grab = [page, offset] { return page.copy(0, offset->load(), 240, 240); };
+        source.estimate = [](const QImage& a, const QImage& b) {
+            return QPoint(0, qGreen(b.pixel(0, 0)) - qGreen(a.pixel(0, 0)));
+        };
+        source.wheel = [&](QWindow*, QPoint point, bool horizontal, int step) {
+            events << (!horizontal && point == inside ? step : -1);
+            *offset += step;
+            if (events.size() == 3) cursor = screen->geometry().topLeft();
+            return true;
+        };
+        return source;
+    }, nullptr);
+    QSignalSpy ready(&grab, &SnapTray::AreaGrab::ready);
+    grab.begin(QRectF(10, 10, 240, 240), false, true);
+    // Each event follows its exposure. The third step is still outside the composition.
+    QTRY_COMPARE(grab.length(), 284);
+    QCOMPARE(events, QList<int>({22, 22, 22}));
+    grab.finish();
+    QCOMPARE(ready.size(), 1);
+    QCOMPARE(qvariant_cast<QImage>(ready.first().first()), page.copy(0, 0, 240, 284));
+    grab.close();
+}
+
 void tst_MainApplicationTrayMenu::areaGrabCancelInFlight()
 {
     auto* screen = QGuiApplication::primaryScreen();
@@ -696,14 +738,14 @@ void tst_MainApplicationTrayMenu::areaGrabCancelInFlight()
         return source;
     }, nullptr);
     QSignalSpy results(&grab, &SnapTray::AreaGrab::ready);
-    auto unblock = qScopeGuard([resume] { resume->release(); });
+    auto unblock = qScopeGuard([resume] { resume->release(2); });
     grab.begin(QRectF(10, 10, 180, 180));
     QTRY_VERIFY(entered->available());
     auto* watcher = grab.findChild<QFutureWatcherBase*>();
     QVERIFY(watcher);
     QPointer<QFutureWatcherBase> pending(watcher);
     grab.close();
-    resume->release();
+    resume->release(2);
     QTRY_VERIFY(pending.isNull());
     QCOMPARE(grab.length(), 0);
     QCOMPARE(results.size(), 0);

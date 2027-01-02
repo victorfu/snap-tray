@@ -4,7 +4,7 @@ Use a macOS Debug build. Windows, Linux and release builds do not expose a scrol
 
 1. Choose **Scrolling Capture (Debug)** in the tray. Grant Screen Recording access if requested.
 2. Drag inside one visible window. Keep fixed bars, floating video and scrollbars outside the selection. Move the rectangle or drag its corners to adjust it. Select at least 100 × 100 points.
-3. For manual capture, use Vision or switch to Classic, choose **Start Capture** and scroll down or right. The preview follows the leading direction until three direction votes lock one axis. If alignment fails, return to the last visible match and continue slowly.
+3. For manual capture, use Vision or switch to Classic, choose **Start Capture** and scroll down or right. The preview follows the leading direction until three direction votes lock one axis. For a horizontal capture, wait for three rightward matches before choosing Done. Until then the vertical image remains the primary output. If alignment fails, return to the last visible match and continue slowly.
 4. For automatic capture, choose **↓ Auto-Scroll** directly or use the down or right control before the first manual extension. Grant Accessibility access for automatic input. Move the pointer inside to run, outside to pause. Stop returns to manual capture. An unchanged frame does not end capture.
 5. Choose **Done** to open the current image in a pin for review, editing, saving or copying. Cancel or Escape discards it.
 

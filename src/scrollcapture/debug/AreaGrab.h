@@ -46,6 +46,7 @@ class AreaGrab final : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString hint READ hint NOTIFY changed)
+    Q_PROPERTY(QRect toolbar READ toolbar NOTIFY changed)
     Q_PROPERTY(QRect box READ box NOTIFY changed)
     Q_PROPERTY(QImage preview READ preview NOTIFY changed)
     Q_PROPERTY(int mode READ mode NOTIFY changed)
@@ -60,6 +61,7 @@ public:
     void open();
     void close();
     QString hint() const { return m_hint; }
+    QRect toolbar() const { return m_toolbar; }
     QRect box() const { return m_box; }
     QImage preview() const { return m_preview; }
     int mode() const { return m_mode; }
@@ -74,6 +76,7 @@ public:
     Q_INVOKABLE void finish();
 signals:
     void changed();
+    void mismatch();
     void cancelled();
     void ready(QImage image, QString warning);
 private:
@@ -87,6 +90,7 @@ private:
     QPointer<QScreen> m_screen;
     QRect m_bounds;
     QRect m_box;
+    QRect m_toolbar;
     Factory m_factory;
     AreaSource m_source;
     QPointer<QQuickView> m_overlay;
@@ -98,6 +102,7 @@ private:
     QTimer m_timer;
     QTimer m_notice;
     bool m_startAutomatic = false;
+    unsigned m_generation = 0;
     bool m_newSeed = false;
     bool m_classic = false;
     bool m_permission = false;

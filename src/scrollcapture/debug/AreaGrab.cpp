@@ -6,6 +6,7 @@
 
 #include <QFutureWatcher>
 #include <QPainter>
+#include <QPainterPath>
 #include <QtQml/qqml.h>
 #include <QQuickView>
 #include <QScreen>
@@ -52,6 +53,11 @@ void AreaPreview::paint(QPainter* painter)
     if (m_image.isNull()) return;
     QRectF fitted(QPointF(), QSizeF(m_image.size()).scaled(boundingRect().size(), Qt::KeepAspectRatio));
     fitted.moveCenter(boundingRect().center());
+    constexpr int kPreviewRadius = 5;
+    QPainterPath clip;
+    clip.addRoundedRect(fitted, kPreviewRadius, kPreviewRadius);
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setClipPath(clip);
     painter->setRenderHint(QPainter::SmoothPixmapTransform);
     painter->drawImage(fitted, m_image, m_image.rect());
 }
@@ -170,6 +176,7 @@ void AreaGrab::begin(QRectF local, bool classic, bool autoDown)
     bar.moveTop(region.bottom() + kGap);
     if (bar.bottom() > available.bottom()) bar.moveBottom(region.top() - kGap);
     if (bar.top() < available.top()) bar.moveBottom(available.bottom());
+    m_toolbar = bar.translated(-m_bounds.topLeft());
     m_panel = manager.createToolPanelWindow();
     if (!show(m_panel, "AreaControls", bar)) return;
     HotkeyManager::registerSessionShortcut("Esc", m_panel, [self=QPointer<AreaGrab>(this)] {
@@ -198,6 +205,7 @@ void AreaGrab::automatic(bool horizontal)
         m_mode = horizontal ? AreaMosaic::Right : AreaMosaic::Down;
         updateHint(tr("Move the pointer inside the selection to scroll."));
     }
+    ++m_generation;
     if (!m_busy) m_timer.start(kManualMs);
 }
 
@@ -215,28 +223,30 @@ void AreaGrab::sample()
     const bool automatic = mode != AreaMosaic::Detect;
     if (!valid()) {
         m_partial = true;
-        m_mode = AreaMosaic::Detect;
         updateHint(tr("Paused · Return to the selected window."));
         m_timer.start(kSettleMs);
         return;
     }
-    if (automatic && !inside()) {
+    const bool seed = !length() || (automatic && m_newSeed);
+    if (!seed && automatic && !inside()) {
         updateHint(tr("Paused · Move inside the selection to resume."));
         m_timer.start(kManualMs);
         return;
     }
     m_busy = true;
-    auto* shot = new QFutureWatcher<QImage>(this);
-    connect(shot, &QFutureWatcher<QImage>::finished, this, [this, shot, mode, automatic] {
+    const auto generation = m_generation;
+    struct Exposure { QImage image; QImage reference; };
+    auto* shot = new QFutureWatcher<Exposure>(this);
+    connect(shot, &QFutureWatcher<Exposure>::finished, this, [this, shot, mode, automatic, generation, seed] {
         shot->deleteLater();
         m_busy = false;
         if (m_closed || m_done) return;
-        if (mode != m_mode || !valid()) {
+        if (generation != m_generation || !valid()) {
             m_timer.start(kManualMs);
             return;
         }
-        const auto image = shot->result();
-        if (image.isNull()) {
+        const auto exposure = shot->result();
+        if (exposure.image.isNull() || (seed && exposure.reference.isNull())) {
             m_partial = true;
             if (++m_unreadable == kMissNotice) updateHint(tr("Could not read the window. Check screen recording access."));
             m_timer.start(kSettleMs);
@@ -244,16 +254,13 @@ void AreaGrab::sample()
         }
         m_unreadable = 0;
         auto mosaic = m_mosaic;
-        if (automatic) {
+        if (automatic && seed) {
+            mosaic = {};
+            mosaic.choose(mode);
+        } else if (automatic) {
             if (!inside()) {
                 m_timer.start(kManualMs);
                 return;
-            }
-            // Automatic capture has a new full seed and a single known axis.
-            if (m_newSeed) {
-                mosaic = {};
-                mosaic.choose(mode);
-                m_newSeed = false;
             }
             const bool horizontal = mode == AreaMosaic::Right;
             const int extent = horizontal ? m_box.width() : m_box.height();
@@ -271,11 +278,11 @@ void AreaGrab::sample()
         struct Update { AreaMosaic mosaic; AreaMosaic::Result result; QImage preview; };
         auto* watcher = new QFutureWatcher<Update>(this);
         m_busy = true;
-        connect(watcher, &QFutureWatcher<Update>::finished, this, [this, watcher, mode] {
+        connect(watcher, &QFutureWatcher<Update>::finished, this, [this, watcher, generation] {
             watcher->deleteLater();
             m_busy = false;
             if (m_closed || m_done) return;
-            if (mode != m_mode) {
+            if (generation != m_generation) {
                 m_timer.start(kManualMs);
                 return;
             }
@@ -283,14 +290,19 @@ void AreaGrab::sample()
             accept(update.mosaic, update.result, update.preview);
         });
         const auto estimate = m_classic && !automatic ? AreaMosaic::Estimate{} : m_source.estimate;
-        watcher->setFuture(QtConcurrent::run([mosaic, image, estimate, automatic]() mutable {
-            const auto before = mosaic.finish().cacheKey();
-            const auto result = mosaic.push(image, estimate, automatic);
-            const auto preview = before == mosaic.finish().cacheKey() ? QImage{} : mosaic.thumbnail();
+        watcher->setFuture(QtConcurrent::run([mosaic, exposure, estimate, automatic, seed]() mutable {
+            const auto before = mosaic.previewSource().cacheKey();
+            const auto result = seed ? mosaic.seed(exposure.image, exposure.reference)
+                                     : mosaic.push(exposure.image, estimate, automatic);
+            const auto preview = before == mosaic.previewSource().cacheKey() ? QImage{} : mosaic.thumbnail();
             return Update{std::move(mosaic), result, preview};
         }));
     });
-    shot->setFuture(QtConcurrent::run(m_source.grab));
+    shot->setFuture(QtConcurrent::run([grab=m_source.grab, seed] {
+        auto image = grab();
+        auto reference = seed && !image.isNull() ? grab() : QImage{};
+        return Exposure{std::move(image), std::move(reference)};
+    }));
 }
 
 void AreaGrab::accept(AreaMosaic mosaic, AreaMosaic::Result result, QImage preview)
@@ -301,7 +313,8 @@ void AreaGrab::accept(AreaMosaic mosaic, AreaMosaic::Result result, QImage previ
         updateHint(tr("Image limit reached. Choose Done to keep this part."));
         return;
     }
-    const int previous = length();
+    if (result == AreaMosaic::Seed) m_newSeed = false;
+    const int previous = m_mosaic.finish().height();
     const bool recovery = m_partial;
     m_mosaic = std::move(mosaic);
     if (!preview.isNull()) m_preview = std::move(preview);
@@ -313,13 +326,15 @@ void AreaGrab::accept(AreaMosaic mosaic, AreaMosaic::Result result, QImage previ
     const bool automatic = m_mode != AreaMosaic::Detect;
     m_partial = result == AreaMosaic::Lost;
     if (automatic) {
-        m_hint = tr("Auto-Scroll · Move outside to pause.");
+        m_hint = result == AreaMosaic::Seed ? tr("Move the pointer inside the selection to scroll.")
+                                            : tr("Auto-Scroll · Move outside to pause.");
     } else if (m_partial) {
         if (m_mosaic.misses() && !(m_mosaic.misses() % kMissNotice)) {
             m_hint = tr("Scroll back to the last matching content to resume.");
             m_notice.start(kWarningMs);
+            emit mismatch();
         }
-    } else if (previous <= kLargeCapture && length() > kLargeCapture) {
+    } else if (previous <= kLargeCapture && m_mosaic.finish().height() > kLargeCapture) {
         m_hint = tr("Large capture. Choose Done to review the image.");
     } else if (result == AreaMosaic::Advanced && m_mosaic.largeStep()) {
         m_hint = tr("Scroll more slowly to keep the images aligned.");
@@ -335,6 +350,7 @@ void AreaGrab::accept(AreaMosaic mosaic, AreaMosaic::Result result, QImage previ
 void AreaGrab::finish()
 {
     if (m_closed || m_done || !length()) return;
+    ++m_generation;
     m_done = true;
     m_timer.stop();
     emit changed();
