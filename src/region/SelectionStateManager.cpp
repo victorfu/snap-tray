@@ -91,6 +91,7 @@ void SelectionStateManager::setState(State state)
 {
     if (m_state != state) {
         clearSnapGuides();
+        m_pointerConfined = false;
         m_state = state;
         emit stateChanged(m_state);
     }
@@ -239,11 +240,30 @@ void SelectionStateManager::clearSnapGuides()
     emit snapGuidesChanged();
 }
 
+QPoint SelectionStateManager::dragDelta(const QPoint& pos) const
+{
+    QPoint delta = pos - m_startPoint;
+    if (!m_pointerConfined || m_bounds.isEmpty()) return delta;
+
+    // A handle or the gap beside the toolbar can be grabbed outside the
+    // selection. Only absorb that offset when the pointer runs out of travel.
+    const QPoint edge = clampPointToBounds(pos);
+    if (delta.x() < 0 && edge.x() == m_bounds.left() && m_startPoint.x() < m_originalRect.left())
+        delta.setX(edge.x() - m_originalRect.left());
+    if (delta.x() > 0 && edge.x() == m_bounds.right() && m_startPoint.x() > m_originalRect.right())
+        delta.setX(edge.x() - m_originalRect.right());
+    if (delta.y() < 0 && edge.y() == m_bounds.top() && m_startPoint.y() < m_originalRect.top())
+        delta.setY(edge.y() - m_originalRect.top());
+    if (delta.y() > 0 && edge.y() == m_bounds.bottom() && m_startPoint.y() > m_originalRect.bottom())
+        delta.setY(edge.y() - m_originalRect.bottom());
+    return delta;
+}
+
 void SelectionStateManager::updateResize(const QPoint& pos, const ResizeTransform& transform)
 {
     if (rejectGeometryChange()) return;
     if (m_state != State::ResizingHandle) return;
-    const QRect raw = resizedRect(m_originalRect, m_activeHandle, pos - m_startPoint);
+    const QRect raw = resizedRect(m_originalRect, m_activeHandle, dragDelta(pos));
     QRect finalRect = raw;
     Qt::Edges guides;
     const auto edges = kResizeEdges[static_cast<std::size_t>(m_activeHandle)];
@@ -546,8 +566,7 @@ void SelectionStateManager::updateMove(const QPoint& pos)
     if (rejectGeometryChange()) return;
     if (m_state != State::Moving) return;
 
-    QPoint delta = pos - m_startPoint;
-    m_selectionRect = m_originalRect.translated(delta);
+    m_selectionRect = m_originalRect.translated(dragDelta(pos));
 
     // Clamp to bounds
     clampToBounds();

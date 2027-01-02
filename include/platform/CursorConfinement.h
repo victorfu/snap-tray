@@ -22,7 +22,7 @@ public:
     CursorConfinement(const CursorConfinement&) = delete;
     CursorConfinement& operator=(const CursorConfinement&) = delete;
 
-    void confineTo(QScreen* screen);
+    bool confineTo(QScreen* screen);
     void release();
 
 private:

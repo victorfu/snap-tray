@@ -280,10 +280,11 @@ RegionSelector::RegionSelector(QWidget* parent)
     connect(m_selectionManager, &SelectionStateManager::snapGuidesChanged,
         this, [this]() { requestCaptureSceneUpdate(); });
     connect(m_selectionManager, &SelectionStateManager::stateChanged, this, [this] {
-        if (m_selectionManager->isSelecting() || m_selectionManager->isManipulating())
-            m_cursorConfinement->confineTo(m_currentScreen.data());
-        else
+        if (m_selectionManager->isSelecting() || m_selectionManager->isManipulating()) {
+            m_selectionManager->setPointerConfined(m_cursorConfinement->confineTo(m_currentScreen.data()));
+        } else {
             m_cursorConfinement->release();
+        }
     });
     connect(m_selectionManager, &SelectionStateManager::stateChanged,
         this, [this](SelectionStateManager::State newState) {
