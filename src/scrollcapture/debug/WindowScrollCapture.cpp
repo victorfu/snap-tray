@@ -1202,6 +1202,12 @@ void WindowScrollCapture::processManualFrame(const std::optional<Position>& befo
         fail(tr("The window is obstructed, moved, or unreadable."));
         return;
     }
+    QImage left;
+    if (m_backend->isBrowserDocument() && !m_backend->nativePixelCrop().isEmpty()
+        && m_corners.width && !m_corners.rightWidth && m_corners.top && m_corners.bottom) {
+        left = frame.copy(0, 0, m_corners.width, frame.height());
+        left.setDevicePixelRatio(m_scale);
+    }
     // A rectangular strip avoids copying transparent window corners into
     // the RGB canvas or leaving stationary black patches across a seam.
     if (m_corners.width || m_corners.rightWidth)
@@ -1288,8 +1294,11 @@ void WindowScrollCapture::processManualFrame(const std::optional<Position>& befo
             setPhase(Capturing);
         }
     });
-    watcher->setFuture(QtConcurrent::run([capture=m_manual, frame, position, browser=m_backend->isBrowserDocument()] {
-        const auto result = browser ? capture->observeBrowser(frame, position) : capture->observeLive(frame, position);
+    watcher->setFuture(QtConcurrent::run([capture=m_manual, frame, position, browser=m_backend->isBrowserDocument(),
+                                          left, corners=m_corners] {
+        const auto result = !left.isNull()
+            ? capture->observeRoundedBrowser(frame, position, left, corners.top, corners.bottom)
+            : browser ? capture->observeBrowser(frame, position) : capture->observeLive(frame, position);
         const bool changed = result == Manual::Result::Started || result == Manual::Result::Advanced
             || result == Manual::Result::Refreshed;
         const QSize bounds = QSize(kControlsWidth, kMaximumPreviewHeight) * frame.devicePixelRatio();
@@ -2360,7 +2369,8 @@ void WindowScrollCapture::finalize(const QString& reason)
         auto image = watcher->future().takeResult();
         // A removed display ends the capture but not the verified rows.
         if (!m_screen) m_screen = QGuiApplication::primaryScreen();
-        if (image.isNull() || image.size() != QSize(m_previous.width(), pixels()) || !m_screen) {
+        const int retained = m_manual ? m_manual->retainedLeftWidth() : 0;
+        if (image.isNull() || image.size() != QSize(m_previous.width() + retained, pixels()) || !m_screen) {
             discard(unusable);
             return;
         }

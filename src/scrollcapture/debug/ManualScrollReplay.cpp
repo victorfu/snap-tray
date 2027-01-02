@@ -409,10 +409,21 @@ int ManualScrollReplay::height() const
 QImage ManualScrollReplay::prefix() const
 {
     if (m_anchor.isNull()) return {};
-    QImage image(m_anchor.width(), height(), QImage::Format_RGB32);
+    const int leftWidth = retainedLeftWidth();
+    QImage image(m_anchor.width() + leftWidth, height(),
+                 leftWidth ? QImage::Format_ARGB32 : QImage::Format_RGB32);
     if (image.isNull()) return {};
     image.setColorSpace(m_anchor.colorSpace());
     image.setDevicePixelRatio(m_anchor.devicePixelRatio());
+    if (leftWidth) {
+        const qsizetype stride = leftWidth * sizeof(QRgb);
+        for (int y = 0; y < height(); ++y) {
+            auto* row = image.scanLine(y);
+            std::memcpy(row, m_left.constData() + y * stride, stride);
+            std::memcpy(row + stride, m_output.constData() + y * m_anchor.bytesPerLine(), m_anchor.bytesPerLine());
+        }
+        return image;
+    }
     std::memcpy(image.bits(), m_output.constData(), m_output.size());
     for (const auto& side : m_sidebars) {
         // A full-width footer owns its corners. A full-height sidebar
@@ -524,6 +535,61 @@ ManualScrollReplay::Result ManualScrollReplay::observeBrowser(const QImage& fram
         return sample(frame.convertedToColorSpace(m_anchor.colorSpace()), viewport, Source::Browser);
     }
     return sample(frame, viewport, Source::Browser);
+}
+
+ManualScrollReplay::Result ManualScrollReplay::observeRoundedBrowser(
+    const QImage& body, const ScrollPosition& viewport, const QImage& left, int topMask, int bottomMask)
+{
+    const int previous = height();
+    const auto result = observeBrowser(body, viewport);
+    if (result == Result::NeedOverlap || result == Result::Limit || result == Result::InvalidFrame)
+        return result;
+    // Fall back to the original rectangular crop if the side has a different
+    // motion model, changed color space, or cannot fit the output budget.
+    const auto crop = [&] {
+        m_left.clear();
+        m_leftWidth = 0;
+        return result;
+    };
+    const int rows = body.height();
+    const int width = left.width();
+    if (left.isNull() || left.format() != QImage::Format_ARGB32 || left.height() != rows
+        || left.colorSpace() != m_anchor.colorSpace() || left.devicePixelRatio() != m_anchor.devicePixelRatio()
+        || topMask <= 0 || bottomMask <= 0 || topMask >= rows - bottomMask
+        || qint64(width + body.width()) * height() > m_limit
+        || m_header || m_footer || !m_sidebars.isEmpty() || hasDynamicContent())
+        return crop();
+
+    const qsizetype stride = width * sizeof(QRgb);
+    if (result == Result::Started) {
+        m_leftWidth = width;
+        m_topMask = topMask;
+        m_bottomMask = bottomMask;
+        m_left.resize(rows * stride);
+        for (int y = 0; y < rows; ++y)
+            std::memcpy(m_left.data() + y * stride, left.constScanLine(y), stride);
+        return result;
+    }
+    if (width != m_leftWidth || topMask != m_topMask || bottomMask != m_bottomMask
+        || m_position < 0 || m_position + rows > height() || m_left.size() != previous * stride)
+        return crop();
+
+    // Rewinds check the saved strip without replacing the longest prefix.
+    // A later view exposes the preceding view's bottom corner. Never put a
+    // mask on an internal seam or infer a single occluded pixel from color.
+    const int overlapEnd = qMin(previous - m_position, rows) - bottomMask;
+    if (overlapEnd - topMask < minimumOverlap(rows)) return crop();
+    for (int y = topMask; y < overlapEnd; ++y) {
+        if (std::memcmp(m_left.constData() + (m_position + y) * stride, left.constScanLine(y), stride))
+            return crop();
+    }
+    if (height() > previous) {
+        if (m_position + rows != height()) return crop();
+        m_left.resize(height() * stride);
+        for (int y = overlapEnd; y < rows; ++y)
+            std::memcpy(m_left.data() + (m_position + y) * stride, left.constScanLine(y), stride);
+    }
+    return result;
 }
 
 ManualScrollReplay::Result ManualScrollReplay::sample(const QImage& input, const ScrollPosition& viewport,

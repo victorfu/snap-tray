@@ -275,6 +275,7 @@ private slots:
     void scrollCaptureModePicker();
     void scrollCaptureManualSelection();
     void scrollCaptureLinkPreview();
+    void scrollCaptureManualRoundedEdge();
     void scrollCaptureManual_data();
     void scrollCaptureManual();
     void scrollCaptureToolbar_data();
@@ -1211,6 +1212,8 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     int lastLimit = 0;
     int sentCount = 0;
     bool isBrowserDocument() const override { return regional; }
+    QRect nativePixelCrop() const override { return crop; }
+    QRect crop;
     int quantum = 1;
     int lastReveal = 0;
     bool noRoom = false;
@@ -1473,6 +1476,48 @@ void tst_MainApplicationTrayMenu::scrollCaptureLinkPreview()
     c.cancel();
     QTRY_VERIFY(c.findChildren<QFutureWatcherBase*>().isEmpty());
     QVERIFY(!c.active());
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureManualRoundedEdge()
+{
+    using Capture = SnapTray::WindowScrollCapture;
+    constexpr qreal scale = 1.5;
+    constexpr int radius = 12;
+    SpotPage page;
+    Capture c(nullptr);
+    auto* backend = primeSpotCapture(c, {}, std::nullopt, scale);
+    backend->regional = true;
+    backend->crop = page.view(0).rect();
+    backend->clipped = Qt::TopEdge;
+    c.m_corners = {radius, radius, radius};
+    c.m_manual = std::make_shared<Capture::Manual>();
+    c.m_stream.reset();
+    const auto masked = [](QImage image) {
+        QPainter painter(&image);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(0, 0, radius, radius, Qt::transparent);
+        painter.fillRect(0, image.height() - radius, radius, radius, Qt::transparent);
+        painter.end();
+        return image;
+    };
+    int offset = 0;
+    c.m_sampleFrame = [&] { return masked(page.view(offset)); };
+    c.setPhase(Capture::Arming);
+    for (int top : {0, 180, 360}) {
+        offset = top;
+        backend->current.offset = top / scale;
+        c.pollManual();
+        QTRY_VERIFY(!c.m_busy);
+    }
+    QVERIFY(c.canFinish());
+    c.finish();
+    QTRY_COMPARE(c.m_phase, Capture::Preview);
+    auto expected = masked(page.doc.copy(0, 0, SpotPage::kWidth, offset + SpotPage::kHeight));
+    expected.setDevicePixelRatio(scale);
+    QCOMPARE(c.image(), expected);
+    QVERIFY(!c.complete());
+    QCOMPARE(c.clippingWarning(), Capture::tr("Top edge clipped."));
+    c.cancel();
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureManual_data()

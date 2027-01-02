@@ -23,6 +23,14 @@ public:
     Result observeLive(const QImage& frame, const ScrollPosition& viewport = {});
     // The browser path can freeze overlays away from a verified join.
     Result observeBrowser(const QImage& frame, const ScrollPosition& viewport = {});
+    // The masked side never participates in shift discovery. Only publish
+    // its visible pixels if they agree at every accepted body position.
+    Result observeRoundedBrowser(const QImage& body, const ScrollPosition& viewport,
+                                 const QImage& left, int topMask, int bottomMask);
+    int retainedLeftWidth() const
+    {
+        return m_left.size() == qsizetype(height()) * m_leftWidth * qsizetype(sizeof(QRgb)) ? m_leftWidth : 0;
+    }
     bool awaitingBrowserRepaint() const { return m_pendingHoverPosition || !m_pendingBrowserTail.isNull(); }
     QImage thumbnail(QSize bounds) const;
     int position() const { return m_position; }
@@ -74,6 +82,10 @@ private:
     QVector<Sidebar> m_sidebars;
     QVector<quint64> m_rows;
     QByteArray m_output;
+    QByteArray m_left;
+    int m_leftWidth = 0;
+    int m_topMask = 0;
+    int m_bottomMask = 0;
     QRect m_dynamic; // Last observed repaint in document pixels.
     int m_position = 0;
     int m_header = 0;

@@ -56,6 +56,8 @@ private slots:
     void rejectsChangedOverlap();
     void dynamicContent_data();
     void dynamicContent();
+    void roundedBrowser_data();
+    void roundedBrowser();
     void browserColorSpace();
     void browserOverlay();
     void browserPlayingMedia();
@@ -238,6 +240,58 @@ void tst_ManualReplay::dynamicContent()
     QCOMPARE(replay.prefix(), viewport(reference, 0, 250 + kPageHeight, 0));
     QVERIFY(replay.hasDynamicContent());
     QVERIFY(!replay.hasGap());
+}
+
+void tst_ManualReplay::roundedBrowser_data()
+{
+    QTest::addColumn<qreal>("scale");
+    QTest::newRow("125") << 1.25;
+    QTest::newRow("150") << 1.5;
+}
+
+void tst_ManualReplay::roundedBrowser()
+{
+    QFETCH(qreal, scale);
+    using Result = ManualScrollReplay::Result;
+    auto page = numberedPage().convertToFormat(QImage::Format_ARGB32);
+    page.setDevicePixelRatio(scale);
+    const int radius = qRound(8 * scale);
+    const auto mask = [radius](QImage& image) {
+        for (int y = 0; y < radius; ++y) {
+            for (int x = 0; x < radius; ++x) {
+                image.setPixel(x, y, 0);
+                image.setPixel(x, image.height() - y - 1, 0);
+            }
+        }
+    };
+    const auto sample = [&](ManualScrollReplay& replay, int y, bool changed = false) {
+        auto frame = page.copy(0, y, page.width(), kPageHeight);
+        mask(frame);
+        if (changed) frame.setPixel(0, radius, qRgb(255, 255, 255));
+        return replay.observeRoundedBrowser(frame.copy(radius, 0, page.width() - radius, kPageHeight),
+            measured(y / scale), frame.copy(0, 0, radius, kPageHeight), radius, radius);
+    };
+    ManualScrollReplay replay;
+    QCOMPARE(sample(replay, 0), Result::Started);
+    QCOMPARE(sample(replay, 200), Result::Advanced);
+    const auto before = replay.prefix();
+    QCOMPARE(sample(replay, 900), Result::NeedOverlap);
+    QCOMPARE(sample(replay, 100), Result::Revisited);
+    QCOMPARE(replay.prefix(), before);
+    for (int y : {300, 500, 700, 900, 1000})
+        QCOMPARE(sample(replay, y), Result::Advanced);
+    auto expected = page.copy();
+    mask(expected);
+    QCOMPARE(replay.prefix(), expected);
+
+    // No guessed columns after a single conflicting pixel or a budget hit.
+    for (bool conflict : {true, false}) {
+        ManualScrollReplay fallback(qint64(page.width() - (conflict ? 0 : radius)) * 600);
+        QCOMPARE(sample(fallback, 0), Result::Started);
+        QCOMPARE(sample(fallback, 200, conflict), Result::Advanced);
+        QCOMPARE(fallback.prefix(), page.copy(radius, 0, page.width() - radius, 600)
+                                        .convertToFormat(QImage::Format_RGB32));
+    }
 }
 
 void tst_ManualReplay::browserColorSpace()
