@@ -379,6 +379,7 @@ private slots:
     void searchFindsSettingsSectionsAndHotkeys();
     void searchFindsInputDeviceBeforeRecordingLoads();
     void searchResultRevealsTheRow();
+    void savingPreviewAndCollapsedSearch_data();
     void savingPreviewAndCollapsedSearch();
     void pinSampleAndStepLimits();
     void searchRespectsCompositionAndFocus();
@@ -1122,8 +1123,20 @@ void tst_SettingsWindowFeatureGating::searchRespectsCompositionAndFocus()
     }
 }
 
+void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch_data()
+{
+    QTest::addColumn<Qt::TabFocusBehavior>("tabPolicy");
+    QTest::newRow("all controls") << Qt::TabFocusAllControls;
+    QTest::newRow("text controls only") << Qt::TabFocusTextControls;
+}
+
 void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch()
 {
+    QFETCH(Qt::TabFocusBehavior, tabPolicy);
+    auto* hints = QGuiApplication::styleHints();
+    const auto previous = hints->tabFocusBehavior();
+    const auto restorePolicy = qScopeGuard([=] { hints->setTabFocusBehavior(previous); });
+    hints->setTabFocusBehavior(tabPolicy);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = dir.filePath("mark.png");

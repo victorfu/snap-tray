@@ -42,7 +42,7 @@ Item {
             return
         // Reset can hide its own button. Resolve the selected segment after
         // the backend has rebound the value, without jumping to another row.
-        const next = resetButton.nextItemInFocusChain(true)
+        const next = root.resetFocusTarget ? null : resetButton.nextItemInFocusChain(true)
         settingsBackend.resetSetting(root.resetKey)
         const target = root.resetFocusTarget || next
         for (let item = target; item; item = item.parent) {

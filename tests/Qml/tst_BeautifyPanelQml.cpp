@@ -14,6 +14,7 @@
 #include <QQuickItem>
 #include <QScreen>
 #include <QScopeGuard>
+#include <QStyleHints>
 #include <QQuickView>
 #include <QQmlContext>
 #include <QQmlProperty>
@@ -428,6 +429,12 @@ void tst_BeautifyPanelQml::testStyleCardAndShadowToggle()
 
 void tst_BeautifyPanelQml::testKeyboardAcrossLayouts()
 {
+    // Native macOS Tab navigation may exclude switches. Exercise the
+    // full keyboard traversal contract without changing the user's policy.
+    auto* hints = QGuiApplication::styleHints();
+    const auto previous = hints->tabFocusBehavior();
+    const auto restorePolicy = qScopeGuard([=] { hints->setTabFocusBehavior(previous); });
+    hints->setTabFocusBehavior(Qt::TabFocusAllControls);
     SnapTray::QmlBeautifyPanel panel;
     BeautifySettings look;
     look.alignment = BeautifyAlignment::BottomRight;

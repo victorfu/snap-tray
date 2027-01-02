@@ -36,6 +36,7 @@ Column {
         labelWidth: root.trailingSwitch ? Math.max(0, width - track.width) : preferredLabelWidth
         width: root.width
         resetKey: root.resetKey
+        resetFocusTarget: toggleArea
         searchHighlight: root.searchHighlight
 
         Item {

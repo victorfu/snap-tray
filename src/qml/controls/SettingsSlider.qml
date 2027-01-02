@@ -10,6 +10,7 @@ import SnapTrayQml
  */
 SettingsRow {
     id: root
+    resetFocusTarget: slider
 
     property int value: 0
     property int from: 0
