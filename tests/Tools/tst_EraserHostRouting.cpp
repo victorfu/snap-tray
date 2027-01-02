@@ -136,7 +136,7 @@ private slots:
         manager.setAnnotationLayer(&layer);
         SelectionStateManager selection;
         selection.setBounds(surface.rect());
-        selection.setSelectionRect(surface.rect());
+        selection.setSelectionRect(QRect(10, 10, 300, 250));
         RegionInputState state;
         state.currentTool = ToolId::Arrow;
         RegionInputHandler handler;
@@ -173,7 +173,17 @@ private slots:
             QVERIFY(line);
             QCOMPARE(line->points(), QVector<QPoint>({start, middle, end}));
         };
-        check(&layer, &manager, [&](QMouseEvent* e) { handler.handleMousePress(e); });
+        check(&layer, &manager, [&](QMouseEvent* e) {
+            // An outside click must not add a vertex before the inside hit.
+            const QPoint outside(350, 100);
+            QMouseEvent down(QEvent::MouseButtonPress, outside, outside, outside,
+                             Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            handler.handleMousePress(&down);
+            QMouseEvent up(QEvent::MouseButtonRelease, outside, outside, outside,
+                           Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            handler.handleMouseRelease(&up);
+            handler.handleMousePress(e);
+        });
         check(pin.m_annotationLayer, pin.m_toolManager, [&](QMouseEvent* e) { pin.mousePressEvent(e); });
     }
 

@@ -75,6 +75,8 @@ public:
     // its first transport message).
     bool isEstablished() const { return m_established && !m_awaitingPeerProof; }
     bool isFinished() const { return m_finished; }
+    // A graceful close can still have queued writes, but accepts no new work.
+    bool isClosingOrFinished() const { return m_closing || m_finished; }
     std::optional<Key32> peerStatic() const { return m_peerStatic; }
     QHostAddress peerAddress() const { return m_peerAddress; }
     quint16 peerPort() const { return m_peerPort; }

@@ -227,6 +227,8 @@ private slots:
     void requestEndsWhenReceiveModeRunsOut();
     void expiredCodeIsRefused();
     void dialToAWrongAddressDoesNotBlockReconnecting();
+    void parallelMemberDialRetiresPendingAttempt();
+    void closingMemberIsNotASendTarget();
     void memberRedialReplacesHalfOpenConnection()
     {
         pair();
@@ -257,6 +259,10 @@ private slots:
         caller->connectToAddress(kLoopback, peer->tcpPort());
         QTRY_VERIFY_WITH_TIMEOUT(member(peer) && member(peer) != stale, 4000);
         QVERIFY(waitOnline(*caller, 1));
+        QSignalSpy sent(peer, &SyncService::sendFinished);
+        QCOMPARE(peer->sendToOwnDevices(testImage(Qt::green)), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
+        QVERIFY(sent.first().at(1).toBool());
     }
     void onlyOwnDevicesMayReachTheClipboard();
 
@@ -1254,6 +1260,57 @@ void tst_SyncService::expiredCodeIsRefused()
     QVERIFY(!addFinished.first().at(0).toBool());
     QCOMPARE(m_a->devices().size(), 1);
     QCOMPARE(m_b->devices().size(), 1);
+}
+
+void tst_SyncService::parallelMemberDialRetiresPendingAttempt()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    auto* caller = m_a->deviceId() < m_b->deviceId() ? m_a.get() : m_b.get();
+    auto* peer = caller == m_a.get() ? m_b.get() : m_a.get();
+    QTcpServer slow;
+    QVERIFY(slow.listen(kLoopback));
+
+    // Start both dials before processing any responses. The slow endpoint
+    // holds its handshake until the working connection has won.
+    caller->stop();
+    QVERIFY(caller->start(QStringLiteral("Caller")));
+    caller->connectToAddress(kLoopback, slow.serverPort());
+    caller->connectToAddress(kLoopback, peer->tcpPort());
+    QPointer<SyncSession> pending;
+    for (auto* session : caller->findChildren<SyncSession*>()) {
+        if (session->isInitiator() && session->peerPort() == slow.serverPort())
+            pending = session;
+    }
+    QVERIFY(pending);
+    QVERIFY(waitOnline(*caller, 1));
+    QSignalSpy sent(caller, &SyncService::sendFinished);
+    QCOMPARE(caller->sendToOwnDevices(testImage(Qt::blue)), 1);
+    // Retire the parallel dial before it can replace the active transfer.
+    QVERIFY(!pending || pending->isClosingOrFinished());
+    QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
+    QVERIFY(sent.first().at(1).toBool());
+}
+
+void tst_SyncService::closingMemberIsNotASendTarget()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    for (auto* session : m_a->findChildren<SyncSession*>()) {
+        if (session->mode() != SessionMode::Member || !session->isEstablished() || session->isFinished())
+            continue;
+        // Queue a write and close without giving the socket a turn to drain.
+        QVERIFY(session->send(MessageType::Ping));
+        QVERIFY(session->pendingBytes() > 0);
+        session->close();
+        QVERIFY(!session->isFinished());
+        QCOMPARE(m_a->sendToOwnDevices(testImage(Qt::blue)), 0);
+        QCOMPARE(m_a->onlineDeviceCount(), 0);
+        return;
+    }
+    QFAIL("Missing online member session");
 }
 
 void tst_SyncService::dialToAWrongAddressDoesNotBlockReconnecting()

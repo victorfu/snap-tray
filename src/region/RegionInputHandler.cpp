@@ -248,7 +248,9 @@ void RegionInputHandler::handleMousePress(QMouseEvent* event, const QRect& focus
 
             // An open polyline owns the next vertex, even on top of an annotation.
             if (m_toolManager && m_toolManager->isDrawing()) {
-                m_toolManager->handleMousePress(event->position(), event->modifiers());
+                if (m_selectionManager->selectionRect().contains(event->pos())) {
+                    m_toolManager->handleMousePress(event->position(), event->modifiers());
+                }
                 return;
             }
 

@@ -726,7 +726,7 @@ SyncSession* SyncService::memberSession(const QByteArray& deviceId) const
     SyncSession* connecting = nullptr;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* session = it.key();
-        if (session->isFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
+        if (session->isClosingOrFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
             continue;
         }
         if (session->isEstablished()) {
@@ -778,7 +778,7 @@ bool SyncService::canDialMember(const QByteArray& deviceId, const QHostAddress& 
     int pending = 0;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         const SyncSession* session = it.key();
-        if (session->isFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
+        if (session->isClosingOrFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
             continue;
         }
         if (session->peerAddress().isEqual(address) && session->peerPort() == port) {
@@ -851,13 +851,23 @@ void SyncService::onMemberEstablished(SyncSession* session, SessionState& state)
     QList<SyncSession*> duplicates;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* other = it.key();
-        if (other == session || other->isFinished() || other->mode() != SessionMode::Member
-            || (*it)->deviceId != record->deviceId || !other->isEstablished()) {
+        if (other == session || other->isClosingOrFinished() || other->mode() != SessionMode::Member
+            || (*it)->deviceId != record->deviceId) {
             continue;
         }
+        // Several addresses can be dialled before one succeeds. Retire the
+        // other outbound attempts before they can interrupt a transfer.
+        if (!other->isEstablished()) {
+            if (session->isInitiator() && other->isInitiator())
+                duplicates.append(other);
+            continue;
+        }
+        // Keep the first outbound winner. A new inbound connection, however,
+        // may be a peer reconnecting while its previous socket is half-open.
+        const bool sameDirection = other->isInitiator() == session->isInitiator();
         const QByteArray otherInitiator = other->isInitiator() ? selfId : record->deviceId;
-        // A redial in the same direction supersedes a half-open connection.
-        if (other->isInitiator() != session->isInitiator() && otherInitiator == preferredInitiator) {
+        const bool keepExisting = sameDirection ? session->isInitiator() : otherInitiator == preferredInitiator;
+        if (keepExisting) {
             session->close();
             return;
         }
@@ -933,7 +943,8 @@ void SyncService::broadcastRoster(SyncSession* except)
     body[kHelloPort] = tcpPort();
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* session = it.key();
-        if (session != except && session->isEstablished() && session->mode() == SessionMode::Member
+        if (session != except && session->isEstablished() && !session->isClosingOrFinished()
+            && session->mode() == SessionMode::Member
             && m_group.isActiveMember((*it)->deviceId)) {
             session->send(MessageType::Roster, body);
         }
@@ -1654,7 +1665,7 @@ int SyncService::sendToOwnDevices(const QImage& image, const QByteArray& deviceI
     QStringList names;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* session = it.key();
-        if (session->mode() == SessionMode::Member && session->isEstablished() && !session->isFinished()
+        if (session->mode() == SessionMode::Member && session->isEstablished() && !session->isClosingOrFinished()
             && !(*it)->deviceId.isEmpty() && (deviceId.isEmpty() || (*it)->deviceId == deviceId)) {
             targets.append(session);
             names.append((*it)->peerName);
@@ -1673,7 +1684,7 @@ int SyncService::sendToOwnDevices(const QImage& image, const QByteArray& deviceI
                 finishSend(names[i], prepared.error, batch);
                 continue;
             }
-            if (!targets[i] || targets[i]->isFinished()) {
+            if (!targets[i] || targets[i]->isClosingOrFinished()) {
                 finishSend(names[i], SendError::ConnectionFailed, batch);
                 continue;
             }
