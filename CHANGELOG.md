@@ -9,6 +9,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 ### Fixed
 
 - On Windows with more than one monitor, dragging a Region Capture selection along a screen edge that touches another monitor now reaches the corner instead of stopping where the other monitor ends.
+- On Windows, including with a single monitor, resizing a Region Capture selection to the edge of the screen now reaches the edge when you grab a handle a few pixels outside the selection. Previously it stopped short by those few pixels.
 - On macOS, a new pin keeps keyboard focus when you open and close Device Sync settings during a capture. Focus returns to your previous app when you finish a capture after cancelling a save, even if you switched apps while the save dialog was open.
 - Pins opened from an image file are saved and copied at the image's full resolution instead of the size shown on screen.
 - Device Sync reduces a picture that is too large to send instead of refusing it.
