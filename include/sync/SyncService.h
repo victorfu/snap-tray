@@ -31,6 +31,7 @@ struct SyncServiceConfig {
     QList<quint16> announcePorts = {kDefaultPort};
     QHostAddress multicastGroup = QHostAddress(QString::fromLatin1(kMulticastGroup));
     bool subnetScan = true;
+    std::function<void(const QByteArray&)> subnetScanOverride;
 };
 
 struct DeviceInfo {
@@ -316,7 +317,7 @@ private:
     void retryOfflineMembers();
 
     // Discovery
-    void onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort);
+    void onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort, bool multicast);
     void sendGroupBeacon(const QHostAddress& to = {}, quint16 port = 0);
     void sendReceiverBeacon(const QHostAddress& to = {}, quint16 port = 0);
     void sendPairingBeacon(const QHostAddress& to = {}, quint16 port = 0);
@@ -381,6 +382,7 @@ private:
     QTimer m_receiveModeTimer;
     QTimer m_nearbyChangedTimer;  // coalesces nearbyReceiversChanged
     QElapsedTimer m_lastSubnetScan;
+    QElapsedTimer m_lastMulticastReceiver;
     RateLimiter m_probeLimiter;
     RateLimiter m_connectionLimiter;
     RateLimiter m_sendRequestLimiter;

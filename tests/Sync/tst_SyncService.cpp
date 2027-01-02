@@ -188,6 +188,48 @@ private slots:
     void groupSurvivesRestart();
     void pairingResponderClosedWhenJoiningRestarts();
     void receiverAnnouncementsAreBounded();
+    void receiverDiscoveryFallback_data()
+    {
+        QTest::addColumn<bool>("multicast");
+        QTest::newRow("known-unicast-receiver") << false;
+        QTest::newRow("recent-multicast-announcement") << true;
+    }
+    void receiverDiscoveryFallback()
+    {
+        QFETCH(bool, multicast);
+        m_a.reset();
+        QUdpSocket receiver;
+        QVERIFY(receiver.bind(kLoopback, 0));
+        const ReceiverBeacon first{QStringLiteral("First"), KeyPair::generate().publicKey, 4242};
+        const ReceiverBeacon second{QStringLiteral("Second"), KeyPair::generate().publicKey, 4243};
+        int scans = 0;
+        SyncServiceConfig config;
+        config.storeDirectory = m_dirA.path();
+        config.tcpPort = 0;
+        config.discoveryPort = m_portA;
+        config.announcePorts = {m_portA};
+        // Only the fallback can reach the second receiver. Keep it on loopback.
+        config.subnetScanOverride = [&](const QByteArray& probe) {
+            ++scans;
+            QCOMPARE(probe, Discovery::encodeProbe(kProbeGroup | kProbeReceivers));
+            receiver.writeDatagram(Discovery::encodeReceiverBeacon(second), kLoopback, m_portA);
+        };
+        SyncService service(config);
+        QVERIFY(service.start(QStringLiteral("Desk")));
+        const auto announcement = Discovery::encodeReceiverBeacon(first);
+        if (multicast) {
+            auto* discovery = service.findChild<SyncDiscovery*>();
+            QVERIFY(discovery);
+            discovery->datagramReceived(*Discovery::parse(announcement), kLoopback, receiver.localPort(), true);
+        }
+        receiver.writeDatagram(announcement, kLoopback, m_portA);
+        QTRY_COMPARE(service.nearbyReceivers().size(), 1);
+        service.refresh();
+        // Allow both startup and refresh to evaluate the delayed fallback.
+        QTest::qWait(2000);
+        QCOMPARE(scans, multicast ? 0 : 1);
+        QCOMPARE(service.nearbyReceivers().size(), multicast ? 1 : 2);
+    }
     void unicastReceiverGetsRefreshed()
     {
         QUdpSocket receiver;

@@ -344,6 +344,7 @@ void SyncService::stop()
     delete m_discovery;
     m_discovery = nullptr;
     m_nearby.clear();
+    m_lastMulticastReceiver.invalidate();
     m_store.saveAddresses(m_addresses);
 
     emit runningChanged(false);
@@ -1071,7 +1072,11 @@ void SyncService::scheduleSubnetScan(std::uint8_t wants)
         bool needed = forPairing && m_adding && m_adding->candidates.isEmpty();
         if (!forPairing) {
             const bool missingDevices = onlineDeviceCount() < m_group.activeMemberCount() - 1;
-            needed = missingDevices || ((wants & kProbeReceivers) && m_nearby.isEmpty());
+            // Unicast replies keep known receivers alive even when multicast
+            // cannot reach a second receiver that just started listening.
+            const bool receivingAnnouncements = m_lastMulticastReceiver.isValid()
+                && m_lastMulticastReceiver.elapsed() <= kNearbyLifetimeMs;
+            needed = missingDevices || ((wants & kProbeReceivers) && !receivingAnnouncements);
         }
         if (!needed) {
             return;
@@ -1080,7 +1085,12 @@ void SyncService::scheduleSubnetScan(std::uint8_t wants)
             return;
         }
         m_lastSubnetScan.start();
-        m_discovery->scanSubnets(Discovery::encodeProbe(wants));
+        const auto probe = Discovery::encodeProbe(wants);
+        if (m_config.subnetScanOverride) {
+            m_config.subnetScanOverride(probe);
+        } else {
+            m_discovery->scanSubnets(probe);
+        }
     });
 }
 
@@ -1116,7 +1126,8 @@ void SyncService::sendPairingBeacon(const QHostAddress& to, quint16 port)
     to.isNull() ? m_discovery->broadcast(datagram) : m_discovery->sendTo(datagram, to, port);
 }
 
-void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort)
+void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort,
+                             bool multicast)
 {
     switch (datagram.type) {
     case DatagramType::GroupBeacon: {
@@ -1178,6 +1189,9 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
         entry.publicKey = beacon->publicKey;
         entry.discoveryPort = fromPort;
         entry.lastSeenMs = m_clock.elapsed();
+        if (multicast) {
+            m_lastMulticastReceiver.start();
+        }
         if (changed) {
             noteNearbyChanged();
         }
