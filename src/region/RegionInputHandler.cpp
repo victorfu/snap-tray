@@ -246,11 +246,15 @@ void RegionInputHandler::handleMousePress(QMouseEvent* event, const QRect& focus
                 return;
             }
 
+            // An open polyline owns the next vertex, even on top of an annotation.
+            if (m_toolManager && m_toolManager->isDrawing()) {
+                m_toolManager->handleMousePress(event->position(), event->modifiers());
+                return;
+            }
+
             // Shift+click, a group drag, and (Selection tool, inside the
             // capture area, off its handles) a Shift+drag marquee (#370).
-            // An open polyline takes its next point, Shift-constrained or not.
-            if (m_multiSelection
-                && !(m_toolManager && m_toolManager->isDrawing())) {
+            if (m_multiSelection) {
                 const bool marqueeAllowed = state().currentTool == ToolId::Selection
                     && m_selectionManager->selectionRect().contains(event->pos())
                     && m_selectionManager->hitTestHandle(event->pos())
@@ -261,15 +265,6 @@ void RegionInputHandler::handleMousePress(QMouseEvent* event, const QRect& focus
                     return;
                 }
             }
-
-            // Finalize polyline when clicking on UI elements
-            auto finalizePolylineForUiClick = [&](const QPoint& pos) {
-                if (state().currentTool == ToolId::Arrow && m_toolManager->isDrawing()) {
-                    m_toolManager->handleDoubleClick(pos);
-                    state().isDrawing = m_toolManager->isDrawing();
-                    emit drawingStateChanged(state().isDrawing);
-                }
-                };
 
             // Text interaction is centralized in TextToolHandler and stays active
             // globally (not only when Text is the current tool).

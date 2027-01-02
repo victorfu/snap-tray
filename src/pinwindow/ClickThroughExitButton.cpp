@@ -146,6 +146,7 @@ void ClickThroughExitButton::showEvent(QShowEvent* event)
     // Set up native floating window that doesn't steal focus
     // Must be called after the window is shown (has a valid winId)
     setWindowFloatingWithoutFocus(this);
+    setWindowExcludedFromCapture(this, true);
 
     m_raiseTimer->start();
 }

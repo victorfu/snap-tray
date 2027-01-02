@@ -187,9 +187,8 @@ void MagnifierOverlay::paintCurrentStyle(QPainter& painter, const QSize& viewpor
     }
 
     if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Rulers) {
-        const qreal devicePixelRatio = m_host ? m_host->devicePixelRatioF() : devicePixelRatioF();
         CursorRulerPainter::paint(painter, viewportSize, m_cursorPos, m_selectionRect,
-                                  devicePixelRatio);
+                                  m_captureDpr);
         return;
     }
 

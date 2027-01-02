@@ -26,6 +26,8 @@ public:
     explicit QmlBadge(QWidget* parent);
     ~QmlBadge() override = default;
 
+    void ensureInitialized();
+
     /**
      * @brief Show the badge with text, auto-hides after durationMs.
      *
@@ -37,7 +39,6 @@ private slots:
     void onQmlHidden();
 
 private:
-    void ensureInitialized();
 
     QQuickWidget* m_quickWidget = nullptr;
     QQuickItem* m_rootItem = nullptr;

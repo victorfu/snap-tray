@@ -3221,6 +3221,15 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    // The first embedded QQuickWidget can replace the native window.
+    if (event->type() == QEvent::WinIdChange && internalWinId() && m_hasPerformedInitialShow) {
+        setWindowVisibleOnAllWorkspaces(this, true);
+        enableHoverWhileInactive(windowHandle());
+        if (m_clickThroughApplied) setWindowClickThrough(this, true);
+        if (m_isLiveMode) setWindowExcludedFromCapture(this, true);
+    }
+#endif
     if (event->type() == QEvent::Show) {
         // The pin receives the first enter before its hover bar exists.
         // Showing again may also recreate the native view.
@@ -3443,6 +3452,11 @@ void PinWindow::mousePressEvent(QMouseEvent* event)
         // Erasing must take precedence over selecting or transforming existing items.
         if (m_annotationMode && m_currentToolId == ToolId::Eraser && m_toolManager) {
             m_annotationLayer->clearSelection();
+            m_toolManager->handleMousePress(mapToOriginalCoords(event->position()), event->modifiers());
+            return;
+        }
+
+        if (m_annotationMode && m_toolManager && m_toolManager->isDrawing()) {
             m_toolManager->handleMousePress(mapToOriginalCoords(event->position()), event->modifiers());
             return;
         }
@@ -3919,7 +3933,7 @@ void PinWindow::mouseDoubleClickEvent(QMouseEvent* event)
         // In annotation mode with active drawing, forward to tool handler
         // (e.g., polyline mode uses double-click to finish drawing)
         if (m_annotationMode && m_toolManager && m_toolManager->isDrawing()) {
-            m_toolManager->handleDoubleClick(event->pos());
+            m_toolManager->handleDoubleClick(mapToOriginalCoords(event->pos()));
             update();
             return;
         }
@@ -6573,7 +6587,7 @@ QSize PinWindow::regionLayoutViewportSize(const QSize& layoutSize) const
 {
     const QSize contentSize = regionLayoutContentViewSize(layoutSize);
     const int controlsWidth =
-        LayoutModeConstants::kButtonWidth * 2 +
+        RegionLayoutRenderer::buttonWidth() * 2 +
         LayoutModeConstants::kButtonSpacing +
         LayoutModeConstants::kButtonMargin * 2;
     const int controlsHeight =
@@ -7551,8 +7565,11 @@ QList<WId> PinWindow::liveCaptureExcludedWindowIds()
 {
     // Prepare all pin controls and both tooltip windows up front: ScreenCaptureKit
     // fixes its excluded windows when the stream starts (PR #241 review).
+#ifdef Q_OS_MACOS
+    m_uiIndicators->prepareLiveCapture();
+#endif
     ensureHoverBar();
-    QList<WId> ids{winId()};
+    QList<WId> ids{winId(), m_uiIndicators->exitButtonWindowId()};
     ids.append(m_hoverBar->captureExclusionWindowIds());
     ensureLiveTooltip();
     if (QWindow* tooltip = m_liveTooltip->prepareCaptureExclusion(windowHandle()))

@@ -1,3 +1,7 @@
+#include "pinwindow/RegionLayoutRenderer.h"
+#include <QTranslator>
+#include <QPainter>
+
 #include <QtTest/QtTest>
 #include <QSignalSpy>
 #include <QImage>
@@ -156,6 +160,34 @@ private:
     }
 
 private slots:
+    void layoutButtonsUseTranslations()
+    {
+        class Translator final : public QTranslator {
+        public:
+            bool isEmpty() const override { return false; }
+            QString translate(const char* context, const char* text, const char*, int) const override
+            {
+                if (QByteArray(context) == "RegionLayoutRenderer") {
+                    seen.insert(text);
+                    return QStringLiteral("Confirm changes");
+                }
+                return {};
+            }
+            mutable QSet<QByteArray> seen;
+        } translator;
+        QVERIFY(QCoreApplication::installTranslator(&translator));
+        QImage image(400, 300, QImage::Format_ARGB32_Premultiplied);
+        QPainter painter(&image);
+        RegionLayoutRenderer::drawConfirmCancelButtons(painter, image.rect(), {});
+        const auto confirm = RegionLayoutRenderer::confirmButtonRect(image.rect());
+        const auto cancel = RegionLayoutRenderer::cancelButtonRect(image.rect());
+        QCoreApplication::removeTranslator(&translator);
+        QVERIFY(confirm.width() > LayoutModeConstants::kButtonWidth);
+        QCOMPARE(cancel.width(), confirm.width());
+        QVERIFY(!confirm.intersects(cancel));
+        QVERIFY(translator.seen.contains("Confirm"));
+        QVERIFY(translator.seen.contains("Cancel"));
+    }
     void automaticLayoutsPreserveManualAndCancel() {
         RegionLayoutManager manager;
         auto regions = createTestRegions(2);

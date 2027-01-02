@@ -126,6 +126,81 @@ class TestEraserHostRouting : public QObject
     Q_OBJECT
 
 private slots:
+    void polylineAcrossAnnotation()
+    {
+        QWidget surface;
+        surface.resize(400, 300);
+        AnnotationLayer layer;
+        ToolManager manager;
+        manager.registerDefaultHandlers();
+        manager.setAnnotationLayer(&layer);
+        SelectionStateManager selection;
+        selection.setBounds(surface.rect());
+        selection.setSelectionRect(surface.rect());
+        RegionInputState state;
+        state.currentTool = ToolId::Arrow;
+        RegionInputHandler handler;
+        handler.setParentWidget(&surface);
+        handler.setSharedState(&state);
+        handler.setSelectionManager(&selection);
+        handler.setAnnotationLayer(&layer);
+        handler.setToolManager(&manager);
+        CursorManager::instance().registerWidget(&surface, &manager);
+        const auto unregister = qScopeGuard([&] {
+            CursorManager::instance().unregisterWidget(&surface);
+        });
+
+        QPixmap pixmap(surface.size());
+        pixmap.fill(Qt::white);
+        PinWindow pin(pixmap, QPoint());
+        if (!pin.m_toolManager) pin.initializeAnnotationComponents();
+        pin.m_annotationMode = true;
+        pin.m_currentToolId = ToolId::Arrow;
+        auto check = [](AnnotationLayer* layer, ToolManager* tools, const SendEvent& press) {
+            tools->setCurrentTool(ToolId::Arrow);
+            layer->addItem(std::make_unique<ArrowAnnotation>(QPoint(60, 100), QPoint(220, 100), Qt::red, 4));
+            const QPoint start(20, 20), middle(140, 100), end(250, 220);
+            tools->handleMousePress(start, Qt::NoModifier);
+            tools->handleMouseRelease(start, Qt::NoModifier);
+            QMouseEvent event(QEvent::MouseButtonPress, middle, middle, middle,
+                              Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            press(&event);
+            tools->handleMouseRelease(middle, Qt::NoModifier);
+            tools->handleMousePress(end, Qt::NoModifier);
+            tools->handleDoubleClick(end);
+            QCOMPARE(layer->itemCount(), size_t(2));
+            auto* line = dynamic_cast<PolylineAnnotation*>(layer->itemAt(1));
+            QVERIFY(line);
+            QCOMPARE(line->points(), QVector<QPoint>({start, middle, end}));
+        };
+        check(&layer, &manager, [&](QMouseEvent* e) { handler.handleMousePress(e); });
+        check(pin.m_annotationLayer, pin.m_toolManager, [&](QMouseEvent* e) { pin.mousePressEvent(e); });
+    }
+
+    void doubleClickReleaseDoesNotPlace()
+    {
+        for (auto tool : {ToolId::StepBadge, ToolId::EmojiSticker}) {
+            ScreenCanvasSession session;
+            session.m_qmlToolbar.reset();
+            session.m_qmlSubToolbar.reset();
+            ScreenCanvas surface(&session);
+            surface.resize(400, 300);
+            surface.setSharedToolManager(session.m_toolManager);
+            session.configureSurface(&surface);
+            session.m_currentToolId = tool;
+            session.m_toolManager->setCurrentTool(tool);
+            session.m_annotationLayer->addItem(std::make_unique<ArrowAnnotation>(
+                QPoint(60, 100), QPoint(220, 100), Qt::red, 4));
+            const QPoint hit(140, 100);
+            QMouseEvent dbl(QEvent::MouseButtonDblClick, hit, hit, hit,
+                            Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+            session.handleSurfaceMouseDoubleClick(&surface, &dbl);
+            QMouseEvent up(QEvent::MouseButtonRelease, hit, hit, hit,
+                           Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+            session.handleSurfaceMouseRelease(&surface, &up);
+            QCOMPARE(session.m_annotationLayer->itemCount(), size_t(1));
+        }
+    }
     void region_data() { addRoutingData(); }
     void region();
     void pinWindow_data() { addRoutingData(); }
