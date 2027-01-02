@@ -502,12 +502,25 @@ void TestPinHoverIntegration::firstBadgeKeepsPosition()
     QCOMPARE(window.pos(), position);
 
     // Hide All Pins and back must not move the recreated window either.
-    for (int i = 0; i < 2; ++i) {
-        window.hide();
-        window.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&window));
-        QCOMPARE(window.pos(), position);
-    }
+    const auto verifyHideShowKeeps = [&window](const QPoint& expected) {
+        for (int i = 0; i < 2; ++i) {
+            window.hide();
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QCOMPARE(window.pos(), expected);
+        }
+    };
+    verifyHideShowKeeps(position);
+    if (QTest::currentTestFailed()) return;
+
+    // Nor after the pin was moved and zoomed.
+    const QPoint moved(220, 190);
+    const QSize sizeBefore = window.size();
+    window.move(moved);
+    window.applyUserZoom(0.5);
+    QVERIFY(window.size() != sizeBefore);
+    QCOMPARE(window.pos(), moved);
+    verifyHideShowKeeps(moved);
 }
 #endif
 
