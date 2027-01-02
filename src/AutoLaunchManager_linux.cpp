@@ -57,11 +57,6 @@ QString desktopExecCommand()
              desktopExecQuotedArgument(currentExecutablePath()));
 }
 
-bool desktopEntryExists()
-{
-    return QFileInfo::exists(desktopFilePath());
-}
-
 SnapTray::AutoLaunchSyncState startupEntryState()
 {
     QFile file(desktopFilePath());
@@ -69,27 +64,38 @@ SnapTray::AutoLaunchSyncState startupEntryState()
         return SnapTray::AutoLaunchSyncState::Disabled;
     }
 
-    const QString canonicalCommand = desktopExecCommand();
+    using State = SnapTray::AutoLaunchSyncState;
+    State state = State::EnabledCurrentLegacy;
+    bool inEntry = false;
     QTextStream in(&file);
     while (!in.atEnd()) {
         const QString line = in.readLine().trimmed();
-        if (!line.startsWith(QStringLiteral("Exec="))) {
+        if (line.startsWith('[')) {
+            inEntry = line == QStringLiteral("[Desktop Entry]");
             continue;
         }
-
-        return line.mid(QStringLiteral("Exec=").size()) == canonicalCommand
-            ? SnapTray::AutoLaunchSyncState::EnabledCurrentCanonical
-            : SnapTray::AutoLaunchSyncState::EnabledCurrentLegacy;
+        const auto separator = line.indexOf('=');
+        if (!inEntry || separator < 0) continue;
+        const auto key = line.left(separator).trimmed();
+        const auto value = line.mid(separator + 1).trimmed();
+        if ((key == QStringLiteral("Hidden") && value == QStringLiteral("true"))
+            || (key == QStringLiteral("X-GNOME-Autostart-enabled") && value == QStringLiteral("false"))) {
+            // Leave desktop overrides untouched even if our saved preference is on.
+            return State::EnabledOther;
+        }
+        if (key == QStringLiteral("Exec") && value == desktopExecCommand())
+            state = State::EnabledCurrentCanonical;
     }
-
-    return SnapTray::AutoLaunchSyncState::EnabledCurrentLegacy;
+    return state;
 }
 
 } // namespace
 
 bool AutoLaunchManager::isEnabled()
 {
-    return desktopEntryExists();
+    const auto state = startupEntryState();
+    return state == SnapTray::AutoLaunchSyncState::EnabledCurrentCanonical
+        || state == SnapTray::AutoLaunchSyncState::EnabledCurrentLegacy;
 }
 
 bool AutoLaunchManager::setEnabled(bool enabled)

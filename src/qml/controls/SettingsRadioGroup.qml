@@ -118,7 +118,6 @@ Rectangle {
                     function activate() {
                         if (!enabled) return
                         forceActiveFocus()
-                        root.currentValue = optionItem.modelData.value
                         root.activated(optionItem.modelData.value)
                     }
                     Keys.onDownPressed: {

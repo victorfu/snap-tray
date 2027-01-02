@@ -11,6 +11,29 @@ class tst_AutoLaunchLinux : public QObject
 {
     Q_OBJECT
 private slots:
+    void desktopOverride_data()
+    {
+        QTest::addColumn<QByteArray>("flag");
+        QTest::newRow("hidden") << QByteArray("Hidden=true");
+        QTest::newRow("gnome") << QByteArray("X-GNOME-Autostart-enabled=false");
+    }
+    void desktopOverride()
+    {
+        QFETCH(QByteArray, flag);
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        qputenv("XDG_CONFIG_HOME", temp.path().toUtf8());
+        QVERIFY(AutoLaunchManager::setEnabled(true));
+        QFile entry(temp.filePath("autostart/SnapTray.desktop"));
+        QVERIFY(entry.open(QIODevice::Append));
+        entry.write("\n" + flag + "\n");
+        entry.close();
+        qputenv("APPIMAGE", temp.filePath("new.AppImage").toUtf8());
+        QVERIFY(!AutoLaunchManager::isEnabled());
+        QVERIFY(!AutoLaunchManager::syncWithPreference());
+        QVERIFY(entry.open(QIODevice::ReadOnly));
+        QVERIFY(entry.readAll().contains(flag));
+    }
     void launchesLiteralPath_data();
     void launchesLiteralPath();
 };
