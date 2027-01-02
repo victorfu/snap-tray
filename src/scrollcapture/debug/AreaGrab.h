@@ -2,6 +2,7 @@
 
 #include "AreaMosaic.h"
 #include <QObject>
+#include <QQuickPaintedItem>
 #include <QPointer>
 #include <QTimer>
 #include <functional>
@@ -17,15 +18,29 @@ namespace SnapTray {
 struct AreaSource {
     std::function<bool(QWindow*)> valid;
     std::function<QImage()> grab;
-    std::function<QPoint(const QImage&, const QImage&)> estimate;
+    AreaMosaic::Estimate estimate;
     std::function<QPoint()> pointer;
     std::function<bool()> canScroll;
     std::function<bool(QWindow*, QPoint, bool, int)> wheel;
 };
 
 #ifdef Q_OS_MACOS
+std::optional<QPoint> macAreaTranslation(const QImage& previous, const QImage& frame);
 AreaSource macAreaSource(QRect screenRegion, QWindow* selector);
 #endif
+
+class AreaPreview : public QQuickPaintedItem
+{
+    Q_OBJECT
+    Q_PROPERTY(QImage image MEMBER m_image NOTIFY imageChanged)
+public:
+    AreaPreview();
+    void paint(QPainter* painter) override;
+signals:
+    void imageChanged();
+private:
+    QImage m_image;
+};
 
 class AreaGrab final : public QObject
 {
@@ -48,11 +63,12 @@ public:
     QRect box() const { return m_box; }
     QImage preview() const { return m_preview; }
     int mode() const { return m_mode; }
-    int direction() const { return m_direction; }
+    int direction() const { return m_mosaic.moved() ? m_mosaic.visibleAxis() : AreaMosaic::Detect; }
     int length() const { return m_mosaic.length(); }
     bool permission() const { return m_permission; }
     bool working() const { return m_done; }
-    Q_INVOKABLE void begin(QRectF local);
+    void deliveryFailed();
+    Q_INVOKABLE void begin(QRectF local, bool classic = false, bool autoDown = false);
     Q_INVOKABLE void automatic(bool horizontal);
     Q_INVOKABLE void settings();
     Q_INVOKABLE void finish();
@@ -65,7 +81,8 @@ private:
     void showPicker(bool allowed);
     void sample();
     void updateHint(const QString& message);
-    void deliver();
+    void accept(AreaMosaic mosaic, AreaMosaic::Result result, QImage preview);
+    bool inside() const;
     bool valid() const;
     QPointer<QScreen> m_screen;
     QRect m_bounds;
@@ -76,19 +93,18 @@ private:
     QPointer<QQuickView> m_panel;
     AreaMosaic m_mosaic;
     AreaMosaic::Axis m_mode = AreaMosaic::Detect;
-    AreaMosaic::Axis m_direction = AreaMosaic::Detect;
     QImage m_preview;
-    QImage m_unmatched;
     QString m_hint;
     QTimer m_timer;
-    qreal m_scale = 1;
+    QTimer m_notice;
+    bool m_startAutomatic = false;
+    bool m_newSeed = false;
+    bool m_classic = false;
     bool m_permission = false;
     bool m_busy = false;
     bool m_done = false;
     bool m_closed = false;
     bool m_partial = false;
-    bool m_pendingWheel = false;
-    int m_still = 0;
-    int m_misses = 0;
+    int m_unreadable = 0;
 };
 } // namespace SnapTray

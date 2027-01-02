@@ -2,143 +2,245 @@
 
 #include <QColorSpace>
 #include <QPainter>
-#include <algorithm>
+#include <QRandomGenerator>
+#include <QSet>
 #include <array>
+#include <atomic>
+#include <cmath>
+#include <future>
+#include <mutex>
 
 namespace SnapTray {
 namespace {
-constexpr qint64 kPixelBudget = 64LL * 1024 * 1024;
-constexpr int kLanes = 7;
-constexpr int kRows = 56;
-constexpr int kPoints = 6;
-constexpr int kOffsetStride = 37;
-constexpr int kAgreementPercent = 95;
-constexpr int kTolerance = 4;
-constexpr int kMinDetail = 6;
-constexpr int kMinLanes = 2;
-constexpr int kHistory = 16;
+constexpr double kVerticalFraction = 0.75;
+constexpr double kHorizontalFraction = 0.70;
+constexpr double kRegistrationFraction = 0.85;
+constexpr double kAutomaticChange = 0.4;
+constexpr double kClassicMinimum = 0.95;
+constexpr int kComponentTolerance = 4;
+constexpr int kWorkers = 5;
 constexpr int kConsensus = 5;
 constexpr int kPreviewEdge = 400;
+constexpr qint64 kMaxPixels = 64LL * 1024 * 1024;
 
-QImage rotate(const QImage& frame, int degrees)
+bool compatible(QRgb a, QRgb b)
 {
-    return frame.transformed(QTransform().rotate(degrees));
+    return qAbs(qRed(a) - qRed(b)) <= kComponentTolerance
+        && qAbs(qGreen(a) - qGreen(b)) <= kComponentTolerance
+        && qAbs(qBlue(a) - qBlue(b)) <= kComponentTolerance;
 }
 
-bool similar(QRgb a, QRgb b)
+QList<int> samples(int first, int last, int count)
 {
-    return qAbs(qRed(a) - qRed(b)) <= kTolerance
-        && qAbs(qGreen(a) - qGreen(b)) <= kTolerance
-        && qAbs(qBlue(a) - qBlue(b)) <= kTolerance;
+    QSet<int> selected;
+    for (int i = 0; i < count; ++i)
+        selected.insert(QRandomGenerator::global()->bounded(first, last + 1));
+    return selected.values();
 }
 
-// Compare the moving evidence in each lane independently. Stationary rails
-// cannot vote for motion. An equally good repeated pattern needs another
-// frame, even if Vision or the wheel history suggested that displacement.
-int match(const QImage& a, const QImage& b, int hint)
+int extent(const QImage& image, AreaMosaic::Axis axis)
 {
-    if (a.isNull() || a.size() != b.size() || a.colorSpace() != b.colorSpace()) return -1;
-    const int height = a.height();
-    const int width = a.width();
-    const int maximum = height * 2 / 3;
-    int best = 0, shift = -1;
-    const auto votes = [&](int d) {
-        std::array<int, kLanes> good{}, detail{};
-        constexpr int maxMisses = kRows * kPoints * (100 - kAgreementPercent) / 100;
-        int possible = kLanes;
-        const int inset = qMin(height / 7, (height - d) / 4);
-        const int span = height - d - 2 * inset;
-        for (int i = 0; i < kRows; ++i) {
-            const int y = inset + (2 * i + 1) * span / (2 * kRows);
-            const auto* old = reinterpret_cast<const QRgb*>(a.constScanLine(y));
-            const auto* moved = reinterpret_cast<const QRgb*>(a.constScanLine(y + d));
-            const auto* current = reinterpret_cast<const QRgb*>(b.constScanLine(y));
-            for (int j = 0; j < kLanes * kPoints; ++j) {
-                const int x = (j * width + (i * kOffsetStride % width)) / (kLanes * kPoints);
-                if (similar(old[x], current[x])) continue;
-                const int lane = j / kPoints;
-                ++detail[lane];
-                if (similar(moved[x], current[x])) {
-                    ++good[lane];
-                } else if (detail[lane] - good[lane] == maxMisses + 1) {
-                    // Even a perfect match for every remaining point cannot
-                    // get this lane back over the agreement threshold.
-                    if (--possible < kMinLanes) return 0;
-                }
-            }
-        }
-        int count = 0;
-        for (int j = 0; j < kLanes; ++j) {
-            if (detail[j] >= kMinDetail && good[j] * 100 >= detail[j] * kAgreementPercent) ++count;
-        }
-        return count;
-    };
-    if (hint < 1 || hint > maximum) hint = 0;
-    for (int i = 0; i <= maximum; ++i) {
-        const int d = i == 0 ? hint : i;
-        if (!d || (i && d == hint)) continue;
-        const int score = votes(d);
-        if (best >= kMinLanes && score >= kMinLanes) return -1;
-        if (score > best) {
-            best = score;
-            shift = d;
-        }
-    }
-    if (best < kMinLanes) return -1;
-    return shift;
+    return axis == AreaMosaic::Down ? image.height() : image.width();
+}
+
+QImage registrationRegion(const QImage& image, AreaMosaic::Axis axis)
+{
+    QSize size = image.size();
+    if (axis == AreaMosaic::Down) size.setHeight(int(size.height() * kRegistrationFraction));
+    else size.setWidth(int(size.width() * kRegistrationFraction));
+    return image.copy(QRect(QPoint(), size));
 }
 } // namespace
 
-bool AreaMosaic::Track::append(const QImage& frame, int delta)
+int AreaMosaic::workingLength(int size, Axis axis)
 {
-    if (frame.isNull() || qint64(length + delta) * frame.width() > kPixelBudget) return false;
-    if (anchor.isNull()) {
-        length = frame.height();
-    } else {
-        const int seam = (frame.height() - delta) / 2;
-        const auto piece = anchor.copy(0, start, frame.width(), seam + delta - start);
-        if (piece.isNull()) return false;
-        pieces.append(piece);
-        start = seam;
-        length += delta;
-        history.append(delta);
-        if (history.size() > kHistory) history.removeFirst();
-    }
-    anchor = frame;
-    return true;
+    const int rounded = qRound(size * (axis == Down ? kVerticalFraction : kHorizontalFraction));
+    return rounded + (rounded % 2);
 }
 
-AreaMosaic::Result AreaMosaic::push(const QImage& image, QPoint translation)
+std::optional<int> AreaMosaic::classic(const QImage& first, const QImage& next, Axis axis)
 {
-    if (image.isNull() || image.width() < minimumSide || image.height() < minimumSide) return Lost;
-    if (qint64(image.width()) * image.height() > kPixelBudget) return Limit;
-    QImage frame = image.convertToFormat(QImage::Format_ARGB32);
-    if (frame.isNull()) return Limit;
-    frame.setDevicePixelRatio(1);
-    if (!length()) {
-        if (m_axis != Right && !m_down.append(frame, 0)) return Limit;
-        if (m_axis != Down && !m_right.append(rotate(frame, 90), 0)) return Limit;
+    if (first.isNull() || first.size() != next.size() || first.format() != QImage::Format_ARGB32
+        || next.format() != first.format() || axis == Detect) return {};
+    const QTransform turn = QTransform().rotate(90);
+    const QImage a = axis == Right ? first.transformed(turn) : first;
+    const QImage b = axis == Right ? next.transformed(turn) : next;
+    if (a.isNull() || b.isNull()) return {};
+    const int w = a.width(), h = a.height();
+    const int maximum = h * 4 / 5;
+    if (maximum < 1) return {};
+    const int count = int(std::sqrt(std::sqrt(double(w) * maximum)));
+    const auto xs = samples(w / 10, 9 * w / 10, count);
+    const auto ys = samples(1, maximum, count);
+    const auto row = [](const QImage& frame, int y) {
+        return reinterpret_cast<const QRgb*>(frame.constScanLine(y));
+    };
+    std::atomic<int> nextCandidate{0};
+    std::atomic<bool> perfect{false};
+    std::mutex lock;
+    double best = 0;
+    std::optional<int> winner;
+    const auto score = [&](int d) {
+        const auto* from = row(a, d);
+        const auto* to = row(b, 0);
+        for (int i = w / 20; i <= 9 * w / 20; ++i)
+            if (!compatible(from[2 * i], to[2 * i])) return;
+        int good = 0, bad = 0;
+        for (int x : xs) {
+            for (int y : ys) {
+                if (y + d >= h) continue;
+                if (compatible(row(a, y + d)[x], row(b, y)[x])) ++good;
+                else ++bad;
+            }
+            if (bad > 2 * good) return;
+        }
+        if (!good) return;
+        const double ratio = double(good) / (good + bad);
+        const std::lock_guard guard(lock);
+        if (ratio > best) {
+            best = ratio;
+            winner = d;
+            if (!bad) perfect = true;
+        }
+    };
+    const auto worker = [&] {
+        while (!perfect) {
+            const int d = nextCandidate++;
+            if (d > maximum) return;
+            score(d);
+        }
+    };
+    // The session already runs on Qt's pool. Don't wait recursively on it.
+    std::array<std::future<void>, kWorkers - 1> others;
+    for (auto& job : others) job = std::async(std::launch::async, worker);
+    worker();
+    for (auto& job : others) job.get();
+    return best >= kClassicMinimum ? winner : std::nullopt;
+}
+
+std::optional<int> AreaMosaic::Automatic::decide(int v, std::optional<int> last, qreal height,
+                                               const std::function<std::optional<int>()>& classic)
+{
+    if (!fixed) {
+        for (auto it = frequency.cbegin(); it != frequency.cend(); ++it) {
+            if (it.value() >= kConsensus) {
+                fixed = it.key();
+                break;
+            }
+        }
+    }
+    if (!fixed) {
+        if (v < 0) return {};
+        if (v > 0) ++frequency[v];
+        if (last && qAbs(v - *last) > kAutomaticChange * height) return {};
+        return v;
+    }
+    const int f = *fixed;
+    if (v == -1) return {};
+    if (v < 0) return f;
+    if (!v) return -1;
+    if (v == f || qAbs(v - 2 * f) <= 1 || qAbs(v - f / 2) <= 1) return v;
+    const auto other = classic();
+    if (other && qAbs(*other) - v <= 1 && qAbs(v - f) < 3 * f) return v;
+    return f;
+}
+
+AreaMosaic::Result AreaMosaic::Track::compare(const QImage& image, Axis axis,
+                                             const Estimate& estimate, bool automatic)
+{
+    const bool down = axis == Down;
+    const int size = extent(image, axis);
+    const qreal scale = image.devicePixelRatio();
+    const int length = qRound(workingLength(qRound(size / scale), axis) * scale);
+    if (length < 1 || length > size) return Lost;
+    const QRect bounds = down ? QRect(0, size - length, image.width(), length)
+                              : QRect(size - length, 0, length, image.height());
+    auto current = image.copy(bounds);
+    if (current.isNull()) return Limit;
+    current.setDevicePixelRatio(1);
+    if (merged.isNull()) {
+        merged = image;
+        accepted = compared = current;
         return Seed;
     }
-    const bool down = m_axis != Right;
-    const bool right = m_axis != Down;
-    if (down && frame == m_down.anchor) return Still;
-    const auto sideways = right ? rotate(frame, 90) : QImage();
-    if (!down && sideways == m_right.anchor) return Still;
-    const int dy = down ? match(m_down.anchor, frame, translation.y()) : -1;
-    const int dx = right ? match(m_right.anchor, sideways, translation.x()) : -1;
-    if ((dy > 0) == (dx > 0)) return Lost;
-    const Axis winner = dy > 0 ? Down : Right;
-    auto& track = winner == Down ? m_down : m_right;
-    if (!track.append(winner == Down ? frame : sideways, qMax(dx, dy))) return Limit;
-    if (m_axis == Detect && track.pieces.size() >= votesToLock) choose(winner);
-    return Advanced;
+    if (current.size() != accepted.size() || image.colorSpace() != merged.colorSpace()
+        || scale != merged.devicePixelRatio()) return Lost;
+    if (current == compared) {
+        if (failures && !automatic) ++failures;
+        return failures ? Lost : Still;
+    }
+    compared = current;
+    const auto search = [&] { return classic(accepted, current, axis); };
+    std::optional<int> delta;
+    if (estimate) {
+        const auto motion = automatic ? estimate(accepted, current)
+            : estimate(registrationRegion(accepted, axis), registrationRegion(current, axis));
+        if (motion) {
+            const int v = down ? motion->y() : motion->x();
+            const int other = down ? motion->x() : motion->y();
+            if (!automatic && v > 0 && !other) ++votes;
+            if (automatic) delta = history.decide(v, last, accepted.height() / scale, search);
+            else if (v >= 0 && (!last || 2 * qAbs(*last - v) <= length)) delta = v;
+        }
+    } else {
+        delta = search();
+        if (delta && *delta > 0) ++votes;
+    }
+    if (!delta || *delta > length) {
+        ++failures;
+        return Lost;
+    }
+    if (*delta < 0) {
+        if (failures) ++failures;
+        return failures ? Lost : Still;
+    }
+
+    // Keep the full seed and repaint the whole new working rectangle, including
+    // overlap. A changed zero-displacement frame can refresh the tail.
+    const int d = *delta;
+    QSize output = merged.size();
+    if (down) output.rheight() += d;
+    else output.rwidth() += d;
+    if (qint64(output.width()) * output.height() > kMaxPixels) return Limit;
+    QImage result(output, QImage::Format_ARGB32);
+    if (result.isNull()) return Limit;
+    result.setColorSpace(merged.colorSpace());
+    QPainter painter(&result);
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    painter.drawImage(merged.rect(), merged, merged.rect());
+    const QPoint origin(output.width() - current.width(), output.height() - current.height());
+    painter.drawImage(origin, current);
+    painter.end();
+    result.setDevicePixelRatio(scale);
+    merged = std::move(result);
+    accepted = current;
+    last = d;
+    failures = 0;
+    grew |= d > 0;
+    return d ? Advanced : Still;
+}
+
+AreaMosaic::Result AreaMosaic::push(const QImage& image, const Estimate& estimate, bool automatic)
+{
+    if (image.isNull() || qMin(image.width(), image.height()) < minimumSide) return Lost;
+    if (qint64(image.width()) * image.height() > kMaxPixels) return Limit;
+    const auto frame = image.convertToFormat(QImage::Format_ARGB32);
+    if (frame.isNull()) return Limit;
+    if (m_axis == Down) return m_down.compare(frame, Down, estimate, automatic);
+    if (m_axis == Right) return m_right.compare(frame, Right, estimate, automatic);
+    const auto vertical = m_down.compare(frame, Down, estimate, false);
+    if (m_down.votes >= votesToLock) {
+        choose(Down);
+        return vertical;
+    }
+    const auto horizontal = m_right.compare(frame, Right, estimate, false);
+    if (m_right.votes >= votesToLock) choose(Right);
+    return visibleAxis() == Right ? horizontal : vertical;
 }
 
 bool AreaMosaic::choose(Axis axis)
 {
     if (axis == Detect || (m_axis != Detect && m_axis != axis)) return false;
-    if (!visible().pieces.isEmpty() && axis != visibleAxis()) return false;
     m_axis = axis;
     if (axis == Right) m_down = {};
     else m_right = {};
@@ -148,7 +250,7 @@ bool AreaMosaic::choose(Axis axis)
 AreaMosaic::Axis AreaMosaic::visibleAxis() const
 {
     if (m_axis != Detect) return m_axis;
-    return m_right.pieces.size() > m_down.pieces.size() ? Right : Down;
+    return m_right.votes > m_down.votes ? Right : Down;
 }
 
 const AreaMosaic::Track& AreaMosaic::visible() const
@@ -156,65 +258,22 @@ const AreaMosaic::Track& AreaMosaic::visible() const
     return visibleAxis() == Right ? m_right : m_down;
 }
 
-int AreaMosaic::length() const { return visible().length; }
-
+int AreaMosaic::length() const { return extent(visible().merged, visibleAxis()); }
+int AreaMosaic::misses() const { return visible().failures; }
+bool AreaMosaic::moved() const { return visible().grew; }
 bool AreaMosaic::largeStep() const
 {
     const auto& track = visible();
-    return !track.history.isEmpty() && track.history.last() > track.anchor.height() / 2;
+    return track.last.value_or(0) > track.accepted.height() / 2;
 }
 
-int AreaMosaic::step(int extent) const
-{
-    // Reserve more overlap following a large observed step. Never substitute
-    // the requested amount for pixels we couldn't actually match.
-    const auto& history = visible().history;
-    const int nominal = qMax(1, extent / 8);
-    if (!history.isEmpty() && history.last() > visible().anchor.height() / 3
-        && std::count(history.begin(), history.end(), history.last()) >= kConsensus)
-        return qMax(1, nominal / 2);
-    return nominal;
-}
-
-QImage AreaMosaic::reference() const
-{
-    return visibleAxis() == Right ? rotate(m_right.anchor, -90) : m_down.anchor;
-}
-
-QImage AreaMosaic::Track::paint(bool small) const
-{
-    if (anchor.isNull()) return {};
-    QSize size(anchor.width(), length);
-    if (small) size.scale(kPreviewEdge, kPreviewEdge, Qt::KeepAspectRatio);
-    QImage out(size.expandedTo({1, 1}), QImage::Format_ARGB32);
-    if (out.isNull()) return {};
-    out.setColorSpace(anchor.colorSpace());
-    QPainter painter(&out);
-    painter.setCompositionMode(QPainter::CompositionMode_Source);
-    int y = 0;
-    const auto draw = [&](const QImage& image, int from) {
-        const int top = qRound(double(y) * out.height() / length);
-        y += image.height() - from;
-        const int bottom = qRound(double(y) * out.height() / length);
-        if (top != bottom)
-            painter.drawImage(QRect(0, top, out.width(), bottom - top), image,
-                              QRect(0, from, image.width(), image.height() - from));
-    };
-    for (const auto& piece : pieces) draw(piece, 0);
-    draw(anchor, start);
-    painter.end();
-    return out;
-}
-
-QImage AreaMosaic::finish() const
-{
-    const auto image = visible().paint(false);
-    return visibleAxis() == Right ? rotate(image, -90) : image;
-}
+QImage AreaMosaic::finish() const { return visible().merged; }
 
 QImage AreaMosaic::thumbnail() const
 {
-    const auto image = visible().paint(true);
-    return visibleAxis() == Right ? rotate(image, -90) : image;
+    auto preview = visible().merged.scaled(kPreviewEdge, kPreviewEdge, Qt::KeepAspectRatio,
+                                          Qt::SmoothTransformation);
+    preview.setDevicePixelRatio(1);
+    return preview;
 }
 } // namespace SnapTray

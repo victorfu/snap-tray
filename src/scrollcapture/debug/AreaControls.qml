@@ -23,7 +23,7 @@ GlassSurface {
             wrapMode: Text.Wrap
             font.pixelSize: 13
             color: SemanticTokens.textPrimary
-            text: bar.controller.hint
+            text: bar.controller.hint || bar.controller.length.toLocaleString(Qt.locale(), "f", 0) + " px"
         }
         RowLayout {
             Layout.fillWidth: true
@@ -36,21 +36,21 @@ GlassSurface {
             Item { Layout.fillWidth: true }
             DialogButton {
                 objectName: "scrollDown"
-                visible: bar.autoMode || bar.controller.direction !== 2
+                visible: bar.autoMode || bar.controller.direction === 0
                 enabled: bar.controller.length > 0 && !bar.controller.working
-                text: bar.autoMode ? qsTr("Stop Auto-Scroll") : qsTr("↓ Auto-Scroll")
+                text: bar.autoMode ? qsTr("Stop") : qsTr("↓ Auto-Scroll")
                 onClicked: bar.controller.automatic(false)
             }
             DialogButton {
                 objectName: "scrollRight"
-                visible: !bar.autoMode && bar.controller.direction !== 1
+                visible: !bar.autoMode && !bar.controller.permission && bar.controller.direction === 0
                 enabled: bar.controller.length > 0 && !bar.controller.working
-                text: bar.controller.direction === 2 ? qsTr("Auto-Scroll →") : "→"
+                text: "→"
                 Accessible.name: qsTr("Scroll right automatically")
                 onClicked: bar.controller.automatic(true)
             }
             DialogButton {
-                visible: bar.controller.permission
+                visible: bar.controller.permission && bar.controller.direction === 0
                 text: qsTr("Settings")
                 onClicked: bar.controller.settings()
             }

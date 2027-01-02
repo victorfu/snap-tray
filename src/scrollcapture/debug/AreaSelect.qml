@@ -5,6 +5,7 @@ import SnapTrayQml
 Item {
     id: root
     required property var controller
+    property bool classic: false
     property rect selection: Qt.rect(0, 0, 0, 0)
     readonly property bool selected: selection.width > 0 && selection.height > 0
     focus: true
@@ -140,12 +141,22 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 DialogButton { text: qsTr("Cancel"); onClicked: root.controller.cancelled() }
                 DialogButton {
+                    visible: !root.controller.permission
+                    text: root.classic ? "Classic" : "Vision"
+                    onClicked: root.classic = !root.classic
+                }
+                DialogButton {
+                    visible: !root.controller.permission && root.selected
+                    text: qsTranslate("AreaControls", "↓ Auto-Scroll")
+                    onClicked: root.controller.begin(root.selection, false, true)
+                }
+                DialogButton {
                     id: start
                     objectName: "startCapture"
                     style: "primary"
                     enabled: root.selected || root.controller.permission
                     text: root.controller.permission ? qsTr("Open System Settings") : qsTr("Start Capture")
-                    onClicked: root.controller.permission ? root.controller.settings() : root.controller.begin(root.selection)
+                    onClicked: root.controller.permission ? root.controller.settings() : root.controller.begin(root.selection, root.classic, false)
                 }
             }
         }

@@ -1,7 +1,6 @@
 #include "AreaGrab.h"
 #include "PlatformFeatures.h"
 #include "WindowDetector.h"
-#include "WindowScrollBackend.h"
 
 #include <QWindow>
 #include <QCursor>
@@ -13,18 +12,52 @@ namespace SnapTray {
 namespace {
 constexpr int kScaleRounding = 2;
 
-ScrollTarget hit(QRect bounds, QWindow* overlay)
+struct GrabWindow {
+    pid_t pid = 0;
+    CGWindowID window = 0;
+    QRectF bounds;
+
+    bool matches(const GrabWindow& other) const
+    {
+        return window == other.window && pid == other.pid && bounds == other.bounds;
+    }
+};
+
+GrabWindow hit(QRect area, QWindow* overlay)
 {
-    const auto backend = WindowScrollBackend::create();
-    return backend ? backend->targetAt(bounds, overlay) : ScrollTarget{};
+    @autoreleasepool {
+        if (!CGPreflightScreenCaptureAccess()) return {};
+        NSView* view = (__bridge NSView*)reinterpret_cast<void*>(overlay->winId());
+        const auto own = NSProcessInfo.processInfo.processIdentifier;
+        NSArray* windows = CFBridgingRelease(CGWindowListCopyWindowInfo(
+            kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
+        for (NSDictionary* entry in windows) {
+            const auto pid = [entry[(__bridge NSString*)kCGWindowOwnerPID] intValue];
+            const auto idNumber = [entry[(__bridge NSString*)kCGWindowNumber] unsignedIntValue];
+            const int layer = [entry[(__bridge NSString*)kCGWindowLayer] intValue];
+            if ((pid == own && idNumber == view.window.windowNumber)
+                || layer == CGWindowLevelForKey(kCGCursorWindowLevelKey)
+                || [entry[(__bridge NSString*)kCGWindowAlpha] doubleValue] <= 0) continue;
+            CGRect rect;
+            if (!CGRectMakeWithDictionaryRepresentation(
+                    (__bridge CFDictionaryRef)entry[(__bridge NSString*)kCGWindowBounds], &rect)) continue;
+            const QRectF bounds(rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
+            if (!bounds.intersects(area)) continue;
+            if (layer || !idNumber || pid <= 0 || pid == own || !bounds.contains(area)) return {};
+            return {pid, idNumber, bounds};
+        }
+    }
+    return {};
 }
 
-QPoint translation(const QImage& previous, const QImage& frame)
+} // namespace
+
+std::optional<QPoint> macAreaTranslation(const QImage& previous, const QImage& frame)
 {
     @autoreleasepool {
         CGImageRef a = previous.toCGImage();
         CGImageRef b = frame.toCGImage();
-        QPoint result;
+        std::optional<QPoint> result;
         if (a && b) {
             auto* request = [[VNTranslationalImageRegistrationRequest alloc]
                 initWithTargetedCGImage:b options:@{}];
@@ -43,7 +76,6 @@ QPoint translation(const QImage& previous, const QImage& frame)
         return result;
     }
 }
-} // namespace
 
 AreaSource macAreaSource(QRect region, QWindow* selector)
 {
@@ -77,7 +109,7 @@ AreaSource macAreaSource(QRect region, QWindow* selector)
             return frame;
         }
     };
-    source.estimate = translation;
+    source.estimate = macAreaTranslation;
     source.pointer = [] { return QCursor::pos(); };
     source.canScroll = &PlatformFeatures::hasAccessibilityPermission;
     source.wheel = [target, region](QWindow* overlay, QPoint point, bool horizontal, int step) {
@@ -87,7 +119,7 @@ AreaSource macAreaSource(QRect region, QWindow* selector)
         const auto atPointer = hit(QRect(point, QSize(1, 1)), overlay);
         if (!target.matches(atPointer)) return false;
         CGEventRef event = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitPixel,
-                                                         2, horizontal ? 0 : -step, horizontal ? -step : 0);
+                                                         horizontal ? 2 : 1, horizontal ? 0 : -step, horizontal ? -step : 0);
         if (!event) return false;
         CGEventSetLocation(event, CGPointMake(point.x(), point.y()));
         CGEventPost(kCGHIDEventTap, event);

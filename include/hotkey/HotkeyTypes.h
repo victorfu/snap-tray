@@ -143,7 +143,7 @@ inline constexpr HotkeyMetadata kDefaultHotkeys[] = {
         HotkeyAction::ScrollCapture,
         HotkeyCategory::Capture,
         QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Scrolling Capture (Debug)"),
-        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Select a window and scroll its content automatically"),
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Capture a scrolling area"),
         "scrollCaptureHotkey",
         ""
     },

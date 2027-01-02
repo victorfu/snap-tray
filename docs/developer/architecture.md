@@ -41,7 +41,7 @@ snap-tray/
 │   ├── qml/                    # QML bridges and view models
 │   ├── recording/              # Recording timing, sidecars, edit state, and effects
 │   ├── region/                 # Region selector components
-│   ├── scrollcapture/          # Scroll area detection, scroll injection, frame alignment (#265)
+│   ├── scrollcapture/          # macOS scrolling area capture
 │   ├── settings/               # Settings managers
 │   ├── sync/                   # Device Sync service, sessions, pairing, and crypto
 │   ├── tools/                  # Tool registry and handlers
@@ -131,8 +131,7 @@ Use `GlassRenderer` and the existing toolbar style configuration rather than loc
 | Audio capture | `WASAPIAudioCaptureEngine_win.cpp` | `CoreAudioCaptureEngine_mac.mm` | `PulseAudioCaptureEngine_linux.cpp` |
 | Video playback | `MediaFoundationPlayer_win.cpp` | `AVFoundationPlayer_mac.mm` | `FFmpegPlayer_linux.cpp` |
 | Window detection | `WindowDetector_win.cpp` | `WindowDetector.mm` | `WindowDetector_linux.cpp` (X11) |
-| Scroll area detection and input (#265) | `ScrollCapturePlatform_win.cpp` (UI Automation) | `ScrollCapturePlatform_mac.mm` (Accessibility) | `ScrollCapturePlatform_stub.cpp` (not supported) |
-| [Scrolling capture application](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) | `WindowScrollCapture.cpp` and `WindowScrollBackend_win.cpp` (Debug only) | `WindowScrollCapture.cpp` and `WindowScrollBackend_mac.mm` (Debug only) | Unsupported |
+| Scrolling capture (Debug only) | Unsupported | `AreaSource_mac.mm` (Core Graphics, Vision) | Unsupported |
 | OCR | `OCRManager_win.cpp` | `OCRManager.mm` | Not supported (`OCRManager_linux.cpp` is a stub) |
 | Window level | `WindowLevel_win.cpp` | `WindowLevel_mac.mm` | `WindowLevel_linux.cpp` |
 | Platform features | `PlatformFeatures_win.cpp` | `PlatformFeatures_mac.mm` | `PlatformFeatures_linux.cpp` |

@@ -30,7 +30,7 @@ Item {
         glassHighlight: ComponentTokens.panelGlassHighlight
         glassBorder: ComponentTokens.panelGlassBorder
         glassRadius: 14
-        ScrollRaster {
+        AreaPreview {
             anchors.fill: parent
             anchors.margins: 9
             anchors.bottomMargin: 32

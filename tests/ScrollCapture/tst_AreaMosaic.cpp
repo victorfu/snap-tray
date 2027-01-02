@@ -2,92 +2,162 @@
 
 #include <QRandomGenerator>
 #include <QtTest>
-#include <cstring>
+
+using SnapTray::AreaMosaic;
+
+namespace {
+QImage document(int side)
+{
+    QImage page(side, side, QImage::Format_ARGB32);
+    QRandomGenerator random(123);
+    for (int y = 0; y < side; ++y)
+        for (int x = 0; x < side; ++x)
+            page.setPixel(x, y, random.generate() | 0xff000000u);
+    return page;
+}
+
+auto observation(int dx, int dy)
+{
+    return [=](const QImage&, const QImage&) { return QPoint(dx, dy); };
+}
+} // namespace
 
 class tst_AreaMosaic : public QObject
 {
     Q_OBJECT
 private slots:
-    void areaMosaic_data();
-    void areaMosaic();
-    void stickyAndRepaint();
+    void capture_data();
+    void capture();
+    void recovery();
+    void votes();
+    void automatic();
+    void zeroRefresh();
 };
 
-void tst_AreaMosaic::areaMosaic_data()
+void tst_AreaMosaic::capture_data()
 {
     QTest::addColumn<bool>("horizontal");
-    QTest::newRow("down") << false;
-    QTest::newRow("right") << true;
+    QTest::addColumn<int>("scale");
+    for (int scale : {1, 2}) {
+        QTest::newRow(scale == 1 ? "down" : "down-retina") << false << scale;
+        QTest::newRow(scale == 1 ? "right" : "right-retina") << true << scale;
+    }
 }
 
-void tst_AreaMosaic::areaMosaic()
+void tst_AreaMosaic::capture()
 {
     QFETCH(bool, horizontal);
-    using SnapTray::AreaMosaic;
-    QImage page(512, 512, QImage::Format_ARGB32);
-    QRandomGenerator random(123);
-    for (int y = 0; y < page.height(); ++y)
-        for (int x = 0; x < page.width(); ++x)
-            page.setPixel(x, y, random.generate() | 0xff000000u);
-    auto part = [&](int offset, int size = 240) {
-        return horizontal ? page.copy(offset, 0, size, 240) : page.copy(0, offset, 240, size);
+    QFETCH(int, scale);
+    const auto axis = horizontal ? AreaMosaic::Right : AreaMosaic::Down;
+    const auto page = document(500 * scale);
+    const int size = 241 * scale;
+    const int working = (horizontal ? 170 : 182) * scale;
+    auto part = [&](int offset, int length) {
+        auto frame = horizontal ? page.copy(offset, 0, length, size) : page.copy(0, offset, size, length);
+        frame.setDevicePixelRatio(scale);
+        return frame;
     };
-    AreaMosaic capture;
-    QCOMPARE(capture.push(part(0)), AreaMosaic::Seed);
-    QCOMPARE(capture.push(part(0)), AreaMosaic::Still);
-    QCOMPARE(capture.push(part(30)), AreaMosaic::Advanced);
-    QCOMPARE(capture.axis(), AreaMosaic::Detect);
-    QCOMPARE(capture.finish(), part(0, 270));
-    QCOMPARE(capture.push(part(260)), AreaMosaic::Lost);
-    QCOMPARE(capture.push(part(12)), AreaMosaic::Lost);
-    QCOMPARE(capture.finish(), part(0, 270));
-    QCOMPARE(capture.push(part(44), QPoint(45, 90)), AreaMosaic::Advanced);
-    QCOMPARE(capture.push(part(60)), AreaMosaic::Advanced);
-    QCOMPARE(capture.axis(), horizontal ? AreaMosaic::Right : AreaMosaic::Down);
-    QVERIFY(!capture.choose(horizontal ? AreaMosaic::Down : AreaMosaic::Right));
-    QCOMPARE(capture.push(part(61)), AreaMosaic::Advanced);
-    QCOMPARE(capture.finish(), part(0, 301));
+    AreaMosaic capture, classic;
+    QVERIFY(classic.choose(axis));
+    QCOMPARE(capture.push(part(0, size)), AreaMosaic::Seed);
+    QCOMPARE(classic.push(part(0, size)), AreaMosaic::Seed);
+    int offset = 0;
+    for (int delta : {26, 30, 12, 1}) {
+        offset += delta;
+        const auto frame = part(offset, size);
+        QSize registered;
+        auto estimate = [&](const QImage& a, const QImage&) {
+            if (horizontal == (a.width() < a.height())) registered = a.size();
+            return horizontal ? QPoint(delta, 0) : QPoint(0, delta);
+        };
+        QCOMPARE(capture.push(frame, estimate), AreaMosaic::Advanced);
+        QCOMPARE(horizontal ? registered.width() : registered.height(), int(working * 0.85));
+        QCOMPARE(capture.finish(), part(0, size + offset));
+        QCOMPARE(capture.finish().devicePixelRatio(), qreal(scale));
+        QCOMPARE(classic.push(frame), AreaMosaic::Advanced);
+        QCOMPARE(classic.finish(), capture.finish());
+        QCOMPARE(capture.push(frame, estimate), AreaMosaic::Still);
+    }
+    QCOMPARE(capture.axis(), axis);
     QVERIFY(!capture.thumbnail().isNull());
-    QVERIFY(!capture.largeStep());
-    QCOMPARE(capture.push(part(186)), AreaMosaic::Advanced);
-    QVERIFY(capture.largeStep());
-    QCOMPARE(capture.finish(), part(0, 426));
-
-    AreaMosaic periodic;
-    auto repeated = part(0);
-    for (int y = 32; y < repeated.height(); ++y)
-        std::memcpy(repeated.scanLine(y), repeated.constScanLine(y % 32), repeated.width() * 4);
-    QVERIFY(periodic.choose(AreaMosaic::Down));
-    QCOMPARE(periodic.push(repeated), AreaMosaic::Seed);
-    const auto next = repeated.copy(0, 4, 240, 236);
-    auto shifted = repeated;
-    for (int y = 0; y < next.height(); ++y)
-        std::memcpy(shifted.scanLine(y), next.constScanLine(y), next.width() * 4);
-    QCOMPARE(periodic.push(shifted, QPoint(0, 36)), AreaMosaic::Lost);
-    QCOMPARE(periodic.finish(), repeated);
 }
 
-void tst_AreaMosaic::stickyAndRepaint()
+void tst_AreaMosaic::recovery()
 {
-    using SnapTray::AreaMosaic;
-    QImage page(320, 600, QImage::Format_ARGB32);
-    QRandomGenerator random(72);
-    for (int y = 0; y < page.height(); ++y)
-        for (int x = 0; x < page.width(); ++x)
-            page.setPixel(x, y, random.generate() | 0xff000000u);
-    AreaMosaic mosaic;
-    QVERIFY(mosaic.choose(AreaMosaic::Down));
-    for (const int y : {0, 44, 87, 103}) {
-        auto frame = page.copy(0, y, 320, 360);
-        for (int row = 0; row < frame.height(); ++row) {
-            auto* pixels = reinterpret_cast<QRgb*>(frame.scanLine(row));
-            const int count = row < 32 || row >= 328 ? frame.width() : 50;
-            std::fill_n(pixels, count, qRgb(y, 0, 0));
-        }
-        QCOMPARE(mosaic.push(frame), y ? AreaMosaic::Advanced : AreaMosaic::Seed);
+    AreaMosaic capture;
+    QVERIFY(capture.choose(AreaMosaic::Down));
+    const auto page = document(720);
+    auto part = [&](int y) { return page.copy(0, y, 260, 400); };
+    QCOMPARE(capture.push(part(0)), AreaMosaic::Seed);
+    QCOMPARE(capture.push(part(40), observation(0, 40)), AreaMosaic::Advanced);
+    QCOMPARE(capture.push(part(240), observation(0, 200)), AreaMosaic::Lost);
+    for (int i = 0; i < 14; ++i)
+        QCOMPARE(capture.push(part(240), observation(0, 200)), AreaMosaic::Lost);
+    QCOMPARE(capture.misses(), 15);
+    QCOMPARE(capture.push(part(10), observation(0, -30)), AreaMosaic::Lost);
+    QCOMPARE(capture.finish(), page.copy(0, 0, 260, 440));
+    QCOMPARE(capture.push(part(90), observation(0, 50)), AreaMosaic::Advanced);
+    QCOMPARE(capture.misses(), 0);
+    QCOMPARE(capture.push(part(290), observation(0, 200)), AreaMosaic::Advanced);
+    QVERIFY(capture.largeStep());
+    QCOMPARE(capture.finish(), page.copy(0, 0, 260, 690));
+}
+
+void tst_AreaMosaic::votes()
+{
+    AreaMosaic capture;
+    const auto page = document(340);
+    capture.push(page.copy(0, 0, 240, 240));
+    int i = 0;
+    for (int x : {1, 0, 1, 0, 1}) {
+        ++i;
+        capture.push(page.copy(i, i, 240, 240), observation(x, 1 - x));
+        QCOMPARE(capture.visibleAxis(), x ? AreaMosaic::Right : AreaMosaic::Down);
+        if (i < 5) QCOMPARE(capture.axis(), AreaMosaic::Detect);
     }
-    QCOMPARE(mosaic.length(), 463);
-    QCOMPARE(mosaic.finish().copy(50, 32, 270, 399), page.copy(50, 32, 270, 399));
+    QCOMPARE(capture.axis(), AreaMosaic::Right);
+    QVERIFY(!capture.choose(AreaMosaic::Down));
+}
+
+void tst_AreaMosaic::automatic()
+{
+    AreaMosaic::Automatic state;
+    int calls = 0;
+    auto lookup = [&]() -> std::optional<int> { ++calls; return 110; };
+    for (int i = 0; i < 5; ++i) {
+        QCOMPARE(state.decide(100, 0, 250, lookup).value_or(-9), 100);
+        QVERIFY(!state.fixed);
+    }
+    QCOMPARE(state.decide(50, 100, 250, lookup).value_or(-9), 50);
+    QCOMPARE(state.fixed.value_or(-9), 100);
+    QCOMPARE(state.decide(201, 100, 250, lookup).value_or(-9), 201);
+    QVERIFY(!state.decide(-1, 0, 250, lookup));
+    QCOMPARE(state.decide(-10, 0, 250, lookup).value_or(-9), 100);
+    QCOMPARE(state.decide(0, 0, 250, lookup).value_or(-9), -1);
+    QCOMPARE(calls, 0);
+    QCOMPARE(state.decide(130, 0, 250, lookup).value_or(-9), 130);
+    QCOMPARE(state.decide(400, 0, 250, lookup).value_or(-9), 100);
+    QCOMPARE(calls, 2);
+    QCOMPARE(state.decide(130, 0, 250, [] { return 132; }).value_or(-9), 100);
+    QCOMPARE(state.decide(130, 0, 250, [] { return std::nullopt; }).value_or(-9), 100);
+    AreaMosaic::Automatic cold;
+    QVERIFY(!cold.decide(101, 0, 250, lookup));
+    QCOMPARE(cold.frequency.value(101), 1);
+}
+
+void tst_AreaMosaic::zeroRefresh()
+{
+    AreaMosaic capture;
+    QVERIFY(capture.choose(AreaMosaic::Down));
+    auto page = document(400);
+    capture.push(page);
+    page.setPixel(10, 5, qRgb(0, 0, 0));
+    page.setPixel(10, 395, qRgb(0, 0, 0));
+    const auto first = capture.finish();
+    QCOMPARE(capture.push(page, observation(0, 0)), AreaMosaic::Still);
+    QCOMPARE(capture.length(), 400);
+    QCOMPARE(capture.finish().pixel(10, 5), first.pixel(10, 5));
+    QCOMPARE(capture.finish().pixel(10, 395), page.pixel(10, 395));
 }
 
 QTEST_GUILESS_MAIN(tst_AreaMosaic)

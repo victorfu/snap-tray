@@ -33,14 +33,12 @@ Design and verification notes for a single feature. They are plain Markdown and 
 - [Incremental Mosaic preview](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/mosaic-stroke.md): tile cache, compatibility limits and the benchmark
 - [Pin image history](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/pin-image-history.md) covers Undo and Redo memory accounting and benchmark results.
 - [Region capture performance checks](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/region-capture.md): capture, toolbar, magnifier and OCR timing procedures with their recorded results
-- [LongShot in Debug](https://github.com/victorfu/snap-tray/blob/main/docs/developer/longshot-debug.md) explains how to capture and check a result on macOS and Windows.
-- [Scrolling Capture Handoff](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) covers platform ownership and the next Windows milestone for [#265](https://github.com/victorfu/snap-tray/issues/265). The [animated spots design](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md) describes the original macOS approach to small looping animations, now shared with confirmed Windows browser documents.
+- [Scrolling capture on macOS](https://github.com/victorfu/snap-tray/blob/main/docs/developer/longshot-debug.md) explains how to select, scroll and check the output in Debug builds.
 
 ## Validation records
 
 Dated acceptance evidence. Each record names its issue and environment, gives its revision where known, and says what remains untested.
 
-- [Scrolling capture acceptance](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/scroll-capture.md) tracks measured results and outstanding tests for #265.
 - [Design System 2.0 acceptance](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/design-system-2.md) holds the visual checks and Windows timing for [#516](https://github.com/victorfu/snap-tray/issues/516).
 - [Windows recording acceptance, 2026-11-28](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/recording-windows-2026-11-28/README.md) is the hardware report cited by the Recording Sync Matrix.
 - [Windows UI acceptance for #238](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/windows-ui-acceptance-238.md) is the Windows 11 session cited by the UI Design Guidelines.
@@ -50,7 +48,7 @@ Dated acceptance evidence. Each record names its issue and environment, gives it
 
 - [Design specs](https://github.com/victorfu/snap-tray/tree/main/docs/superpowers/specs): dated design documents written before a feature was built. They record decisions at that date and are not updated afterward.
 - `AGENTS.md` in the repository root, `src/recording/` and `tests/`: rules for coding agents. `CLAUDE.md` is a symbolic link to the root file.
-- [`tools/scroll-probe/README.md`](https://github.com/victorfu/snap-tray/blob/main/tools/scroll-probe/README.md), [`tests/Video/fixtures/README.md`](https://github.com/victorfu/snap-tray/blob/main/tests/Video/fixtures/README.md), [`packaging/windows/assets/README.md`](https://github.com/victorfu/snap-tray/blob/main/packaging/windows/assets/README.md) and [`resources/recording-cursors/README.md`](https://github.com/victorfu/snap-tray/blob/main/resources/recording-cursors/README.md) document the files next to them.
+- [`tests/Video/fixtures/README.md`](https://github.com/victorfu/snap-tray/blob/main/tests/Video/fixtures/README.md), [`packaging/windows/assets/README.md`](https://github.com/victorfu/snap-tray/blob/main/packaging/windows/assets/README.md) and [`resources/recording-cursors/README.md`](https://github.com/victorfu/snap-tray/blob/main/resources/recording-cursors/README.md) document the files next to them.
 - [`CHANGELOG.md`](https://github.com/victorfu/snap-tray/blob/main/CHANGELOG.md): user-facing release notes, the source for GitHub Releases and the website release pages.
 
 ## Where new documents go

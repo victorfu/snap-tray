@@ -122,27 +122,12 @@ void tst_QmlTranslations::testScrollingCaptureInChinese()
         const bool simplified = QString::fromLatin1(locale) == QStringLiteral("zh_CN");
         QCOMPARE(translator.translate("MainApplication", "Scrolling Capture (Debug)"),
                  simplified ? QStringLiteral("长截图（Debug）") : QStringLiteral("長截圖（Debug）"));
-        QCOMPARE(translator.translate("Select", "Open System Settings"),
+        QCOMPARE(translator.translate("AreaSelect", "Open System Settings"),
                  simplified ? QStringLiteral("打开系统设置") : QStringLiteral("開啟系統設定"));
-        QCOMPARE(translator.translate("Controls", "Scrolling down"),
-                 simplified ? QStringLiteral("向下截图") : QStringLiteral("向下擷取"));
-        QCOMPARE(translator.translate("Preview", "Copy segment"),
-                 simplified ? QStringLiteral("复制片段") : QStringLiteral("複製片段"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Saved to %1"),
-                 simplified ? QStringLiteral("已保存至 %1") : QStringLiteral("已儲存至 %1"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Bottom edge clipped."),
-                 QStringLiteral("底部已裁切。"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
-                                      "Stopped early. The bottom edge is the last verified frame. %1"),
-                 simplified ? QStringLiteral("已提前停止，片段底部是最后通过检查的画面。%1")
-                            : QStringLiteral("已提前停止，片段底端是最後核對通過的畫面。%1"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
-                                      "The view changed after the last verified frame. Check the top edge."),
-                 simplified ? QStringLiteral("最后一帧检查后画面又有变化，请检查片段顶部。")
-                            : QStringLiteral("最後一幀核對後畫面又有變動，請檢查片段頂端。"));
-        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
-                                      "Contains %n animated area(s) that were not verified.", nullptr, 2),
-                 simplified ? QStringLiteral("包含 %n 处未验证的动画区。") : QStringLiteral("包含 %n 處未驗證的動畫區。"));
+        QCOMPARE(translator.translate("AreaControls", "Done"),
+                 QStringLiteral("完成"));
+        QCOMPARE(translator.translate("SnapTray::AreaGrab", "Preparing capture…"),
+                 simplified ? QStringLiteral("正在准备截图…") : QStringLiteral("正在準備擷取…"));
     }
 }
 
@@ -166,19 +151,18 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
         {"MainApplication", "Cancel Scrolling Capture"},
         {"MainApplication", "Scrolling Capture (Debug)"},
         {"SnapTray::HotkeyManager", "Scrolling Capture (Debug)"},
-        {"SnapTray::HotkeyManager", "Select a window and scroll its content automatically"},
+        {"SnapTray::HotkeyManager", "Capture a scrolling area"},
     };
 
-    // Include both native backends even when the test runs on Linux.
+    // Check the macOS-only UI on every test host.
     const QDir sourceDir(QString::fromUtf8(SNAPTRAY_QML_SOURCE_DIR) + QStringLiteral("/../scrollcapture/debug"));
     const QRegularExpression call(QStringLiteral(
-        "(?:\\btr\\(|qsTr\\(|translate\\(\"SnapTray::WindowScrollCapture\",\\s*)\"([^\"\\\\]+)\""));
-    for (const auto* name : {"Controls.qml", "Preview.qml", "Select.qml", "WindowScrollCapture.cpp",
-                             "WindowScrollBackend_mac.mm", "WindowScrollBackend_win.cpp"}) {
+        "(?:\\btr\\(|qsTr\\(|translate\\(\"SnapTray::AreaGrab\",\\s*)\"([^\"\\\\]+)\""));
+    for (const auto* name : {"AreaControls.qml", "AreaSelect.qml", "AreaGrab.cpp"}) {
         QFile file(sourceDir.filePath(QString::fromLatin1(name)));
         QVERIFY2(file.open(QIODevice::ReadOnly), name);
         const auto context = file.fileName().endsWith(QStringLiteral(".qml"))
-            ? QFileInfo(file).baseName().toUtf8() : QByteArray("SnapTray::WindowScrollCapture");
+            ? QFileInfo(file).baseName().toUtf8() : QByteArray("SnapTray::AreaGrab");
         const auto source = QString::fromUtf8(file.readAll());
         auto matches = call.globalMatch(source);
         QVERIFY2(matches.hasNext(), name);

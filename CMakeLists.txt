@@ -308,13 +308,6 @@ add_library(snaptray_core STATIC
     src/beautify/FrameStyleLibrary.cpp
     src/update/UpdateSettingsManager.cpp
     src/platform/PlatformCapabilities.cpp
-    # Scroll capture core (#265): frame alignment and settle detection
-    src/scrollcapture/FrameRowHashes.cpp
-    src/scrollcapture/RowHashShiftEstimator.cpp
-    src/scrollcapture/ScrollContentAssembler.cpp
-    src/scrollcapture/AnimatedSpots.cpp
-    src/scrollcapture/ScrollCaptureSession.cpp
-    src/scrollcapture/FrameSettleDetector.cpp
     src/platform/MacCLIInstaller.cpp
     src/platform/CaptureExclusionPolicy.cpp
     src/platform/AtomicFilePublish.cpp
@@ -583,11 +576,6 @@ add_library(snaptray_platform STATIC
     src/platform/ClipboardImageCopy.cpp
     src/platform/ClipboardRequestOrder.cpp
     src/platform/SecretProtection.cpp
-    # Scroll area detection and scroll injection (#265)
-    src/scrollcapture/ScrollCaptureCommon.cpp
-    $<$<NOT:$<PLATFORM_ID:Darwin,Windows>>:
-        src/scrollcapture/ScrollCapturePlatform_stub.cpp
-    >
     $<$<NOT:$<PLATFORM_ID:Darwin>>:
         src/ImageColorSpaceHelper.cpp
         src/platform/ForegroundSegmentation_stub.cpp
@@ -626,7 +614,6 @@ add_library(snaptray_platform STATIC
         src/platform/MacTrayAccessibility_mac.mm
         src/platform/PlatformFeatures_mac.mm
         src/platform/MacAXElement_mac.mm
-        src/scrollcapture/ScrollCapturePlatform_mac.mm
         src/WindowDetector.mm
         src/OCRManager.mm
         src/platform/ForegroundSegmentation_mac.mm
@@ -659,7 +646,6 @@ add_library(snaptray_platform STATIC
         src/platform/WindowLevel_win.cpp
         src/platform/PathEnvUtils_win.cpp
         src/platform/PlatformFeatures_win.cpp
-        src/scrollcapture/ScrollCapturePlatform_win.cpp
         src/WindowDetector_win.cpp
         src/OCRManager_win.cpp
         src/AutoLaunchManager_win.cpp
@@ -742,7 +728,6 @@ set_source_files_properties(
     src/video/PreviewPcmOutput_mac.mm
     src/recording/CursorProbe_mac.mm
     src/recording/KeyProbe_mac.mm
-    src/scrollcapture/ScrollCapturePlatform_mac.mm
     PROPERTIES COMPILE_FLAGS "-fobjc-arc"
 )
 
@@ -1587,11 +1572,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Network
 )
 
-# Build the real controller without linking the probe or offline viewer.
-if(APPLE OR WIN32)
-    # Keep the tray, hotkey metadata and controller on the same configuration gate.
-    target_compile_definitions(snaptray_core PUBLIC $<$<CONFIG:Debug>:SNAPTRAY_DEBUG_SCROLL_CAPTURE>)
+# Only macOS Debug exposes scrolling capture. Windows can run the synthetic tests.
+if(APPLE OR (WIN32 AND BUILD_TESTING))
     add_subdirectory(src/scrollcapture/debug)
+endif()
+if(APPLE)
+    target_compile_definitions(snaptray_core PUBLIC $<$<CONFIG:Debug>:SNAPTRAY_DEBUG_SCROLL_CAPTURE>)
     target_link_libraries(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_controller>)
 endif()
 
@@ -1682,12 +1668,5 @@ if(BUILD_TESTING)
     # Developer tool: prints a recording's pointer sidecar.
     add_executable(SnapTrayCursorInspector tools/cursor-inspector/main.cpp)
     target_link_libraries(SnapTrayCursorInspector PRIVATE snaptray_core)
-    # Developer tool: probes system-reported scroll areas and programmatic
-    # scrolling, writing JSON lines for the #265 measurements.
-    add_executable(SnapTrayScrollProbe tools/scroll-probe/main.cpp
-        tools/scroll-probe/ContentExport.cpp)
-    target_include_directories(SnapTrayScrollProbe PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(SnapTrayScrollProbe PRIVATE snaptray_ui Qt6::Widgets)
-    add_subdirectory(tools/scroll-review)
     add_subdirectory(tests)
 endif()

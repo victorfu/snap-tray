@@ -5989,8 +5989,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Стави у привремену меморију последњу слику са својих других уређаја</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Изаберите прозор и аутоматски померајте његов садржај</translation>
+        <source>Capture a scrolling area</source>
+        <translation>Сними област са померањем</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -7694,152 +7694,21 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
 </context>
 <context>
-    <name>Controls</name>
+    <name>RegionLayoutRenderer</name>
     <message>
-        <source>Capture stopped</source>
-        <translation>Снимање прекинуто</translation>
-    </message>
-    <message>
-        <source>Finding scrollable area</source>
-        <translation>Претрага зоне померања</translation>
-    </message>
-    <message>
-        <source>Getting ready…</source>
-        <translation>Припрема…</translation>
-    </message>
-    <message>
-        <source>Checking final frame</source>
-        <translation>Провера последњег кадра</translation>
-    </message>
-    <message>
-        <source>Checking capture</source>
-        <translation>Провера снимка</translation>
-    </message>
-    <message>
-        <source>Scrolling up</source>
-        <translation>Нагоре</translation>
-    </message>
-    <message>
-        <source>Scrolling down</source>
-        <translation>Надоле</translation>
-    </message>
-    <message>
-        <source>Do not scroll manually or switch windows.</source>
-        <translation>Не померајте садржај ручно и не мењајте прозор.</translation>
+        <source>Confirm</source>
+        <translation>Потврди</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Откажи</translation>
     </message>
-    <message>
-        <source>Reselect</source>
-        <translation>Изабери поново</translation>
-    </message>
-    <message>
-        <source>Finish now</source>
-        <translation>Заврши</translation>
-    </message>
-    <message>
-        <source>Hide preview</source>
-        <translation>Сакриј преглед</translation>
-    </message>
-    <message>
-        <source>Show preview</source>
-        <translation>Прикажи преглед</translation>
-    </message>
-    <message>
-        <source>%1 pixels</source>
-        <translation>%1 px</translation>
-    </message>
 </context>
 <context>
-    <name>Preview</name>
+    <name>AreaSelect</name>
     <message>
-        <source>Scrolling capture</source>
-        <translation>Снимање са померањем</translation>
-    </message>
-    <message>
-        <source>Pin</source>
-        <translation>Закачи</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Сачувај</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Копирај</translation>
-    </message>
-    <message>
-        <source>Discard this unsaved capture?</source>
-        <translation>Одбацити несачувани снимак?</translation>
-    </message>
-    <message>
-        <source>Discard</source>
-        <translation>Одбаци</translation>
-    </message>
-    <message>
-        <source>Keep reviewing</source>
-        <translation>Настави преглед</translation>
-    </message>
-    <message>
-        <source>Save as…</source>
-        <translation>Сачувај као…</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment</source>
-        <translation>Део снимка са померањем</translation>
-    </message>
-    <message>
-        <source>%1 × %2 px</source>
-        <translation>%1 × %2 px</translation>
-    </message>
-    <message>
-        <source>Zoom out</source>
-        <translation>Умањи</translation>
-    </message>
-    <message>
-        <source>Zoom in</source>
-        <translation>Увећај</translation>
-    </message>
-    <message>
-        <source>Fit width</source>
-        <translation>Уклопи по ширини</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>Горе</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>Доле</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Затвори</translation>
-    </message>
-    <message>
-        <source>Processing…</source>
-        <translation>Обрада…</translation>
-    </message>
-    <message>
-        <source>Pin segment</source>
-        <translation>Закачи део</translation>
-    </message>
-    <message>
-        <source>Save segment</source>
-        <translation>Сачувај део</translation>
-    </message>
-    <message>
-        <source>Copy segment</source>
-        <translation>Копирај део</translation>
-    </message>
-</context>
-<context>
-    <name>Select</name>
-    <message>
-        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
-        <translation>Снимање са померањем · Кликните на страницу или ћаскање да бисте одавде померали садржај надоле.</translation>
+        <source>Drag around the scrolling content. Leave fixed bars outside.</source>
+        <translation>Означите садржај без фиксних трака.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -7849,219 +7718,115 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Open System Settings</source>
         <translation>Отвори системска подешавања</translation>
     </message>
-</context>
-<context>
-    <name>SnapTray::WindowScrollCapture</name>
     <message>
-        <source>Select page text away from buttons and popups.</source>
-        <translation>Изаберите текст даље од дугмади и искачућих прозора.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture · SnapTray</source>
-        <translation>Снимање са померањем · SnapTray</translation>
-    </message>
-    <message>
-        <source>Capture copied</source>
-        <translation>Снимак је копиран</translation>
-    </message>
-    <message>
-        <source>Stopped early</source>
-        <translation>Превремено заустављено</translation>
-    </message>
-    <message>
-        <source>Full scroll range verified</source>
-        <translation>Проверен је цео опсег померања</translation>
-    </message>
-    <message>
-        <source>Reached the top · partial capture</source>
-        <translation>Достигнут је врх · делимичан снимак</translation>
-    </message>
-    <message>
-        <source>Reached the bottom · partial capture</source>
-        <translation>Достигнуто је дно · делимичан снимак</translation>
-    </message>
-    <message>
-        <source>No further movement detected. The endpoint is unverified.</source>
-        <translation>Нема даљег померања. Крајња тачка није потврђена.</translation>
-    </message>
-    <message>
-        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
-        <translation>Дозволите приступ функцијама приступачности ради препознавања прозора и аутоматског померања.</translation>
-    </message>
-    <message>
-        <source>Allow Screen Recording to capture the screen.</source>
-        <translation>Дозволите снимање екрана да бисте направили снимак.</translation>
-    </message>
-    <message>
-        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
-        <translation>Дозволе није могуће проверити или прозор има повећана овлашћења. Изаберите обичан прозор.</translation>
-    </message>
-    <message>
-        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
-        <translation>Windows UI Automation није доступан. Проверите подешавања приступачности.</translation>
-    </message>
-    <message>
-        <source>Click to capture down · Shift+click to capture up</source>
-        <translation>Клик за снимање надоле · Shift+клик за снимање нагоре</translation>
-    </message>
-    <message>
-        <source>Move the pointer over an unobstructed window</source>
-        <translation>Поставите показивач на незаклоњен прозор.</translation>
-    </message>
-    <message>
-        <source>The window changed. Click again.</source>
-        <translation>Прозор се променио. Кликните поново.</translation>
-    </message>
-    <message>
-        <source>Cannot activate the source window.</source>
-        <translation>Није могуће активирати изворни прозор.</translation>
-    </message>
-    <message>
-        <source>No scrollable area found. Click the main text or chat.</source>
-        <translation>Нема области за померање. Кликните на главни текст или ћаскање.</translation>
-    </message>
-    <message>
-        <source>The area is too small, spans screens, or is obstructed.</source>
-        <translation>Област је премала, заклоњена или се простире на више екрана.</translation>
-    </message>
-    <message>
-        <source>No room for the toolbar. Shrink the window and try again.</source>
-        <translation>Нема места за траку са алаткама. Смањите прозор и покушајте поново.</translation>
-    </message>
-    <message>
-        <source>Move the pointer off the list to avoid highlighting rows.</source>
-        <translation>Склоните показивач са списка да се редови не би истицали.</translation>
-    </message>
-    <message>
-        <source>The source window or its contents changed.</source>
-        <translation>Изворни прозор или његов садржај се променио.</translation>
-    </message>
-    <message>
-        <source>Cannot scroll this area. Check system permissions.</source>
-        <translation>Није могуће померање у овој области. Проверите системске дозволе.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. Check for content above.</source>
-        <translation>Нема померања. Проверите има ли садржаја изнад.</translation>
-    </message>
-    <message>
-        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
-        <translation>Нема померања. Већ сте на дну? Shift+клик за снимање нагоре.</translation>
-    </message>
-    <message>
-        <source>Pointer over list. Reselect and move it to the toolbar.</source>
-        <translation>Показивач је на списку. Изаберите поново и померите га на траку са алаткама.</translation>
-    </message>
-    <message>
-        <source>The window is obstructed, moved, or unreadable.</source>
-        <translation>Прозор је заклоњен, померен или нечитљив.</translation>
-    </message>
-    <message>
-        <source>Content keeps changing. Cannot verify the overlap.</source>
-        <translation>Садржај се стално мења. Није могуће проверити преклапање.</translation>
-    </message>
-    <message>
-        <source>Scroll position does not match the capture.</source>
-        <translation>Положај померања не одговара снимку.</translation>
-    </message>
-    <message>
-        <source>The capture size changed.</source>
-        <translation>Величина снимка се променила.</translation>
-    </message>
-    <message>
-        <source>A fixed header or footer changed.</source>
-        <translation>Фиксно заглавље или подножје се променило.</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
-        <translation>Померање је заустављено. Није могуће проверити дужину померања.</translation>
-    </message>
-    <message>
-        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
-        <translation>Преклапање се не подудара. Проверите фиксна заглавља и покретни садржај.</translation>
-    </message>
-    <message>
-        <source>Repeated content prevents verifying the scroll distance.</source>
-        <translation>Понављање садржаја спречава проверу дужине померања.</translation>
-    </message>
-    <message>
-        <source>Cannot stitch images reliably (%1)</source>
-        <translation>Није могуће поуздано спојити слике (%1)</translation>
-    </message>
-    <message numerus="yes">
-        <source>Contains %n animated area(s) that were not verified.</source>
-        <translation>
-            <numerusform>Снимак садржи %n непроверену анимирану област.</numerusform>
-            <numerusform>Снимак садржи %n непроверене анимиране области.</numerusform>
-            <numerusform>Снимак садржи %n непроверених анимираних области.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Capture limit reached.</source>
-        <translation>Достигнуто је ограничење снимања.</translation>
-    </message>
-    <message>
-        <source>Checking this step again…</source>
-        <translation>Поновна провера корака…</translation>
-    </message>
-    <message>
-        <source>Scrolling stopped because the source changed.</source>
-        <translation>Померање је заустављено јер се извор променио.</translation>
-    </message>
-    <message>
-        <source>The last step was not included. %1</source>
-        <translation>Последњи корак није укључен. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The top edge is the last verified frame. %1</source>
-        <translation>Снимање је прекинуто. Последњи проверени кадар је на врху. %1</translation>
-    </message>
-    <message>
-        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
-        <translation>Снимање је прекинуто. Последњи проверени кадар је на дну. %1</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the top edge.</source>
-        <translation>Приказ се променио после последњег провереног кадра. Проверите горњу ивицу.</translation>
-    </message>
-    <message>
-        <source>The view changed after the last verified frame. Check the bottom edge.</source>
-        <translation>Приказ се променио после последњег провереног кадра. Проверите доњу ивицу.</translation>
-    </message>
-    <message>
-        <source>Final frame or overlap check failed. No image was created.</source>
-        <translation>Провера последњег кадра или преклапања није успела. Слика није направљена.</translation>
-    </message>
-    <message>
-        <source>Bottom edge clipped.</source>
-        <translation>Доња ивица је одсечена.</translation>
-    </message>
-    <message>
-        <source>Scrolling capture segment · SnapTray</source>
-        <translation>Део снимка са померањем · SnapTray</translation>
-    </message>
-    <message>
-        <source>Segment copied</source>
-        <translation>Део је копиран</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Сачувано у %1</translation>
-    </message>
-    <message>
-        <source>Failed to pin segment</source>
-        <translation>Качење дела није успело</translation>
+        <source>Start Capture</source>
+        <translation>Покрени снимање</translation>
     </message>
 </context>
 <context>
-    <name>RegionLayoutRenderer</name>
-    <message>
-        <source>Confirm</source>
-        <translation>Потврди</translation>
-    </message>
+    <name>AreaControls</name>
     <message>
         <source>Cancel</source>
         <translation>Откажи</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Заустави</translation>
+    </message>
+    <message>
+        <source>↓ Auto-Scroll</source>
+        <translation>↓ Ауто померање</translation>
+    </message>
+    <message>
+        <source>Scroll right automatically</source>
+        <translation>Аутоматски померај удесно</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Подешавања</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::AreaGrab</name>
+    <message>
+        <source>Allow Screen Recording to capture a window.</source>
+        <translation>Дозволите снимање екрана.</translation>
+    </message>
+    <message>
+        <source>Select an area at least 100 × 100 inside one window.</source>
+        <translation>Изаберите бар 100 × 100 у једном прозору.</translation>
+    </message>
+    <message>
+        <source>Keep the selection inside one visible window.</source>
+        <translation>Останите у једном видљивом прозору.</translation>
+    </message>
+    <message>
+        <source>Preparing capture…</source>
+        <translation>Припрема…</translation>
+    </message>
+    <message>
+        <source>Scroll manually or choose Auto-Scroll.</source>
+        <translation>Померајте ручно или аутоматски.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility for Auto-Scroll.</source>
+        <translation>Дозволите приступачност за аутоматско померање.</translation>
+    </message>
+    <message>
+        <source>Move the pointer inside the selection to scroll.</source>
+        <translation>Померите показивач у избор.</translation>
+    </message>
+    <message>
+        <source>Paused · Return to the selected window.</source>
+        <translation>Пауза. Вратите се у прозор.</translation>
+    </message>
+    <message>
+        <source>Paused · Move inside the selection to resume.</source>
+        <translation>Пауза. Вратите се у избор.</translation>
+    </message>
+    <message>
+        <source>Could not read the window. Check screen recording access.</source>
+        <translation>Прозор није доступан. Проверите снимање екрана.</translation>
+    </message>
+    <message>
+        <source>Paused · Check the scroll target and permissions.</source>
+        <translation>Пауза. Проверите циљ и дозволе.</translation>
+    </message>
+    <message>
+        <source>Image limit reached. Choose Done to keep this part.</source>
+        <translation>Достигнут лимит. Задржите део притиском на Готово.</translation>
+    </message>
+    <message>
+        <source>Auto-Scroll · Move outside to pause.</source>
+        <translation>Аутоматско померање. Изађите за паузу.</translation>
+    </message>
+    <message>
+        <source>Scroll back to the last matching content to resume.</source>
+        <translation>За наставак се вратите до последњег поклапања.</translation>
+    </message>
+    <message>
+        <source>Large capture. Choose Done to review the image.</source>
+        <translation>Велика слика. Притисните Готово за преглед.</translation>
+    </message>
+    <message>
+        <source>Scroll more slowly to keep the images aligned.</source>
+        <translation>Померајте спорије ради поравнања.</translation>
+    </message>
+    <message>
+        <source>Scroll down or right in the selection.</source>
+        <translation>Померајте надоле или удесно.</translation>
+    </message>
+    <message>
+        <source>Stopped at the last verified image.</source>
+        <translation>Заустављено на последњем провереном кадру.</translation>
+    </message>
+    <message>
+        <source>Could not create the image. Try Done again.</source>
+        <translation>Грешка слике. Поново притисните Готово.</translation>
     </message>
 </context>
 </TS>
