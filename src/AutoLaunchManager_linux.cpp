@@ -80,7 +80,8 @@ SnapTray::AutoLaunchSyncState startupEntryState()
         const auto value = line.mid(separator + 1).trimmed();
         if ((key == QStringLiteral("Hidden") && value == QStringLiteral("true"))
             || (key == QStringLiteral("X-GNOME-Autostart-enabled") && value == QStringLiteral("false"))) {
-            // Leave desktop overrides untouched even if our saved preference is on.
+            // Startup sync leaves this state alone. Only an explicit change in
+            // Settings rewrites the entry and clears the override.
             return State::EnabledOther;
         }
         if (key == QStringLiteral("Exec") && value == desktopExecCommand())
@@ -128,16 +129,17 @@ bool AutoLaunchManager::setEnabled(bool enabled)
 
 bool AutoLaunchManager::syncWithPreference()
 {
-    auto& settingsManager = AutoLaunchSettingsManager::instance();
-    const std::optional<bool> preferredEnabled = settingsManager.loadPreferredEnabled();
+    // The desktop entry is authoritative: desktop settings can turn it off and
+    // on again, so a cached preference must never remove or recreate it.
     const SnapTray::AutoLaunchSyncPlan plan =
-        SnapTray::buildAutoLaunchStartupSyncPlan(preferredEnabled, startupEntryState());
-
-    if (plan.shouldApplyChange && !setEnabled(plan.targetEnabled)) {
-        return isEnabled();
+        SnapTray::buildAutoLaunchStartupSyncPlan(std::nullopt, startupEntryState());
+    if (plan.shouldApplyChange) {
+        (void)setEnabled(plan.targetEnabled);
     }
 
-    return isEnabled();
+    const bool enabled = isEnabled();
+    AutoLaunchSettingsManager::instance().savePreferredEnabled(enabled);
+    return enabled;
 }
 
 void AutoLaunchManager::queryStatus(StatusCallback callback)
