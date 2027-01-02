@@ -10,6 +10,8 @@
 #include <QToolTip>
 #include <QtQml/qqmlextensionplugin.h>
 
+#include <functional>
+
 #include "PinWindow.h"
 #include "pinwindow/UIIndicators.h"
 #include "pinwindow/ClickThroughExitButton.h"
@@ -87,6 +89,10 @@ private slots:
 #endif
         if (prepare) QVERIFY(ids.contains(window.winId()));
     }
+#ifdef Q_OS_MACOS
+    void firstBadgeKeepsPosition_data();
+    void firstBadgeKeepsPosition();
+#endif
     void sliderDragKeepsPanelInPlace();
     void transientHideKeepsPanel();
 
@@ -451,6 +457,72 @@ void TestPinHoverIntegration::liveCaptureExcludesHoverWindows()
     QVERIFY(ids.contains(window.m_hoverBar->panelWindow()->winId()));
     QVERIFY(ids.contains(window.m_hoverBar->tooltipWindow()->winId()));
 }
+
+#ifdef Q_OS_MACOS
+// #655: the first badge recreates the native window, and showing the new one
+// used to zoom the fixed-size pin 20 px up.
+void TestPinHoverIntegration::firstBadgeKeepsPosition_data()
+{
+    using Action = std::function<void(PinWindow&)>;
+    QTest::addColumn<Action>("embedBadge");
+    QTest::addColumn<bool>("toolbarUsed");
+    const Action zoom = [](PinWindow& window) { window.showZoomBadge(); };
+    QTest::newRow("zoom-badge") << zoom << false;
+    QTest::newRow("opacity-badge") << Action([](PinWindow& window) { window.showOpacityBadge(); }) << false;
+    QTest::newRow("live-update") << Action([](PinWindow& window) { window.liveCaptureExcludedWindowIds(); }) << false;
+    // After a toolbar was open, Qt reports the zoomed state too early to keep it.
+    QTest::newRow("zoom-badge-after-toolbar") << zoom << true;
+}
+
+void TestPinHoverIntegration::firstBadgeKeepsPosition()
+{
+    if (QGuiApplication::platformName() != QLatin1String("cocoa"))
+        QSKIP("Requires native macOS windows");
+    QFETCH(std::function<void(PinWindow&)>, embedBadge);
+    QFETCH(bool, toolbarUsed);
+    const QPoint position(150, 150);
+    if (toolbarUsed) {
+        PinWindow other(pixmap(), position, nullptr, false, false);
+        other.showPreparedWindow();
+        other.showToolbar();
+        QVERIFY(QTest::qWaitForWindowExposed(&other));
+    }
+    PinWindow window(pixmap(), position, nullptr, false, false);
+    window.showPreparedWindow();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QCOMPARE(window.pos(), position);
+    const auto surfaceBefore = window.windowHandle()->surfaceType();
+
+    embedBadge(window);
+    QVERIFY2(window.windowHandle()->surfaceType() != surfaceBefore,
+             "The badge no longer recreates the native window");
+    QCOMPARE(window.pos(), position);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QCoreApplication::processEvents();
+    QCOMPARE(window.pos(), position);
+
+    // Hide All Pins and back must not move the recreated window either.
+    const auto verifyHideShowKeeps = [&window](const QPoint& expected) {
+        for (int i = 0; i < 2; ++i) {
+            window.hide();
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QCOMPARE(window.pos(), expected);
+        }
+    };
+    verifyHideShowKeeps(position);
+    if (QTest::currentTestFailed()) return;
+
+    // Nor after the pin was moved and zoomed.
+    const QPoint moved(220, 190);
+    const QSize sizeBefore = window.size();
+    window.move(moved);
+    window.applyUserZoom(0.5);
+    QVERIFY(window.size() != sizeBefore);
+    QCOMPARE(window.pos(), moved);
+    verifyHideShowKeeps(moved);
+}
+#endif
 
 // PR #241 review: zooming from the slider resizes the pin, which moves the bar.
 // The panel under the pointer stays put during the drag, so the slider keeps

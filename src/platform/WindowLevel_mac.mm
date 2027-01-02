@@ -236,6 +236,24 @@ void restoreNativeToolWindow(QWidget *widget)
     [window makeKeyAndOrderFront:nil];
 }
 
+void restoreRecreatedWindowPosition(QWidget *widget, const QPoint &position)
+{
+    QWindow *handle = widget ? widget->windowHandle() : nullptr;
+    NSView *view = nsViewForWindow(handle);
+    if (!view) {
+        return;
+    }
+    if (widget->pos() != position) {
+        widget->move(position);
+    }
+    // Qt may have reported the zoomed state before it reset the window state.
+    // It does not report it again, so every later show would zoom the window.
+    // The native window is already zoomed: this only updates Qt's state.
+    if (view.window.zoomed && !handle->windowStates().testFlag(Qt::WindowMaximized)) {
+        handle->setWindowStates(handle->windowStates() | Qt::WindowMaximized);
+    }
+}
+
 void raiseWindowAboveMenuBar(QWidget *widget)
 {
     NSView *view = nsViewForWidget(widget);

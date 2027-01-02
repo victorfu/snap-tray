@@ -20,6 +20,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 - On macOS, you can keep typing in your app when a recording starts. The recording controls no longer take keyboard focus, even when you click them, and focus returns to your app after the recording setup and countdown, or when you cancel them.
 - Region Capture now closes if the screen resolution or scaling changes while you are selecting, instead of staying open out of position.
 - Tooltips on the recording controls and the controls shown over a pin no longer disappear when you move the pointer from one button to the next.
+- On macOS, a pin no longer moves up slightly the first time you change its zoom or opacity or start Live Update.
 
 ## [1.0.76] - 2026-12-26
 
