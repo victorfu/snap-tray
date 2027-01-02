@@ -1404,14 +1404,6 @@ File size: %3</source>
         <source>Scrolling Capture</source>
         <translation>Захват с прокруткой</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Снимок с прокруткой вверх</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Снимок с ручной прокруткой</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

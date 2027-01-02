@@ -1402,14 +1402,6 @@ Dosya boyutu: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Kaydırarak yakalama</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Yukarı kaydırarak yakalama</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Elle kaydırarak yakalama</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

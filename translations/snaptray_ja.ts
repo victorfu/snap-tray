@@ -1402,14 +1402,6 @@ File size: %3</source>
         <source>Scrolling Capture</source>
         <translation>スクロール撮影</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>上方向にスクロール撮影</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>手動スクロール撮影</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

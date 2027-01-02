@@ -1403,14 +1403,6 @@ Tamanho do ficheiro: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Captura com deslocamento</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Captura com deslocamento para cima</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Captura com deslocamento manual</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

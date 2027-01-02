@@ -1404,14 +1404,6 @@ Velikost souboru: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Snímání s posouváním</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Posouvání nahoru</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Ruční posouvání</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

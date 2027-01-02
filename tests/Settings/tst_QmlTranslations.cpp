@@ -149,8 +149,6 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
     Messages messages = {
         {"MainApplication", "Cancel Scrolling Capture"},
         {"MainApplication", "Scrolling Capture"},
-        {"MainApplication", "Scrolling Capture (Up)"},
-        {"MainApplication", "Manual Scrolling Capture"},
         {"SnapTray::HotkeyManager", "Scrolling Capture"},
         {"SnapTray::HotkeyManager", "Capture a page or chat with manual or automatic scrolling"},
     };

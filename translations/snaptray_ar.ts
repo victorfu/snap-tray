@@ -1407,14 +1407,6 @@ File size: %3</source>
         <source>Scrolling Capture</source>
         <translation>التقاط بالتمرير</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>التقاط بالتمرير لأعلى</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>التقاط بالتمرير اليدوي</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

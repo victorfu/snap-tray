@@ -1404,14 +1404,6 @@ Failo dydis: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Fiksavimas slenkant</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Fiksavimas slenkant aukštyn</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Fiksavimas slenkant rankiniu būdu</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

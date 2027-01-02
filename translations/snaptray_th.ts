@@ -1350,14 +1350,6 @@ File size: %3</source>
         <source>Scrolling Capture</source>
         <translation>จับภาพแบบเลื่อน</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>จับภาพแบบเลื่อนขึ้น</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>จับภาพแบบเลื่อนด้วยตนเอง</translation>
-    </message>
 </context>
 <context>
     <name>MeasureSection</name>

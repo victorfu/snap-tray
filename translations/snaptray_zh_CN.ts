@@ -1075,14 +1075,6 @@ File size: %3</source>
         <translation>长截图</translation>
     </message>
     <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>向上长截图</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>手动长截图</translation>
-    </message>
-    <message>
         <source>Finish or close the current recording first.</source>
         <translation>请先完成或关闭当前录制。</translation>
     </message>

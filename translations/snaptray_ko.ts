@@ -1402,14 +1402,6 @@ File size: %3</source>
         <source>Scrolling Capture</source>
         <translation>스크롤 캡처</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>위로 스크롤 캡처</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>수동 스크롤 캡처</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

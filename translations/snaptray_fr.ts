@@ -1403,14 +1403,6 @@ Taille du fichier : %3</translation>
         <source>Scrolling Capture</source>
         <translation>Capture défilante</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Capture défilante vers le haut</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Capture défilante manuelle</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

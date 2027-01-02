@@ -1404,14 +1404,6 @@ File size: %3</source>
         <source>Scrolling Capture</source>
         <translation>Снимање са померањем</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Снимање са померањем нагоре</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Снимање са ручним померањем</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

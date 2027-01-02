@@ -1403,14 +1403,6 @@ Bestandsgrootte: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Scrollopname</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Scrollopname omhoog</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Handmatige scrollopname</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

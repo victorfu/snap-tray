@@ -1403,14 +1403,6 @@ Filstorlek: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Rullande skärmbild</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Rullande skärmbild uppåt</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Manuellt rullande skärmbild</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

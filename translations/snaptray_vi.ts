@@ -1402,14 +1402,6 @@ Kích thước tệp: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Chụp cuộn</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Chụp cuộn lên</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Chụp cuộn thủ công</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

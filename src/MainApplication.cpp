@@ -636,16 +636,17 @@ void MainApplication::initialize()
 
 #ifdef Q_OS_MACOS
     m_scrollCapture = new SnapTray::RegionScrollCapture(m_pinWindowManager, this);
-    m_scrollCaptureAction = m_trayMenu->addAction(QString());
-    connect(m_scrollCaptureAction, &QAction::triggered, this, &MainApplication::onScrollCapture);
-    m_scrollUpAction = m_trayMenu->addAction(tr("Scrolling Capture (Up)"));
-    m_scrollManualAction = m_trayMenu->addAction(tr("Manual Scrolling Capture"));
-    connect(m_scrollUpAction, &QAction::triggered, this, [this] {
+    m_scrollCaptureMenu = m_trayMenu->addMenu(tr("Scrolling Capture"));
+    m_scrollDownAction = m_scrollCaptureMenu->addAction(QString(), this, &MainApplication::onScrollCapture);
+    m_scrollCaptureMenu->addAction(QCoreApplication::translate("RegionPick", "Auto up"), this, [this] {
         startScrollCapture(SnapTray::ScrollMode::Up);
     });
-    connect(m_scrollManualAction, &QAction::triggered, this, [this] {
+    m_scrollCaptureMenu->addAction(QCoreApplication::translate("RegionPick", "Manual"), this, [this] {
         startScrollCapture(SnapTray::ScrollMode::Manual);
     });
+    m_cancelScrollCaptureAction = m_trayMenu->addAction(tr("Cancel Scrolling Capture"),
+        m_scrollCapture, &SnapTray::RegionScrollCapture::requestClose);
+    m_cancelScrollCaptureAction->setVisible(false);
     connect(m_scrollCapture, &SnapTray::RegionScrollCapture::activeChanged,
             this, &MainApplication::updateTrayMenuHotkeyText);
 #endif
@@ -1773,11 +1774,14 @@ void MainApplication::updateTrayMenuHotkeyText()
                            SnapTray::HotkeyAction::CaptureFullScreen,
                            tr("Full Screen Capture"));
 #ifdef Q_OS_MACOS
-    if (m_scrollCaptureAction) {
-        m_scrollUpAction->setVisible(!m_scrollCapture->active());
-        m_scrollManualAction->setVisible(!m_scrollCapture->active());
-        updateActionHotkeyText(m_scrollCaptureAction, SnapTray::HotkeyAction::ScrollCapture,
-                               m_scrollCapture->active() ? tr("Cancel Scrolling Capture") : tr("Scrolling Capture"));
+    if (m_scrollCaptureMenu) {
+        const bool active = m_scrollCapture->active();
+        m_scrollCaptureMenu->menuAction()->setVisible(!active);
+        m_cancelScrollCaptureAction->setVisible(active);
+        updateActionHotkeyText(m_scrollDownAction, SnapTray::HotkeyAction::ScrollCapture,
+                               QCoreApplication::translate("RegionPick", "Auto down"));
+        updateActionHotkeyText(m_cancelScrollCaptureAction, SnapTray::HotkeyAction::ScrollCapture,
+                               tr("Cancel Scrolling Capture"));
     }
 #endif
     updateActionHotkeyText(m_delayedCaptureMenu ? m_delayedCaptureMenu->menuAction() : nullptr,

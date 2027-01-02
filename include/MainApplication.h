@@ -149,9 +149,9 @@ private:
     QAction *m_fullScreenCaptureAction = nullptr;
 #ifdef Q_OS_MACOS
     void startScrollCapture(SnapTray::ScrollMode mode);
-    QAction* m_scrollUpAction = nullptr;
-    QAction* m_scrollManualAction = nullptr;
-    QAction* m_scrollCaptureAction = nullptr;
+    QMenu* m_scrollCaptureMenu = nullptr;
+    QAction* m_scrollDownAction = nullptr;
+    QAction* m_cancelScrollCaptureAction = nullptr;
     SnapTray::RegionScrollCapture* m_scrollCapture = nullptr;
 #endif
     QMenu *m_delayedCaptureMenu = nullptr;

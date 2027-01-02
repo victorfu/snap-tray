@@ -526,13 +526,19 @@ void tst_MainApplicationTrayMenu::initialize_addsDelayedCaptureMenuAfterFullScre
     QVERIFY(fullScreenIndex >= 0);
     int next = fullScreenIndex + 1;
 #ifdef Q_OS_MACOS
-    QVERIFY(application.m_scrollCaptureAction);
-    QVERIFY(application.m_scrollCaptureAction->text().contains(MainApplication::tr("Scrolling Capture")));
-    QCOMPARE(actions.at(next++), application.m_scrollCaptureAction);
-    QCOMPARE(actions.at(next++), application.m_scrollUpAction);
-    QCOMPARE(actions.at(next++), application.m_scrollManualAction);
-    QCOMPARE(application.m_scrollUpAction->text(), MainApplication::tr("Scrolling Capture (Up)"));
-    QCOMPARE(application.m_scrollManualAction->text(), MainApplication::tr("Manual Scrolling Capture"));
+    auto* menu = application.m_scrollCaptureMenu;
+    QVERIFY(menu);
+    QCOMPARE(actions.at(next++), menu->menuAction());
+    QCOMPARE(menu->title(), MainApplication::tr("Scrolling Capture"));
+    QVERIFY(menu->menuAction()->isVisible());
+    QCOMPARE(actions.at(next++), application.m_cancelScrollCaptureAction);
+    QVERIFY(!application.m_cancelScrollCaptureAction->isVisible());
+    const auto modes = menu->actions();
+    QCOMPARE(modes.size(), 3);
+    QCOMPARE(modes.first(), application.m_scrollDownAction);
+    QVERIFY(modes.first()->text().contains(QCoreApplication::translate("RegionPick", "Auto down")));
+    QCOMPARE(modes.at(1)->text(), QCoreApplication::translate("RegionPick", "Auto up"));
+    QCOMPARE(modes.at(2)->text(), QCoreApplication::translate("RegionPick", "Manual"));
     QCOMPARE(manager().getConfig(SnapTray::HotkeyAction::ScrollCapture).action, SnapTray::HotkeyAction::ScrollCapture);
 #else
     for (const auto* action : actions) {
@@ -567,16 +573,18 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     QCOMPARE(PlatformFeatures::instance().capabilities().supportsScrollCapture,
              SnapTray::currentPlatformKind() == SnapTray::PlatformKind::MacOS);
     app.m_captureManager->m_delayedCapturePending = true;
-    app.m_scrollCaptureAction->trigger();
-    QVERIFY(!app.m_scrollCapture->active());
+    for (auto* mode : app.m_scrollCaptureMenu->actions()) {
+        mode->trigger();
+        QVERIFY(!app.m_scrollCapture->active());
+    }
     app.m_captureManager->m_delayedCapturePending = false;
     auto* scroll = app.m_scrollCapture;
     scroll->m_screen = QGuiApplication::primaryScreen();
     scroll->show(SnapTray::QmlOverlayManager::instance().createScreenOverlay(), "RegionPick", QRect(0, 0, 640, 400));
     emit scroll->activeChanged();
-    QVERIFY(!app.m_scrollUpAction->isVisible());
-    QVERIFY(!app.m_scrollManualAction->isVisible());
-    QVERIFY(app.m_scrollCaptureAction->text().contains(MainApplication::tr("Cancel Scrolling Capture")));
+    QVERIFY(!app.m_scrollCaptureMenu->menuAction()->isVisible());
+    QVERIFY(app.m_cancelScrollCaptureAction->isVisible());
+    QVERIFY(app.m_cancelScrollCaptureAction->text().contains(MainApplication::tr("Cancel Scrolling Capture")));
     QVERIFY(!app.canStartRegionCapture());
     QVERIFY(!app.canShutdownForUpdate());
     app.onScreenCanvas();
@@ -587,14 +595,19 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     app.onHotkeyAction(SnapTray::HotkeyAction::ScrollCapture);
     QVERIFY(!scroll->active());
     QCOMPARE(scroll->pixels(), 0);
-    QVERIFY(app.m_scrollUpAction->isVisible());
-    QVERIFY(app.m_scrollManualAction->isVisible());
+    QVERIFY(app.m_scrollCaptureMenu->menuAction()->isVisible());
+    QVERIFY(!app.m_cancelScrollCaptureAction->isVisible());
     QVERIFY(app.canStartRegionCapture());
     QVERIFY(app.canShutdownForUpdate());
     // A held cancel shortcut must not reopen the selector.
     app.onHotkeyAction(SnapTray::HotkeyAction::ScrollCapture);
     QVERIFY(!scroll->active());
-    QVERIFY(app.m_scrollCaptureAction->text().contains(MainApplication::tr("Scrolling Capture")));
+    scroll->m_screen = QGuiApplication::primaryScreen();
+    scroll->show(SnapTray::QmlOverlayManager::instance().createScreenOverlay(), "RegionPick", QRect(0, 0, 640, 400));
+    emit scroll->activeChanged();
+    app.m_cancelScrollCaptureAction->trigger();
+    QVERIFY(!scroll->active());
+    QVERIFY(app.m_scrollCaptureMenu->menuAction()->isVisible());
 }
 
 void tst_MainApplicationTrayMenu::scrollRegionCancelInFlight()

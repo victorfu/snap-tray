@@ -1403,14 +1403,6 @@ Tiedoston koko: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Vierityskaappaus</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Vierityskaappaus ylöspäin</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Manuaalinen vierityskaappaus</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

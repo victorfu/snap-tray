@@ -1403,14 +1403,6 @@ File size: %3</source>
         <source>Scrolling Capture</source>
         <translation>Λήψη με κύλιση</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Λήψη με κύλιση προς τα πάνω</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Λήψη με μη αυτόματη κύλιση</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

@@ -1404,14 +1404,6 @@ Rozmiar pliku: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Zrzut z przewijaniem</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Zrzut z przewijaniem w górę</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Zrzut z ręcznym przewijaniem</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>

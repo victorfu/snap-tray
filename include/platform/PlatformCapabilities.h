@@ -40,7 +40,7 @@ struct PlatformCapabilities {
     // hidden before the copy.
     bool supportsCaptureExclusion = false;
     bool supportsInAppUpdates = false;
-    // Region-based scrolling capture. Windows still uses the debug controller.
+    // Region-based scrolling capture is available on macOS in all build configurations.
     bool supportsScrollCapture = false;
     // Removing the background of a pinned image (#363). Only macOS has a
     // validated on-device segmenter (Vision, macOS 14+, the deployment

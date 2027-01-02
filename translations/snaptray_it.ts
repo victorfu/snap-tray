@@ -1403,14 +1403,6 @@ Dimensione file: %3</translation>
         <source>Scrolling Capture</source>
         <translation>Cattura a scorrimento</translation>
     </message>
-    <message>
-        <source>Scrolling Capture (Up)</source>
-        <translation>Cattura a scorrimento verso l’alto</translation>
-    </message>
-    <message>
-        <source>Manual Scrolling Capture</source>
-        <translation>Cattura a scorrimento manuale</translation>
-    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
