@@ -807,14 +807,17 @@ void TestTextBoxAnnotation::testDraw_ReducedTextKeepsStrokes()
     }
 
     qint64 ink = 0;
+    int largestDifference = 0;
     for (int y = 0; y < pixels.height(); ++y) {
         for (int x = 0; x < pixels.width(); ++x) {
             const int want = qAlpha(expected.pixel(x, y));
             ink += want;
+            largestDifference = qMax(largestDifference, qAbs(want - qAlpha(actual.pixel(x, y))));
         }
     }
     QVERIFY(ink > 0);
-    QCOMPARE(actual, expected);
+    // Allow rounding in the transform; a dropped row differs by far more.
+    QVERIFY2(largestDifference <= 8, qPrintable(QString::number(largestDifference)));
 }
 
 void TestTextBoxAnnotation::testDraw_HugeScaleKeepsCacheBounded()
@@ -827,6 +830,8 @@ void TestTextBoxAnnotation::testDraw_HugeScaleKeepsCacheBounded()
     text.draw(painter);
     // 4M pixels at 4 bytes, plus the object and its strings.
     QVERIFY(text.estimatedRetainedBytes() <= std::size_t(17) * 1024 * 1024);
+    // The limit was reached, so a bitmap exists and was not left at 1x.
+    QVERIFY(text.estimatedRetainedBytes() >= std::size_t(15) * 1024 * 1024);
 }
 
 QTEST_MAIN(TestTextBoxAnnotation)

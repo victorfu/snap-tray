@@ -2,6 +2,10 @@
 #include "utils/CoordinateHelper.h"
 
 #include <QSizeF>
+#include <QTransform>
+#include <QtMath>
+
+#include <cmath>
 
 void WatermarkRenderer::render(QPainter &painter, const QRect &targetRect, const Settings &settings)
 {
@@ -48,14 +52,8 @@ void WatermarkRenderer::renderImage(QPainter &painter, const QRect &targetRect, 
         return;
     }
 
-    QPixmap scaledImage = watermarkImage.scaled(deviceScaledSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    scaledImage.setDevicePixelRatio(dpr);
-
-    if (scaledImage.isNull()) {
-        return;
-    }
-
-    logicalScaledSize = CoordinateHelper::toLogical(scaledImage.size(), dpr);
+    deviceScaledSize = watermarkImage.size().scaled(deviceScaledSize, Qt::KeepAspectRatio);
+    logicalScaledSize = CoordinateHelper::toLogical(deviceScaledSize, dpr);
     if (logicalScaledSize.isEmpty()) {
         return;
     }
@@ -63,10 +61,34 @@ void WatermarkRenderer::renderImage(QPainter &painter, const QRect &targetRect, 
     int margin = settings.margin;
     QRect imageRect = calculateWatermarkRect(targetRect, logicalScaledSize, settings.position, margin);
 
+    // Resample once, for the pixels the painter covers. An enlarging painter
+    // draws from the image's own pixels, without an oversized copy.
+    const QTransform transform = painter.transform();
+    const qreal scaleX = std::hypot(transform.m11(), transform.m12());
+    const qreal scaleY = std::hypot(transform.m21(), transform.m22());
+    const bool scaled = !qFuzzyCompare(scaleX, 1.0) || !qFuzzyCompare(scaleY, 1.0);
+    QSize rasterSize = deviceScaledSize;
+    if (scaled) {
+        rasterSize = QSize(qCeil(deviceScaledSize.width() * scaleX), qCeil(deviceScaledSize.height() * scaleY))
+            .boundedTo(watermarkImage.size()).expandedTo(QSize(1, 1));
+    }
+    QPixmap raster = watermarkImage.scaled(rasterSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    if (raster.isNull()) {
+        return;
+    }
+
     // Apply opacity only to the watermark. Callers may keep using the painter.
     painter.save();
     painter.setOpacity(settings.opacity);
-    painter.drawPixmap(imageRect.topLeft(), scaledImage);
+    if (scaled) {
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        raster.setDevicePixelRatio(1.0);
+        painter.drawPixmap(QRectF(imageRect.topLeft(), QSizeF(deviceScaledSize) / dpr),
+                           raster, QRectF(raster.rect()));
+    } else {
+        raster.setDevicePixelRatio(dpr);
+        painter.drawPixmap(imageRect.topLeft(), raster);
+    }
     painter.restore();
 }
 

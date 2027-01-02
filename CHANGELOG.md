@@ -10,6 +10,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 - On macOS, a new pin keeps keyboard focus when you open and close Device Sync settings during a capture. Focus returns to your previous app when you finish a capture after cancelling a save, even if you switched apps while the save dialog was open.
 - Pins opened from an image file are saved and copied at the image's full resolution instead of the size shown on screen.
+- Device Sync reduces a picture that is too large to send instead of refusing it.
 - Text and emoji stickers stay sharp when you enlarge them or export a pin at a higher resolution.
 - On macOS, the controls that appear when you point at a pin no longer take keyboard focus from the app you are using.
 - On macOS, focus returns to your previous app when you close the Library or finish a capture started from it.

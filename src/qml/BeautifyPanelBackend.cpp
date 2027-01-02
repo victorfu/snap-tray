@@ -1,5 +1,6 @@
 #include "qml/BeautifyPanelBackend.h"
 
+#include "beautify/BeautifyRenderer.h"
 #include "beautify/FrameStyleLibrary.h"
 #include "settings/BeautifySettingsManager.h"
 
@@ -120,7 +121,7 @@ BeautifyPanelBackend::~BeautifyPanelBackend() = default;
 
 void BeautifyPanelBackend::setSourcePixmap(const QPixmap& pixmap)
 {
-    m_sourcePixmap = pixmap;
+    m_sourcePixmap = BeautifyRenderer::previewSource(pixmap);
     schedulePreviewUpdate();
 }
 

@@ -342,7 +342,9 @@ private:
     static QRectF displaySourceRectForTarget(const QRectF& sampleRect,
                                              const QSize& sourcePixelSize,
                                              const QSize& targetPixelSize);
-    QPixmap buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode) const;
+    // Uses the source's device pixel ratio unless a positive dpr is given.
+    QPixmap buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode, qreal dpr = 0.0) const;
+    const QPixmap& pixmapForPainting(qreal paintDpr) const;
 
     // Cache folder methods
     static QString cacheFolderPath();
@@ -589,6 +591,8 @@ private:
     bool m_mosaicSourceDirty = false;
     bool m_hasVisibleMosaicAnnotations = false;
     QPixmap m_displayPixmap;
+    mutable QPixmap m_screenPixmap;  // m_displayPixmap at the screen's density
+    mutable qint64 m_screenPixmapKey = 0;
     QSize m_contentLogicalSize;
     QRectF m_sourceSampleRect;
     qreal m_zoomLevel;
@@ -802,6 +806,8 @@ private:
     // window size. Set for a merged pin and kept when Remove Background
     // drops its regions; a crop or strip clears it with the regions.
     bool m_nativeResolutionExport = false;
+
+    // See setKeepsSourceResolution(). Unlike the flag above, it survives a crop or strip.
     bool m_keepsSourceResolution = false;
     QPoint m_layoutModeMousePos;  // Widget/view coordinates for layout chrome hover
     QPoint m_regionLayoutOriginalWindowPos;

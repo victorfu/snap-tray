@@ -2841,13 +2841,33 @@ QRectF PinWindow::displaySourceRectForTarget(const QRectF& sampleRect,
     return QRectF(resolvedX, resolvedY, resolvedWidth, resolvedHeight);
 }
 
-QPixmap PinWindow::buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode) const
+const QPixmap& PinWindow::pixmapForPainting(qreal paintDpr) const
+{
+    // An image file's pixels are pin units, so a reduced pin has spare detail
+    // that its 1x display pixmap drops on a high-DPI screen.
+    if (!m_keepsSourceResolution || m_pendingHighQualityUpdate || m_displayPixmap.isNull()
+        || paintDpr <= m_displayPixmap.devicePixelRatio()) {
+        return m_displayPixmap;
+    }
+    const QSizeF available = transformedSourceSampleRect().size();
+    if (available.width() <= m_displayPixmap.width() && available.height() <= m_displayPixmap.height())
+        return m_displayPixmap;
+
+    if (m_screenPixmap.isNull() || m_screenPixmapKey != m_displayPixmap.cacheKey()
+        || !qFuzzyCompare(m_screenPixmap.devicePixelRatio(), paintDpr)) {
+        m_screenPixmap = buildDisplayPixmap(
+            size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation, paintDpr);
+        m_screenPixmapKey = m_displayPixmap.cacheKey();
+    }
+    return m_screenPixmap.isNull() ? m_displayPixmap : m_screenPixmap;
+}
+
+QPixmap PinWindow::buildDisplayPixmap(const QSize& logicalSize, Qt::TransformationMode mode, qreal dpr) const
 {
     ensureTransformCacheValid();
 
-    const qreal dpr = m_transformedCache.devicePixelRatio() > 0.0
-        ? m_transformedCache.devicePixelRatio()
-        : 1.0;
+    if (dpr <= 0.0) dpr = m_transformedCache.devicePixelRatio();
+    if (dpr <= 0.0) dpr = 1.0;
     const QSize deviceSize = CoordinateHelper::toPhysical(logicalSize, dpr);
     if (deviceSize.isEmpty()) {
         return QPixmap();
@@ -3017,7 +3037,8 @@ void PinWindow::paintEvent(QPaintEvent* event)
         const qreal paintDpr = painter.deviceTransform().m11();
         const QSize nativeSize = CoordinateHelper::toPhysical(pixmapRect.size(), paintDpr);
         const QRectF imageRect(QPointF(pixmapRect.topLeft()), QSizeF(nativeSize) / paintDpr);
-        painter.drawPixmap(imageRect, m_displayPixmap, QRectF(m_displayPixmap.rect()));
+        const QPixmap& content = pixmapForPainting(paintDpr);
+        painter.drawPixmap(imageRect, content, QRectF(content.rect()));
     } else {
         // Draw solid background for layout mode
         painter.fillRect(pixmapRect, QColor(40, 40, 40));

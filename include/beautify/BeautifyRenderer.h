@@ -14,6 +14,9 @@ public:
     // off the GUI thread (#353).
     static QImage applyToImage(const QImage& source, const BeautifySettings& settings);
     static QSize calculateOutputSize(const QSize& sourceSize, const BeautifySettings& settings);
+    // A copy small enough to redraw on every settings change, with the same
+    // logical size as the source. Small sources are returned unchanged.
+    static QPixmap previewSource(const QPixmap& source);
     static void render(QPainter& painter, const QRect& targetRect,
                        const QPixmap& source, const BeautifySettings& settings,
                        const QImage& backgroundPreview = {}, QSize originalBackgroundSize = {});

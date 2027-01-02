@@ -3,6 +3,7 @@
 
 #include <QBuffer>
 #include <QImageWriter>
+#include <QRandomGenerator>
 #include <QtTest>
 
 using namespace SnapTray::Sync;
@@ -43,6 +44,7 @@ private slots:
     void rejectsTruncatedPng();
     void rejectsHugeDimensionsFromTheHeader();
     void acceptableDimensions();
+    void oversizedPictureIsReducedToFit();
     void thumbnailIsSmallAndDecodes();
     void rejectsOversizedThumbnails();
     void rejectsThumbnailsThatAreNotJpeg();
@@ -101,6 +103,35 @@ void tst_SyncImageCodec::acceptableDimensions()
     QVERIFY(ImageCodec::isAcceptableDimensions(QSize(8192, 8192)));
     QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(8192, 8193)));
     QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(8192, 8192), true));
+}
+
+void tst_SyncImageCodec::oversizedPictureIsReducedToFit()
+{
+    // Noise, like a photo, keeps its cost per pixel when reduced.
+    QImage picture(400, 200, QImage::Format_RGB32);
+    QRandomGenerator random(1);
+    for (int y = 0; y < picture.height(); ++y)
+        for (int x = 0; x < picture.width(); ++x)
+            picture.setPixel(x, y, random.generate() | 0xff000000);
+    const auto unchanged = ImageCodec::encodePngToFit(picture);
+    QCOMPARE(unchanged.size, picture.size());
+    QCOMPARE(unchanged.png, ImageCodec::encodePng(picture));
+
+    const qint64 limit = unchanged.png.size() / 2;
+    const auto reduced = ImageCodec::encodePngToFit(picture, limit);
+    QVERIFY(!reduced.png.isEmpty() && reduced.png.size() <= limit);
+    const auto decoded = ImageCodec::decodeReceivedPng(reduced.png);
+    QVERIFY(decoded);
+    QCOMPARE(decoded->size(), reduced.size);
+    QVERIFY(reduced.size.width() < 400);
+    QVERIFY(qAbs(reduced.size.width() - 2 * reduced.size.height()) <= 2);
+
+    const auto narrowed = ImageCodec::encodePngToFit(patterned({kMaxImageDimension + 100, 2}));
+    QCOMPARE(narrowed.size.width(), kMaxImageDimension);
+    QVERIFY(ImageCodec::decodeReceivedPng(narrowed.png));
+
+    const auto hopeless = ImageCodec::encodePngToFit(picture, 1);
+    QVERIFY(hopeless.png.isEmpty() && hopeless.tooLarge);
 }
 
 void tst_SyncImageCodec::thumbnailIsSmallAndDecodes()
