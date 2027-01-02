@@ -7,6 +7,9 @@
 #include "SnapTrayApplication.h"
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
 #include "WindowScrollCapture.h"
+#include "AreaGrab.h"
+#include <QSemaphore>
+#include <QFutureWatcher>
 #include <QQmlEngine>
 #include "ToolbarStyle.h"
 #include "ui/DesignSystem.h"
@@ -269,6 +272,9 @@ private slots:
     void updateTrayMenuHotkeyText_updatesDelayedCaptureMenu();
     void initialize_addsDelayedCaptureMenuAfterFullScreenCapture();
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    void areaGrabWorkflow();
+    void areaGrabCancelInFlight();
+    void areaGrabAutomatic();
     void scrollCaptureGuards();
     void scrollCaptureToolbar_data();
     void scrollCaptureToolbar();
@@ -947,6 +953,109 @@ void tst_MainApplicationTrayMenu::scrollCaptureToolbar()
     QVERIFY(!preview->isVisible() && !toggle->isVisible());
     c.cancel();
     QVERIFY(QCoreApplication::removeTranslator(&translator));
+}
+
+void tst_MainApplicationTrayMenu::areaGrabWorkflow()
+{
+    QTest::failOnWarning(QRegularExpression(".*(ReferenceError|TypeError|qrc:/scroll/Area|Final member).*"));
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    int events = 0;
+    QImage image(240, 240, QImage::Format_ARGB32);
+    image.fill(Qt::blue);
+    SnapTray::AreaGrab grab(screen, [&](QRect, QWindow*) {
+        SnapTray::AreaSource source;
+        source.valid = [](QWindow*) { return true; };
+        source.grab = [image] { return image; };
+        source.wheel = [&](QWindow*, QPoint, bool, int) { ++events; return true; };
+        return source;
+    }, nullptr);
+    QQuickView picker(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+    picker.setInitialProperties({{"controller", QVariant::fromValue(static_cast<QObject*>(&grab))}});
+    picker.setSource(QUrl("qrc:/scroll/AreaSelect.qml"));
+    QCOMPARE(picker.status(), QQuickView::Ready);
+    grab.begin(QRectF(10, 10, 60, 60));
+    QVERIFY(!grab.hint().isEmpty());
+    grab.begin(QRectF(10, 10, 240, 240));
+    QTRY_COMPARE(grab.length(), 240);
+    QCOMPARE(grab.preview().size(), QSize(400, 400));
+    QSignalSpy result(&grab, &SnapTray::AreaGrab::ready);
+    grab.finish();
+    QTRY_COMPARE(result.size(), 1);
+    QCOMPARE(qvariant_cast<QImage>(result.first().first()), image);
+    QCOMPARE(events, 0);
+    grab.close();
+}
+
+void tst_MainApplicationTrayMenu::areaGrabAutomatic()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const QPoint inside = screen->geometry().topLeft() + QPoint(120, 120);
+    QPoint cursor = screen->geometry().topLeft();
+    QList<int> steps;
+    int samples = 0;
+    SnapTray::AreaGrab grab(screen, [&](QRect, QWindow*) {
+        SnapTray::AreaSource source;
+        source.valid = [](QWindow*) { return true; };
+        source.canScroll = [] { return true; };
+        source.pointer = [&] { ++samples; return cursor; };
+        source.grab = [] {
+            QImage frame(240, 240, QImage::Format_ARGB32);
+            frame.fill(Qt::white);
+            return frame;
+        };
+        source.wheel = [&](QWindow*, QPoint point, bool horizontal, int step) {
+            steps << (horizontal && point == inside ? step : -1);
+            return true;
+        };
+        return source;
+    }, nullptr);
+    grab.begin(QRectF(10, 10, 240, 240));
+    QTRY_COMPARE(grab.length(), 240);
+    grab.automatic(true);
+    QTRY_VERIFY(samples >= 2);
+    QVERIFY(steps.isEmpty());
+    cursor = inside;
+    QTRY_COMPARE(steps.size(), 1);
+    QCOMPARE(steps.first(), 30);
+    // A stationary target must never receive another event without fresh evidence.
+    QTRY_COMPARE(grab.mode(), 0);
+    QCOMPARE(steps.size(), 1);
+    grab.close();
+}
+
+void tst_MainApplicationTrayMenu::areaGrabCancelInFlight()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    auto entered = std::make_shared<QSemaphore>();
+    auto resume = std::make_shared<QSemaphore>();
+    SnapTray::AreaGrab grab(screen, [entered, resume](QRect, QWindow*) {
+        SnapTray::AreaSource source;
+        source.valid = [](QWindow*) { return true; };
+        source.grab = [entered, resume] {
+            entered->release();
+            resume->acquire();
+            QImage first(180, 180, QImage::Format_ARGB32);
+            first.fill(Qt::white);
+            return first;
+        };
+        return source;
+    }, nullptr);
+    QSignalSpy results(&grab, &SnapTray::AreaGrab::ready);
+    auto unblock = qScopeGuard([resume] { resume->release(); });
+    grab.begin(QRectF(10, 10, 180, 180));
+    QTRY_VERIFY(entered->available());
+    auto* watcher = grab.findChild<QFutureWatcherBase*>();
+    QVERIFY(watcher);
+    QPointer<QFutureWatcherBase> pending(watcher);
+    grab.close();
+    resume->release();
+    QTRY_VERIFY(pending.isNull());
+    QCOMPARE(grab.length(), 0);
+    QCOMPARE(results.size(), 0);
+    QVERIFY(grab.preview().isNull());
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureGuards()
@@ -5279,7 +5388,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto cursor = QCursor::pos();
     const auto restoreCursor = qScopeGuard([cursor] { QCursor::setPos(cursor); });
     QCursor::setPos(region.center());
+#ifdef Q_OS_MACOS
+    // This fixture measures the legacy window locator rather than the area picker.
+    scroll->start(QGuiApplication::screens().at(screenIndex));
+#else
     app.m_scrollCaptureAction->trigger();
+#endif
     QTRY_VERIFY(find("Select"));
     auto* picker = find("Select");
     QVERIFY(QTest::qWaitForWindowExposed(picker));

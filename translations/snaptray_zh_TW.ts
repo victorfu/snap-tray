@@ -7413,6 +7413,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::WindowScrollCapture</name>
     <message>
+        <source>Selected area</source>
+        <translation>選取的區域</translation>
+    </message>
+    <message>
         <source>Select page text away from buttons and popups.</source>
         <translation>請避開按鈕和彈出視窗，選取網頁正文。</translation>
     </message>
@@ -8352,6 +8356,135 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+</context>
+<context>
+    <name>AreaSelect</name>
+    <message>
+        <source>Drag around the scrolling content. Leave fixed bars outside.</source>
+        <translation>拖曳框選捲動內容，避開固定欄。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>開啟系統設定</translation>
+    </message>
+    <message>
+        <source>Start Capture</source>
+        <translation>開始擷取</translation>
+    </message>
+</context>
+<context>
+    <name>AreaControls</name>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Stop Auto-Scroll</source>
+        <translation>停止自動捲動</translation>
+    </message>
+    <message>
+        <source>↓ Auto-Scroll</source>
+        <translation>↓ 自動捲動</translation>
+    </message>
+    <message>
+        <source>Auto-Scroll →</source>
+        <translation>自動捲動 →</translation>
+    </message>
+    <message>
+        <source>Scroll right automatically</source>
+        <translation>自動向右捲動</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::AreaGrab</name>
+    <message>
+        <source>Allow Screen Recording to capture a window.</source>
+        <translation>請允許螢幕錄製以擷取視窗。</translation>
+    </message>
+    <message>
+        <source>Select an area at least 100 × 100 inside one window.</source>
+        <translation>請在單一視窗內選取至少 100 × 100 的範圍。</translation>
+    </message>
+    <message>
+        <source>Keep the selection inside one visible window.</source>
+        <translation>請將選區完整放在同一個可見視窗內。</translation>
+    </message>
+    <message>
+        <source>Preparing capture…</source>
+        <translation>正在準備擷取…</translation>
+    </message>
+    <message>
+        <source>Scroll manually or choose Auto-Scroll.</source>
+        <translation>請手動捲動或選擇自動捲動。</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility for Auto-Scroll.</source>
+        <translation>請允許輔助使用以自動捲動。</translation>
+    </message>
+    <message>
+        <source>Move the pointer inside the selection to scroll.</source>
+        <translation>將游標移入選區即可捲動。</translation>
+    </message>
+    <message>
+        <source>Paused · Return to the selected window.</source>
+        <translation>已暫停 · 請回到選取的視窗。</translation>
+    </message>
+    <message>
+        <source>Image limit reached. Choose Done to keep this part.</source>
+        <translation>已達圖片上限。按「完成」保留此片段。</translation>
+    </message>
+    <message>
+        <source>Scroll back to the last matching content to resume.</source>
+        <translation>請回捲至上次接合的內容以繼續擷取。</translation>
+    </message>
+    <message>
+        <source>Could not read the window. Check screen recording access.</source>
+        <translation>無法讀取視窗，請檢查螢幕錄製權限。</translation>
+    </message>
+    <message>
+        <source>Scroll down or right in the selection.</source>
+        <translation>請在選區內向下或向右捲動。</translation>
+    </message>
+    <message>
+        <source>Paused · Move inside the selection to resume.</source>
+        <translation>已暫停 · 將游標移入選區即可繼續。</translation>
+    </message>
+    <message>
+        <source>No movement detected. Choose Done or scroll manually.</source>
+        <translation>畫面未移動。請按「完成」或手動捲動。</translation>
+    </message>
+    <message>
+        <source>Auto-Scroll · Move outside to pause.</source>
+        <translation>自動捲動中 · 移出選區即可暫停。</translation>
+    </message>
+    <message>
+        <source>Paused · Check the scroll target and permissions.</source>
+        <translation>已暫停 · 請檢查捲動目標與權限。</translation>
+    </message>
+    <message>
+        <source>Finishing…</source>
+        <translation>正在完成擷取…</translation>
+    </message>
+    <message>
+        <source>Could not create the image. Try Done again.</source>
+        <translation>無法建立圖片，請再按一次「完成」。</translation>
+    </message>
+    <message>
+        <source>Stopped at the last verified image.</source>
+        <translation>已停在最後確認的畫面。</translation>
     </message>
 </context>
 </TS>

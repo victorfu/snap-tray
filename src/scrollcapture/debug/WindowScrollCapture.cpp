@@ -1,4 +1,7 @@
 #include "WindowScrollCapture.h"
+#ifdef Q_OS_MACOS
+#include "AreaGrab.h"
+#endif
 
 #include "PinWindowManager.h"
 #include "settings/Settings.h"
@@ -633,6 +636,52 @@ bool WindowScrollCapture::showView(QQuickView* view, const QString& file, const 
     return true;
 }
 
+void WindowScrollCapture::presentResult()
+{
+    setPhase(Preview);
+    auto* view = QmlOverlayManager::instance().createUtilityWindow();
+    view->setTitle(m_complete ? tr("Scrolling capture · SnapTray")
+                              : tr("Scrolling capture segment · SnapTray"));
+    view->setMinimumSize({620, 420});
+    const auto available = m_screen->availableGeometry();
+    QRect bounds(QPoint(), QSize(950, 760).boundedTo(available.size()));
+    bounds.moveCenter(available.center());
+    showView(view, "Preview", bounds);
+}
+
+#ifdef Q_OS_MACOS
+void WindowScrollCapture::closeArea()
+{
+    if (!m_areaGrab) return;
+    m_areaGrab->disconnect(this);
+    m_areaGrab->close();
+    m_areaGrab->deleteLater();
+    m_areaGrab = nullptr;
+}
+
+void WindowScrollCapture::startArea(QScreen* screen)
+{
+    if (active() || !screen) return;
+    m_screen = screen;
+    m_screenRect = screen->geometry();
+    m_areaGrab = new AreaGrab(screen, macAreaSource, this);
+    connect(m_areaGrab, &AreaGrab::cancelled, this, &WindowScrollCapture::cancel);
+    connect(m_areaGrab, &AreaGrab::ready, this, [this](QImage image, const QString& warning) {
+        if (!m_screen) return cancel();
+        closeArea();
+        m_scale = image.devicePixelRatio();
+        m_result = std::move(image);
+        m_rows = m_result.height();
+        m_complete = false;
+        m_notice = warning;
+        m_coverage = tr("Selected area");
+        presentResult();
+    });
+    setPhase(Selecting);
+    if (m_areaGrab) m_areaGrab->open();
+}
+#endif
+
 void WindowScrollCapture::start(QScreen* screen)
 {
     if (active() || !screen) return;
@@ -741,6 +790,9 @@ void WindowScrollCapture::attach()
 
 void WindowScrollCapture::resetFrames()
 {
+#ifdef Q_OS_MACOS
+    closeArea();
+#endif
     m_timer.stop();
     m_attempt.cancel();
     m_stream.reset();
@@ -2188,15 +2240,7 @@ void WindowScrollCapture::finalize(const QString& reason)
         // Preview paints directly from m_result. In particular, a failed
         // step must not keep the rejected full-size frame alive until close.
         m_previous = m_uncovered = m_candidate = m_rejected = m_prefix = m_head = m_kept = m_thumb = {};
-        setPhase(Preview);
-        auto* view = QmlOverlayManager::instance().createUtilityWindow();
-        view->setTitle(m_complete ? tr("Scrolling capture · SnapTray")
-                                  : tr("Scrolling capture segment · SnapTray"));
-        view->setMinimumSize({620, 420});
-        const auto available = m_screen->availableGeometry();
-        QRect bounds(QPoint(), QSize(950, 760).boundedTo(available.size()));
-        bounds.moveCenter(available.center());
-        showView(view, "Preview", bounds);
+        presentResult();
     });
     watcher->setFuture(QtConcurrent::run([stream=m_stream, sequence=m_sequence, attempt=m_attempt,
                                          last=m_uncovered.isNull() ? m_previous : m_uncovered,

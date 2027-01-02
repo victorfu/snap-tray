@@ -911,7 +911,11 @@ void MainApplication::onScrollCapture()
     }
     if (!canStartRegionCapture() || m_captureManager->isActive() || QApplication::activeModalWidget()) return;
     m_captureManager->dismissPostCaptureCard();
+#ifdef Q_OS_MACOS
+    m_scrollCapture->startArea(QGuiApplication::screenAt(QCursor::pos()));
+#else
     m_scrollCapture->start(QGuiApplication::screenAt(QCursor::pos()));
+#endif
 }
 #endif
 

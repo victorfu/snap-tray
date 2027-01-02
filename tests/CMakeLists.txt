@@ -602,6 +602,19 @@ add_test(NAME Platform_Capabilities COMMAND Platform_Capabilities)
 set_tests_properties(Platform_Capabilities PROPERTIES TIMEOUT 60 LABELS "unit")
 
 # Scroll capture core (#265)
+if(APPLE OR WIN32)
+    add_executable(ScrollCapture_AreaMosaic ScrollCapture/tst_AreaMosaic.cpp
+        ${CMAKE_SOURCE_DIR}/src/scrollcapture/debug/AreaMosaic.cpp)
+    target_include_directories(ScrollCapture_AreaMosaic PRIVATE ${CMAKE_SOURCE_DIR}/src/scrollcapture/debug)
+    target_link_libraries(ScrollCapture_AreaMosaic PRIVATE Qt6::Gui Qt6::Test)
+    if(APPLE)
+        # Compile the native integration in Release CI without shipping the Debug controller.
+        add_dependencies(ScrollCapture_AreaMosaic snaptray_scroll_controller)
+    endif()
+    add_test(NAME ScrollCapture_AreaMosaic COMMAND ScrollCapture_AreaMosaic)
+    set_tests_properties(ScrollCapture_AreaMosaic PROPERTIES LABELS "unit")
+endif()
+
 add_executable(ScrollCapture_MacScrollPosition ScrollCapture/tst_MacScrollPosition.cpp)
 target_include_directories(ScrollCapture_MacScrollPosition PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ScrollCapture_MacScrollPosition PRIVATE snaptray_core Qt6::Test)

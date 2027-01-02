@@ -37,6 +37,8 @@ private:
     QRectF m_region;
 };
 
+class AreaGrab;
+
 class WindowScrollCapture final : public QObject
 {
     Q_OBJECT
@@ -62,6 +64,9 @@ public:
     explicit WindowScrollCapture(PinWindowManager* pins, QObject* parent = nullptr);
     ~WindowScrollCapture() override;
     void start(QScreen* screen);
+#ifdef Q_OS_MACOS
+    void startArea(QScreen* screen);
+#endif
     bool active() const { return m_phase != Idle; }
     QString status() const;
     QRect highlight() const;
@@ -129,6 +134,11 @@ private:
     void setPhase(Phase phase, const QString& message = {});
     bool eventFilter(QObject* watched, QEvent* event) override;
     void closeView();
+    void presentResult();
+#ifdef Q_OS_MACOS
+    AreaGrab* m_areaGrab = nullptr;
+    void closeArea();
+#endif
     bool showView(QQuickView* view, const QString& file, const QRect& bounds);
     void fail(const QString& reason);
     void discard(const QString& reason);

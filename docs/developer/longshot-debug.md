@@ -6,8 +6,24 @@ Windows MSVC developer environment. Quit any running Debug instance
 before launching the rebuilt app. The controller, tray command and
 optional shortcut are available only in Debug.
 
-Test Safari or Chrome on macOS and Chrome or Edge on Windows. On macOS,
-grant the Debug app Screen Recording and Accessibility access when prompted.
+## macOS area capture
+
+1. Grant Screen Recording to SnapTray Debug. Open Safari or Chrome and choose
+   **Scrolling Capture (Debug)** from the tray on that display.
+2. Drag over content in one unobstructed window, excluding fixed bars. Move the
+   box or drag a corner to adjust it. Click **Start Capture** or press Return.
+3. Wait for the thumbnail, then scroll down or right. Keep to one axis. To use
+   **Auto-Scroll**, grant Accessibility, choose the down or right arrow and
+   move inside the selection. Moving out pauses automatic input.
+4. If alignment is lost, scroll back to the content at the end of the preview.
+   **Done** keeps the accepted area. **Cancel** or Esc discards it.
+5. Inspect the result before copying, saving or pinning. The 64 Mi-pixel limit,
+   animated areas and repeated content can prevent a complete capture. The
+   result describes a selected area, not verified coverage of a whole document.
+
+## Windows window capture
+
+Test Chrome or Edge on Windows.
 
 1. Open a page in a single unobstructed browser window. Wait for the
    page to settle. For a whole page, start at the top.
@@ -43,8 +59,17 @@ PDFs and other applications are outside this trial.
 ## macOS 與 Windows 長截圖開發版
 
 重新編譯後先退出正在執行的 Debug 版，再開啟 SnapTray-Debug。
-macOS 請使用 Safari 或 Chrome，並依提示授予螢幕錄製和輔助使用權限。
-Windows 請使用 Chrome 或 Edge。
+### macOS 區域擷取
+
+1. 授予螢幕錄製權限。從選單選擇「長截圖（Debug）」，框選單一視窗內的正文，避開固定欄。
+2. 可移動選框或拖曳四角。按「開始擷取」後等縮圖出現，再手動向下或向右捲動。
+3. 自動捲動需要輔助使用權限。選擇方向後將游標移入範圍，移出即可暫停。
+4. 若失配，回捲至預覽末端的內容。按「完成」檢查選取的片段，再複製、儲存或釘選。
+   按 Esc 或「取消」會捨棄結果。圖片上限為 64 Mi-pixels。
+
+### Windows 視窗擷取
+
+請使用 Chrome 或 Edge。
 
 1. 等內容穩定後，從系統匣選「長截圖（Debug）」。
    也可到「設定 → 快捷鍵 → 擷取」自行指定快捷鍵。
