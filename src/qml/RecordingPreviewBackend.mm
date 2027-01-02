@@ -1838,7 +1838,8 @@ bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
 void RecordingPreviewBackend::applyPlatformWindowFlags()
 {
 #ifdef Q_OS_MACOS
-    if (!m_view)
+    // Non-Cocoa QPA plugins return an opaque window ID, not an NSView.
+    if (!m_view || QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return;
 
     NSView *nsView = reinterpret_cast<NSView *>(m_view->winId());
