@@ -366,6 +366,8 @@ add_library(snaptray_core STATIC
     src/recording/AudioTimeStretch.cpp
     src/recording/AudioSegmentReader.cpp
     src/recording/RecordingDraft.cpp
+    src/recording/RecordingFileUtils.cpp
+    include/recording/RecordingFileUtils.h
     src/recording/RecordingProject.cpp
     include/recording/RecordingProject.h
     src/recording/RecordingFrameFilter.cpp
@@ -1088,12 +1090,10 @@ add_library(snaptray_ui STATIC
     src/RecordingManager.cpp
     src/RecordingInitTask.cpp
     src/RecordingRegionNormalizer.cpp
-    src/recording/RecordingFileUtils.cpp
     src/encoding/EncodingWorker.cpp
     include/RecordingManager.h
     include/RecordingInitTask.h
     include/RecordingRegionNormalizer.h
-    include/recording/RecordingFileUtils.h
     include/encoding/EncodingWorker.h
 )
 

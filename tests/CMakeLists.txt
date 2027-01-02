@@ -2110,7 +2110,7 @@ add_test(NAME RecordingManager_ScreenSourceService COMMAND RecordingManager_Scre
 set_tests_properties(RecordingManager_ScreenSourceService PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(RecordingManager_RecordingFileUtils RecordingManager/tst_RecordingFileUtils.cpp)
-target_link_libraries(RecordingManager_RecordingFileUtils PRIVATE snaptray_ui Qt6::Test)
+target_link_libraries(RecordingManager_RecordingFileUtils PRIVATE snaptray_core Qt6::Test)
 add_test(NAME RecordingManager_RecordingFileUtils COMMAND RecordingManager_RecordingFileUtils)
 set_tests_properties(RecordingManager_RecordingFileUtils PROPERTIES TIMEOUT 60 LABELS "unit")
 
