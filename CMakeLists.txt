@@ -371,6 +371,8 @@ add_library(snaptray_core STATIC
     src/recording/RecordingProject.cpp
     include/recording/RecordingProject.h
     src/recording/RecordingFrameFilter.cpp
+    src/RecordingRegionNormalizer.cpp
+    include/RecordingRegionNormalizer.h
     src/recording/RecordingArea.cpp
     src/utils/OCRImageUtils.cpp
     src/utils/VerticalCJKNormalizer.cpp
@@ -1089,11 +1091,9 @@ add_library(snaptray_ui STATIC
     # Recording management (moved from APP_SOURCES for testability)
     src/RecordingManager.cpp
     src/RecordingInitTask.cpp
-    src/RecordingRegionNormalizer.cpp
     src/encoding/EncodingWorker.cpp
     include/RecordingManager.h
     include/RecordingInitTask.h
-    include/RecordingRegionNormalizer.h
     include/encoding/EncodingWorker.h
 )
 

@@ -161,7 +161,10 @@ DialogBase {
     }
     contentItem: Component {
         Item {
-            readonly property int room: Math.max(48, root.availableScreenHeight - 48 - root.footerHeight - (root.availableScreenHeight < 480 ? 12 : root.screenMargin))
+            // Leave 16 logical pixels below a short window. A 360px work
+            // area then fits 344px exactly at 1x, 1.25x, 1.5x and 2x.
+            readonly property int bottomInset: root.availableScreenHeight < 480 ? 16 : root.screenMargin
+            readonly property int room: Math.max(48, root.availableScreenHeight - 48 - root.footerHeight - bottomInset)
             implicitHeight: root.summaryOnly && !root.scrollFooter ? 0 : Math.min(setupScroller.contentHeight + 4, room)
             visible: !root.summaryOnly || root.scrollFooter
             Flickable {

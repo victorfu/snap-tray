@@ -30,7 +30,19 @@ Item {
     property bool returnedFromSetup: false
     readonly property bool reviewing: confirmingFull || confirmingArea
     readonly property bool compact: toolbar.compact
-    readonly property string selectionSize: Math.round(selW * devicePixelRatio) + " × " + Math.round(selH * devicePixelRatio)
+    property bool adjusted: false
+    property size effectiveSize: Qt.size(0, 0)
+    readonly property string selectionSize: effectiveSize.width > 0
+        ? effectiveSize.width + " × " + effectiveSize.height
+        : Math.round(selW * devicePixelRatio) + " × " + Math.round(selH * devicePixelRatio)
+    function resetMeasurement() {
+        adjusted = false
+        effectiveSize = Qt.size(0, 0)
+    }
+    onSelXChanged: resetMeasurement()
+    onSelYChanged: resetMeasurement()
+    onSelWChanged: resetMeasurement()
+    onSelHChanged: resetMeasurement()
     readonly property string scopeText: confirmingFull ? qsTr("Switch to recording the entire screen?")
         : editMode ? qsTranslate("ScreenPickerDialog", "The whole screen is still recorded; the preview opens cropped to the area.")
                    : qsTranslate("ScreenPickerDialog", "Only the area is recorded.")
@@ -66,6 +78,7 @@ Item {
     signal fullScreenChosen()
     signal cancelled()
     signal setupRequested()
+    signal selectionSettled()
 
     focus: true
     Keys.onEscapePressed: {
@@ -219,7 +232,7 @@ Item {
             id: sizeText
             anchors.centerIn: parent
             text: (root.editMode ? qsTr("Initial crop") : qsTr("Recording area")) + "  "
-                + root.selectionSize
+                + root.selectionSize + (root.adjusted ? "  ·  X " + root.selX + "  Y " + root.selY : "")
             color: "white"
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
@@ -276,6 +289,7 @@ Item {
                     root.clampSelection()
                 }
             }
+            if (root.hasSelection) root.selectionSettled()
         }
         onDoubleClicked: root.confirm()
     }
@@ -470,7 +484,10 @@ Item {
                     style: root.ratioIndex === index ? "primary" : "secondary"
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Ratio %1").arg(modelData)
-                    onClicked: root.applyRatio(index)
+                    onClicked: {
+                        root.applyRatio(index)
+                        if (root.hasSelection) root.selectionSettled()
+                    }
                 }
             }
 

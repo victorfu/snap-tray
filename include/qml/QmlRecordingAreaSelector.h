@@ -38,10 +38,14 @@ signals:
 private slots:
     void onAccepted(qreal x, qreal y, qreal width, qreal height);
     void onFullScreenChosen();
+    void settleSelection();
     void cancelOnce();
     void returnToSetup();
 
 private:
+    void submit(const QRectF& area, bool fullScreen);
+    bool showEffectiveArea(const QRectF& area);
+
     QQuickView* m_view = nullptr;
     QQuickItem* m_rootItem = nullptr;
     QPointer<QScreen> m_screen;

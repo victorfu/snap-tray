@@ -140,6 +140,7 @@ private slots:
     void setupFitsAShortScreen();
     void quickSaveActionsDoWhatTheySay();
     void areaSelectorChoosesAnAreaOfOneScreen();
+    void quickAreaNeedsExactConfirmation();
     void compactDisclosure_data() { areaDisclosure_data(); }
     void compactDisclosure();
     void areaDisclosure_data();
@@ -885,7 +886,8 @@ void TestRecordingSetup::setupFitsAShortScreen()
     // A short screen, shorter than the setup on every system.
     constexpr int kShortScreen = 360;
     view->rootObject()->setProperty("availableScreenHeight", kShortScreen);
-    QTRY_VERIFY(view->height() > 0 && qAbs(view->height() - view->rootObject()->height()) < 1);
+    QTRY_VERIFY2(view->height() > 0 && qAbs(view->height() - view->rootObject()->height()) < 1,
+                 qPrintable(QString("window %1, root %2").arg(view->height()).arg(view->rootObject()->height())));
     QVERIFY2(view->height() <= kShortScreen,
              qPrintable(QStringLiteral("%1 > %2").arg(view->height()).arg(kShortScreen)));
     auto* scroller = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("setupScroller"));
@@ -1017,9 +1019,13 @@ void TestRecordingSetup::compactDisclosure()
     QCOMPARE(chosen.count(), 0);
     QCOMPARE(root->property("selW").toInt(), 200);
     QVERIFY(!root->property("reviewing").toBool());
-    view.resize(440, 182);
+    // The macOS backing surface snaps odd physical heights to a pair of
+    // pixels. Use a stricter, exactly representable height at fractional DPR.
+    const int shortHeight = qFuzzyCompare(view.devicePixelRatio(), qreal(qRound(view.devicePixelRatio())))
+        ? 182 : 176;
+    view.resize(440, shortHeight);
     root->setProperty("prompterName", QStringLiteral("External Display 2 — Studio Monitor (3840 × 2160)"));
-    QTRY_COMPARE(root->height(), 182.);
+    QTRY_COMPARE(root->height(), qreal(shortHeight));
     QVERIFY(QMetaObject::invokeMethod(root, "confirm"));
     QTRY_COMPARE(fallback.count(), 1);
     QCOMPARE(chosen.count(), 0);
@@ -1152,6 +1158,47 @@ void TestRecordingSetup::areaDisclosure()
         QCOMPARE(chosen.count(), 0);
         QCOMPARE(cancelled.count(), 1);
     }
+}
+
+void TestRecordingSetup::quickAreaNeedsExactConfirmation()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    auto& settings = RecordingSettingsManager::instance();
+    const bool original = settings.showPreview();
+    const auto restore = qScopeGuard([&] { settings.setShowPreview(original); });
+    settings.setShowPreview(false);
+    SnapTray::QmlRecordingAreaSelector selector;
+    QSignalSpy chosen(&selector, &SnapTray::QmlRecordingAreaSelector::areaChosen);
+    selector.start(screen);
+    auto* root = selector.rootItem();
+    QVERIFY(root);
+    QTRY_COMPARE(root->window()->geometry(), screen->geometry());
+    // A half-logical origin cannot be passed unchanged to the integer capture
+    // API. At 1x the odd width and height must be expanded as well.
+    const QRectF draft(20.5, 30.5, 101, 101);
+    QVERIFY(QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, draft.left()),
+        Q_ARG(QVariant, draft.top()), Q_ARG(QVariant, draft.right()), Q_ARG(QVariant, draft.bottom())));
+    const auto submit = [&] {
+        return QMetaObject::invokeMethod(root, "accepted", Q_ARG(qreal, root->property("selX").toReal()),
+            Q_ARG(qreal, root->property("selY").toReal()), Q_ARG(qreal, root->property("selW").toReal()),
+            Q_ARG(qreal, root->property("selH").toReal()));
+    };
+    QVERIFY(submit());
+    QCOMPARE(chosen.count(), 0);
+    const QRectF adjusted(root->property("selX").toReal(), root->property("selY").toReal(),
+                          root->property("selW").toReal(), root->property("selH").toReal());
+    QVERIFY(adjusted != draft);
+    QVERIFY(root->property("adjusted").toBool());
+    const auto pixels = root->property("effectiveSize").toSize();
+    QVERIFY(pixels.width() >= 64 && pixels.height() >= 64);
+    QCOMPARE(pixels.width() % 2, 0);
+    QCOMPARE(pixels.height() % 2, 0);
+    if (qFuzzyCompare(screen->devicePixelRatio(), 1.0))
+        QCOMPARE(adjusted, QRectF(21, 31, 102, 102));
+    QVERIFY(submit());
+    QCOMPARE(chosen.count(), 1);
+    QCOMPARE(chosen.first().first().toRectF(), adjusted.translated(screen->geometry().topLeft()));
 }
 
 void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()

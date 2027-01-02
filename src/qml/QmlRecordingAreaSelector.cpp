@@ -1,6 +1,10 @@
 #include "qml/QmlRecordingAreaSelector.h"
 
 #include "PlatformFeatures.h"
+#include "RecordingRegionNormalizer.h"
+#include "capture/ICaptureEngine.h"
+#include "recording/RecordingArea.h"
+#include "utils/CoordinateHelper.h"
 #include "recording/KeyProbe.h"
 #include "settings/RecordingSettingsManager.h"
 #include "platform/WindowLevel.h"
@@ -61,6 +65,7 @@ void QmlRecordingAreaSelector::start(QScreen* screen, QScreen* prompter)
     if (prompter) m_rootItem->setProperty("prompterName", prompter->name());
     m_rootItem->setProperty("devicePixelRatio", dpr);
     m_rootItem->setProperty("minSide", qCeil(VideoCropGeometry::kMinCropSide / dpr));
+    connect(m_rootItem, SIGNAL(selectionSettled()), this, SLOT(settleSelection()));
     connect(m_rootItem, SIGNAL(accepted(qreal,qreal,qreal,qreal)), this, SLOT(onAccepted(qreal,qreal,qreal,qreal)));
     connect(m_rootItem, SIGNAL(setupRequested()), this, SLOT(returnToSetup()));
     connect(m_rootItem, SIGNAL(cancelled()), this, SLOT(cancelOnce()));
@@ -113,7 +118,49 @@ void QmlRecordingAreaSelector::close()
     m_rootItem = nullptr;
 }
 
+void QmlRecordingAreaSelector::settleSelection()
+{
+    if (m_terminal || m_editMode || !m_screen || !m_rootItem) return;
+    const QRectF local(m_rootItem->property("selX").toReal(), m_rootItem->property("selY").toReal(),
+                       m_rootItem->property("selW").toReal(), m_rootItem->property("selH").toReal());
+    showEffectiveArea(local.translated(m_geometry.topLeft()));
+}
+
+bool QmlRecordingAreaSelector::showEffectiveArea(const QRectF& area)
+{
+    if (!QRectF(m_geometry).contains(area) || area.width() * m_dpr < VideoCropGeometry::kMinCropSide
+        || area.height() * m_dpr < VideoCropGeometry::kMinCropSide) return false;
+    // Use the recorder's integer logical bounds and the capture engine's
+    // native monitor mapping, including non-zero origins at fractional DPI.
+    const auto info = CaptureScreenInfo::fromScreen(m_screen);
+    const QRect rounded(qRound(area.x()), qRound(area.y()), qRound(area.width()), qRound(area.height()));
+    const auto clamped = RecordingArea::clampToScreen(rounded, m_geometry, m_dpr);
+    const auto effective = normalizeToEvenPhysicalRegion(clamped, m_geometry, m_dpr, info.physicalGeometry);
+    if (effective.isEmpty()) return false;
+    const QSize pixels = info.physicalGeometry.isEmpty()
+        ? CoordinateHelper::toPhysical(effective.size(), m_dpr)
+        : CoordinateHelper::toPhysicalScreenRect(effective, m_geometry, info.physicalGeometry, m_dpr).size();
+    if (pixels.width() < VideoCropGeometry::kMinCropSide || pixels.height() < VideoCropGeometry::kMinCropSide
+        || pixels.width() % 2 || pixels.height() % 2) return false;
+    const bool unchanged = area == QRectF(effective);
+    if (!unchanged) {
+        const QRect local = effective.translated(-m_geometry.topLeft());
+        m_rootItem->setProperty("selX", local.x());
+        m_rootItem->setProperty("selY", local.y());
+        m_rootItem->setProperty("selW", local.width());
+        m_rootItem->setProperty("selH", local.height());
+        m_rootItem->setProperty("adjusted", true);
+    }
+    m_rootItem->setProperty("effectiveSize", pixels);
+    return unchanged;
+}
+
 void QmlRecordingAreaSelector::onAccepted(qreal x, qreal y, qreal width, qreal height)
+{
+    submit(QRectF(m_geometry.x() + x, m_geometry.y() + y, width, height), false);
+}
+
+void QmlRecordingAreaSelector::submit(const QRectF& area, bool fullScreen)
 {
     if (m_terminal || !m_view) return;
     const auto& settings = RecordingSettingsManager::instance();
@@ -125,18 +172,20 @@ void QmlRecordingAreaSelector::onAccepted(qreal x, qreal y, qreal width, qreal h
         cancelOnce();
         return;
     }
-    const QRect screenGeometry = m_geometry;
-    const QPoint origin = m_view->position();
-    const QRectF area(origin.x() + x, origin.y() + y, width, height);
-    if (!QRectF(screenGeometry).contains(area) || width * m_dpr < VideoCropGeometry::kMinCropSide
-        || height * m_dpr < VideoCropGeometry::kMinCropSide) return;
+    if (!QRectF(m_geometry).contains(area) || area.width() * m_dpr < VideoCropGeometry::kMinCropSide
+        || area.height() * m_dpr < VideoCropGeometry::kMinCropSide) return;
+    if (!fullScreen && !m_editMode && !showEffectiveArea(area)) {
+        // No handoff until the user sees and explicitly accepts all four edges.
+        QMetaObject::invokeMethod(m_rootItem, "backToArea");
+        return;
+    }
     m_terminal = true;
     emit areaChosen(area);
 }
 
 void QmlRecordingAreaSelector::onFullScreenChosen()
 {
-    onAccepted(0, 0, m_geometry.width(), m_geometry.height());
+    submit(m_geometry, true);
 }
 
 void QmlRecordingAreaSelector::returnToSetup()
