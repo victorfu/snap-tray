@@ -219,6 +219,8 @@ void RegionScrollCapture::select(QRectF local, bool upward, bool manualMode)
     if (!active()) return;
     if (!app.active && ![app activateWithOptions:0]) return stop(tr("The selected window is unavailable."));
     if (!manualMode) {
+        m_originalCursor = QCursor::pos();
+        m_scrollPoint = point;
         QCursor::setPos(point);
     } else {
         // A periodic page can match either direction. Keep only the last
@@ -274,6 +276,13 @@ void RegionScrollCapture::sample()
 
 void RegionScrollCapture::waitForManualFrame()
 {
+    if (m_finalGrabPending) {
+        // The current worker captured before Finish. Keep any valid motion
+        // it found, then fetch one fresh frame against that new reference.
+        m_finalGrabPending = false;
+        sample();
+        return;
+    }
     const int remaining = m_hand.idleMs() - int(m_idle.elapsed());
     if (m_finishing || remaining <= 0) {
         if (m_misses) return stop(tr("Could not align the next frame. Try a smaller area or scroll more slowly."));
@@ -316,8 +325,9 @@ void RegionScrollCapture::accept(const QImage& frame, std::optional<int> shift)
         m_unchanged = 0;
         emit changed();
         if (!active()) return;
-    } else if (!m_finishing) {
-        // Wait for a late Safari paint without issuing another wheel event.
+    } else {
+        // Even after Finish the last wheel event may still be waiting
+        // for Safari to paint. Recheck without issuing another event.
         if (++m_unchanged >= kStationaryFrames) return stop();
         m_timer.start(kRecheckMs);
         return;
@@ -334,9 +344,10 @@ void RegionScrollCapture::finish()
     // Keep the last displacement even when Finish arrives between the
     // wheel event and the next frame. Never send another event afterwards.
     m_finishing = true;
-    if (!m_busy && m_manual) {
+    if (m_manual) {
         m_timer.stop();
-        sample();
+        if (m_busy) m_finalGrabPending = true;
+        else sample();
     }
 }
 
@@ -370,6 +381,11 @@ void RegionScrollCapture::requestClose()
 void RegionScrollCapture::reset()
 {
     ++m_generation;
+    m_finalGrabPending = false;
+    // Do not pull the pointer back if the user has already moved it.
+    if (m_originalCursor && QCursor::pos() == m_scrollPoint && QGuiApplication::screenAt(*m_originalCursor))
+        QCursor::setPos(*m_originalCursor);
+    m_originalCursor.reset();
     if (m_removeWheelMonitor) m_removeWheelMonitor();
     m_removeWheelMonitor = {};
     m_wheelHint = 0;

@@ -644,14 +644,18 @@ void tst_MainApplicationTrayMenu::scrollRegionWorkflow_data()
 {
     QTest::addColumn<QString>("locale");
     QTest::addColumn<bool>("manual");
-    QTest::newRow("auto-stop") << QStringLiteral("zh_TW") << false;
-    QTest::newRow("manual-finish") << QStringLiteral("de") << true;
+    QTest::addColumn<bool>("finishDuringGrab");
+    QTest::newRow("auto-finish-before-paint") << QStringLiteral("zh_TW") << false << true;
+    QTest::newRow("manual-finish-during-grab") << QStringLiteral("de") << true << true;
+    QTest::newRow("auto-stop") << QStringLiteral("zh_TW") << false << false;
+    QTest::newRow("manual-finish") << QStringLiteral("de") << true << false;
 }
 
 void tst_MainApplicationTrayMenu::scrollRegionWorkflow()
 {
     QFETCH(QString, locale);
     QFETCH(bool, manual);
+    QFETCH(bool, finishDuringGrab);
     QTranslator translator;
     const QDir translations(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
     QVERIFY(translator.load(translations.filePath(QStringLiteral("snaptray_%1.qm").arg(locale))));
@@ -729,14 +733,22 @@ void tst_MainApplicationTrayMenu::scrollRegionWorkflow()
         QCOMPARE(c.pixels(), 180);
         QCOMPARE(sent, 1);
     }
+    if (finishDuringGrab) {
+        // sample() copies the old grabber. Finish before the queued callback
+        // can run, then expose the final paint to the next sample.
+        c.m_timer.stop();
+        c.sample();
+        QVERIFY(c.m_busy);
+        c.finish();
+    }
     c.m_grab = [page] { return page.copy(0, 44, 150, 180); };
-    if (manual) {
+    if (manual && !finishDuringGrab) {
         QTest::mouseClick(hud, Qt::LeftButton, {}, finish->mapToScene(finish->boundingRect().center()).toPoint());
-    } else {
+    } else if (!finishDuringGrab) {
         QTRY_COMPARE(c.pixels(), page.height());
     }
     QTRY_VERIFY(!c.active());
-    QCOMPARE(sent, manual ? 0 : 2);
+    QCOMPARE(sent, manual ? 0 : (finishDuringGrab ? 1 : 2));
     QCOMPARE(pins.windowCount(), 1);
     QCOMPARE(pins.windows().first()->exportPixmapForMerge().toImage().convertToFormat(QImage::Format_ARGB32), page);
     QCOMPARE(c.pixels(), 0);

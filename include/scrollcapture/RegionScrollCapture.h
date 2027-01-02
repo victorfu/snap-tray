@@ -64,6 +64,9 @@ private:
     bool m_permission = false;
     bool m_busy = false;
     bool m_finishing = false;
+    bool m_finalGrabPending = false;
+    std::optional<QPoint> m_originalCursor;
+    QPoint m_scrollPoint;
     int m_step = 0;
     int m_unchanged = 0;
     int m_misses = 0;

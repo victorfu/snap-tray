@@ -164,17 +164,29 @@ ManualCapture::Result ManualCapture::push(const QImage& frame, int dy)
         m_reference = frame;
         return Result::Seed;
     }
-    if (!dy) return Result::Stationary;
-    if ((dy < 0 && m_distance > 0) || (dy > 0 && m_distance < 0)) return Result::Reverse;
+    if (!compatible(m_reference, frame)) return Result::Limit;
+    if (!dy) {
+        // Refresh the registration target after a repaint without extending
+        // the idle deadline or adding another strip.
+        m_reference = frame;
+        return Result::Stationary;
+    }
+    const bool reversing = (dy < 0 && m_distance > 0) || (dy > 0 && m_distance < 0);
+    if (reversing && (std::abs(m_distance) >= kDirectionThreshold || std::abs(dy) <= std::abs(m_distance)))
+        return Result::Reverse;
     // Normalize once the first movement gives us a direction. Keep the raw
     // reference for the next Vision request, including when going up.
     const auto normalized = dy < 0 ? frame.flipped(Qt::Vertical) : frame;
     const int cut = frame.height() - int(frame.height() * kManualOverlay);
-    if (!m_distance && dy < 0) {
-        StripCapture up;
-        if (!up.append(m_reference.flipped(Qt::Vertical), 0) || !up.append(normalized, -dy, cut))
+    if (reversing || (!m_distance && dy < 0)) {
+        // Before direction lock, crossing back past the starting position
+        // spans all earlier rows. Rebase at the far edge, counting them once.
+        StripCapture body;
+        const auto start = dy < 0 ? m_reference.flipped(Qt::Vertical) : m_reference;
+        if (!body.append(start, 0) || !body.append(normalized, std::abs(dy), cut))
             return Result::Limit;
-        m_body = std::move(up);
+        m_body = std::move(body);
+        m_distance = 0;
     } else if (!m_body.append(normalized, std::abs(dy), cut)) {
         return Result::Limit;
     }

@@ -33,6 +33,7 @@ private slots:
     void engineReplay();
     void manualDirection();
     void periodicRows();
+    void manualInitialReversal();
 #endif
     void movingBody();
     void largeShift();
@@ -231,6 +232,21 @@ void tst_StripCapture::engineReplay()
     }
 }
 
+void tst_StripCapture::manualInitialReversal()
+{
+    const auto page = document();
+    const auto frame = [&](int y) { return page.copy(0, y, kWidth, kHeight); };
+    for (int sign : {-1, 1}) {
+        ManualCapture hand;
+        QCOMPARE(hand.push(frame(100), 0), ManualCapture::Result::Seed);
+        QCOMPARE(hand.push(frame(100 + sign * 4), sign * 4), ManualCapture::Result::Moved);
+        // Trackpad jitter before a deliberate scroll across the origin.
+        QCOMPARE(hand.push(frame(100 - sign * 75), -sign * 79), ManualCapture::Result::Moved);
+        QCOMPARE(hand.upward(), sign > 0);
+        QCOMPARE(hand.finish(), page.copy(0, sign > 0 ? 25 : 96, kWidth, kHeight + 79));
+    }
+}
+
 void tst_StripCapture::periodicRows()
 {
     // A 126-point repeat looks identical after +80 or -46 points.
@@ -263,6 +279,12 @@ void tst_StripCapture::manualDirection()
     QCOMPARE(hand.push(b, 75), ManualCapture::Result::Reverse);
     QCOMPARE(hand.reference(), a);
     QCOMPARE(hand.push(frame(0), -100), ManualCapture::Result::Moved);
+    QCOMPARE(hand.idleMs(), 3000);
+    QCOMPARE(hand.push(b, 175), ManualCapture::Result::Reverse);
+    auto repaint = frame(0);
+    repaint.setPixel(0, 0, qRgb(17, 42, 99));
+    QCOMPARE(hand.push(repaint, 0), ManualCapture::Result::Stationary);
+    QCOMPARE(hand.reference(), repaint);
     QCOMPARE(hand.idleMs(), 3000);
     QCOMPARE(hand.finish(), page.copy(0, 0, page.width(), 795));
 }
