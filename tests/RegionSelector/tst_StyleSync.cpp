@@ -23,6 +23,7 @@
 #include <QtMath>
 #include "RegionSelector.h"
 #include "RegionSelectorTestAccess.h"
+#include "platform/CursorConfinement.h"
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/ShapeAnnotation.h"
 #include "annotations/MosaicRectAnnotation.h"
@@ -195,6 +196,12 @@ private slots:
     void testSelectionCompletionShowsToolbarBeforeChromePaint();
     void testSelectionCompletionPositionsToolbarBeforeChromePaint();
     void testSelectionDragUsesArrowCursor();
+    void selectionDragKeepsPointerOnCaptureScreen_data();
+    void selectionDragKeepsPointerOnCaptureScreen();
+    void confinedResizeReachesScreenEdge_data();
+    void confinedResizeReachesScreenEdge();
+    void confinedMoveFromToolbarGap();
+    void cursorConfinementCleanup();
     void testHiddenControlsDoNotSendMouseMovesDuringDrag();
     void testReleaseOverFloatingUiFinishesSelectionDrag();
     void testReleaseOverFloatingUiFinishesDrawingDrag();
@@ -2054,9 +2061,12 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
     if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
         QSKIP("Requires two virtual screens");
     QCursor::setPos(screens.first()->geometry().center());
+    QList<QScreen*> clips;
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     prepareLiveTextSelector(selector, kSelectionRect);
+    selector.m_cursorConfinement = std::make_unique<SnapTray::CursorConfinement>(
+        [&clips](QScreen* screen) { clips.append(screen); return screen != nullptr; });
     selector.m_screenSwitchTimer->stop();
     auto* layer = selector.m_annotationLayer;
     const QPoint original(100, 100);
@@ -2129,9 +2139,17 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
     if (gesture == "pencil") {
         mouse(selector, QEvent::MouseButtonRelease, pencilStart + QPoint(20, 0));
         QCOMPARE(layer->itemCount(), size_t(2));
+        QVERIFY(clips.isEmpty());
         selector.returnToCapture(screens.at(1));
         QCOMPARE(resumed.count(), 1);
         QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
+        selection->setSelectionRect(kSelectionRect);
+        selection->startResize(kSelectionRect.topLeft(), SelectionStateManager::ResizeHandle::TopLeft);
+        QCOMPARE(clips, QList<QScreen*>{screens.at(1)});
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QVERIFY(selector.eventFilter(&selector, &escape));
+        QVERIFY(selection->isComplete());
+        QCOMPARE(clips, (QList<QScreen*>{screens.at(1), nullptr}));
         return;
     }
     if (gesture == "focus-click") {
@@ -2147,6 +2165,7 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
     mouse(selector, QEvent::MouseMove, start + delta);
     mouse(selector, QEvent::MouseButtonRelease, start + delta);
     QCOMPARE(item()->position(), original + delta);
+    QVERIFY(clips.isEmpty());
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(layer->itemCount(), size_t(1));
     QCOMPARE(item()->position(), original);
@@ -2948,6 +2967,149 @@ void TestRegionSelectorStyleSync::testSelectionDragUsesArrowCursor()
     verifySelectionBodyCursor(selector.cursor());
 
     RegionSelectorTestAccess::dispatchMouseRelease(selector, kSelectionBodyPos);
+}
+
+// A monitor below or beside the capture screen let the pointer leave it at the
+// shared edge, so a drag could not follow that edge to the corner.
+void TestRegionSelectorStyleSync::selectionDragKeepsPointerOnCaptureScreen_data()
+{
+    QTest::addColumn<QString>("gesture");
+    QTest::addColumn<QString>("end");
+    for (const char* gesture : {"select", "resize", "move"}) {
+        for (const char* end : {"release", "clear", "close"}) {
+            QTest::addRow("%s-%s", gesture, end) << QString(gesture) << QString(end);
+        }
+    }
+}
+
+void TestRegionSelectorStyleSync::selectionDragKeepsPointerOnCaptureScreen()
+{
+    QFETCH(QString, gesture);
+    QFETCH(QString, end);
+    QList<QScreen*> clips;
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    initializeWithSolidCapture(selector, QGuiApplication::primaryScreen(), Qt::white);
+    selector.m_cursorConfinement = std::make_unique<SnapTray::CursorConfinement>(
+        [&clips](QScreen* screen) { clips.append(screen); return screen != nullptr; });
+
+    auto* selection = selector.m_selectionManager;
+    if (gesture == "select") {
+        selection->startSelection(QPoint(40, 40));
+    } else {
+        selection->setSelectionRect(kSelectionRect);
+        QVERIFY(clips.isEmpty());
+        if (gesture == "resize")
+            selection->startResize(kSelectionRect.bottomRight(), SelectionStateManager::ResizeHandle::BottomRight);
+        else
+            selection->startMove(kSelectionRect.center());
+    }
+    QCOMPARE(clips, QList<QScreen*>{selector.m_currentScreen.data()});
+
+    if (end == "release") {
+        if (gesture == "select") {
+            selection->updateSelection(QPoint(140, 120));
+            selection->finishSelection();
+        } else if (gesture == "resize") {
+            selection->finishResize();
+        } else {
+            selection->finishMove();
+        }
+        QVERIFY(selection->isComplete());
+    } else if (end == "clear") {
+        selection->clearSelection();
+    } else {
+        selector.close();
+    }
+    QCOMPARE(clips.size(), 2);
+    QCOMPARE(clips.last(), nullptr);
+}
+
+void TestRegionSelectorStyleSync::confinedResizeReachesScreenEdge_data()
+{
+    QTest::addColumn<QPoint>("press");
+    QTest::addColumn<QPoint>("release");
+    QTest::addColumn<bool>("confined");
+    QTest::addColumn<QRect>("expected");
+    const QPoint right(kSelectionRect.right() + 4, kSelectionRect.center().y());
+    const QPoint end(319, right.y());
+    QTest::newRow("right") << right << end << true << QRect(40, 40, 280, 120);
+    QTest::newRow("rounded-past-edge") << right << QPoint(320, right.y()) << true << QRect(40, 40, 280, 120);
+    QTest::newRow("interior") << right << QPoint(318, right.y()) << true << QRect(40, 40, 275, 120);
+    QTest::newRow("failed-clip") << right << end << false << QRect(40, 40, 276, 120);
+    QTest::newRow("top-left") << QPoint(36, 37) << QPoint(0, 0) << true << QRect(0, 0, 200, 160);
+    QTest::newRow("bottom-right") << QPoint(203, 162) << QPoint(319, 239) << true << QRect(40, 40, 280, 200);
+    QTest::newRow("flip-centered") << QPoint(199, 99) << QPoint(0, 99) << true << QRect(0, 40, 40, 120);
+    QTest::newRow("flip-unconfined") << QPoint(199, 99) << QPoint(0, 99) << false << QRect(1, 40, 39, 120);
+    QTest::newRow("flip-right-to-left") << QPoint(195, 99) << QPoint(0, 99) << true << QRect(0, 40, 40, 120);
+    QTest::newRow("flip-both") << QPoint(44, 43) << QPoint(319, 239) << true << QRect(200, 160, 120, 80);
+    QTest::newRow("flip-interior") << QPoint(195, 99) << QPoint(1, 99) << true << QRect(6, 40, 34, 120);
+    QTest::newRow("one-axis") << QPoint(203, 162) << QPoint(319, 200) << true << QRect(40, 40, 280, 158);
+}
+
+void TestRegionSelectorStyleSync::confinedResizeReachesScreenEdge()
+{
+    QFETCH(QPoint, press);
+    QFETCH(QPoint, release);
+    QFETCH(bool, confined);
+    QFETCH(QRect, expected);
+    RegionSelector selector;
+    initializeWithSolidCapture(selector, QGuiApplication::primaryScreen(), Qt::white);
+    prepareSelectionTool(selector);
+    auto* selection = selector.m_selectionManager;
+    selection->setBounds(QRect(0, 0, 320, 240));
+    selector.m_cursorConfinement = std::make_unique<SnapTray::CursorConfinement>(
+        [confined](QScreen* screen) { return screen && confined; });
+    RegionSelectorTestAccess::dispatchMousePress(selector, press);
+    QVERIFY(selection->isResizing());
+    RegionSelectorTestAccess::dispatchMouseMove(selector, release);
+    QCOMPARE(selection->selectionRect(), expected);
+    RegionSelectorTestAccess::dispatchMouseRelease(selector, release);
+    QVERIFY(selection->isComplete());
+    QCOMPARE(selection->selectionRect(), expected);
+}
+
+void TestRegionSelectorStyleSync::confinedMoveFromToolbarGap()
+{
+    RegionSelector selector;
+    initializeWithSolidCapture(selector, QGuiApplication::primaryScreen(), Qt::white);
+    prepareSelectionTool(selector);
+    auto* selection = selector.m_selectionManager;
+    selection->setBounds(QRect(0, 0, 320, 240));
+    selector.m_cursorConfinement = std::make_unique<SnapTray::CursorConfinement>(
+        [](QScreen* screen) { return screen != nullptr; });
+    const QPoint gap(80, kSelectionRect.bottom() + 4);
+    selector.m_inputHandler->setSelectionMoveExtensionProvider(
+        [gap](const QPoint& pos) { return pos == gap; });
+    RegionSelectorTestAccess::dispatchMousePress(selector, gap);
+    QVERIFY(selection->isMoving());
+    RegionSelectorTestAccess::dispatchMouseRelease(selector, QPoint(gap.x(), 239));
+    QCOMPARE(selection->selectionRect(), QRect(40, 120, 160, 120));
+}
+
+void TestRegionSelectorStyleSync::cursorConfinementCleanup()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    int releases = 0;
+    {
+        SnapTray::CursorConfinement failed([&](QScreen* target) {
+            if (!target) ++releases;
+            return false;
+        });
+        failed.confineTo(screen);
+    }
+    QCOMPARE(releases, 0);
+    {
+        SnapTray::CursorConfinement clip([&](QScreen* target) {
+            // The first release fails, leaving the cursor confined.
+            return target || ++releases == 1;
+        });
+        clip.confineTo(screen);
+        clip.release();
+        QCOMPARE(releases, 1);
+    }
+    QCOMPARE(releases, 2);
 }
 
 void TestRegionSelectorStyleSync::testReleaseOverFloatingUiFinishesSelectionDrag()

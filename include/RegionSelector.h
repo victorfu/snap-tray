@@ -52,6 +52,7 @@ class AnnotationSelectionController;
 class ColorPickOverlay;
 struct ColorPickSource;
 namespace SnapTray {
+class CursorConfinement;
 struct HistoryReplayDocument;
 class QmlFloatingToolbar;
 class QmlFloatingSubToolbar;
@@ -547,6 +548,9 @@ private:
     // Startup protection - track window activation for robust deactivate handling
     int m_activationCount = 0;
     bool m_awaitingFrame = false;
+
+    // Holds the pointer on the capture screen while the selection is dragged.
+    std::unique_ptr<SnapTray::CursorConfinement> m_cursorConfinement;
 
     // Magnifier panel component
     MagnifierPanel* m_magnifierPanel;
