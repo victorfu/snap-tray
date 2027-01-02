@@ -13,14 +13,12 @@ public:
     static std::optional<int> measure(const QImage& previous, const QImage& frame,
                                       int stepPoints, bool settled);
     bool push(const QImage& frame, int shift);
-    QImage finish(bool upward, int stepPoints) const;
-    int height() const { return m_body.height() + m_pendingRows; }
-    const QImage& reference() const { return m_pending.isNull() ? m_body.last() : m_pending; }
+    QImage finish(bool upward) const { return m_body.finish(upward); }
+    int height() const { return m_body.height(); }
+    const QImage& reference() const { return m_body.last(); }
 
 private:
     StripCapture m_body;
-    QImage m_pending;
-    int m_pendingRows = 0;
 };
 
 class ManualCapture

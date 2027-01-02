@@ -53,35 +53,23 @@ std::optional<int> AutomaticCapture::measure(const QImage& previous, const QImag
     if (!compatible(previous, frame)) return {};
     const int step = qRound(stepPoints * frame.devicePixelRatio());
     const int shift = StripCapture::displacement(previous, frame, step, !settled);
+    if (!shift && previous != frame) {
+        // Sparse sheets may have no detail in the central 70%. Require
+        // a full-width overlap so an isolated edge repaint cannot advance.
+        const int limit = std::min(step, frame.height() / 2);
+        for (int d = limit; d > 0; --d)
+            if (matchesRows(previous, frame, d)) return d;
+    }
     if (shift < 0) return {};
     return shift;
 }
 
 bool AutomaticCapture::push(const QImage& frame, int shift)
 {
-    if (!m_body.height()) return m_body.append(frame, shift);
-    if (!compatible(reference(), frame) || shift <= 0 || shift > frame.height() - frame.height() / 3
-        || qint64(height() + shift) * frame.width() > StripCapture::maxPixels) return false;
-    // Keep one uncommitted viewport. At rest the duplicate is never inserted
-    // and the preceding short step is still available at full resolution.
-    if (m_pendingRows && !m_body.append(m_pending, m_pendingRows)) return false;
-    m_pending = frame;
-    m_pendingRows = shift;
-    return true;
-}
-
-QImage AutomaticCapture::finish(bool upward, int stepPoints) const
-{
-    if (!m_pendingRows) return m_body.finish(upward);
-    auto result = m_body;
-    const int h = m_pending.height();
-    // The final crop uses the unscaled step. A jump beyond a normal wheel
-    // step needs the overlap midpoint instead to avoid copying a sticky edge.
-    const int cut = m_pendingRows < qRound(stepPoints * m_pending.devicePixelRatio())
-        && (h - stepPoints) / 2 - m_pendingRows >= h / 6
-        ? h - (h - stepPoints) / 2 : (h - m_pendingRows) / 2;
-    if (!result.append(m_pending, m_pendingRows, cut)) return {};
-    return result.finish(upward);
+    // The measured shift already includes any short final step. Splitting
+    // its actual overlap maximizes clearance from both fixed edges.
+    if (!reference().isNull() && !compatible(reference(), frame)) return false;
+    return m_body.append(frame, shift);
 }
 
 std::optional<int> ManualCapture::visionShift(const QImage& previous, const QImage& frame)
@@ -177,7 +165,10 @@ ManualCapture::Result ManualCapture::push(const QImage& frame, int dy)
     // Normalize once the first movement gives us a direction. Keep the raw
     // reference for the next Vision request, including when going up.
     const auto normalized = dy < 0 ? frame.flipped(Qt::Vertical) : frame;
-    const int cut = frame.height() - int(frame.height() * kManualOverlay);
+    // On a large jump the normal 70% overlay would retain the old
+    // footer. Keep the seam inside the usable part of both viewports.
+    const int cut = std::min(frame.height() - int(frame.height() * kManualOverlay),
+                             (frame.height() - std::abs(dy)) / 2);
     if (reversing || (!m_distance && dy < 0)) {
         // Before direction lock, crossing back past the starting position
         // spans all earlier rows. Rebase at the far edge, counting them once.

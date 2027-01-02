@@ -34,9 +34,12 @@ private slots:
     void manualDirection();
     void periodicRows();
     void manualInitialReversal();
+    void manualStickyJump();
+    void narrowContent();
 #endif
     void movingBody();
     void largeShift();
+    void stickyEdges_data();
     void stickyEdges();
     void stripsInReadingOrder();
     void stripsOnRealDocuments_data();
@@ -149,12 +152,20 @@ void tst_StripCapture::largeShift()
     QCOMPARE(capture.finish(false), page.copy(0, 0, kWidth, kHeight + delta));
 }
 
+void tst_StripCapture::stickyEdges_data()
+{
+    QTest::addColumn<int>("tail");
+    QTest::newRow("tiny-tail") << 3;
+    QTest::newRow("tail-at-footer") << 30;
+    QTest::newRow("near-full-step") << 59;
+}
+
 void tst_StripCapture::stickyEdges()
 {
     const auto page = document();
     constexpr int bar = 31;
     constexpr int step = 60;
-    constexpr int tail = 3;
+    QFETCH(int, tail);
     const int total = kHeight + 2 * step + tail;
     for (bool up : {false, true}) {
         StripCapture capture;
@@ -181,7 +192,7 @@ void tst_StripCapture::stickyEdges()
         }
         const auto result = capture.finish(up);
 #ifdef Q_OS_MACOS
-        QCOMPARE(wheel.finish(up, step), result);
+        QCOMPARE(wheel.finish(up), result);
 #endif
         QCOMPARE(result.height(), total);
         QCOMPARE(result.copy(0, bar, kWidth, total - 2 * bar), page.copy(0, bar, kWidth, total - 2 * bar));
@@ -228,8 +239,49 @@ void tst_StripCapture::engineReplay()
             delta = qMin((automatic ? step : 161) * scale, distance - offset);
             offset += delta;
         }
-        QCOMPARE(automatic ? wheel.finish(up, step) : hand.finish(), page);
+        QCOMPARE(automatic ? wheel.finish(up) : hand.finish(), page);
     }
+}
+
+void tst_StripCapture::manualStickyJump()
+{
+    constexpr int bar = 26;
+    constexpr int jump = 108;
+    const auto page = document();
+    auto frame = [&](int y) {
+        auto part = page.copy(0, y, kWidth, kHeight);
+        for (int row = 0; row < bar; ++row) {
+            std::fill_n(reinterpret_cast<QRgb*>(part.scanLine(row)), kWidth, qRgb(10, 10, 10));
+            std::fill_n(reinterpret_cast<QRgb*>(part.scanLine(kHeight - row - 1)), kWidth, qRgb(240, 240, 240));
+        }
+        return part;
+    };
+    for (bool up : {false, true}) {
+        ManualCapture hand;
+        QCOMPARE(hand.push(frame(up ? jump : 0), 0), ManualCapture::Result::Seed);
+        const auto next = frame(up ? 0 : jump);
+        const auto measured = ManualCapture::measure(hand.reference(), next);
+        QCOMPARE(measured.value_or(0), up ? -jump : jump);
+        QCOMPARE(hand.push(next, *measured), ManualCapture::Result::Moved);
+        const QRect body(0, bar, kWidth, kHeight + jump - 2 * bar);
+        QCOMPARE(hand.finish().copy(body), page.copy(body));
+    }
+}
+
+void tst_StripCapture::narrowContent()
+{
+    // A wide sheet with only the first column populated.
+    auto page = document();
+    for (int y = 0; y < page.height(); ++y)
+        std::fill_n(reinterpret_cast<QRgb*>(page.scanLine(y)) + 12, kWidth - 12, qRgb(255, 255, 255));
+    const auto a = page.copy(0, 0, kWidth, kHeight);
+    for (int delta : {60, 7, 1}) {
+        const auto b = page.copy(0, delta, kWidth, kHeight);
+        QCOMPARE(AutomaticCapture::measure(a, b, 60, true).value_or(-1), delta);
+    }
+    auto blink = a;
+    blink.setPixel(2, 40, qRgb(0, 0, 0));
+    QCOMPARE(AutomaticCapture::measure(a, blink, 60, true).value_or(-1), 0);
 }
 
 void tst_StripCapture::manualInitialReversal()

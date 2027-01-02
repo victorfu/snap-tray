@@ -355,7 +355,7 @@ void RegionScrollCapture::stop(const QString& reason)
 {
     const auto screen = m_screen ? m_screen.data() : QGuiApplication::primaryScreen();
     const bool hasFrame = !reference().isNull();
-    auto image = m_manual ? m_hand.finish() : m_auto.finish(m_upward, m_step);
+    auto image = m_manual ? m_hand.finish() : m_auto.finish(m_upward);
     const bool single = !image.isNull() && image.height() == reference().height();
     reset();
     emit activeChanged();
