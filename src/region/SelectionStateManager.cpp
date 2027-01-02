@@ -230,6 +230,7 @@ void SelectionStateManager::startResize(const QPoint& pos, ResizeHandle handle)
     m_activeHandle = handle;
     m_startPoint = pos;
     m_originalRect = m_selectionRect;
+    m_resizeMoved = false;
     setState(State::ResizingHandle);
 }
 
@@ -257,15 +258,19 @@ QPoint SelectionStateManager::dragDelta(const QPoint& pos) const
         if (edges.testFlag(Qt::BottomEdge)) dragged.setTop(dragged.bottom());
     }
 
-    // Only absorb the offset when the pointer runs out of travel.
+    // Only absorb the offset when the pointer runs out of travel. A resize
+    // pressed on the outermost pixel has none from the start, so a zero delta
+    // counts once the pointer has moved. A plain click must not resize, and a
+    // move must not shift along an axis the pointer never travelled.
+    const int minimumTravel = isResizing() && m_resizeMoved ? 0 : 1;
     const QPoint edge = clampPointToBounds(pos);
-    if (delta.x() < 0 && edge.x() == m_bounds.left() && m_startPoint.x() < dragged.left())
+    if (-delta.x() >= minimumTravel && edge.x() == m_bounds.left() && m_startPoint.x() < dragged.left())
         delta.setX(edge.x() - dragged.left());
-    if (delta.x() > 0 && edge.x() == m_bounds.right() && m_startPoint.x() > dragged.right())
+    if (delta.x() >= minimumTravel && edge.x() == m_bounds.right() && m_startPoint.x() > dragged.right())
         delta.setX(edge.x() - dragged.right());
-    if (delta.y() < 0 && edge.y() == m_bounds.top() && m_startPoint.y() < dragged.top())
+    if (-delta.y() >= minimumTravel && edge.y() == m_bounds.top() && m_startPoint.y() < dragged.top())
         delta.setY(edge.y() - dragged.top());
-    if (delta.y() > 0 && edge.y() == m_bounds.bottom() && m_startPoint.y() > dragged.bottom())
+    if (delta.y() >= minimumTravel && edge.y() == m_bounds.bottom() && m_startPoint.y() > dragged.bottom())
         delta.setY(edge.y() - dragged.bottom());
     return delta;
 }
@@ -274,6 +279,7 @@ void SelectionStateManager::updateResize(const QPoint& pos, const ResizeTransfor
 {
     if (rejectGeometryChange()) return;
     if (m_state != State::ResizingHandle) return;
+    m_resizeMoved = m_resizeMoved || pos != m_startPoint;
     const QRect raw = resizedRect(m_originalRect, m_activeHandle, dragDelta(pos));
     QRect finalRect = raw;
     Qt::Edges guides;
