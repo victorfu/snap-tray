@@ -358,8 +358,36 @@ public:
                              logicalToPhysical(m_logicalHitPoint));
     }
 
+    QRect bindDocument(double total, qreal scale)
+    {
+        // The viewer can expose a scrollbar alongside its page container.
+        // Stop at the first nested document, before walking its page tree.
+        VARIANT type{};
+        type.vt = VT_I4;
+        type.lVal = UIA_DocumentControlTypeId;
+        ComPtr<IUIAutomationCondition> condition;
+        ComPtr<IUIAutomationElement> paper;
+        auto request = rawViewRequest(m_automation.Get());
+        if (!request || FAILED(m_automation->CreatePropertyCondition(UIA_ControlTypePropertyId,
+                                                                     type, &condition))
+            || FAILED(m_element->FindFirstBuildCache(TreeScope_Descendants, condition.Get(),
+                                                     request.Get(), &paper)) || !paper) return {};
+        const QRect bounds = elementBounds(paper.Get());
+        const QRect column = documentColumn(elementBounds(m_element.Get()), bounds,
+                                            logicalToPhysical(m_logicalHitPoint), total, scale);
+        if (column.isEmpty()) return {};
+        m_paper = std::move(paper);
+        m_paperBounds = bounds;
+        return column;
+    }
+
     bool columnStillVisible() const
     {
+        if (m_paper) {
+            const QRect paper = elementBounds(m_paper.Get());
+            if (paper.left() != m_paperBounds.left() || paper.size() != m_paperBounds.size()
+                || !paper.intersects(elementBounds(m_element.Get()))) return false;
+        }
         if (m_filter) {
             const QRect list = elementBounds(m_list.Get());
             if (elementBounds(m_filter.Get()) != m_filterBounds || list.left() != m_listBounds.left()
@@ -808,6 +836,8 @@ private:
     QJsonObject m_hitDiagnostics;
     std::optional<Column> m_column;
     mutable bool m_slowTraversal = false;
+    ComPtr<IUIAutomationElement> m_paper;
+    QRect m_paperBounds;
     ComPtr<IUIAutomationElement> m_filter;
     QRect m_filterBounds;
     ComPtr<IUIAutomationElement> m_list;
@@ -1121,6 +1151,12 @@ QRect enclosingDocumentBounds(const ScrollArea& area)
 {
     const auto* native = dynamic_cast<const WinScrollArea*>(&area);
     return native ? native->enclosingDocument() : QRect{};
+}
+
+QRect bindDocumentColumn(ScrollArea& area, double total, qreal scale)
+{
+    auto* native = dynamic_cast<WinScrollArea*>(&area);
+    return native ? native->bindDocument(total, scale) : QRect{};
 }
 
 QRect bindArticleColumn(ScrollArea& area)

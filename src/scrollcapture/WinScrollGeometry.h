@@ -3,6 +3,7 @@
 #include <QRectF>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <vector>
 
@@ -49,6 +50,63 @@ inline QRect fullscreenPanePixels(QRect pane, QRect renderer, QRect root, QRect 
         || pane.top() <= visible.top() || pane.bottom() != visible.bottom()
         || pane.right() < visible.right() || pane.right() > renderer.right() + 1) return {};
     return visible.intersected(pane);
+}
+
+// A maximized Chrome PDF viewer has a thumbnail rail and toolbar inside
+// a second document. The outer UIA origin and height can both round up.
+// Keep the renderer and work area as hard limits, including on monitor 2.
+inline QRect maximizedPanePixels(QRect pane, QRect renderer, QRect workArea, QRect enclosing)
+{
+    const QRect outer = renderer.translated(0, 1);
+    if (enclosing != outer && enclosing != outer.adjusted(0, 0, 0, 1)) return {};
+    const QRect visible = verifiedDocumentPixels(outer, renderer, workArea);
+    if (visible.isEmpty() || !visible.contains(pane.topLeft())
+        || pane.left() <= enclosing.left() || pane.top() <= enclosing.top()
+        || pane.bottom() != enclosing.bottom() || pane.right() < enclosing.right()
+        || pane.right() > enclosing.right() + 1) return {};
+    return pane.intersected(visible);
+}
+
+inline constexpr int kPaneRoundingPixels = 2;
+
+// Chromium computes ScrollPattern percentages from integer pixel extents.
+// Its nested document rectangle can round outwards at both ends. Recover
+// the extent only if a unique pair agrees with BOTH reported percentages.
+inline std::optional<double> paneContentPixels(int boundsHeight, double viewRatio, double fraction)
+{
+    constexpr double kNumericErrorPx = 1e-7;
+    if (boundsHeight <= kPaneRoundingPixels || !(viewRatio > 0 && viewRatio < 1)
+        || !(fraction >= 0 && fraction <= 1)) return {};
+    std::optional<double> match;
+    for (int inset = 0; inset <= kPaneRoundingPixels; ++inset) {
+        const int visible = boundsHeight - inset;
+        const double total = visible / viewRatio;
+        if (!std::isfinite(total) || total > (std::numeric_limits<int>::max)()
+            || std::abs(total - std::round(total)) > kNumericErrorPx)
+            continue;
+        if (match) return {};
+        match = std::round(total);
+    }
+    if (!match) return {};
+    const double offset = fraction * (*match - std::round(*match * viewRatio));
+    if (std::abs(offset - std::round(offset)) > kNumericErrorPx) return {};
+    return match;
+}
+
+// Only an inset, full-length document can define a paper column. Require
+// both margins, the original hit and the complete scroll extent at the top.
+inline QRect documentColumn(QRect pane, QRect paper, QPoint hit, double total, qreal scale)
+{
+    constexpr int kMaxMarginDip = 8;
+    if (!std::isfinite(scale) || scale <= 0) return {};
+    const double margin = std::ceil(kMaxMarginDip * scale);
+    const int top = paper.top() - pane.top();
+    const double bottom = total - top - paper.height();
+    if (paper.isEmpty() || !pane.contains(hit) || !paper.contains(hit)
+        || paper.left() <= pane.left() || paper.right() >= pane.right()
+        || qint64(paper.width()) * 2 < pane.width() || paper.height() <= pane.height()
+        || top < 0 || top > margin || !std::isfinite(bottom) || bottom < 0 || bottom > margin) return {};
+    return QRect(paper.left(), pane.top(), paper.width(), pane.height());
 }
 
 // Maximized Edge leaves a four-DIP frame around the renderer.

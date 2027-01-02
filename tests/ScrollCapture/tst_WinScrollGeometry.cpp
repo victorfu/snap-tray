@@ -44,6 +44,49 @@ private slots:
         QVERIFY(visible(pane.adjusted(0, 0, 0, -1)).isEmpty());
         QVERIFY(visible(pane.adjusted(0, -84, 0, 0)).isEmpty());
     }
+    void maximizedPane()
+    {
+        const QRect work(312, 1440, 1920, 1020);
+        const QRect renderer(312, 1548, 1920, 912);
+        const QRect enclosing(312, 1549, 1920, 913);
+        const QRect pane(688, 1619, 1544, 843);
+        const auto visible = [&](QRect content) {
+            return maximizedPanePixels(content, renderer, work, enclosing);
+        };
+        QCOMPARE(visible(pane), QRect(688, 1619, 1544, 841));
+        QCOMPARE(clippedDocumentEdges(pane, visible(pane)), Qt::Edges(Qt::BottomEdge));
+        QVERIFY(visible(pane.adjusted(0, 0, 0, -1)).isEmpty());
+        QVERIFY(visible(pane.adjusted(0, 0, 2, 0)).isEmpty());
+        QVERIFY(visible(pane.adjusted(-376, 0, 0, 0)).isEmpty());
+        QVERIFY(visible(pane.adjusted(0, -70, 0, 0)).isEmpty());
+        QVERIFY(maximizedPanePixels(pane, renderer, work, {}).isEmpty());
+        QVERIFY(maximizedPanePixels(pane, renderer, work, enclosing.translated(0, 1)).isEmpty());
+        QVERIFY(maximizedPanePixels(pane, renderer, work.adjusted(0, 0, 0, -1), enclosing).isEmpty());
+    }
+    void paneScrollMetrics()
+    {
+        // Measured in the six-page Chromium PDF viewer, at 125% and 150%.
+        QCOMPARE(paneContentPixels(843, 842.0 / 9594, 500.0 / 8752).value_or(0), 9594.0);
+        QCOMPARE(paneContentPixels(1154, 1154.0 / 11514, 150.0 / 10360).value_or(0), 11514.0);
+        QCOMPARE(paneContentPixels(865, 864.0 / 9605, 125.0 / 8741).value_or(0), 9605.0);
+        QCOMPARE(paneContentPixels(1113, 1111.0 / 11525, 150.0 / 10414).value_or(0), 11525.0);
+        QVERIFY(!paneContentPixels(843, 0.1, 0)); // Ambiguous even at the top.
+        QVERIFY(!paneContentPixels(843, 842.0 / 9594, 500.5 / 8752));
+        QVERIFY(!paneContentPixels(845, 842.0 / 9594, 0));
+        QVERIFY(!paneContentPixels(843, 0, 0));
+        QVERIFY(!paneContentPixels(843, 0.5, 1.01));
+    }
+    void nestedDocumentColumn()
+    {
+        const QRect pane(317, 1591, 1910, 865);
+        const QRect paper(673, 1596, 1173, 9592);
+        const auto select = [&](QRect doc) { return documentColumn(pane, doc, pane.center(), 9605, 1.25); };
+        QCOMPARE(select(paper), QRect(673, 1591, 1173, 865));
+        QVERIFY(select(paper.translated(0, 11)).isEmpty());
+        QVERIFY(select(paper.adjusted(0, 0, 0, -11)).isEmpty());
+        QVERIFY(select(paper.adjusted(-356, 0, 0, 0)).isEmpty());
+        QVERIFY(documentColumn(pane, paper, pane.topLeft(), 9605, 1.25).isEmpty());
+    }
     void documentClipping()
     {
         const QRect edge(6, 120, 2549, 1242);

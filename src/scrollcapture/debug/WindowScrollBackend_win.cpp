@@ -29,7 +29,7 @@ constexpr double kEndpointTolerancePx = 0.5;
 // gives a quarter-body step, a majority overlap with bars up to half of it.
 constexpr double kFirstStepBodyRatio = 2.0 / 3;
 
-enum class DocumentFrame { Maximized, FullscreenPane, RestoredChrome, InsetEdge, RestoredColumn };
+enum class DocumentFrame { Maximized, FullscreenPane, MaximizedPane, RestoredChrome, InsetEdge, RestoredColumn };
 
 QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame, qreal scale, QRect enclosing)
 {
@@ -63,6 +63,8 @@ QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame, q
     if (EqualRect(&window, &info.rcMonitor))
         return fullscreenDocumentPixels(uia, rect(r), rect(window), rect(info.rcMonitor));
     if (!IsZoomed(root)) return {};
+    if (frame == DocumentFrame::MaximizedPane)
+        return maximizedPanePixels(uia, rect(r), rect(info.rcWork), enclosing);
     if (frame == DocumentFrame::InsetEdge)
         return insetEdgePixels(uia, rect(r), rect(info.rcWork), scale);
     return verifiedDocumentPixels(uia, rect(r), rect(info.rcWork));
@@ -282,8 +284,22 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_frame = DocumentFrame::Maximized;
     const bool fullscreenPane = fullscreen && document && manualScroll() && column.isEmpty()
         && physical.top() > origin.y();
-    m_enclosing = fullscreenPane ? enclosingDocumentBounds(*hit.area) : QRect{};
+    const bool insetCandidate = !fullscreen && maximized && !edge && document && manualScroll()
+        && column.isEmpty() && physical.left() > origin.x();
+    m_enclosing = (fullscreenPane || insetCandidate || (insetEdge && manualScroll()))
+        ? enclosingDocumentBounds(*hit.area) : QRect{};
+    // An ordinary embedded frame can also start to the right of the monitor.
+    // Only treat it as a viewer if it extends to the enclosing document edges.
+    const bool insetPane = insetCandidate && !m_enclosing.isEmpty()
+        && physical.left() > m_enclosing.left() && physical.top() > m_enclosing.top()
+        && physical.bottom() == m_enclosing.bottom() && physical.right() >= m_enclosing.right();
+    if (insetCandidate && !insetPane) m_enclosing = {};
+    const bool nestedPane = fullscreenPane || insetPane;
+    if (insetEdge && (m_enclosing.left() != physical.left() || m_enclosing.right() != physical.right()
+        || m_enclosing.top() >= physical.top() || qAbs(m_enclosing.bottom() - physical.bottom()) > kPaneRoundingPixels))
+        m_enclosing = {};
     if (fullscreenPane) m_frame = DocumentFrame::FullscreenPane;
+    else if (insetPane) m_frame = DocumentFrame::MaximizedPane;
     else if (restoredChrome) m_frame = DocumentFrame::RestoredChrome;
     else if (insetEdge) m_frame = DocumentFrame::InsetEdge;
     else if (restoredColumn) m_frame = DocumentFrame::RestoredColumn;
@@ -295,7 +311,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
             physical = confirmed;
             viewport = logicalScrollBounds(physical, origin, m_scale);
         } else {
-            if (restoredChrome || fullscreen) return {Attachment::Invalid};
+            if (restoredChrome || fullscreen || insetPane) return {Attachment::Invalid};
             renderer = nullptr;
         }
     }
@@ -305,7 +321,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         return {Attachment::Invalid};
     }
     QRect reading;
-    if (!fullscreenPane && column.isEmpty() && renderer
+    if (!nestedPane && column.isEmpty() && renderer
         && (restoredColumn || (maximized && (!edge || insetEdge)))) {
         const QRect content = verifiedContentPixels(physical, m_document.width(), origin, m_scale);
         reading = bindReadingColumn(*hit.area, content.translated(origin));
@@ -319,6 +335,14 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     if (!matchesScrollHit(*hit.area, m_target.window)) return {};
     if (snapshot.diagnostics.value("noScroll").toBool()) return {Attachment::Invalid};
     if (!snapshot.position.offset || !snapshot.position.viewportRatio) return {};
+
+    if (insetEdge && !m_enclosing.isEmpty() && !renderer && *snapshot.position.offset == 0) {
+        if (auto total = paneContentPixels(physical.height(), *snapshot.position.viewportRatio, 0)) {
+            reading = bindDocumentColumn(*hit.area, *total, m_scale);
+            if (!reading.isEmpty())
+                reading.setBottom(qMin(physical.bottom(), m_enclosing.bottom()));
+        }
+    }
 
     // Reserve the native scrollbar and rounded browser frame before any
     // capture. Never trim an observed mismatch out of the overlap.
@@ -350,7 +374,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
             }
         } else if (!reading.isEmpty()) {
             m_pixels = reading.translated(-origin);
-        } else if (fullscreenPane) {
+        } else if (nestedPane) {
             // Reserve the full scrollbar inside the visible pane, even
             // when UIA reports extra columns outside the monitor.
             m_pixels = chromiumContentPixels(physical, origin, m_scale);
@@ -386,12 +410,12 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         return {Attachment::Invalid};
     // Compare vertical boundaries in screen-local physical pixels. Edge
     // can lose rows to the inset shadow even when UIA and HWND agree.
-    // Keep intentional article and nested pane crops out of this warning.
-    if (document && column.isEmpty() && reading.isEmpty()) {
+    // Ignore intentional column crops but report physical clipping of nested panes.
+    if (document && column.isEmpty() && (reading.isEmpty() || !m_enclosing.isEmpty())) {
         const QRect original = renderer ? m_document : physical;
         m_clippedEdges = snaptray::scrollcapture::clippedDocumentEdges(original.translated(-origin), m_pixels);
     }
-    m_fullViewport = (renderer || pane) && !fullscreenPane && !rounded
+    m_fullViewport = (renderer || pane) && !nestedPane && !rounded
         && column.isEmpty() && reading.isEmpty() && !m_hasFilter;
     m_integerDip = snapshot.appName.compare("notepad", Qt::CaseInsensitive) == 0;
     m_bodyPixels = m_pixels.height() - m_corners.top - m_corners.bottom;
@@ -434,7 +458,7 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
     }
     const auto snapshot = m_area->snapshot();
     if (snapshot.processId != m_target.pid || snapshot.bounds != m_uiaViewport
-        || (m_frame == DocumentFrame::FullscreenPane && enclosingDocumentBounds(*m_area) != m_enclosing)
+        || (!m_enclosing.isEmpty() && enclosingDocumentBounds(*m_area) != m_enclosing)
         || (m_renderer && documentPixels(reinterpret_cast<HWND>(m_target.window), m_renderer,
                                          m_document, m_frame, m_scale, m_enclosing) != m_visibleDocument)
         || snapshot.diagnostics.value("physicalBounds").toObject() != m_physical
@@ -449,6 +473,13 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
     auto position = snapshot.position;
     if (!position.fraction || !position.offset || !position.contentHeight
         || !position.viewportRatio) return std::nullopt;
+    if (!m_enclosing.isEmpty() && !m_initialMain && !m_initialArticle) {
+        const int height = m_physical["bottom"].toInt() - m_physical["top"].toInt();
+        if (const auto total = paneContentPixels(height, *position.viewportRatio, *position.fraction)) {
+            position.contentHeight = *total / m_scale;
+            position.offset = *position.fraction * (*total - std::round(*total * *position.viewportRatio)) / m_scale;
+        }
+    }
     // Recheck the original article before input as well as after every
     // step. A stale bottom would let readingRoom scroll into the footer.
     if (m_initialArticle && !articleMatchesPosition(position)) {
