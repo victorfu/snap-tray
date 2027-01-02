@@ -104,9 +104,7 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_link_libraries(Encoding_LinuxMedia PRIVATE snaptray_platform Qt6::Test)
     add_test(NAME Encoding_LinuxMedia COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/Encoding/run_linux_media_test.py $<TARGET_FILE:Encoding_LinuxMedia>)
-    # Private PulseAudio startup and all real-time playback cases share this
-    # budget. A passing CI run already takes about 57 seconds.
-    set_tests_properties(Encoding_LinuxMedia PROPERTIES TIMEOUT 120 LABELS "integration;encoding")
+    set_tests_properties(Encoding_LinuxMedia PROPERTIES TIMEOUT 90 LABELS "integration;encoding")
     # Recording sync matrix (#163): synthetic content through the real timing
     # pipeline and encoder, then decoded and checked.
     add_executable(Encoding_SyncMatrix Encoding/tst_SyncMatrix.cpp Encoding/SyncMatrix.cpp)

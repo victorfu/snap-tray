@@ -68,6 +68,9 @@ public:
     // Bounds setting
     void setBounds(const QRect& bounds);
     QRect bounds() const { return m_bounds; }
+    // Applies to the current drag only. Every state change clears it, so set it
+    // from stateChanged.
+    void setPointerConfined(bool confined) { m_pointerConfined = confined; }
 
     // Selection operations
     void startSelection(const QPoint& pos);
@@ -120,6 +123,7 @@ private:
     bool rejectGeometryChange();
     void setState(State state);
     void clampToBounds();
+    QPoint dragDelta(const QPoint& pos) const;
     QRect resizedRect(const QRect& originalRect, ResizeHandle handle, const QPoint& delta) const;
     QPoint clampPointToBounds(const QPoint& point) const;
     QRect selectionRectForDrag(const QPoint& anchor, const QPoint& point) const;
@@ -134,6 +138,8 @@ private:
     qreal m_aspectRatio = 0.0;
 
     // Operation temporaries
+    bool m_pointerConfined = false;
+    bool m_resizeMoved = false;  // The pointer has left the press point.
     QPoint m_startPoint;
     QRect m_originalRect;  // For resize/move restoration
     ResizeHandle m_activeHandle = ResizeHandle::None;

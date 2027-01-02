@@ -31,6 +31,8 @@ private slots:
     void testSelectionBoundsInEveryDirection();
     void testAllResizeHandlesClampOnlyMovedEdges_data();
     void testAllResizeHandlesClampOnlyMovedEdges();
+    void testConfinedResizeAtScreenEdge_data();
+    void testConfinedResizeAtScreenEdge();
     void testBoundedRatioCornersAndUnboundedRestore();
 
     // Compound state queries
@@ -179,6 +181,62 @@ void tst_SelectionStateManager::testAllResizeHandlesClampOnlyMovedEdges()
     m_manager->setSelectionRect(QRect(60,60,80,40));
     m_manager->startResize(press, static_cast<SelectionStateManager::ResizeHandle>(handle));
     m_manager->updateResize(end);
+    m_manager->finishResize();
+    QCOMPARE(m_manager->selectionRect(), expected);
+}
+
+void tst_SelectionStateManager::testConfinedResizeAtScreenEdge_data()
+{
+    QTest::addColumn<int>("handle");
+    QTest::addColumn<QRect>("original");
+    QTest::addColumn<qreal>("ratio");
+    QTest::addColumn<bool>("confined");
+    QTest::addColumn<QList<QPoint>>("path"); // Press, then each pointer position.
+    QTest::addColumn<QRect>("expected");
+    using H = SelectionStateManager::ResizeHandle;
+    using Path = QList<QPoint>;
+    const QRect nearBottomRight(200,100,116,136); // Right 315, bottom 235.
+    const QRect nearTopLeft(4,4,100,100);
+    const QRect centered(40,40,160,120);
+
+    // A press on the outermost pixel leaves the pointer no travel on that axis.
+    QTest::newRow("outermost-right") << int(H::BottomRight) << nearBottomRight << 0.0 << true
+        << Path{{319,232}, {319,222}} << QRect(200,100,120,126);
+    QTest::newRow("outermost-bottom") << int(H::BottomRight) << nearBottomRight << 0.0 << true
+        << Path{{312,239}, {302,239}} << QRect(200,100,106,140);
+    QTest::newRow("outermost-left") << int(H::TopLeft) << nearTopLeft << 0.0 << true
+        << Path{{0,7}, {0,17}} << QRect(0,14,104,90);
+    QTest::newRow("outermost-top") << int(H::TopLeft) << nearTopLeft << 0.0 << true
+        << Path{{7,0}, {17,0}} << QRect(14,0,90,104);
+    QTest::newRow("outermost-in-and-back") << int(H::Right) << nearBottomRight << 0.0 << true
+        << Path{{319,168}, {310,168}, {319,168}} << QRect(200,100,120,136);
+    QTest::newRow("outermost-click") << int(H::BottomRight) << nearBottomRight << 0.0 << true
+        << Path{{319,239}, {319,239}} << nearBottomRight;
+    QTest::newRow("outermost-unconfined") << int(H::BottomRight) << nearBottomRight << 0.0 << false
+        << Path{{319,232}, {319,222}} << QRect(200,100,116,126);
+
+    QTest::newRow("flip-up") << int(H::Bottom) << centered << 0.0 << true
+        << Path{{119,159}, {119,0}} << QRect(40,0,160,40);
+    QTest::newRow("ratio-flip") << int(H::BottomRight) << centered << 4.0 / 3.0 << true
+        << Path{{195,155}, {0,0}} << QRect(0,10,41,31);
+}
+
+void tst_SelectionStateManager::testConfinedResizeAtScreenEdge()
+{
+    QFETCH(int, handle);
+    QFETCH(QRect, original);
+    QFETCH(qreal, ratio);
+    QFETCH(bool, confined);
+    QFETCH(QList<QPoint>, path);
+    QFETCH(QRect, expected);
+    m_manager->setBounds(QRect(0,0,320,240));
+    m_manager->setSelectionRect(original);
+    m_manager->setAspectRatio(ratio);
+    QCOMPARE(m_manager->selectionRect(), original);
+    m_manager->startResize(path.takeFirst(), static_cast<SelectionStateManager::ResizeHandle>(handle));
+    m_manager->setPointerConfined(confined);
+    for (const QPoint& pos : std::as_const(path))
+        m_manager->updateResize(pos);
     m_manager->finishResize();
     QCOMPARE(m_manager->selectionRect(), expected);
 }
