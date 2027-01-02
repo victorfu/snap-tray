@@ -197,9 +197,9 @@ private slots:
     void receiverDiscoveryFallback()
     {
         QFETCH(bool, multicast);
-        m_a.reset();
         QUdpSocket receiver;
         QVERIFY(receiver.bind(kLoopback, 0));
+        m_a.reset();
         const ReceiverBeacon first{QStringLiteral("First"), KeyPair::generate().publicKey, 4242};
         const ReceiverBeacon second{QStringLiteral("Second"), KeyPair::generate().publicKey, 4243};
         int scans = 0;
@@ -225,8 +225,12 @@ private slots:
         receiver.writeDatagram(announcement, kLoopback, m_portA);
         QTRY_COMPARE(service.nearbyReceivers().size(), 1);
         service.refresh();
-        // Allow both startup and refresh to evaluate the delayed fallback.
-        QTest::qWait(2000);
+        if (multicast) {
+            // Allow both startup and refresh to evaluate the delayed fallback.
+            QTest::qWait(2000);
+        } else {
+            QTRY_COMPARE(service.nearbyReceivers().size(), 2);
+        }
         QCOMPARE(scans, multicast ? 0 : 1);
         QCOMPARE(service.nearbyReceivers().size(), multicast ? 1 : 2);
     }
