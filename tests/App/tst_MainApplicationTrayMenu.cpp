@@ -6425,6 +6425,7 @@ void tst_MainApplicationTrayMenu::areaReturnsToSetup()
     auto* root = application.m_areaSelector->rootItem();
     QVERIFY(root);
     QTRY_COMPARE(root->window()->geometry(), screen->geometry());
+    QTRY_COMPARE(root->size(), QSizeF(screen->size()));
     QVERIFY(QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, 20), Q_ARG(QVariant, 40),
                                       Q_ARG(QVariant, 340), Q_ARG(QVariant, 220)));
     QVERIFY(QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 1)));
@@ -6432,6 +6433,7 @@ void tst_MainApplicationTrayMenu::areaReturnsToSetup()
     QVERIFY(!application.m_areaSelector);
     QVERIFY(application.m_screenPickerViewModel);
     QVERIFY(application.m_areaDraft);
+    QCOMPARE(application.m_areaDraft->selection, QRectF(20, 40, 320, 180));
     QCOMPARE(application.m_recordingManager->state(), RecordingManager::State::Idle);
     application.onScreenPickerChosen(screen);
     QVERIFY(application.m_areaSelector);

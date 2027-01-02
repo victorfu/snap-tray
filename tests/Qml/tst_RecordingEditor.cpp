@@ -445,8 +445,22 @@ void tst_RecordingEditor::breakpointsAndRetention()
     QVERIFY(QMetaObject::invokeMethod(root, "openSection", Q_ARG(QVariant, "appearance")));
     QVERIFY(session.backend->splitAt(600));
     session.backend->setPartSpeed(1, 2);
-    for (int width : {979, 980, 640, 1280}) {
+    for (int width : {979, 980, 640, 1028, 1280}) {
         view->resize(width, width == 640 ? 480 : 800);
+        QTRY_COMPARE(root->size().toSize(), view->size());
+        // Window managers can clamp the native client to the work area.
+        // Verify that layout first, then exercise the exact requested QML
+        // width even on the 1028px Windows runner.
+        auto* nativeDock = item(view, "editorTimelineDock");
+        QVERIFY(nativeDock);
+        QTRY_COMPARE(nativeDock->width(), qreal(view->width()));
+        QTRY_COMPARE(root->property("wideEditor").toBool(), view->width() >= 980);
+        if (view->width() != width) {
+            QVERIFY(view->screen()->availableGeometry().width() < width + view->frameMargins().left()
+                    + view->frameMargins().right());
+            root->setWidth(width);
+        }
+        QTRY_COMPARE(root->width(), qreal(width));
         QTRY_COMPARE(root->property("wideEditor").toBool(), width >= 980);
         QCOMPARE(item(view, "previewVideoPlayer"), player);
         auto* panel = item(view, "editorInspector");
@@ -464,6 +478,8 @@ void tst_RecordingEditor::breakpointsAndRetention()
             QVERIFY(choice && choice->property("segmented").toBool());
         }
     }
+    root->setWidth(view->width());
+    QTRY_COMPARE(root->size().toSize(), view->size());
     QVERIFY(QMetaObject::invokeMethod(root, "openExport"));
     auto* popup = root->findChild<QObject*>("previewExportPanel");
     QVERIFY(popup);
