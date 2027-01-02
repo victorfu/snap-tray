@@ -52,7 +52,11 @@ private slots:
         QVERIFY(engine.setRegion(QRect(info.geometry.topLeft() + QPoint(1, 1), QSize(100, 100)), info));
         QVERIFY(engine.start());
         QImage frame;
-        QTRY_VERIFY(!(frame = engine.captureFrame()).isNull());
+        // captureFrame() consumes the frame. QTRY_VERIFY rechecks after success.
+        QVERIFY(QTest::qWaitFor([&] {
+            frame = engine.captureFrame();
+            return !frame.isNull();
+        }));
         engine.stop();
         QCOMPARE(frame.size(), QSize(151, 151));
     }

@@ -49,7 +49,7 @@ private slots:
                 model: [{text: "Default"}, {text: "Mic"}]
                 function refresh() { model = [{text: "Default"}, {text: "Mic"}, {text: "USB"}] }
             }
-        )", QUrl());
+        )", QUrl("qrc:/SnapTrayQml/controls/SettingsComboTestHost.qml"));
         QScopedPointer<QObject> row(component.create());
         QVERIFY2(row, qPrintable(component.errorString()));
         auto* combo = findByType(qobject_cast<QQuickItem*>(row.data()), "QQuickComboBox");
@@ -79,7 +79,7 @@ private slots:
                     second.activate()
                 }
             }
-        )", QUrl());
+        )", QUrl("qrc:/SnapTrayQml/controls/SettingsRadioGroupTestHost.qml"));
         QScopedPointer<QObject> row(component.create());
         QVERIFY2(row, qPrintable(component.errorString()));
         QVERIFY(QMetaObject::invokeMethod(row.data(), "chooseSecond"));
