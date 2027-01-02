@@ -48,6 +48,8 @@ constexpr int kBrowserPopupGraceMs = 4000;
 constexpr int kActivateMs = 350;
 // A backstop only. A long page stops at the image size limit first.
 constexpr int kMargin = 14;
+constexpr int kCaptureClearance = 8;
+constexpr QMargins kCaptureMargins(kCaptureClearance, kCaptureClearance, kCaptureClearance, kCaptureClearance);
 constexpr int kControlsWidth = 450;
 constexpr int kMinimumControlsWidth = 380;
 constexpr int kToolbarHeight = 64;
@@ -560,6 +562,10 @@ QRect WindowScrollCapture::placeControls(const QRect& available, const QRect& re
     const int above = heightFor(region.top() - available.top() - kMargin + 1);
     if (below > above) return {x, region.bottom() + kMargin, width, below};
     if (above) return {x, region.top() - kMargin - above + 1, width, above};
+    // Edge with vertical tabs can leave exactly 72 DIPs above the page.
+    // Drop decorative spacing only. Keep the same exclusion as grab().
+    if (region.top() - available.top() >= kToolbarHeight + kCaptureClearance)
+        return {x, available.top(), width, kToolbarHeight};
     return {};
 }
 
@@ -1033,7 +1039,7 @@ QImage WindowScrollCapture::grab() const
     if (!m_backend || !m_screen || !m_view || !m_view->isVisible()
         || m_screen->geometry() != m_screenRect || m_screen->devicePixelRatio() != m_scale
         || !m_backend->canSample()
-        || m_view->frameGeometry().adjusted(-8, -8, 8, 8).intersects(m_region)
+        || m_view->frameGeometry().marginsAdded(kCaptureMargins).intersects(m_region)
         || !m_target.matches(m_backend->targetAt(m_region))) return {};
     QImage image;
     const QRect pixels = m_backend->nativePixelCrop();
@@ -1114,7 +1120,7 @@ void WindowScrollCapture::pollManual()
     auto frame = before ? m_sampleFrame() : QImage{};
     if (before && frame.isNull() && m_phase == Capturing && m_backend->isBrowserDocument()
         && m_screen && m_screen->geometry() == m_screenRect && m_screen->devicePixelRatio() == m_scale
-        && m_view && m_view->isVisible() && !m_view->frameGeometry().adjusted(-8, -8, 8, 8).intersects(m_region)) {
+        && m_view && m_view->isVisible() && !m_view->frameGeometry().marginsAdded(kCaptureMargins).intersects(m_region)) {
         if (auto sample = m_backend->linkPreviewSample(m_region)) {
             m_busy = true;
             auto* watcher = new QFutureWatcher<QImage>(this);

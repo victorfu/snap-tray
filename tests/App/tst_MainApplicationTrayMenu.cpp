@@ -1040,6 +1040,13 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     QVERIFY(display.contains(dock));
     QVERIFY(!area.intersects(dock));
     QVERIFY(WindowScrollCapture::placeControls(display, display).isEmpty());
+    const auto verticalTabs = display.adjusted(0, 72, 0, 0);
+    const auto flush = WindowScrollCapture::placeControls(display, verticalTabs);
+    QCOMPARE(flush.top(), display.top());
+    QCOMPARE(flush.height(), 64);
+    QVERIFY(display.contains(flush));
+    QVERIFY(!flush.adjusted(-8, -8, 8, 8).intersects(verticalTabs));
+    QVERIFY(WindowScrollCapture::placeControls(display, verticalTabs.adjusted(0, -1, 0, 0)).isEmpty());
     const auto maximized = display.adjusted(0, 87, 0, 0);
     const auto compact = WindowScrollCapture::placeControls(display, maximized);
     QVERIFY(!compact.isEmpty() && display.contains(compact) && !compact.intersects(maximized));
