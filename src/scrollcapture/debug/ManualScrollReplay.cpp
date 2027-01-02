@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 namespace snaptray::scrollcapture {
 namespace {
@@ -54,12 +55,10 @@ bool horizontalDivider(const QImage& image, int row, int x, int width)
 // A stationary run can include blank document rows. Prefer the divider
 // closest to the moving text, and never trim an already matching seam.
 int fixedBand(const QImage& first, const QImage& next, const QVector<quint64>& before,
-              const QVector<quint64>& after, int shift, bool bottom, QRect sidebar)
+              const QVector<quint64>& after, int shift, bool bottom, int x, int width)
 {
     const int rows = first.height();
     const int maximum = qMin(rows / kMaxBandDivisor, rows - shift);
-    const int x = sidebar.x() == 0 ? sidebar.width() : 0;
-    const int width = first.width() - sidebar.width();
     int length = 0;
     int divider = 0;
     bool mismatch = false;
@@ -415,12 +414,15 @@ QImage ManualScrollReplay::prefix() const
     image.setColorSpace(m_anchor.colorSpace());
     image.setDevicePixelRatio(m_anchor.devicePixelRatio());
     std::memcpy(image.bits(), m_output.constData(), m_output.size());
-    for (int y = 0; y < m_sidebar.height(); ++y) {
+    for (const auto& side : m_sidebars) {
         // A full-width footer owns its corners. A full-height sidebar
         // instead stays anchored to the first viewport.
-        const int dest = y >= m_sidebar.height() - m_sidebarFooter ? y + height() - m_sidebar.height() : y;
-        auto* row = reinterpret_cast<QRgb*>(image.scanLine(dest));
-        std::memcpy(row + m_sidebarX, m_sidebar.constScanLine(y), m_sidebar.bytesPerLine());
+        const int rows = side.image.height();
+        for (int y = 0; y < rows; ++y) {
+            const int dest = y >= rows - side.footer ? y + height() - rows : y;
+            auto* row = reinterpret_cast<QRgb*>(image.scanLine(dest));
+            std::memcpy(row + side.x, side.image.constScanLine(y), side.image.bytesPerLine());
+        }
     }
     return image;
 }
@@ -442,16 +444,18 @@ QImage ManualScrollReplay::thumbnail(QSize bounds) const
     auto image = canvas.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     if (image.isNull()) return {};
     image.setColorSpace(m_anchor.colorSpace());
-    if (!m_sidebar.isNull()) {
+    if (!m_sidebars.isEmpty()) {
         QPainter painter(&image);
         painter.setRenderHint(QPainter::SmoothPixmapTransform);
         painter.scale(qreal(size.width()) / width, qreal(size.height()) / rows);
-        const int body = m_sidebar.height() - m_sidebarFooter;
-        painter.drawImage(QRect(m_sidebarX, 0, m_sidebar.width(), body), m_sidebar,
-                          QRect(0, 0, m_sidebar.width(), body));
-        if (m_sidebarFooter)
-            painter.drawImage(QRect(m_sidebarX, rows - m_sidebarFooter, m_sidebar.width(), m_sidebarFooter),
-                              m_sidebar, QRect(0, body, m_sidebar.width(), m_sidebarFooter));
+        for (const auto& side : m_sidebars) {
+            const int body = side.image.height() - side.footer;
+            const int w = side.image.width();
+            painter.drawImage(QRect(side.x, 0, w, body), side.image, QRect(0, 0, w, body));
+            if (side.footer)
+                painter.drawImage(QRect(side.x, rows - side.footer, w, side.footer),
+                                  side.image, QRect(0, body, w, side.footer));
+        }
     }
     return image;
 }
@@ -570,16 +574,18 @@ ManualScrollReplay::Result ManualScrollReplay::sample(const QImage& input, const
         ? input.copy() : input.convertToFormat(QImage::Format_RGB32);
     if (frame.isNull()) return Result::Limit;
     if (m_anchor.isNull()) m_origin = viewport.offset;
-    if (!m_sidebar.isNull()) {
-        if (!matchesSidebar(frame, m_sidebar, m_sidebarX)) {
-            // A layout change cannot be verified against the masked canvas.
-            if (!live) {
-                m_untracked = true;
-                m_missing.clear();
+    if (!m_sidebars.isEmpty()) {
+        for (const auto& side : std::as_const(m_sidebars)) {
+            if (!matchesSidebar(frame, side.image, side.x)) {
+                // A layout change cannot be verified against the masked canvas.
+                if (!live) {
+                    m_untracked = true;
+                    m_missing.clear();
+                }
+                return Result::NeedOverlap;
             }
-            return Result::NeedOverlap;
+            maskSidebar(frame, side.bounds());
         }
-        maskSidebar(frame, fixedSidebar());
     } else if (height() == rows && (!top || *top != m_position) && m_anchor != frame) {
         // A periodic sidebar may also match at the body's shift. Detect it
         // before accepting a full-width step that would repeat the panel.
@@ -609,7 +615,7 @@ ManualScrollReplay::Result ManualScrollReplay::sample(const QImage& input, const
 ManualScrollReplay::Result ManualScrollReplay::tryHoverColumns(
     const QImage& frame, std::optional<int> top, std::optional<int> pendingPosition, const QImage& pending)
 {
-    if (!m_browserRepaint || hasGap() || m_header || m_footer || !m_sidebar.isNull()
+    if (!m_browserRepaint || hasGap() || m_header || m_footer || !m_sidebars.isEmpty()
         || frame.width() < kHoverColumns * kMinRepaintPixels) return Result::NeedOverlap;
     const int rows = frame.height();
     ShiftEstimatorOptions proof;
@@ -850,7 +856,7 @@ ManualScrollReplay::Result ManualScrollReplay::tryBrowserOverlap(const QImage& f
                                : reinterpret_cast<const char*>(m_anchor.constBits());
     const bool stationary = !moving && motion.distinctMatches < options.minDistinctMatches;
     if (stationary && motion.staticRows * 100 >= rows * kMinStablePercent
-        && (m_footer || !m_sidebar.isNull()) && m_position + rows == height()) {
+        && (m_footer || !m_sidebars.isEmpty()) && m_position + rows == height()) {
         // Streaming replies repaint a small region above the fixed composer.
         // Reuse the bounded stationary update only at the live edge.
         const auto update = tryRepaint(frame, m_position);
@@ -859,7 +865,7 @@ ManualScrollReplay::Result ManualScrollReplay::tryBrowserOverlap(const QImage& f
     if (m_footer || m_header) return Result::NeedOverlap;
     if (moving) {
         std::optional<int> end;
-        if (!m_sidebar.isNull() && motion.matchedRows >= motion.overlapRows * kSidebarMotionRatio)
+        if (!m_sidebars.isEmpty() && motion.matchedRows >= motion.overlapRows * kSidebarMotionRatio)
             end = browserFooterSeam(frame, saved, m_rows, next, overlap, options);
         if (!end && qAbs(shift) <= rows / kMaxBandDivisor)
             end = browserMediaSeam(frame, saved, m_rows, next, overlap, motion, options);
@@ -1055,31 +1061,37 @@ ManualScrollReplay::Result ManualScrollReplay::trySidebar(const QImage& frame, s
     while (bottom > top && unchanged(bottom - 1)) --bottom;
     const auto left = stationaryEdge(m_anchor, frame, false, top, bottom);
     const auto right = stationaryEdge(m_anchor, frame, true, top, bottom);
-    if (left.isEmpty() == right.isEmpty()) return Result::NeedOverlap;
-    const auto side = left.isEmpty() ? right : left;
+    if (left.isEmpty() && right.isEmpty()) return Result::NeedOverlap;
+    // Keep at least half of the original width for independent body evidence.
+    if (left.width() + right.width() > frame.width() / 2) return Result::NeedOverlap;
 
     // Commit the split only when the normal matcher verifies an actual
     // advance. A rejected proposal must not alter the anchor or gap history.
     ManualScrollReplay trial(m_limit);
-    trial.m_sidebar = m_anchor.copy(side);
-    if (trial.m_sidebar.isNull()) return Result::Limit;
-    trial.m_sidebarX = side.x();
     auto seed = m_anchor;
     auto current = frame;
-    maskSidebar(seed, side);
-    maskSidebar(current, side);
+    trial.m_missing = m_missing;
+    for (const auto& side : {left, right}) {
+        if (side.isEmpty()) continue;
+        const auto panel = m_anchor.copy(side);
+        if (panel.isNull()) return Result::Limit;
+        trial.m_sidebars.append(Sidebar{panel, side.x()});
+        maskSidebar(seed, side);
+        maskSidebar(current, side);
+        for (auto& missed : trial.m_missing) {
+            if (!matchesSidebar(missed.image, panel, side.x())) return Result::NeedOverlap;
+            maskSidebar(missed.image, side);
+        }
+    }
     trial.m_origin = m_origin;
     trial.m_dynamic = m_dynamic;
     trial.m_browserRepaint = m_browserRepaint;
     trial.observePacked(seed, std::nullopt);
     trial.m_untracked = m_untracked;
-    trial.m_missing = m_missing;
-    for (auto& missed : trial.m_missing) {
-        if (!matchesSidebar(missed.image, trial.m_sidebar, side.x())) return Result::NeedOverlap;
-        maskSidebar(missed.image, side);
-    }
     auto result = trial.observePacked(current, measuredTop);
-    if (browser && result == Result::NeedOverlap)
+    // With two stationary edges, require the normal exact body join
+    // before committing either mask.
+    if (browser && trial.m_sidebars.size() == 1 && result == Result::NeedOverlap)
         result = trial.tryBrowserOverlap(current, measuredTop);
     if (result == Result::Advanced) *this = std::move(trial);
     return result;
@@ -1123,8 +1135,14 @@ ManualScrollReplay::Result ManualScrollReplay::observePacked(const QImage& frame
     // Lock both boundaries at the first verified advance. Re-estimating
     // them on later frames could conceal changed document content.
     if (visual && previousHeight == rows && std::memcmp(prior, current, overlap * stride) != 0) {
-        header = fixedBand(m_anchor, frame, m_rows, next, shift, false, fixedSidebar());
-        footer = fixedBand(m_anchor, frame, m_rows, next, shift, true, fixedSidebar());
+        int bodyX = 0;
+        int bodyWidth = frame.width();
+        for (const auto& side : std::as_const(m_sidebars)) {
+            if (side.x == 0) bodyX = side.image.width();
+            bodyWidth -= side.image.width();
+        }
+        header = fixedBand(m_anchor, frame, m_rows, next, shift, false, bodyX, bodyWidth);
+        footer = fixedBand(m_anchor, frame, m_rows, next, shift, true, bodyX, bodyWidth);
     }
     const int bottom = rows - footer;
     if (bottom - header - qAbs(shift) < options.minOverlapRows
@@ -1164,9 +1182,12 @@ ManualScrollReplay::Result ManualScrollReplay::observePacked(const QImage& frame
         m_output.chop(footer * stride);
         m_output.append(current + (overlap - footer) * stride, (rows - overlap + footer) * stride);
     }
-    if (previousHeight == rows && footer && !m_sidebar.isNull()
-        && horizontalDivider(m_sidebar, bottom, 0, m_sidebar.width()))
-        m_sidebarFooter = footer;
+    if (previousHeight == rows && footer) {
+        for (auto& side : m_sidebars) {
+            if (horizontalDivider(side.image, bottom, 0, side.image.width()))
+                side.footer = footer;
+        }
+    }
     m_position = position;
     m_header = header;
     m_footer = footer;

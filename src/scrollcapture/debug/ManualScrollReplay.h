@@ -29,7 +29,7 @@ public:
     int height() const;
     int fixedHeaderHeight() const { return m_header; }
     int fixedFooterHeight() const { return m_footer; }
-    QRect fixedSidebar() const { return QRect(m_sidebarX, 0, m_sidebar.width(), m_sidebar.height()); }
+    QRect fixedSidebar() const { return m_sidebars.isEmpty() ? QRect{} : m_sidebars.first().bounds(); }
     bool hasGap() const { return m_untracked || !m_missing.isEmpty(); }
     // Local repaint decisions are heuristic even with a synchronized offset.
     bool hasDynamicContent() const { return m_browserRepaint || !m_dynamic.isEmpty(); }
@@ -65,15 +65,19 @@ private:
     QImage m_pendingBrowserTail;
     std::optional<int> m_pendingHoverPosition;
     int m_browserAppendRows = 0;
-    QImage m_sidebar;
-    int m_sidebarX = 0;
+    struct Sidebar {
+        QImage image;
+        int x;
+        int footer = 0;
+        QRect bounds() const { return QRect(x, 0, image.width(), image.height()); }
+    };
+    QVector<Sidebar> m_sidebars;
     QVector<quint64> m_rows;
     QByteArray m_output;
     QRect m_dynamic; // Last observed repaint in document pixels.
     int m_position = 0;
     int m_header = 0;
     int m_footer = 0;
-    int m_sidebarFooter = 0;
     int m_lastGrowth = 0;
     QVector<MissingFrame> m_missing;
     bool m_browserRepaint = false;

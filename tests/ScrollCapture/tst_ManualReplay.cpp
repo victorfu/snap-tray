@@ -996,12 +996,14 @@ void tst_ManualReplay::fixedBands_data()
     QTest::addColumn<int>("footer");
     QTest::addColumn<int>("side");
     QTest::addColumn<bool>("fullWidth");
-    QTest::newRow("header") << 47 << 0 << 0 << true;
-    QTest::newRow("footer") << 0 << 39 << 0 << true;
-    QTest::newRow("both") << 61 << 51 << 0 << true;
-    QTest::newRow("left-panel-between-bars") << 61 << 51 << -83 << true;
-    QTest::newRow("right-panel-between-bars") << 57 << 64 << 112 << true;
-    QTest::newRow("full-height-panel") << 51 << 43 << 90 << false;
+    QTest::addColumn<bool>("bothSides");
+    QTest::newRow("header") << 47 << 0 << 0 << true << false;
+    QTest::newRow("footer") << 0 << 39 << 0 << true << false;
+    QTest::newRow("both") << 61 << 51 << 0 << true << false;
+    QTest::newRow("two-panels-between-bars") << 61 << 51 << -83 << true << true;
+    QTest::newRow("left-panel-between-bars") << 61 << 51 << -83 << true << false;
+    QTest::newRow("right-panel-between-bars") << 57 << 64 << 112 << true << false;
+    QTest::newRow("full-height-panel") << 51 << 43 << 90 << false << false;
 }
 
 void tst_ManualReplay::fixedBands()
@@ -1010,6 +1012,7 @@ void tst_ManualReplay::fixedBands()
     QFETCH(int, footer);
     QFETCH(int, side);
     QFETCH(bool, fullWidth);
+    QFETCH(bool, bothSides);
     using Result = ManualScrollReplay::Result;
     const auto page = QImage(QFINDTESTDATA("fixtures/scrollsnap/document-1x.png"))
         .convertToFormat(QImage::Format_RGB32);
@@ -1024,10 +1027,14 @@ void tst_ManualReplay::fixedBands()
         QPainter p(&image);
         if (side) {
             const int panelEnd = kPageHeight - (fullWidth ? footer : 0);
-            p.fillRect(panelX, 0, panelWidth, rows, Qt::white);
-            p.fillRect(panelX, 0, panelWidth, panelEnd, QColor(42, 50, 72));
-            for (int y = 10; y < panelEnd - 8; y += 30)
-                p.fillRect(panelX + 6, y, panelWidth / 2, 8, Qt::white);
+            const auto paintPanel = [&](int x) {
+                p.fillRect(x, 0, panelWidth, rows, Qt::white);
+                p.fillRect(x, 0, panelWidth, panelEnd, QColor(42, 50, 72));
+                for (int y = 10; y < panelEnd - 8; y += 30)
+                    p.fillRect(x + 6, y, panelWidth / 2, 8, Qt::white);
+            };
+            paintPanel(panelX);
+            if (bothSides) paintPanel(width - panelWidth);
         }
         p.fillRect(barX, 0, barWidth, header, QColor(32, 74, 99));
         p.fillRect(barX, rows - footer, barWidth, footer, QColor(70, 36, 89));
@@ -1062,6 +1069,15 @@ void tst_ManualReplay::fixedBands()
     const auto expected = view(0, kPageHeight + 800);
     QCOMPARE(replay.prefix(), expected);
 
+    if (bothSides) {
+        // A change in either masked panel must invalidate a live join.
+        for (int x : {panelWidth / 2, width - panelWidth / 2}) {
+            auto next = view(900);
+            next.setPixel(x, kPageHeight / 2, qRgb(255, 0, 0));
+            QCOMPARE(replay.observeBrowser(next), Result::NeedOverlap);
+            QCOMPARE(replay.prefix(), expected);
+        }
+    }
     auto changed = view(900);
     changed.setPixel(width / 2, footer ? kPageHeight - 1 : 0, qRgb(250, 20, 30));
     QCOMPARE(replay.observe(changed), Result::NeedOverlap);
