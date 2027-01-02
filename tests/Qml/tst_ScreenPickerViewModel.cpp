@@ -156,6 +156,19 @@ void TestScreenPickerViewModel::prompterRequiresSeparateScreen()
     QCOMPARE(chosen.size(), 0); // A cancelled request cannot restart.
     SnapTray::ScreenPickerViewModel next({source});
     QSignalSpy started(&next, &SnapTray::ScreenPickerViewModel::screenChosen);
+    // Returning from area selection must not silently turn a lost reader off
+    // or reroute the script to the screen being captured.
+    next.restorePrompter(nullptr, QStringLiteral("test draft"), 36);
+    QVERIFY(next.prompterLost());
+    QVERIFY(!next.prompterScreen());
+    QCOMPARE(next.prompterFontSize(), 36);
+    QCOMPARE(next.property("prompterScript").toString(), QStringLiteral("test draft"));
+    next.confirm();
+    QCOMPARE(started.size(), 0);
+    next.restorePrompter(screen, QStringLiteral("test draft"), 36);
+    QVERIFY(next.prompterLost());
+    next.setPrompterDisplay(-1);
+    QVERIFY(!next.prompterLost());
     next.identify();
     QVERIFY(!next.canStart());
     next.confirm();

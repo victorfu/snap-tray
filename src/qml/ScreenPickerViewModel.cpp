@@ -496,6 +496,21 @@ void ScreenPickerViewModel::setPrompterDisplay(int index)
     emit prompterChanged();
 }
 
+void ScreenPickerViewModel::restorePrompter(QScreen* screen, const QString& script, int fontSize)
+{
+    m_prompterScript = script;
+    m_prompterFontSize = fontSize;
+    const int index = screen ? m_screenRefs.indexOf(screen) : -1;
+    if (index >= 0 && (m_selectedIndex < 0 || RecordingPrompter::separate(m_screenRefs.at(m_selectedIndex), screen))) {
+        setPrompterDisplay(index);
+        return;
+    }
+    m_prompterDisplay = -1;
+    m_prompterLost = true;
+    m_prompterError = tr("Enter a script and choose a recording screen separate from the teleprompter.");
+    emit prompterChanged();
+}
+
 void ScreenPickerViewModel::identify()
 {
     if (m_finished || identifying() || m_refreshPending) return;

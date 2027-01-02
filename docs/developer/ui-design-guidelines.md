@@ -54,7 +54,7 @@ Distinguish editable projects from exported media with understandable labels. Cl
 
 ## Recording area selection
 
-Keep the scope, key recording and retention notice visible before accepting a selection. Edit records the screen and sets an initial crop. Quick records the area and requires confirmation before widening a drawn selection to full screen. Cancel if the display set or disclosed mode changes. Run `RecordingManager_RecordingSetup areaDisclosure areaSelectorChoosesAnAreaOfOneScreen`. Set `SNAPTRAY_AREA_EVIDENCE` to an existing directory for light and dark Qt captures. The transparent overlay captures exclude desktop content.
+Keep the scope, key recording and retention notice visible before accepting a selection. Edit records the screen and sets an initial crop. Quick records the area and requires confirmation before widening a drawn selection to full screen. Cancel if the display set or disclosed mode changes. For compact selection, preserve a draft only for the original display, geometry and scale. A return to full setup bypasses the single-display skip rule. Never start on the return event. Run `RecordingManager_RecordingSetup areaDisclosure compactDisclosure areaSelectorChoosesAnAreaOfOneScreen setupFitsAShortScreen` and `App_MainApplicationTrayMenu areaReturnsToSetup`. Set `SNAPTRAY_AREA_EVIDENCE` to an existing directory for light and dark Qt captures. The transparent overlay captures exclude desktop content.
 
 `Qml_VisualBaseline render` samples Settings toggles and sliders after animation. `Qml_RecordingEditor exportProgressSitsOnPanel` samples the filled and remaining track during export. Keep at least 3:1 contrast in both themes.
 

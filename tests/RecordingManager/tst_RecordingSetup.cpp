@@ -23,6 +23,7 @@
 #include "qml/RecordingLibraryViewModel.h"
 #include "qml/QuickSaveAction.h"
 #include "qml/QmlRecordingAreaSelector.h"
+#include "qml/QmlOverlayManager.h"
 #include "../ClipboardTestIsolation.h"
 #include <QClipboard>
 #include <QMimeData>
@@ -139,6 +140,8 @@ private slots:
     void setupFitsAShortScreen();
     void quickSaveActionsDoWhatTheySay();
     void areaSelectorChoosesAnAreaOfOneScreen();
+    void compactDisclosure_data() { areaDisclosure_data(); }
+    void compactDisclosure();
     void areaDisclosure_data();
     void areaDisclosure();
 
@@ -899,6 +902,21 @@ void TestRecordingSetup::setupFitsAShortScreen()
     QVERIFY(last);
     QVERIFY(last->mapToScene(QPointF()).y() >= scroller->mapToScene(QPointF(0, scroller->height())).y());
     QVERIFY(last->mapToScene(QPointF(0, last->height())).y() <= view->height());
+
+    // The complete summary, including its actions, must remain reachable
+    // when even the fixed footer would be taller than the display.
+    constexpr int kExtremeHeight = 182;
+    view->rootObject()->setProperty("availableScreenHeight", kExtremeHeight);
+    QTRY_VERIFY2(view->height() <= kExtremeHeight,
+                 qPrintable(QString("window %1, root %2, footer %3").arg(view->height())
+                     .arg(view->rootObject()->height()).arg(view->rootObject()->property("footerHeight").toReal())));
+    QTRY_VERIFY(scroller->property("contentHeight").toReal() > scroller->height());
+    auto* compactStart = scroller->findChild<QQuickItem*>("setupStartButton");
+    QVERIFY(compactStart && compactStart->isVisible());
+    scroller->setProperty("contentY", 0);
+    compactStart->forceActiveFocus();
+    QTRY_VERIFY(compactStart->mapToScene(QPointF(0, compactStart->height())).y() <= view->height());
+    QVERIFY(compactStart->mapToScene(QPointF()).y() >= scroller->mapToScene(QPointF()).y());
 }
 
 void TestRecordingSetup::quickSaveActionsDoWhatTheySay()
@@ -938,6 +956,92 @@ void TestRecordingSetup::quickSaveActionsDoWhatTheySay()
         // Some offscreen/X11 test clipboards keep only the text.
         QCOMPARE(copied->text(), QFileInfo(path).absoluteFilePath());
     }
+}
+
+void TestRecordingSetup::compactDisclosure()
+{
+    QFETCH(bool, edit);
+    QFETCH(bool, dark);
+    QTest::failOnWarning(QRegularExpression(".*Binding loop.*"));
+    const auto original = ToolbarStyleConfig::loadStyle();
+    QTranslator translator;
+    const auto qm = qEnvironmentVariable("SNAPTRAY_SETUP_QM");
+    if (!qm.isEmpty()) {
+        QVERIFY(translator.load(qm));
+        QCoreApplication::installTranslator(&translator);
+    }
+    const auto restore = qScopeGuard([&] {
+        QCoreApplication::removeTranslator(&translator);
+        ToolbarStyleConfig::saveStyle(original);
+        DesignSystem::instance().refreshTheme();
+    });
+    ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
+    DesignSystem::instance().refreshTheme();
+    QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.setSource(QUrl("qrc:/SnapTrayQml/components/RecordingAreaSelector.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.resize(520, 292);
+    auto* root = view.rootObject();
+    root->setProperty("editMode", edit);
+    root->setProperty("keyMode", edit ? 2 : 0);
+    root->setProperty("sourceName", "Display 1");
+    root->setProperty("prompterName", "Display 2");
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    const auto out = qEnvironmentVariable("SNAPTRAY_AREA_EVIDENCE");
+    const auto shot = [&](const QString& state) {
+        if (out.isEmpty()) return;
+        QSignalSpy frame(&view, &QQuickWindow::afterAnimating);
+        view.requestUpdate();
+        QVERIFY(frame.wait());
+        QVERIFY(view.grabWindow().save(QDir(out).filePath(state + "-" + QTest::currentDataTag() + ".png")));
+    };
+    QSignalSpy chosen(root, SIGNAL(accepted(qreal,qreal,qreal,qreal)));
+    QSignalSpy full(root, SIGNAL(fullScreenChosen()));
+    QSignalSpy fallback(root, SIGNAL(setupRequested()));
+    QTRY_VERIFY(root->property("compact").toBool());
+    QVERIFY(QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, 20), Q_ARG(QVariant, 30),
+                                     Q_ARG(QVariant, 220), Q_ARG(QVariant, 120)));
+    root->forceActiveFocus();
+    QTest::keyClick(&view, Qt::Key_Return);
+    auto* back = root->findChild<QQuickItem*>("areaBackButton");
+    auto* start = root->findChild<QQuickItem*>("areaConfirmSelectionButton");
+    QVERIFY(back && start);
+    QTRY_VERIFY(back->hasActiveFocus());
+    QTRY_VERIFY(start->isEnabled());
+    QVERIFY(view.rootObject()->boundingRect().contains(start->mapToScene(start->boundingRect().center())));
+    shot("review");
+    QTest::keyClick(&view, Qt::Key_Escape);
+    QCOMPARE(fallback.count(), 0);
+    QCOMPARE(chosen.count(), 0);
+    QCOMPARE(root->property("selW").toInt(), 200);
+    QVERIFY(!root->property("reviewing").toBool());
+    view.resize(440, 182);
+    root->setProperty("prompterName", QStringLiteral("External Display 2 — Studio Monitor (3840 × 2160)"));
+    QTRY_COMPARE(root->height(), 182.);
+    QVERIFY(QMetaObject::invokeMethod(root, "confirm"));
+    QTRY_COMPARE(fallback.count(), 1);
+    QCOMPARE(chosen.count(), 0);
+    QCOMPARE(full.count(), 0);
+    QVERIFY(QMetaObject::invokeMethod(root, "backToArea"));
+    root->setProperty("returnedFromSetup", true);
+    QVERIFY(QMetaObject::invokeMethod(root, "confirm"));
+    auto* scroll = root->findChild<QQuickItem*>("areaNoticeScroll");
+    QVERIFY(scroll);
+    QTRY_VERIFY(scroll->property("contentHeight").toReal() > scroll->height());
+    QVERIFY(!start->isEnabled());
+    shot("scroll");
+    for (int i = 0; i < 12 && !start->isEnabled(); ++i)
+        QTest::keyClick(&view, Qt::Key_PageDown);
+    QTRY_VERIFY(start->isEnabled());
+    shot("ready");
+    QCOMPARE(fallback.count(), 1);
+    start->forceActiveFocus();
+    QTest::keyClick(&view, Qt::Key_Return);
+    QCOMPARE(chosen.count(), 1);
+    QCOMPARE(chosen.first(), QVariantList({20., 30., 200., 90.}));
+    QCOMPARE(full.count(), 0);
 }
 
 void TestRecordingSetup::areaDisclosure_data()
@@ -1437,6 +1541,15 @@ void TestRecordingSetup::setupEvidence()
         model->setSources({left, right, third});
         model->selectScreen(1);
         save("12-three" + suffix);
+        model->setPreselectArea(true);
+        root->setProperty("availableScreenWidth", 552);
+        root->setProperty("availableScreenHeight", 182);
+        QTRY_VERIFY(view->height() <= 182);
+        action = scroller->findChild<QQuickItem*>("setupStartButton");
+        QVERIFY(action);
+        QTRY_VERIFY(scroller->property("contentHeight").toReal() > scroller->height());
+        scroller->setProperty("contentY", scroller->property("contentHeight").toReal() - scroller->height());
+        save("13-return" + suffix);
     }
 }
 

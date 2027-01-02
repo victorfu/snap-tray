@@ -20,11 +20,11 @@
 #include <qt_windows.h>
 #include <psapi.h>
 #endif
-#include "settings/FileSettingsManager.h"
 #include "qml/QmlOverlayManager.h"
+#endif
+#include "settings/FileSettingsManager.h"
 #include <QtQml/qqmlextensionplugin.h>
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
-#endif
 #include "PlatformFeatures.h"
 #include "qml/QmlRecordingAreaSelector.h"
 #include "platform/PlatformCapabilities.h"
@@ -454,6 +454,7 @@ private slots:
     }
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
+    void areaReturnsToSetup();
     void areaSelectorHoldsRecordingRecovery();
     void timedOutRecoveryNotice();
     void recoveryWithoutMediaTools();
@@ -6398,6 +6399,51 @@ void tst_MainApplicationTrayMenu::handleCLICommand_removedRecordCommandIsIgnored
     QCOMPARE(application.m_recordingManager->state(), RecordingManager::State::Idle);
 
     application.closeScreenPicker();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+void tst_MainApplicationTrayMenu::areaReturnsToSetup()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    if (!screen) QSKIP("Requires a desktop");
+    auto& settings = RecordingSettingsManager::instance();
+    const bool ask = settings.showSetupBeforeRecording();
+    const bool area = settings.preselectArea();
+    auto restore = qScopeGuard([&] {
+        settings.setShowSetupBeforeRecording(ask);
+        settings.setPreselectArea(area);
+    });
+    settings.setShowSetupBeforeRecording(false);
+    settings.setPreselectArea(true);
+    MainApplication application;
+    application.m_captureManager = new CaptureManager(nullptr, &application);
+    application.m_recordingManager = new RecordingManager(&application);
+    application.startRecordingOn(screen);
+    QVERIFY(application.m_areaSelector);
+    auto* root = application.m_areaSelector->rootItem();
+    QVERIFY(root);
+    QTRY_COMPARE(root->window()->geometry(), screen->geometry());
+    QVERIFY(QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, 20), Q_ARG(QVariant, 40),
+                                      Q_ARG(QVariant, 340), Q_ARG(QVariant, 220)));
+    QVERIFY(QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 1)));
+    QVERIFY(QMetaObject::invokeMethod(root, "setupRequested"));
+    QVERIFY(!application.m_areaSelector);
+    QVERIFY(application.m_screenPickerViewModel);
+    QVERIFY(application.m_areaDraft);
+    QCOMPARE(application.m_recordingManager->state(), RecordingManager::State::Idle);
+    application.onScreenPickerChosen(screen);
+    QVERIFY(application.m_areaSelector);
+    QVERIFY(!application.m_areaDraft);
+    root = application.m_areaSelector->rootItem();
+    QVERIFY(root);
+    QVERIFY(root->property("returnedFromSetup").toBool());
+    QCOMPARE(root->property("ratioIndex").toInt(), 1);
+    QCOMPARE(root->property("selX").toReal(), 20.);
+    QCOMPARE(root->property("selY").toReal(), 40.);
+    QCOMPARE(root->property("selW").toReal(), 320.);
+    QCOMPARE(root->property("selH").toReal(), 180.);
+    QCOMPARE(application.m_recordingManager->state(), RecordingManager::State::Idle);
+    application.closeAreaSelector();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 

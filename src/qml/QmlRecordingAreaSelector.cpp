@@ -62,13 +62,14 @@ void QmlRecordingAreaSelector::start(QScreen* screen, QScreen* prompter)
     m_rootItem->setProperty("devicePixelRatio", dpr);
     m_rootItem->setProperty("minSide", qCeil(VideoCropGeometry::kMinCropSide / dpr));
     connect(m_rootItem, SIGNAL(accepted(qreal,qreal,qreal,qreal)), this, SLOT(onAccepted(qreal,qreal,qreal,qreal)));
+    connect(m_rootItem, SIGNAL(setupRequested()), this, SLOT(returnToSetup()));
     connect(m_rootItem, SIGNAL(cancelled()), this, SLOT(cancelOnce()));
     connect(m_rootItem, SIGNAL(fullScreenChosen()), this, SLOT(onFullScreenChosen()));
     // Closed by the window manager (Alt+F4): the same as Cancel, so the
     // recording setup ends instead of holding other captures (PR #205
     // review). Queued: the cancel handler closes this window again.
     m_removed = connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this](QScreen*) {
-        cancelOnce();
+        returnToSetup();
     });
     m_resized = connect(screen, &QScreen::geometryChanged, this, [this] { cancelOnce(); });
     connect(m_view, &QQuickWindow::closing, this, [this]() {
@@ -136,6 +137,15 @@ void QmlRecordingAreaSelector::onAccepted(qreal x, qreal y, qreal width, qreal h
 void QmlRecordingAreaSelector::onFullScreenChosen()
 {
     onAccepted(0, 0, m_geometry.width(), m_geometry.height());
+}
+
+void QmlRecordingAreaSelector::returnToSetup()
+{
+    if (m_terminal || !m_rootItem) return;
+    m_terminal = true;
+    const QRectF area(m_rootItem->property("selX").toReal(), m_rootItem->property("selY").toReal(),
+                      m_rootItem->property("selW").toReal(), m_rootItem->property("selH").toReal());
+    emit setupRequested(area, m_rootItem->property("ratioIndex").toInt());
 }
 
 void QmlRecordingAreaSelector::cancelOnce()

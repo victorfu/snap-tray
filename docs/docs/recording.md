@@ -52,6 +52,8 @@ Drag to draw an area, drag inside it to move it, or choose a ratio (Free, 16:9, 
 
 Check the recording scope and key recording notice before starting. Press Enter with the selection focused or double-click to start. In Quick mode, choosing **Full Screen** after drawing an area asks for confirmation. Escape returns to the original area. Escape from the selector cancels recording setup.
 
+On short screens, review the recording scope and key recording notice in a separate step. **Cancel** or **Esc** returns to the selection. **Change** opens the full recording setup even if you normally skip it. If the notice cannot fit, SnapTray returns to that setup automatically. Choose the same display again to keep your selection and ratio. If the display geometry or scale changed, draw a new selection. Scroll to the end of the notice or use **Page Down** before confirming. If the teleprompter display disconnected, choose a separate display again or explicitly turn off the teleprompter.
+
 - **Edit mode** still records the whole screen. The preview opens cropped to the area, so you can move or resize the crop, undo back to it, or reset it to see everything. A recording recovered after a crash opens with the same crop, and the recovery list says that the file holds the whole screen.
 - **Quick mode** records only the area, because there is no preview to crop in afterwards.
 

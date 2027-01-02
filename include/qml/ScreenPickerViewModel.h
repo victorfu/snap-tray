@@ -81,6 +81,7 @@ public:
     bool prompterLost() const { return m_prompterLost; }
     int prompterDisplay() const { return m_prompterDisplay; }
     void setPrompterDisplay(int index);
+    void restorePrompter(QScreen* screen, const QString& script, int fontSize);
     bool deviceMissing() const;
     bool listening() const { return m_levelMonitor.state() == AudioLevelMonitor::State::Listening; }
     bool waiting() const { return m_levelMonitor.state() == AudioLevelMonitor::State::WaitingForPermission; }

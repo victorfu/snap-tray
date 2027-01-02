@@ -33,11 +33,13 @@ signals:
     // edge can be 233.33 logical (#210).
     void areaChosen(const QRectF& area);
     void cancelled();
+    void setupRequested(const QRectF& localArea, int ratioIndex);
 
 private slots:
     void onAccepted(qreal x, qreal y, qreal width, qreal height);
     void onFullScreenChosen();
     void cancelOnce();
+    void returnToSetup();
 
 private:
     QQuickView* m_view = nullptr;

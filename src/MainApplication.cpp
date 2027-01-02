@@ -2200,7 +2200,8 @@ void MainApplication::onRecordingDurationChanged(qint64 elapsedMs)
     }
 }
 
-void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen)
+void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen, QPointer<QScreen> prompter,
+                                               const QString& script, int fontSize)
 {
     if (m_screenPickerDialog) {
         m_screenPickerDialog->showCenteredOnScreen(
@@ -2211,6 +2212,7 @@ void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen)
     m_captureManager->dismissPostCaptureCard();
     QVector<SnapTray::ScreenSource> sources = SnapTray::ScreenSourceService::availableSources(true);
     if (sources.isEmpty()) {
+        m_areaDraft.reset();
         SnapTray::QmlToast::screenToast().showToast(
             SnapTray::QmlToast::Level::Error,
             tr("Recording Error"),
@@ -2221,7 +2223,8 @@ void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen)
 
     auto* viewModel = new SnapTray::ScreenPickerViewModel(sources, this);
     if (preferredScreen) viewModel->selectPreferred(preferredScreen);
-    if (sources.size() == 1 && !viewModel->showSetupBeforeRecording()) {
+    if (!script.isEmpty()) viewModel->restorePrompter(prompter, script, fontSize);
+    if (!m_areaDraft && sources.size() == 1 && !viewModel->showSetupBeforeRecording()) {
         const bool discloseKeys = viewModel->editMode() && viewModel->recordShortcutKeys();
         const bool verifyInput = viewModel->outputHasAudio() && viewModel->microphoneEnabled()
             && !viewModel->selectedDevice().isEmpty();
@@ -2277,6 +2280,7 @@ void MainApplication::onScreenPickerChosen(QScreen* screen)
     const QString script = m_screenPickerViewModel ? m_screenPickerViewModel->prompterScript() : QString();
     const int fontSize = m_screenPickerViewModel ? m_screenPickerViewModel->prompterFontSize() : 28;
     QPointer<QScreen> display = m_screenPickerViewModel ? m_screenPickerViewModel->prompterScreen() : nullptr;
+    const auto draft = m_areaDraft;
     closeScreenPicker();
 
     if (!target || !QGuiApplication::screens().contains(target)) {
@@ -2289,6 +2293,17 @@ void MainApplication::onScreenPickerChosen(QScreen* screen)
     }
 
     startRecordingOn(target, display, script, fontSize);
+    if (draft && target && draft->screen == target && draft->geometry == target->geometry()
+        && qFuzzyCompare(draft->dpr, target->devicePixelRatio()) && m_areaSelector) {
+        if (auto* root = m_areaSelector->rootItem()) {
+            root->setProperty("returnedFromSetup", true);
+            root->setProperty("ratioIndex", draft->ratioIndex);
+            root->setProperty("selX", draft->selection.x());
+            root->setProperty("selY", draft->selection.y());
+            root->setProperty("selW", draft->selection.width());
+            root->setProperty("selH", draft->selection.height());
+        }
+    }
 }
 
 void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> promptDisplay, const QString& script, int fontSize)
@@ -2310,6 +2325,14 @@ void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> prompt
             closeAreaSelector();
             if (!target || area.isEmpty() || !QGuiApplication::screens().contains(target)) return;
             m_recordingManager->startScreenRecording(target.data(), area, promptDisplay, script, fontSize);
+        });
+    connect(selector, &SnapTray::QmlRecordingAreaSelector::setupRequested, this,
+        [this, selector, target, promptDisplay, script, fontSize,
+         geometry = screen->geometry(), dpr = screen->devicePixelRatio()](const QRectF& area, int ratio) {
+            if (m_areaSelector != selector) return;
+            closeAreaSelector();
+            m_areaDraft = AreaDraft{target, geometry, dpr, area, ratio};
+            startScreenRecordingFlow(target, promptDisplay, script, fontSize);
         });
     connect(selector, &SnapTray::QmlRecordingAreaSelector::cancelled, this, [this, selector]() {
         if (m_areaSelector == selector) closeAreaSelector();
@@ -2363,6 +2386,7 @@ void MainApplication::onScreenPickerCancelled()
 void MainApplication::onScreenPickerClosed(SnapTray::QmlDialog* dialog)
 {
     if (m_screenPickerDialog == dialog) {
+        m_areaDraft.reset();
         m_screenPickerDialog = nullptr;
         m_screenPickerViewModel = nullptr;
     }
@@ -2377,6 +2401,7 @@ void MainApplication::onScreenPickerClosed(SnapTray::QmlDialog* dialog)
 
 void MainApplication::closeScreenPicker()
 {
+    m_areaDraft.reset();
     QPointer<SnapTray::QmlDialog> dialog = m_screenPickerDialog;
     m_screenPickerDialog = nullptr;
     m_screenPickerViewModel = nullptr;

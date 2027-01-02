@@ -49,6 +49,9 @@ DialogBase {
     property real availableScreenHeight: Screen.desktopAvailableHeight
     readonly property int screenMargin: 80
     readonly property int gutter: width < 480 ? 14 : 20
+    // On very short screens the privacy summary alone can consume the viewport.
+    // Use one scroll chain for settings, disclosure and explicit confirmation.
+    readonly property bool scrollFooter: availableScreenHeight < 360
     readonly property bool shortWindow: availableScreenHeight < 820
     readonly property bool inlineAudio: width >= 640 && vm && vm.devicesLoaded && !vm.waiting && !vm.deviceMissing && (!vm.microphoneTestActive || vm.listening)
     readonly property bool mic: vm && vm.microphoneEnabled && vm.outputHasAudio
@@ -159,8 +162,8 @@ DialogBase {
     contentItem: Component {
         Item {
             readonly property int room: Math.max(48, root.availableScreenHeight - 48 - root.footerHeight - (root.availableScreenHeight < 480 ? 12 : root.screenMargin))
-            implicitHeight: root.summaryOnly ? 0 : Math.min(contentColumn.implicitHeight + 16, room)
-            visible: !root.summaryOnly
+            implicitHeight: root.summaryOnly && !root.scrollFooter ? 0 : Math.min(setupScroller.contentHeight + 4, room)
+            visible: !root.summaryOnly || root.scrollFooter
             Flickable {
                 id: setupScroller
                 objectName: "setupScroller"
@@ -168,7 +171,7 @@ DialogBase {
                 anchors.leftMargin: root.gutter
                 anchors.rightMargin: root.gutter
                 contentWidth: width
-                contentHeight: contentColumn.implicitHeight + 12
+                contentHeight: footerInScroll.y + footerInScroll.height + 12
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {
@@ -176,7 +179,7 @@ DialogBase {
                 }
                 function reveal(item) {
                     for (let node = item; node; node = node.parent) {
-                        if (node !== contentColumn)
+                        if (node !== contentColumn && node !== footerInScroll)
                             continue;
                         const y = item.mapToItem(contentColumn, 0, 0).y;
                         if (y < contentY + 4)
@@ -204,6 +207,7 @@ DialogBase {
                 Column {
                     id: contentColumn
                     width: setupScroller.width
+                    visible: !root.summaryOnly
                     spacing: root.shortWindow ? 3 : 6
                     Rectangle {
                         width: parent.width
@@ -598,6 +602,7 @@ DialogBase {
                             height: 180
                             visible: previewScript.visible && previewScript.checked
                             script: visible ? scriptEditor.text : ""
+                            fontPixels: root.vm ? root.vm.prompterFontSize : 28
                             onFontPixelsChanged: if (root.viewModel)
                                 root.viewModel.prompterFontSize = fontPixels
                         }
@@ -612,6 +617,7 @@ DialogBase {
                             TextArea {
                                 id: scriptEditor
                                 objectName: "setupScriptEditor"
+                                Component.onCompleted: if (root.vm) text = root.vm.prompterScript
                                 placeholderText: qsTr("Type or paste your script for this recording")
                                 Accessible.name: placeholderText
                                 wrapMode: TextEdit.Wrap
@@ -688,10 +694,20 @@ DialogBase {
                         }
                     }
                 }
+                Loader {
+                    id: footerInScroll
+                    active: root.scrollFooter
+                    y: root.summaryOnly ? 0 : contentColumn.implicitHeight
+                    x: -root.gutter
+                    width: root.width
+                    sourceComponent: root.setupActions
+                }
             }
         }
     }
-    buttonBar: Component {
+    readonly property Component emptyFooter: Component { Item { implicitHeight: 0 } }
+    buttonBar: scrollFooter ? emptyFooter : setupActions
+    readonly property Component setupActions: Component {
         Column {
             width: root.width
             spacing: 6
