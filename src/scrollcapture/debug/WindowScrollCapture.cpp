@@ -1012,7 +1012,7 @@ bool WindowScrollCapture::verifiesFullRange() const
     // Scope is the selected scroll range. An endpoint alone cannot prove
     // coverage, nor can a clipped or horizontally cropped article.
     return !m_sequence.active() && !m_rasterAdjusted && !m_columnCount && !m_spotCount
-        && m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
+        && m_backend->hasFullViewport() && !m_backend->clippedDocumentEdges()
         && travel > 0 && top.atTop.value_or(false) && bottom.atBottom.value_or(false)
         && !top.atBottom.value_or(false) && !bottom.atTop.value_or(false)
         && top.fraction && bottom.fraction && top.offset && bottom.offset
@@ -2359,7 +2359,11 @@ void WindowScrollCapture::finalize(const QString& reason)
             m_manual.reset();
             m_recovering = false;
         }
-        if (m_backend->hasClippedDocument()) m_clippingWarning = tr("Bottom edge clipped.");
+        const auto clipped = m_backend->clippedDocumentEdges();
+        QStringList warnings;
+        if (clipped.testFlag(Qt::TopEdge)) warnings << tr("Top edge clipped.");
+        if (clipped.testFlag(Qt::BottomEdge)) warnings << tr("Bottom edge clipped.");
+        m_clippingWarning = warnings.join(QLatin1Char(' '));
         m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();

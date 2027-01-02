@@ -5989,8 +5989,8 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <translation>Dėti paskutinį paveikslėlį iš kitų savo įrenginių į iškarpinę</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Pasirinkti langą ir automatiškai slinkti jo turinį</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Užfiksuoti puslapį arba pokalbį slenkant rankiniu būdu arba automatiškai</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8051,6 +8051,10 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Nepavyko patikrinti paskutinio kadro ar persidengimo. Vaizdas nesukurtas.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Viršutinis kraštas nukirptas.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

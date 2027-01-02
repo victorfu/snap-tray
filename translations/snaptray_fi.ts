@@ -5985,8 +5985,8 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <translation>Laita muiden laitteidesi viimeisin kuva leikepöydälle</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Valitse ikkuna ja vieritä sen sisältöä automaattisesti</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Kaappaa sivu tai keskustelu vierittämällä käsin tai automaattisesti</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8043,6 +8043,10 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Viimeisen kuvan tai päällekkäisyyden tarkistus epäonnistui. Kuvaa ei luotu.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Yläreuna on rajattu.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

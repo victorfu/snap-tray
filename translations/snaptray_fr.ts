@@ -5985,8 +5985,8 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <translation>Placer la dernière image de vos autres appareils dans le presse-papiers</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Sélectionner une fenêtre et faire défiler son contenu automatiquement</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Capturer une page ou une conversation avec un défilement manuel ou automatique</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8043,6 +8043,10 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Échec de la vérification de la dernière image ou du recouvrement. Aucune image créée.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Bord supérieur rogné.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

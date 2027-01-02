@@ -96,11 +96,7 @@ public:
     bool supportsFixedBands() const override { return true; }
     QRect nativePixelCrop() const override { return m_pixels; }
     bool hasHoverSensitiveList() const override { return m_hasFilter; }
-    bool hasClippedDocument() const override
-    {
-        return m_renderer && (m_document.height() > m_visibleDocument.height()
-                              || (m_frame == DocumentFrame::InsetEdge && m_scale == kScale125));
-    }
+    Qt::Edges clippedDocumentEdges() const override { return m_clippedEdges; }
 
 private:
     bool active() const;
@@ -130,6 +126,7 @@ private:
     bool m_hasFilter = false;
     bool m_manualWebPane = false;
     ScrollCorners m_corners;
+    Qt::Edges m_clippedEdges;
     bool m_fullViewport = false;
     bool m_integerDip = false;
     double m_bodyPixels = 0;
@@ -358,6 +355,13 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const auto crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
     if (!viewport.contains(crop) || !crop.contains(m_hit) || crop.width() < kMinSide || crop.height() < kMinSide)
         return {Attachment::Invalid};
+    // Compare vertical boundaries in screen-local physical pixels. Edge
+    // can lose rows to the inset shadow even when UIA and HWND agree.
+    // Keep intentional article and nested pane crops out of this warning.
+    if (document && column.isEmpty() && reading.isEmpty()) {
+        const QRect original = renderer ? m_document : physical;
+        m_clippedEdges = snaptray::scrollcapture::clippedDocumentEdges(original.translated(-origin), m_pixels);
+    }
     m_fullViewport = (renderer || pane) && !rounded && column.isEmpty() && reading.isEmpty() && !m_hasFilter;
     m_integerDip = snapshot.appName.compare("notepad", Qt::CaseInsensitive) == 0;
     m_bodyPixels = m_pixels.height() - m_corners.top - m_corners.bottom;

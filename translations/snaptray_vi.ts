@@ -5981,8 +5981,8 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <translation>Đặt ảnh mới nhất từ các thiết bị khác của bạn vào bộ nhớ tạm</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Chọn cửa sổ và tự động cuộn nội dung</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Chụp trang hoặc cuộc trò chuyện bằng cách cuộn thủ công hoặc tự động</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8035,6 +8035,10 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Không thể xác minh khung hình cuối hoặc phần chồng lấp. Không tạo ảnh.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Đã cắt mép trên.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

@@ -5985,8 +5985,8 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <translation>Pone en el portapapeles la última imagen de tus otros dispositivos</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Seleccionar una ventana y desplazar su contenido automáticamente</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Capturar una página o un chat con desplazamiento manual o automático</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -7848,7 +7848,7 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     </message>
     <message>
         <source>Manual</source>
-        <translation>Manual</translation>
+        <translation>Modo manual</translation>
     </message>
     <message>
         <source>Auto down</source>
@@ -8043,6 +8043,10 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Falló la verificación del último cuadro o de la superposición. No se creó ninguna imagen.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Borde superior recortado.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

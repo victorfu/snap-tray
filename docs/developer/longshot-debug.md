@@ -50,8 +50,11 @@ capture. The preview shows the longest accepted segment even when rewinding.
    Closing an unsaved, uncopied image asks you to confirm.
 
 Only a verified range covers the selected scroll area from top to bottom.
-A segment can omit page edges, sidebars or later content. At 125% Edge
-can lose three pixels at the top. Fixed content, moving ads and dynamic
+A segment can omit page edges, sidebars or later content. On Windows,
+check the top and bottom edge warnings in review. At 125%,
+Edge can lose three pixels at the top and one at the bottom. At 150%,
+Edge can lose the first row. Chrome can lose the last at both scales. LongShot omits pixels
+hidden by the browser frame. Fixed content, moving ads and dynamic
 layouts can interrupt a capture. Confirmed browser documents
 allow up to 512 inputs. Other targets, including nested Windows panes,
 use 128. The 64 Mi-pixel image limit applies to both. For longer pages
@@ -84,7 +87,9 @@ Windows 請使用 Chrome 或 Edge。
    無法辨識時，請移除遮擋、縮小視窗並重新選取。
 4. 用 Page Up、Page Down、Home、End 或右側縮圖檢查首末行和邊緣，
    再複製、儲存或釘選。儲存失敗時可另選位置。
-5. 「片段」可能缺少頁面邊緣或後續內容。Edge 在 125% 縮放下可能少了頂端
-   3 個像素。已確認的瀏覽器文件最多 512 步，其他目標最多 128 步。
+5. 「片段」可能缺少頁面邊緣或後續內容。Windows 請留意預覽中的頂部與底部裁切提示。
+   Edge 在 125% 縮放下可能少了頂端 3 個像素和底端 1 個像素。150% 時，
+   Edge 可能少了首列像素。Chrome 在這兩種縮放下都可能少了末列。瀏覽器邊框遮住的像素會略過。
+   已確認的瀏覽器文件最多 512 步，其他目標最多 128 步。
    每張圖上限為 64 Mi-pixels，長頁請分段擷取並確認接合處。
    本次內測不涵蓋 PDF、跨螢幕視窗或其他應用程式。

@@ -6001,8 +6001,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>وضع آخر صورة من أجهزتك الأخرى في الحافظة</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>تحديد نافذة وتمرير محتواها تلقائيًا</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>التقط صفحة أو محادثة بالتمرير اليدوي أو التلقائي</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8075,6 +8075,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>فشل فحص الإطار الأخير أو التداخل. لم يتم إنشاء صورة.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>تم اقتصاص الحافة العلوية.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

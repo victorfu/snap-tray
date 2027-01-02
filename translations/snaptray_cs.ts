@@ -5989,8 +5989,8 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Vložit do schránky poslední obrázek z vašich dalších zařízení</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Vybrat okno a automaticky posouvat jeho obsah</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Zachytit stránku nebo chat ručním či automatickým posouváním</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8051,6 +8051,10 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Kontrola posledního snímku nebo překrytí selhala. Obrázek nebyl vytvořen.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Horní okraj je oříznutý.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

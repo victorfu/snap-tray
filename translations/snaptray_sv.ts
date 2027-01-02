@@ -5985,8 +5985,8 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <translation>Lägg den senaste bilden från dina andra enheter i urklipp</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Välj ett fönster och rulla innehållet automatiskt</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Fånga en sida eller chatt med manuell eller automatisk rullning</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8043,6 +8043,10 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Kontrollen av sista bilden eller överlappningen misslyckades. Ingen bild skapades.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Överkanten är beskuren.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

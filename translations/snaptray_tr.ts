@@ -5981,8 +5981,8 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>Diğer cihazlarınızdan gelen son resmi panoya koy</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Bir pencere seçin ve içeriğini otomatik olarak kaydırın</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Elle veya otomatik kaydırarak bir sayfa ya da sohbet yakalayın</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8035,6 +8035,10 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Son kare veya örtüşme doğrulanamadı. Görüntü oluşturulmadı.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Üst kenar kırpıldı.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

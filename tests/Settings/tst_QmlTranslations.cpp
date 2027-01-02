@@ -166,7 +166,7 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
         {"MainApplication", "Cancel Scrolling Capture"},
         {"MainApplication", "Scrolling Capture (Debug)"},
         {"SnapTray::HotkeyManager", "Scrolling Capture (Debug)"},
-        {"SnapTray::HotkeyManager", "Select a window and scroll its content automatically"},
+        {"SnapTray::HotkeyManager", "Capture a page or chat with manual or automatic scrolling"},
     };
 
     // Include both native backends even when the test runs on Linux.

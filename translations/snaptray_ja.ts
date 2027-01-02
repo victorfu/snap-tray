@@ -5981,8 +5981,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>自分のほかのデバイスから最後に届いた画像をクリップボードに入れます</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>ウィンドウを選択して内容を自動でスクロールします</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>手動または自動でスクロールしてページやチャットをキャプチャ</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8035,6 +8035,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>最後のフレームまたは重なりの確認に失敗しました。画像は作成されませんでした。</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>上端が切れています。</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

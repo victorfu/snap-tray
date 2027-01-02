@@ -5985,8 +5985,8 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <translation>De laatste afbeelding van je andere apparaten op het klembord zetten</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Een venster selecteren en automatisch door de inhoud scrollen</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Een pagina of chat vastleggen door handmatig of automatisch te scrollen</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8043,6 +8043,10 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Controle van laatste beeld of overlap mislukt. Geen afbeelding gemaakt.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Bovenrand afgesneden.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

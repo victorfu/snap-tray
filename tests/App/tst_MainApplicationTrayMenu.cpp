@@ -1217,7 +1217,7 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool supportsFixedBands() const override { return true; }
     bool supportsChangingBands() const override { return changing; }
     bool hasFullViewport() const override { return full; }
-    bool hasClippedDocument() const override { return clipped; }
+    Qt::Edges clippedDocumentEdges() const override { return clipped; }
     bool confirmsArticleGrowth(const snaptray::scrollcapture::ScrollPosition&) const override { return growth; }
     int maxScrollSteps() const override { return steps; }
     std::optional<snaptray::scrollcapture::SpotLimits> animatedSpotLimits() const override { return spots; }
@@ -1226,7 +1226,7 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool growth = false;
     bool changing = false;
     bool full = true;
-    bool clipped = false;
+    Qt::Edges clipped;
     snaptray::scrollcapture::ScrollPosition current;
 };
 
@@ -1300,6 +1300,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureModePicker_data()
     QTest::addColumn<int>("width");
     QTest::newRow("compact-german") << QStringLiteral("de") << 380;
     QTest::newRow("compact-chinese") << QStringLiteral("zh_TW") << 380;
+    QTest::newRow("compact-portuguese") << QStringLiteral("pt") << 380;
     QTest::newRow("wide-german") << QStringLiteral("de") << 960;
 }
 
@@ -1556,6 +1557,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureManual()
     QVERIFY(c.canFinish());
     QVERIFY(c.thumbnail() != thumb);
     QCOMPARE(backend->sentCount, 0);
+    backend->clipped = Qt::TopEdge;
     // Finish during pending work must still sample the last scroll.
     c.pollManual();
     offset = 950;
@@ -1563,6 +1565,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureManual()
     c.finish();
     QTRY_COMPARE(c.m_phase, Capture::Preview);
     QVERIFY(!c.complete());
+    QCOMPARE(c.clippingWarning(), Capture::tr("Top edge clipped."));
     QCOMPARE(c.image().devicePixelRatio(), scale);
     auto expected = page.doc.copy(0, 0, SpotPage::kWidth, offset + SpotPage::kHeight)
         .convertToFormat(QImage::Format_RGB32);
@@ -4543,9 +4546,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         controller.m_columnCount = width;
         QVERIFY(!controller.verifiesFullRange());
         controller.m_columnCount = 0;
-        backend->clipped = true;
+        backend->clipped = Qt::TopEdge;
         QVERIFY(!controller.verifiesFullRange());
-        backend->clipped = false;
+        backend->clipped = {};
         backend->full = false;
         QVERIFY(!controller.verifiesFullRange());
         backend->full = true;
@@ -4749,7 +4752,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
     QTranslator translator;
     QVERIFY(translator.load(translationFilePath()));
     QVERIFY(QCoreApplication::installTranslator(&translator));
-    backend->clipped = true;
+    backend->clipped = Qt::BottomEdge;
     controller.finish();
     QTRY_VERIFY(status("preview")());
     QCOMPARE(controller.image(), doc.copy(0, 0, width, height + step));
@@ -5653,7 +5656,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto attached = scroll->m_region;
     qInfo() << "SCROLL_TEST_TARGET" << attached;
     const auto nativeCrop = scroll->m_backend->nativePixelCrop();
-    const bool clipped = scroll->m_backend->hasClippedDocument();
+    const auto clipped = scroll->m_backend->clippedDocumentEdges();
     qInfo() << "SCROLL_TEST_NATIVE" << nativeCrop;
     const auto expected = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_REGION");
     if (!expected.isEmpty()) {
@@ -5935,7 +5938,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY2(scroll->notice().isEmpty(), qPrintable(scroll->notice()));
     }
     if (clipped) {
-        QCOMPARE(scroll->clippingWarning(), SnapTray::WindowScrollCapture::tr("Bottom edge clipped."));
+        QCOMPARE(scroll->clippingWarning().contains(SnapTray::WindowScrollCapture::tr("Top edge clipped.")),
+                 clipped.testFlag(Qt::TopEdge));
+        QCOMPARE(scroll->clippingWarning().contains(SnapTray::WindowScrollCapture::tr("Bottom edge clipped.")),
+                 clipped.testFlag(Qt::BottomEdge));
         qInfo() << "SCROLL_TEST_CLIPPED" << scroll->clippingWarning();
         if (!logDir.isEmpty())
             QVERIFY(preview->grabWindow().save(QDir(logDir).filePath("clipped.png")));

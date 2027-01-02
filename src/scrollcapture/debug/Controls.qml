@@ -110,14 +110,15 @@ GlassSurface {
     RowLayout {
         id: toolbar
         objectName: "captureActions"
-        anchors.bottomMargin: hud.failed ? 10 : 3
+        anchors.bottomMargin: hud.failed ? 10 : 2
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width - 20
-        height: hud.failed ? 40 : 30
-        spacing: 8
+        height: hud.failed ? 40 : 28
+        readonly property bool compact: hud.width < 420
+        spacing: compact ? 4 : 8
         Text {
-            visible: !hud.failed
+            visible: !hud.failed && !toolbar.compact
             text: hud.controller.upward ? "↑" : "↓"
             font.pixelSize: 23
             font.weight: Font.DemiBold

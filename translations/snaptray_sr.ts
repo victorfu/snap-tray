@@ -5989,8 +5989,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Стави у привремену меморију последњу слику са својих других уређаја</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Изаберите прозор и аутоматски померајте његов садржај</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Снимите страницу или ћаскање ручним или аутоматским померањем</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8051,6 +8051,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Провера последњег кадра или преклапања није успела. Слика није направљена.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Горња ивица је одсечена.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

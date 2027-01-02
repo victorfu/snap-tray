@@ -5997,8 +5997,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>选择区域以复制或编辑其中的文字</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>选择窗口并自动滚动内容</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>手动或自动滚动截取页面或聊天记录</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -7545,6 +7545,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>最后一帧或拼接检查失败，未生成长截图。</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>顶部已裁剪。</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

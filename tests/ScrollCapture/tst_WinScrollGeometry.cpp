@@ -14,6 +14,18 @@ private slots:
     void logicalBounds();
     void roundedDocument_data();
     void roundedDocument();
+    void documentClipping()
+    {
+        const QRect edge(6, 120, 2549, 1242);
+        const auto crop = [&](qreal scale) {
+            return chromiumContentPixels(edge, {}, scale, ChromiumFrame::InsetEdge);
+        };
+        QCOMPARE(clippedDocumentEdges(edge, crop(1)), Qt::Edges{});
+        QCOMPARE(clippedDocumentEdges(edge, crop(1.5)), Qt::Edges(Qt::TopEdge));
+        QCOMPARE(clippedDocumentEdges(edge, crop(1.25)), Qt::TopEdge | Qt::BottomEdge);
+        const QRect chrome(0, 131, 2561, 1238);
+        QCOMPARE(clippedDocumentEdges(chrome, QRect(0, 131, 2538, 1237)), Qt::Edges(Qt::BottomEdge));
+    }
     void percentSteps();
     void articleBottom125_data()
     {
@@ -486,6 +498,10 @@ void tst_WinScrollGeometry::logicalBounds_data()
                                            << qreal(1.5) << QRect(0, 87, 1280, 666);
     QTest::newRow("negative-origin-and-overhang") << QRectF(-1662, -210, 1200, 900)
         << QPoint(-1600, -192) << qreal(1.25) << QRect(-1650, -207, 961, 721);
+    QTest::newRow("negative-origin-175") << QRectF(-1917, 141, 1600, 999)
+                                         << QPoint(-1920, 0) << qreal(1.75) << QRect(-1919, 80, 915, 572);
+    QTest::newRow("secondary-200") << QRectF(1921, 163, 1899, 997)
+                                   << QPoint(1920, 0) << qreal(2) << QRect(1920, 81, 950, 499);
     QTest::newRow("unscaled") << QRectF(4, 80, 1912, 1068) << QPoint() << qreal(1)
                               << QRect(4, 80, 1912, 1068);
 }

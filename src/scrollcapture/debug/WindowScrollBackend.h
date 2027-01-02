@@ -116,7 +116,7 @@ public:
     // attachment must enclose every pixel for occlusion and HUD checks.
     virtual QRect nativePixelCrop() const { return {}; }
     virtual bool hasHoverSensitiveList() const { return false; }
-    virtual bool hasClippedDocument() const { return false; }
+    virtual Qt::Edges clippedDocumentEdges() const { return {}; }
 
     // Native request units differ from the controller's physical row limit.
     const snaptray::scrollcapture::ScrollRequest& lastRequest() const { return m_lastRequest; }

@@ -5985,8 +5985,8 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
         <translation>Das letzte Bild von Ihren anderen Geräten in die Zwischenablage legen</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Fenster auswählen und Inhalt automatisch scrollen</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Seite oder Chat durch manuelles oder automatisches Scrollen aufnehmen</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8043,6 +8043,10 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Prüfung des letzten Bildes oder der Überlappung fehlgeschlagen. Kein Bild erstellt.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Oberer Rand abgeschnitten.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

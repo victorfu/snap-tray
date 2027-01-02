@@ -5776,8 +5776,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>นำภาพล่าสุดจากอุปกรณ์อื่นของคุณมาไว้ในคลิปบอร์ด</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>เลือกหน้าต่างและเลื่อนเนื้อหาโดยอัตโนมัติ</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>จับภาพหน้าหรือแชทด้วยการเลื่อนเองหรืออัตโนมัติ</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -7798,6 +7798,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>ตรวจสอบเฟรมสุดท้ายหรือส่วนที่ซ้อนกันไม่สำเร็จ จึงไม่ได้สร้างภาพ</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>ขอบด้านบนถูกตัด</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

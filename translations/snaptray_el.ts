@@ -5985,8 +5985,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Τοποθέτηση της τελευταίας εικόνας από τις άλλες συσκευές σας στο πρόχειρο</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>Επιλέξτε παράθυρο για αυτόματη κύλιση του περιεχομένου</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>Καταγραφή σελίδας ή συνομιλίας με χειροκίνητη ή αυτόματη κύλιση</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>
@@ -8043,6 +8043,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>Αποτυχία ελέγχου τελευταίου καρέ ή επικάλυψης. Δεν δημιουργήθηκε εικόνα.</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>Το επάνω άκρο έχει περικοπεί.</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>

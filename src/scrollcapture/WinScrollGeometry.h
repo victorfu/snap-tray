@@ -328,6 +328,16 @@ inline QRect roundedDocumentContentPixels(QRect visible, QPoint origin, qreal sc
     return chromiumContentPixels(visible, origin, scale, frame);
 }
 
+// Use the original UIA rectangle, before clipping to the renderer and
+// removing browser shadows. Both rectangles must use the same pixel origin.
+inline Qt::Edges clippedDocumentEdges(const QRect& document, const QRect& crop)
+{
+    Qt::Edges edges;
+    if (crop.top() > document.top()) edges |= Qt::TopEdge;
+    if (crop.bottom() < document.bottom()) edges |= Qt::BottomEdge;
+    return edges;
+}
+
 // Convert a native non-browser crop once. Dividing a 2560 pixel screen
 // by its rounded 1707 logical columns gives the wrong device pixel ratio.
 inline QRect nativeContentPixels(QRect physical, QPoint origin, int gutter, int side, int border)

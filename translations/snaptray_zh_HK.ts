@@ -6057,8 +6057,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>將其他裝置傳來的最新圖片放到剪貼簿</translation>
     </message>
     <message>
-        <source>Select a window and scroll its content automatically</source>
-        <translation>選取視窗並自動捲動內容</translation>
+        <source>Capture a page or chat with manual or automatic scrolling</source>
+        <translation>手動或自動捲動擷取網頁或對話</translation>
     </message>
 </context>
 <context>
@@ -7545,6 +7545,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>
         <translation>末幀或拼接核對失敗，未產生長圖。</translation>
+    </message>
+    <message>
+        <source>Top edge clipped.</source>
+        <translation>頂部已裁切。</translation>
     </message>
     <message>
         <source>Bottom edge clipped.</source>
