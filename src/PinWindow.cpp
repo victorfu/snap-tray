@@ -1307,10 +1307,8 @@ QSize PinWindow::exportLogicalSize() const
 
 QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeResolution) const
 {
-    const QPixmap scaledPixmapSource =
-        buildDisplayPixmap(nativeResolution || exportsNativeResolution()
-            ? transformedContentLogicalSize() : size(), Qt::SmoothTransformation);
-    QPixmap scaledPixmap = scaledPixmapSource;
+    QPixmap scaledPixmap = buildDisplayPixmap(nativeResolution || exportsNativeResolution()
+        ? transformedContentLogicalSize() : size(), Qt::SmoothTransformation);
 
     if (includeDisplayEffects) {
         // 3. If opacity is adjusted, paint with opacity
@@ -1328,16 +1326,19 @@ QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeRe
         }
 
         // 4. Apply watermark
-        auto watermark = m_watermarkSettings;
         if (m_keepsSourceResolution && !size().isEmpty()) {
-            // The pin shows the watermark at a fixed screen size. Keep the
-            // share of the picture it covers when the file is larger.
-            const QSizeF exported = scaledPixmap.deviceIndependentSize();
-            const qreal scale = qMin(exported.width() / width(), exported.height() / height());
-            watermark.imageScale = qMax(1, qRound(watermark.imageScale * scale));
-            watermark.margin = qRound(watermark.margin * scale);
+            if (m_watermarkSettings.enabled && !scaledPixmap.isNull()) {
+                // Lay out the mark in the displayed pin, including one-edge stretches.
+                // The painter clips to the export without allocating a zoom-sized logo.
+                const QSizeF exported = scaledPixmap.deviceIndependentSize();
+                QPainter painter(&scaledPixmap);
+                painter.setRenderHint(QPainter::SmoothPixmapTransform);
+                painter.scale(exported.width() / width(), exported.height() / height());
+                WatermarkRenderer::render(painter, rect(), m_watermarkSettings);
+            }
+            return scaledPixmap;
         }
-        return WatermarkRenderer::applyToPixmap(scaledPixmap, watermark);
+        return WatermarkRenderer::applyToPixmap(scaledPixmap, m_watermarkSettings);
     }
 
     return scaledPixmap;

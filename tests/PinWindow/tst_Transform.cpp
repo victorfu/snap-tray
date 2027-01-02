@@ -759,13 +759,20 @@ private slots:
 
     void testSourceResolutionExportScalesWatermark_data() {
         QTest::addColumn<qreal>("zoom");
-        QTest::newRow("zoomed-out") << 0.25;
-        QTest::newRow("zoomed-in") << 2.0;
+        QTest::addColumn<bool>("stretch");
+        QTest::addColumn<QRect>("expected");
+        QTest::newRow("zoomed-out") << 0.25 << false << QRect(40, 40, 80, 80);
+        QTest::newRow("zoomed-in") << 2.0 << false << QRect(5, 5, 10, 10);
+        QTest::newRow("stretched") << 1.0 << true << QRect(5, 10, 10, 20);
+        // At minimum zoom the pin is 50 by 25. The lower five rows are clipped.
+        QTest::newRow("clipped") << 0.0625 << false << QRect(160, 160, 320, 240);
     }
 
     // The saved watermark covers the same part of the picture as on screen.
     void testSourceResolutionExportScalesWatermark() {
         QFETCH(qreal, zoom);
+        QFETCH(bool, stretch);
+        QFETCH(QRect, expected);
         QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("mark.png"));
         QImage mark(20, 20, QImage::Format_RGB32);
@@ -776,6 +783,7 @@ private slots:
         PinWindow window(source, QPoint(), nullptr, false, false);
         window.setKeepsSourceResolution(true);
         window.setZoomLevel(zoom);
+        if (stretch) window.setFixedSize(2 * window.width(), window.height());
         window.m_watermarkSettings.enabled = true;
         window.m_watermarkSettings.imagePath = path;
         window.m_watermarkSettings.imageScale = 100;
@@ -785,15 +793,13 @@ private slots:
 
         const QImage exported = window.getExportPixmapWithAnnotations().toImage();
         QCOMPARE(exported.size(), QSize(800, 400));
-        // On screen the mark covers (10,10 20x20) of the zoomed pin.
-        const auto at = [&](qreal shown) {
-            const int pixel = qRound(shown / zoom);
-            return exported.pixelColor(pixel, pixel);
-        };
-        QCOMPARE(at(7), QColor(Qt::white));
-        QCOMPARE(at(13), QColor(Qt::blue));
-        QCOMPARE(at(27), QColor(Qt::blue));
-        QCOMPARE(at(33), QColor(Qt::white));
+        QCOMPARE(exported.pixelColor(expected.topLeft()), QColor(Qt::blue));
+        QCOMPARE(exported.pixelColor(expected.bottomRight()), QColor(Qt::blue));
+        QCOMPARE(exported.pixelColor(expected.left() - 1, expected.center().y()), QColor(Qt::white));
+        QCOMPARE(exported.pixelColor(expected.center().x(), expected.top() - 1), QColor(Qt::white));
+        QCOMPARE(exported.pixelColor(expected.right() + 1, expected.center().y()), QColor(Qt::white));
+        if (expected.bottom() + 1 < exported.height())
+            QCOMPARE(exported.pixelColor(expected.center().x(), expected.bottom() + 1), QColor(Qt::white));
     }
 
     // #238: a frameless pin has no title, so VoiceOver read an unnamed dialog.
