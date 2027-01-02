@@ -844,9 +844,13 @@ void SyncService::onMemberEstablished(SyncSession* session, SessionState& state)
     }
     state.deviceId = record->deviceId;
     state.peerName = record->name;
+    state.establishedMs = m_clock.elapsed();
 
     // Both sides may have dialled at once. Keep the connection opened by the
     // device with the smaller id, so both ends drop the same duplicate.
+    // A device only dials while it has no connection to us, and a dial lasts no
+    // longer than the handshake timeout. An inbound connection arriving later
+    // than that is a peer reconnecting, so our older connection is half-open.
     const QByteArray selfId = m_store.deviceId();
     const QByteArray preferredInitiator = std::min(selfId, record->deviceId);
     QList<SyncSession*> duplicates;
@@ -863,11 +867,14 @@ void SyncService::onMemberEstablished(SyncSession* session, SessionState& state)
                 duplicates.append(other);
             continue;
         }
-        // Keep the first outbound winner. A new inbound connection, however,
-        // may be a peer reconnecting while its previous socket is half-open.
+        // In the same direction, keep the first outbound winner but let a new
+        // inbound connection replace the old one.
         const bool sameDirection = other->isInitiator() == session->isInitiator();
         const QByteArray otherInitiator = other->isInitiator() ? selfId : record->deviceId;
-        const bool keepExisting = sameDirection ? session->isInitiator() : otherInitiator == preferredInitiator;
+        const bool dialledAtOnce =
+            state.establishedMs - (*it)->establishedMs <= SyncSession::handshakeTimeoutMs();
+        const bool peerReconnected = !session->isInitiator() && (sameDirection || !dialledAtOnce);
+        const bool keepExisting = !peerReconnected && (sameDirection || otherInitiator == preferredInitiator);
         if (keepExisting) {
             session->close();
             return;

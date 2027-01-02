@@ -34,6 +34,11 @@ QString describeFailure(SessionFailure failure)
     return QString();
 }
 
+int SyncSession::handshakeTimeoutMs()
+{
+    return g_handshakeTimeoutMs;
+}
+
 void SyncSession::setTimeoutsForTesting(int handshakeMs, int keepAliveMs, int idleMs)
 {
     g_handshakeTimeoutMs = handshakeMs;

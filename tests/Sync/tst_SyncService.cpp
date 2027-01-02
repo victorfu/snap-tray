@@ -275,12 +275,26 @@ private slots:
     void dialToAWrongAddressDoesNotBlockReconnecting();
     void parallelMemberDialRetiresPendingAttempt();
     void closingMemberIsNotASendTarget();
+    void memberRedialReplacesHalfOpenConnection_data()
+    {
+        QTest::addColumn<bool>("smallerIdCalls");
+        QTest::addColumn<bool>("staleIsRecent");
+        QTest::addColumn<bool>("replaced");
+        QTest::newRow("smaller-id-redials") << true << true << true;
+        QTest::newRow("larger-id-redials") << false << false << true;
+        // Could still be both sides dialling at once, so the id decides.
+        QTest::newRow("larger-id-dials-at-once") << false << true << false;
+    }
     void memberRedialReplacesHalfOpenConnection()
     {
+        QFETCH(bool, smallerIdCalls);
+        QFETCH(bool, staleIsRecent);
+        QFETCH(bool, replaced);
         pair();
         QVERIFY(waitOnline(*m_a, 1));
         QVERIFY(waitOnline(*m_b, 1));
-        auto* caller = m_a->deviceId() < m_b->deviceId() ? m_a.get() : m_b.get();
+        const bool aHasSmallerId = m_a->deviceId() < m_b->deviceId();
+        auto* caller = aHasSmallerId == smallerIdCalls ? m_a.get() : m_b.get();
         auto* peer = caller == m_a.get() ? m_b.get() : m_a.get();
         // Simulate a lost disconnect notification on the answering side.
         auto member = [](SyncService* service) -> SyncSession* {
@@ -289,20 +303,34 @@ private slots:
                     && !session->isFinished()) return session;
             return nullptr;
         };
-        // Pairing itself may have dialled in the opposite direction.
-        if (member(peer) && member(peer)->isInitiator()) {
+        // The smaller id dialled the stale connection, whichever side paired.
+        const bool staleIsOutbound = !smallerIdCalls;
+        if (member(peer) && member(peer)->isInitiator() != staleIsOutbound) {
             member(peer)->close();
-            QTRY_VERIFY(!member(caller));
-            caller->connectToAddress(kLoopback, peer->tcpPort());
+            QTRY_VERIFY(!member(caller) && !member(peer));
+            auto* dialler = staleIsOutbound ? peer : caller;
+            dialler->connectToAddress(kLoopback, (staleIsOutbound ? caller : peer)->tcpPort());
         }
-        QTRY_VERIFY(member(peer) && !member(peer)->isInitiator());
+        QTRY_VERIFY(member(caller) && member(peer) && member(peer)->isInitiator() == staleIsOutbound);
         QPointer<SyncSession> stale = member(peer);
         auto* socket = stale->findChild<QTcpSocket*>();
         QVERIFY(socket);
         QVERIFY(QObject::disconnect(socket, nullptr, stale.data(), nullptr));
-        QVERIFY(member(caller));
         member(caller)->close();
+        QTRY_VERIFY(!member(caller));
+        if (!staleIsRecent) {
+            constexpr int kShortHandshakeMs = 1000;
+            SyncSession::setTimeoutsForTesting(kShortHandshakeMs, SyncSession::kKeepAliveIntervalMs,
+                                               SyncSession::kIdleTimeoutMs);
+            QTest::qWait(kShortHandshakeMs + 200);
+        }
+        QSignalSpy callerChanged(caller, &SyncService::devicesChanged);
         caller->connectToAddress(kLoopback, peer->tcpPort());
+        if (!replaced) {
+            QTRY_VERIFY(!callerChanged.isEmpty() && !member(caller));
+            QCOMPARE(member(peer), stale.data());
+            return;
+        }
         QTRY_VERIFY_WITH_TIMEOUT(member(peer) && member(peer) != stale, 4000);
         QVERIFY(waitOnline(*caller, 1));
         QSignalSpy sent(peer, &SyncService::sendFinished);

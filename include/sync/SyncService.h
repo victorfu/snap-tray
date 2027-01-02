@@ -246,6 +246,7 @@ private:
     struct SessionState {
         QPointer<SyncSession> session;
         QByteArray deviceId;      // member sessions
+        qint64 establishedMs = 0; // member sessions, on m_clock
         QString peerName;
         QList<Outgoing> outgoing; // head is in flight
         std::optional<Incoming> incoming;

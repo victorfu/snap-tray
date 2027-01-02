@@ -95,6 +95,9 @@ public:
     static constexpr int kIdleTimeoutMs = 90000;
     static constexpr qint64 kDrainThreshold = 1024 * 1024;
 
+    // The handshake timeout in effect, including a test override.
+    static int handshakeTimeoutMs();
+
     // Shorter timeouts for tests.
     static void setTimeoutsForTesting(int handshakeMs, int keepAliveMs, int idleMs);
 
